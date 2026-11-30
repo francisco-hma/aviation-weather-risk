@@ -1,0 +1,23 @@
+# secrets
+.env
+*.pem
+*.key
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+# data and caches live outside the repo (see README)
+data/
+.cache/
+*.parquet
+*.zarr/
+*.grib2
+*.nc
+*.idx
+# os / editors
+.DS_Store
+.vscode/
+.idea/

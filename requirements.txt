@@ -1,0 +1,10 @@
+# Python 3.12+
+numpy
+pandas
+pyarrow
+xarray
+zarr>=3
+icechunk>=2
+pystac
+requests
+certifi

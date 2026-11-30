@@ -1,0 +1,583 @@
+{
+  "audited_at": "2026-11-30T16:45:47+00:00",
+  "openmeteo_ensemble": {
+    "ecmwf_ifs025": {
+      "variables": {
+        "wind_speed_10m": true,
+        "wind_direction_10m": true,
+        "wind_gusts_10m": true,
+        "visibility": false,
+        "temperature_2m": true,
+        "dew_point_2m": true,
+        "relative_humidity_2m": true,
+        "cloud_cover": true,
+        "cloud_cover_low": true,
+        "cape": true,
+        "temperature_250hPa": true,
+        "relative_humidity_250hPa": true,
+        "wind_speed_250hPa": true,
+        "geopotential_height_250hPa": true,
+        "temperature_700hPa": true
+      },
+      "errors": [],
+      "members": 50,
+      "has_control": true,
+      "n_variables_with_data": 14
+    },
+    "ecmwf_aifs025": {
+      "variables": {
+        "wind_speed_10m": true,
+        "wind_direction_10m": true,
+        "wind_gusts_10m": false,
+        "visibility": false,
+        "temperature_2m": true,
+        "dew_point_2m": true,
+        "relative_humidity_2m": true,
+        "cloud_cover": true,
+        "cloud_cover_low": true,
+        "cape": false,
+        "temperature_250hPa": true,
+        "relative_humidity_250hPa": true,
+        "wind_speed_250hPa": true,
+        "geopotential_height_250hPa": true,
+        "temperature_700hPa": true
+      },
+      "errors": [],
+      "members": 50,
+      "has_control": true,
+      "n_variables_with_data": 12
+    },
+    "gfs025": {
+      "variables": {
+        "wind_speed_10m": true,
+        "wind_direction_10m": true,
+        "wind_gusts_10m": true,
+        "visibility": true,
+        "temperature_2m": true,
+        "dew_point_2m": true,
+        "relative_humidity_2m": true,
+        "cloud_cover": true,
+        "cloud_cover_low": false,
+        "cape": true,
+        "temperature_250hPa": false,
+        "relative_humidity_250hPa": false,
+        "wind_speed_250hPa": false,
+        "geopotential_height_250hPa": false,
+        "temperature_700hPa": false
+      },
+      "errors": [],
+      "members": 30,
+      "has_control": true,
+      "n_variables_with_data": 9
+    },
+    "icon_global_eps": {
+      "variables": {
+        "wind_speed_10m": true,
+        "wind_direction_10m": true,
+        "wind_gusts_10m": false,
+        "visibility": false,
+        "temperature_2m": true,
+        "dew_point_2m": true,
+        "relative_humidity_2m": true,
+        "cloud_cover": true,
+        "cloud_cover_low": false,
+        "cape": false,
+        "temperature_250hPa": false,
+        "relative_humidity_250hPa": false,
+        "wind_speed_250hPa": false,
+        "geopotential_height_250hPa": false,
+        "temperature_700hPa": false
+      },
+      "errors": [],
+      "members": 39,
+      "has_control": true,
+      "n_variables_with_data": 6
+    },
+    "icon_eu_eps": {
+      "variables": {
+        "wind_speed_10m": true,
+        "wind_direction_10m": true,
+        "wind_gusts_10m": true,
+        "visibility": false,
+        "temperature_2m": true,
+        "dew_point_2m": false,
+        "relative_humidity_2m": false,
+        "cloud_cover": true,
+        "cloud_cover_low": false,
+        "cape": true,
+        "temperature_250hPa": false,
+        "relative_humidity_250hPa": false,
+        "wind_speed_250hPa": false,
+        "geopotential_height_250hPa": false,
+        "temperature_700hPa": false
+      },
+      "errors": [],
+      "members": 39,
+      "has_control": true,
+      "n_variables_with_data": 6
+    },
+    "gem_global": {
+      "variables": {
+        "wind_speed_10m": true,
+        "wind_direction_10m": true,
+        "wind_gusts_10m": false,
+        "visibility": false,
+        "temperature_2m": true,
+        "dew_point_2m": true,
+        "relative_humidity_2m": true,
+        "cloud_cover": true,
+        "cloud_cover_low": false,
+        "cape": true,
+        "temperature_250hPa": false,
+        "relative_humidity_250hPa": false,
+        "wind_speed_250hPa": false,
+        "geopotential_height_250hPa": false,
+        "temperature_700hPa": false
+      },
+      "errors": [],
+      "members": 20,
+      "has_control": true,
+      "n_variables_with_data": 7
+    },
+    "ukmo_global_ensemble_20km": {
+      "variables": {
+        "wind_speed_10m": true,
+        "wind_direction_10m": true,
+        "wind_gusts_10m": true,
+        "visibility": true,
+        "temperature_2m": true,
+        "dew_point_2m": true,
+        "relative_humidity_2m": true,
+        "cloud_cover": true,
+        "cloud_cover_low": false,
+        "cape": true,
+        "temperature_250hPa": false,
+        "relative_humidity_250hPa": false,
+        "wind_speed_250hPa": false,
+        "geopotential_height_250hPa": false,
+        "temperature_700hPa": false
+      },
+      "errors": [],
+      "members": 17,
+      "has_control": true,
+      "n_variables_with_data": 9
+    }
+  },
+  "openmeteo_previous_runs": {
+    "date": "2026-11-20",
+    "models": {
+      "ecmwf_ifs025_ensemble_mean": {
+        "variables": {
+          "wind_speed_10m_previous_day1": true,
+          "wind_speed_10m_spread_previous_day1": true,
+          "wind_gusts_10m_previous_day1": false,
+          "visibility_previous_day1": false
+        }
+      },
+      "ncep_gefs025_ensemble_mean": {
+        "variables": {
+          "wind_speed_10m_previous_day1": true,
+          "wind_speed_10m_spread_previous_day1": true,
+          "wind_gusts_10m_previous_day1": true,
+          "visibility_previous_day1": false
+        }
+      },
+      "ecmwf_aifs025_ensemble_mean": {
+        "variables": {
+          "wind_speed_10m_previous_day1": true,
+          "wind_speed_10m_spread_previous_day1": true,
+          "wind_gusts_10m_previous_day1": false,
+          "visibility_previous_day1": false
+        }
+      }
+    },
+    "pressure_level_probe": {
+      "variable": "temperature_250hPa_previous_day1",
+      "http_status": 400,
+      "response": "{\"error\":true,\"reason\":\"Invalid value: Cannot initialize SurfacePressureAndHeightVariable<VariableAndPreviousDay, VariableOrSpread<ForecastPressureVariable>, ForecastHeightVariable> from invalid Strin"
+    }
+  },
+  "dynamical_zarr": {
+    "catalog_children": [
+      "noaa-gfs-analysis",
+      "noaa-gfs-forecast",
+      "noaa-gfs-analysis-virtual",
+      "noaa-gfs-forecast-virtual",
+      "noaa-gefs-forecast-35-day",
+      "noaa-gefs-analysis",
+      "noaa-gefs-analysis-0-25-degree-virtual",
+      "noaa-gefs-forecast-10-day-0-25-degree-virtual",
+      "noaa-gefs-forecast-16-day-0-5-degree-virtual",
+      "noaa-gefs-forecast-35-day-0-5-degree-virtual",
+      "noaa-hrrr-forecast-18-hour-virtual",
+      "noaa-hrrr-forecast-48-hour",
+      "noaa-hrrr-forecast-48-hour-virtual",
+      "noaa-hrrr-analysis",
+      "noaa-rtma-analysis-virtual",
+      "noaa-rtma-ru-analysis-virtual",
+      "noaa-urma-analysis-virtual",
+      "noaa-hrrr-analysis-virtual",
+      "noaa-rrfs-forecast-sub-hourly-virtual",
+      "noaa-rrfs-forecast-18-hour-virtual",
+      "noaa-rrfs-forecast-84-hour-virtual",
+      "noaa-rrfs-ens-forecast-virtual",
+      "noaa-refs-forecast-hourly-virtual",
+      "noaa-refs-forecast-3-hourly-virtual",
+      "noaa-mrms-conus-analysis-hourly",
+      "ecmwf-aifs-single-forecast",
+      "ecmwf-aifs-single-forecast-virtual",
+      "ecmwf-aifs-ens-forecast",
+      "ecmwf-aifs-ens-forecast-virtual",
+      "ecmwf-ifs-ens-forecast-15-day-0-25-degree",
+      "ecmwf-ifs-ens-forecast-46-day-daily-1-5-degree",
+      "ecmwf-ifs-ens-forecast-46-day-6-hourly-1-5-degree",
+      "ecmwf-ifs-ens-forecast-6-day-0-25-degree-virtual",
+      "ecmwf-ifs-ens-forecast-6-day-0-1-degree-virtual",
+      "ecmwf-ifs-ens-forecast-15-day-0-25-degree-virtual",
+      "ecmwf-ifs-ens-forecast-15-day-0-1-degree-virtual",
+      "google-weathernext2-forecast-historical-virtual",
+      "google-weathernext2-forecast-operational-virtual",
+      "google-weathernext3-forecast-15-day-0-1-degree-virtual",
+      "google-weathernext3-forecast-15-day-0-05-degree-virtual",
+      "google-weathernext3-forecast-48-hour-0-1-degree-virtual",
+      "google-weathernext3-forecast-48-hour-0-05-degree-virtual",
+      "dwd-icon-eu-forecast-5-day",
+      "dwd-icon-eu-forecast-5-day-icosahedral",
+      "nasa-imerg-analysis-early",
+      "nasa-imerg-analysis-late",
+      "ucsb-chc-chirps-analysis-final",
+      "ucsb-chc-chirps-analysis-preliminary",
+      "eccc-hrdps-forecast"
+    ],
+    "datasets": {
+      "ecmwf-ifs-ens-forecast-15-day-0-25-degree": {
+        "main": {
+          "data_vars": [
+            "categorical_precipitation_type_surface",
+            "dew_point_temperature_2m",
+            "downward_long_wave_radiation_flux_surface",
+            "downward_short_wave_radiation_flux_surface",
+            "geopotential_height_500hpa",
+            "geopotential_height_850hpa",
+            "geopotential_height_925hpa",
+            "precipitation_surface",
+            "pressure_reduced_to_mean_sea_level",
+            "pressure_surface",
+            "temperature_2m",
+            "temperature_850hpa",
+            "temperature_925hpa",
+            "total_cloud_cover_atmosphere",
+            "wind_gust_10m",
+            "wind_u_100m",
+            "wind_u_10m",
+            "wind_v_100m",
+            "wind_v_10m"
+          ],
+          "dims": {
+            "init_time": 2238,
+            "lead_time": 85,
+            "ensemble_member": 51,
+            "latitude": 721,
+            "longitude": 1440
+          },
+          "ensemble_member": 51,
+          "first_init_time": "2020-10-15T00:00:00.000000000",
+          "last_init_time": "2026-11-30T00:00:00.000000000",
+          "n_init_times": 2238,
+          "lead_time_max_hours": 360.0
+        }
+      },
+      "noaa-gefs-forecast-35-day": {
+        "main": {
+          "data_vars": [
+            "categorical_freezing_rain_surface",
+            "categorical_ice_pellets_surface",
+            "categorical_rain_surface",
+            "categorical_snow_surface",
+            "downward_long_wave_radiation_flux_surface",
+            "downward_short_wave_radiation_flux_surface",
+            "geopotential_height_500hpa",
+            "geopotential_height_cloud_ceiling",
+            "maximum_temperature_2m",
+            "minimum_temperature_2m",
+            "percent_frozen_precipitation_surface",
+            "precipitable_water_atmosphere",
+            "precipitation_surface",
+            "pressure_80m",
+            "pressure_reduced_to_mean_sea_level",
+            "pressure_surface",
+            "relative_humidity_2m",
+            "temperature_2m",
+            "temperature_80m",
+            "total_cloud_cover_atmosphere",
+            "wind_gust_surface",
+            "wind_u_100m",
+            "wind_u_10m",
+            "wind_u_80m",
+            "wind_v_100m",
+            "wind_v_10m",
+            "wind_v_80m"
+          ],
+          "dims": {
+            "init_time": 2252,
+            "ensemble_member": 31,
+            "lead_time": 181,
+            "latitude": 721,
+            "longitude": 1440
+          },
+          "ensemble_member": 31,
+          "first_init_time": "2020-10-01T00:00:00.000000000",
+          "last_init_time": "2026-11-30T00:00:00.000000000",
+          "n_init_times": 2252,
+          "lead_time_max_hours": 840.0
+        }
+      },
+      "ecmwf-aifs-ens-forecast": {
+        "main": {
+          "data_vars": [
+            "dew_point_temperature_2m",
+            "downward_long_wave_radiation_flux_surface",
+            "downward_short_wave_radiation_flux_surface",
+            "geopotential_height_500hpa",
+            "geopotential_height_850hpa",
+            "geopotential_height_925hpa",
+            "precipitation_surface",
+            "pressure_reduced_to_mean_sea_level",
+            "pressure_surface",
+            "temperature_2m",
+            "temperature_850hpa",
+            "temperature_925hpa",
+            "total_cloud_cover_atmosphere",
+            "wind_u_100m",
+            "wind_u_10m",
+            "wind_v_100m",
+            "wind_v_10m"
+          ],
+          "dims": {
+            "init_time": 2066,
+            "lead_time": 61,
+            "ensemble_member": 51,
+            "latitude": 721,
+            "longitude": 1440
+          },
+          "ensemble_member": 51,
+          "first_init_time": "2025-07-02T00:00:00.000000000",
+          "last_init_time": "2026-11-30T06:00:00.000000000",
+          "n_init_times": 2066,
+          "lead_time_max_hours": 360.0
+        }
+      },
+      "ecmwf-ifs-ens-forecast-15-day-0-25-degree-virtual": {
+        "main": {
+          "data_vars": [
+            "categorical_precipitation_type_surface",
+            "convective_available_potential_energy_surface",
+            "convective_precipitation_run_total_surface",
+            "dew_point_temperature_2m",
+            "downward_long_wave_radiation_run_total_surface",
+            "downward_short_wave_radiation_run_total_surface",
+            "eastward_turbulent_surface_stress_run_total_surface",
+            "geopotential_height_surface",
+            "high_cloud_cover",
+            "land_sea_mask_surface",
+            "low_cloud_cover",
+            "maximum_temperature_2m",
+            "medium_cloud_cover",
+            "minimum_temperature_2m",
+            "most_unstable_convective_available_potential_energy_surface",
+            "net_long_wave_radiation_run_total_atmosphere_top",
+            "net_long_wave_radiation_run_total_surface",
+            "net_short_wave_radiation_run_total_surface",
+            "northward_turbulent_surface_stress_run_total_surface",
+            "precipitable_water_atmosphere",
+            "precipitation_rate_surface",
+            "pressure_reduced_to_mean_sea_level",
+            "pressure_surface",
+            "runoff_water_equivalent_run_total_surface",
+            "sea_ice_thickness_surface",
+            "sea_surface_height",
+            "sea_water_velocity_u_surface",
+            "sea_water_velocity_v_surface",
+            "skin_temperature_surface",
+            "slope_of_sub_gridscale_orography_surface",
+            "snow_albedo_surface",
+            "snow_density_surface",
+            "snow_water_equivalent_surface",
+            "snowfall_water_equivalent_run_total_surface",
+            "soil_temperature_layer_1",
+            "soil_temperature_layer_2",
+            "soil_temperature_layer_3",
+            "soil_temperature_layer_4",
+            "standard_deviation_of_sub_gridscale_orography_surface",
+            "temperature_2m",
+            "total_cloud_cover_atmosphere",
+            "total_column_cloud_ice_water_atmosphere",
+            "total_column_cloud_liquid_water_atmosphere",
+            "total_column_rain_water_atmosphere",
+            "total_column_water_atmosphere",
+            "total_precipitation_run_total_surface",
+            "volumetric_soil_moisture_layer_1",
+            "volumetric_soil_moisture_layer_2",
+            "volumetric_soil_moisture_layer_3",
+            "volumetric_soil_moisture_layer_4",
+            "wind_gust_10m",
+            "wind_u_100m",
+            "wind_u_10m",
+            "wind_v_100m",
+            "wind_v_10m"
+          ],
+          "dims": {
+            "init_time": 1947,
+            "lead_time": 85,
+            "ensemble_member": 51,
+            "latitude": 721,
+            "longitude": 1440
+          },
+          "ensemble_member": 51,
+          "first_init_time": "2024-04-01T00:00:00.000000000",
+          "last_init_time": "2026-11-30T00:00:00.000000000",
+          "n_init_times": 1947,
+          "lead_time_max_hours": 360.0
+        },
+        "pressure_level_group": {
+          "data_vars": [
+            "divergence",
+            "geopotential",
+            "geopotential_height",
+            "relative_humidity",
+            "relative_vorticity",
+            "specific_humidity",
+            "temperature",
+            "vertical_velocity",
+            "wind_u",
+            "wind_v"
+          ],
+          "dims": {
+            "init_time": 1947,
+            "lead_time": 85,
+            "ensemble_member": 51,
+            "latitude": 721,
+            "longitude": 1440,
+            "pressure_level": 14
+          },
+          "ensemble_member": 51,
+          "first_init_time": "2024-04-01T00:00:00.000000000",
+          "last_init_time": "2026-11-30T00:00:00.000000000",
+          "n_init_times": 1947,
+          "lead_time_max_hours": 360.0,
+          "pressure_level": [
+            10.0,
+            50.0,
+            100.0,
+            150.0,
+            200.0,
+            250.0,
+            300.0,
+            400.0,
+            500.0,
+            600.0,
+            700.0,
+            850.0,
+            925.0,
+            1000.0
+          ]
+        }
+      },
+      "noaa-gefs-forecast-10-day-0-25-degree-virtual": {
+        "main": {
+          "data_vars": [
+            "categorical_freezing_rain_surface",
+            "categorical_ice_pellets_surface",
+            "categorical_rain_surface",
+            "categorical_snow_surface",
+            "convective_available_potential_energy_180_0mb",
+            "convective_available_potential_energy_surface",
+            "convective_inhibition_180_0mb",
+            "convective_inhibition_surface",
+            "dew_point_temperature_2m",
+            "downward_long_wave_radiation_flux_surface",
+            "downward_short_wave_radiation_flux_surface",
+            "geopotential_height_cloud_ceiling",
+            "ice_thickness_surface",
+            "latent_heat_flux_surface",
+            "maximum_temperature_2m",
+            "minimum_temperature_2m",
+            "percent_frozen_precipitation_surface",
+            "precipitable_water_atmosphere",
+            "pressure_reduced_to_mean_sea_level",
+            "pressure_reduced_to_mean_sea_level_eta_model",
+            "pressure_surface",
+            "relative_humidity_2m",
+            "sensible_heat_flux_surface",
+            "snow_thickness_surface",
+            "snow_water_equivalent_surface",
+            "soil_temperature_0_10cm",
+            "storm_relative_helicity_3000_0m",
+            "temperature_2m",
+            "total_cloud_cover_atmosphere",
+            "total_precipitation_surface",
+            "upward_long_wave_radiation_flux_surface",
+            "upward_long_wave_radiation_flux_top_of_atmosphere",
+            "upward_short_wave_radiation_flux_surface",
+            "visibility_surface",
+            "volumetric_soil_moisture_0_10cm",
+            "wind_gust_surface",
+            "wind_u_10m",
+            "wind_v_10m"
+          ],
+          "dims": {
+            "init_time": 9007,
+            "ensemble_member": 31,
+            "lead_time": 81,
+            "latitude": 721,
+            "longitude": 1440
+          },
+          "ensemble_member": 31,
+          "first_init_time": "2020-10-01T00:00:00.000000000",
+          "last_init_time": "2026-11-30T12:00:00.000000000",
+          "n_init_times": 9007,
+          "lead_time_max_hours": 240.0
+        },
+        "pressure_level_group": {
+          "error": "GroupNotFoundError: No group found in store <icechunk.IcechunkStore>\nread_only: True\nsnapshot_id: QZ0ZP6FM7QZBJH15SJGG\nbranch: None\n at path 'pressure_level'"
+        }
+      }
+    }
+  },
+  "iem_metar": {
+    "LEMD": {
+      "probes": {
+        "1995": 23
+      },
+      "first_year_with_data": 1995,
+      "reports_2025_01_10": 51
+    },
+    "LEMG": {
+      "probes": {
+        "1995": 24
+      },
+      "first_year_with_data": 1995,
+      "reports_2025_01_10": 48
+    }
+  },
+  "iem_pireps": {
+    "window": "2025-01-10T00:00Z/2025-01-11T00:00Z",
+    "columns": [
+      "VALID",
+      "URGENT",
+      "AIRCRAFT",
+      "REPORT",
+      "ICING",
+      "TURBULENCE",
+      "ATRCC",
+      "PRODUCT_ID",
+      "FL",
+      "LAT",
+      "LON"
+    ],
+    "rows": 5552,
+    "with_turbulence": 3345,
+    "with_icing": 1660,
+    "in_europe_bbox_35_60N_15W_30E": 0
+  }
+}
