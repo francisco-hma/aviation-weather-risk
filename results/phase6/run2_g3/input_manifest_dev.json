@@ -1,0 +1,644 @@
+{
+ "generated_utc": "2026-12-01T09:08:19+00:00",
+ "final": false,
+ "inputs": {
+  "upper/contrails/contrail_points/2020-10.parquet": {
+   "bytes": 4948466,
+   "sha256": "46100299438c5e55b766993ac584406928fba1ad023dc363b4799f7decb75e53"
+  },
+  "upper/contrails/contrail_points/2020-11.parquet": {
+   "bytes": 4473093,
+   "sha256": "dfc9ba50aba87650ea642f9ff8e7729de41352efa2351ceedf1e318183a94d91"
+  },
+  "upper/contrails/contrail_points/2020-12.parquet": {
+   "bytes": 4534793,
+   "sha256": "d0f990d22f3bef23d1f7afc2770d476211ee0fec24c06d23ea8cb5666ccdfb9c"
+  },
+  "upper/contrails/contrail_points/2021-01.parquet": {
+   "bytes": 4623527,
+   "sha256": "e0fbc130a9205c69b01667e5c31a5f04762f7f899c0831fadd8d99c082522586"
+  },
+  "upper/contrails/contrail_points/2021-02.parquet": {
+   "bytes": 4367413,
+   "sha256": "3d6619b6755f85e1f8a1828077cff112b73acd5b48b0c0a96308ead64ef3d804"
+  },
+  "upper/contrails/contrail_points/2021-03.parquet": {
+   "bytes": 4382938,
+   "sha256": "cc0bd30839bea7568346ebb85576cfd28f1ba107e2f02b4fb1b33ed45775aa32"
+  },
+  "upper/contrails/contrail_points/2021-04.parquet": {
+   "bytes": 4635734,
+   "sha256": "ad652f100d8766e491c56c459ede870f7870e3031e887b8644d276157b2e94c9"
+  },
+  "upper/contrails/contrail_points/2021-05.parquet": {
+   "bytes": 4572442,
+   "sha256": "82425b9367bf14894f1a374ff6eae24ee6586c67fc7ce9bc1320d886467f3917"
+  },
+  "upper/contrails/contrail_points/2021-06.parquet": {
+   "bytes": 4576337,
+   "sha256": "8a88b82f89fd1bfc33c01b274488c37048a2a43411dce9897c543a75765a7fcd"
+  },
+  "upper/contrails/contrail_points/2021-07.parquet": {
+   "bytes": 4834767,
+   "sha256": "41ae81f76f126c3445d9d2acc9cc4f00071364fd7d74940b83e6e6a38ded095d"
+  },
+  "upper/contrails/contrail_points/2021-08.parquet": {
+   "bytes": 4413497,
+   "sha256": "eca593661b4915d286c7a1dbdcec6345b95ede64f26c4824eda7c8d56baeb1ca"
+  },
+  "upper/contrails/contrail_points/2021-09.parquet": {
+   "bytes": 4349201,
+   "sha256": "7bca32351dbece23cfeccfe35426f6b79c2faa49c4874803b1d3b4f55185da20"
+  },
+  "upper/contrails/contrail_points/2021-10.parquet": {
+   "bytes": 4386806,
+   "sha256": "a28ff403dc281fd0c0a2bcf02a9952b23ce8c4c9a3fd34f66680a827fb31e0f6"
+  },
+  "upper/contrails/contrail_points/2021-11.parquet": {
+   "bytes": 4565798,
+   "sha256": "1e029022a9e7038f1c443882028827f816cd0ec453bef922fd97819d8b13ee27"
+  },
+  "upper/contrails/contrail_points/2021-12.parquet": {
+   "bytes": 4994228,
+   "sha256": "ea2adfec4ff491e445e86fc08ac7ff34037bd7a4df2e153fee371243c68a53bc"
+  },
+  "upper/contrails/contrail_points/2022-01.parquet": {
+   "bytes": 4603249,
+   "sha256": "1d8225550791c59cffb9eae58f84de6bf2caa4eca9bf0c2fc27b8e61b9f58d12"
+  },
+  "upper/contrails/contrail_points/2022-02.parquet": {
+   "bytes": 4102443,
+   "sha256": "e78deb2a48f43295c59622970c8666869c5cfd0d73efb9ab16a49c53d84616f6"
+  },
+  "upper/contrails/contrail_points/2022-03.parquet": {
+   "bytes": 5049207,
+   "sha256": "b90c125ab316df415288c11330e0bc6cf845bfe5b865f2cf1ae583f0563aef66"
+  },
+  "upper/contrails/contrail_points/2022-04.parquet": {
+   "bytes": 4726460,
+   "sha256": "123c75cc35ac85c3ae175f50f0e9bcb03d58fdf81d33d526cba67d5b0e496320"
+  },
+  "upper/contrails/contrail_points/2022-05.parquet": {
+   "bytes": 4674347,
+   "sha256": "8ec62c08207408eb38a244931ef3d8b845b5518a0104c586957fbce517dcda6c"
+  },
+  "upper/contrails/contrail_points/2022-06.parquet": {
+   "bytes": 4574635,
+   "sha256": "8c493029c142edef14950fc35c3c8e7583b0089439fe88e8da8257c677a54a4e"
+  },
+  "upper/contrails/contrail_points/2022-07.parquet": {
+   "bytes": 4433830,
+   "sha256": "22614fa9b7b6a497053546eb1a6e6726e4ddff14f9e8f303a1b121bd882cef59"
+  },
+  "upper/contrails/contrail_points/2022-08.parquet": {
+   "bytes": 4840609,
+   "sha256": "c8f1a3f0d38b6878f45bab1c0a60c54758ab135c6b1e6d9cf19051af94f0bd99"
+  },
+  "upper/contrails/contrail_points/2022-09.parquet": {
+   "bytes": 4362481,
+   "sha256": "8f05cc260ca204bcadeb6f9059f8f6ea1871c9743be30e45cecb6ed17808c164"
+  },
+  "upper/contrails/contrail_points/2022-10.parquet": {
+   "bytes": 4279658,
+   "sha256": "48705a667456a73888426791fe680c2f5b1368f852b0a0d4f4c3ae0f96d9f38a"
+  },
+  "upper/contrails/contrail_points/2022-11.parquet": {
+   "bytes": 4444125,
+   "sha256": "839533d6050d33c70aa9ef5c5cba303d7d18a79ca05177f7a8a16ce686c87990"
+  },
+  "upper/contrails/contrail_points/2022-12.parquet": {
+   "bytes": 4655656,
+   "sha256": "5c1b47719faa398b6836b0b1ad3fb41483b9857017ced8bfb7f9c31b96e806bb"
+  },
+  "upper/contrails/contrail_points/2023-01.parquet": {
+   "bytes": 5131072,
+   "sha256": "6f48f917d63755a92e395c44a40486819d0da022cd6b341c1aa96e0e88678235"
+  },
+  "upper/contrails/contrail_points/2023-02.parquet": {
+   "bytes": 4111429,
+   "sha256": "dc0f5693e437e02dd3f8c51c47e51a62135704aa47d3f91cc19ee1150742a683"
+  },
+  "upper/contrails/contrail_points/2023-03.parquet": {
+   "bytes": 4764118,
+   "sha256": "bedbff2e7ab7b0e9fd7749b758561da75dbb190a90730017fc030c778349d239"
+  },
+  "upper/contrails/contrail_points/2023-04.parquet": {
+   "bytes": 4760273,
+   "sha256": "3c4c902c1a26e3a9100f3242bc91e1176a63ed38a7862c0e0285202a920b8a78"
+  },
+  "upper/contrails/contrail_points/2023-05.parquet": {
+   "bytes": 5090322,
+   "sha256": "573c249c1da92694d4a2197e52776b1289fb7212871035e795d8da163f9f7ace"
+  },
+  "upper/contrails/contrail_points/2023-06.parquet": {
+   "bytes": 4580612,
+   "sha256": "af1e3c8a06f7d0b26e760c53b3da103917b573a946829816dfa9709207cf61cf"
+  },
+  "upper/contrails/contrail_points/2023-07.parquet": {
+   "bytes": 4415475,
+   "sha256": "49af00c71f9d9c102c567108aceaedaf2882962089be5ecb92f7033404174d04"
+  },
+  "upper/contrails/contrail_points/2023-08.parquet": {
+   "bytes": 4347740,
+   "sha256": "4fe023975d5c8d2864e595792f4dff79049fdbba6c94d508aa5bc689ed2ccf26"
+  },
+  "upper/contrails/contrail_points/2023-09.parquet": {
+   "bytes": 4405040,
+   "sha256": "23ea6f8e1307f009ddb8d0242614bb2deda55068d4609a14e61638bbaa6520c8"
+  },
+  "upper/contrails/contrail_points/2023-10.parquet": {
+   "bytes": 4894715,
+   "sha256": "087ac42c0ed6ac8cbb00be7197050a1da773a7ad92204a103caa293a0d14e774"
+  },
+  "upper/contrails/contrail_points/2023-11.parquet": {
+   "bytes": 4524511,
+   "sha256": "920a8c3ca0ffff8368e6fe9c479776628ff5e1031ef08f4f39f3f8e56ba47aad"
+  },
+  "upper/contrails/contrail_points/2023-12.parquet": {
+   "bytes": 4655492,
+   "sha256": "9762c6fd6917daf9252cc239fab21d81d120b861c902e12476c5f2052a47ca3a"
+  },
+  "upper/contrails/contrail_points/2024-01.parquet": {
+   "bytes": 4643762,
+   "sha256": "860f89ed4de9e4b6a7bf7e95a358435f924fc11e384ed146bd4cd7da833fd079"
+  },
+  "upper/contrails/contrail_points/2024-02.parquet": {
+   "bytes": 4648712,
+   "sha256": "e46f1adebecc23a82ab7dc1c0e00ba45262cef293a5a76c5bfa5d72a64e455a6"
+  },
+  "upper/contrails/contrail_points/2024-03.parquet": {
+   "bytes": 4682020,
+   "sha256": "741bd3382ae7a2f0f159b67ce681e9b565309a6e6c4e32e65898664992a6b3d1"
+  },
+  "upper/contrails/contrail_points/2024-04.parquet": {
+   "bytes": 4692398,
+   "sha256": "4a81019c89031c33ccf55ee8e7e99e6d3677923c70ca33e102ec785814789a60"
+  },
+  "upper/contrails/contrail_points/2024-05.parquet": {
+   "bytes": 5194516,
+   "sha256": "10d96022d9a3ac415d5e4809c52fe32fa72e1de2b2af47f6abacd7f1a6d8969f"
+  },
+  "upper/contrails/contrail_points/2024-06.parquet": {
+   "bytes": 4609643,
+   "sha256": "7e1cb9e22f9499ee380f06b9d7c2524c5952925c7b625ed384ab4cec4d0acef2"
+  },
+  "upper/contrails/contrail_points/2024-07.parquet": {
+   "bytes": 4456319,
+   "sha256": "7e176449e5de76b4e3d12f28cf53feb9233eab40d10210131188ce086f2a76d1"
+  },
+  "upper/contrails/contrail_points/2024-08.parquet": {
+   "bytes": 4405233,
+   "sha256": "b90cc92f8dd1525f75489ed1dd956b67fb42485508613ea59fae0cfb30f8246d"
+  },
+  "upper/contrails/contrail_points/2024-09.parquet": {
+   "bytes": 4493224,
+   "sha256": "38ad0d8f4354e5e3f5c7c64fa9fc80737533bbbc77aecd60553eb22213e4a83a"
+  },
+  "upper/contrails/contrail_points/2024-10.parquet": {
+   "bytes": 4754982,
+   "sha256": "6eaf355ad665e91b97b664de221f37238ef3c436c29c53a494bb07a4f8dba39f"
+  },
+  "upper/contrails/contrail_points/2024-11.parquet": {
+   "bytes": 4508198,
+   "sha256": "19e3120c613b8a8ffc19a016e04343a541c919dfea2fa649d897924afc493501"
+  },
+  "upper/contrails/contrail_points/2024-12.parquet": {
+   "bytes": 4735387,
+   "sha256": "219574b70b20157d8bc20d3c6451f87b4bb8aa7615f15ffb282bfa3fe5136b0d"
+  },
+  "upper/contrails/contrail_points/2025-01.parquet": {
+   "bytes": 4670133,
+   "sha256": "319ca5eba724a86da5b72103da3e2d33ea5426fb227cf66a6c9fb45f26f8b58e"
+  },
+  "upper/contrails/contrail_points/2025-02.parquet": {
+   "bytes": 4722267,
+   "sha256": "087845ff6cad7e602acecbeb84875aefb1f265edc187992f005b4c8c5bd0544c"
+  },
+  "upper/contrails/contrail_points/2025-03.parquet": {
+   "bytes": 4628776,
+   "sha256": "d40f6d1261e77adb062cd6b9b7f3c2cdb6d91cdbdb4320f13ec4ec50d4eb3f96"
+  },
+  "upper/contrails/contrail_points/2025-04.parquet": {
+   "bytes": 4666283,
+   "sha256": "7d6c9175fb8ded461b1ccdf9b3ded223f4d2dc129809cde6fd70f906ef71cbff"
+  },
+  "upper/contrails/contrail_points/2025-05.parquet": {
+   "bytes": 4707230,
+   "sha256": "d23722b705c9da4ec1f065a1b9bee5bb04511f42de6b6f378264437cd36fbb35"
+  },
+  "upper/contrails/contrail_points/2025-06.parquet": {
+   "bytes": 4594626,
+   "sha256": "9febcdc5fc62d08a122c640fec40235aa2ff5f05bdfde3ad2dff346a64b262b9"
+  },
+  "upper/contrails/contrail_points/2025-07.parquet": {
+   "bytes": 4898440,
+   "sha256": "95f109c34e9f62166200022a7c55785a492a8d35f7cc6bdb9d1de7421d312f00"
+  },
+  "upper/contrails/contrail_points/2025-08.parquet": {
+   "bytes": 4354529,
+   "sha256": "9b3fbcfbee81c9f7714532cea9a2527e8ec74b030ae13615ca158b1df671fc0f"
+  },
+  "upper/contrails/contrail_points/2025-09.parquet": {
+   "bytes": 4295379,
+   "sha256": "331b0a8f9a97c29162be45e5c032ad8075312e47b270eaa65eb9b7e91455aaf2"
+  },
+  "upper/contrails/contrail_points/2025-10.parquet": {
+   "bytes": 4482541,
+   "sha256": "958c572aa72b67cec0e5b38e0031a916dd413b0b10f9bdc0358a0066fffc9cb3"
+  },
+  "upper/contrails/contrail_points/2025-11.parquet": {
+   "bytes": 4618569,
+   "sha256": "82e6540b94ce9d4d6919ef25f437b9af8b03876de2f05f5e62f9e9a253e63c54"
+  },
+  "upper/contrails/contrail_points/2025-12.parquet": {
+   "bytes": 5202354,
+   "sha256": "d139433821b17135940f72fc884bd783aa39190daab937b5d5e0dc8ccef3a3e8"
+  },
+  "upper/contrails/contrail_points/2026-01.parquet": {
+   "bytes": 4730353,
+   "sha256": "f13b2403218e6e4dc75102804fae86e2874227920603eecfe96151484c2aeb7b"
+  },
+  "upper/contrails/contrail_points/2026-02.parquet": {
+   "bytes": 4179573,
+   "sha256": "b5164edb6009dbf2f5542e9008df558fd195b09e5fd9f615d0bb194ac33dfb32"
+  },
+  "upper/contrails/contrail_points/2026-03.parquet": {
+   "bytes": 5118877,
+   "sha256": "fb52348ba34496afff1eef2f542d447772175e9084ee75281e0eaeda910557d0"
+  },
+  "upper/contrails/contrail_points/2026-04.parquet": {
+   "bytes": 4698981,
+   "sha256": "400216dd6932e737c4e3a2bf2c2bdd2031d1dcd537afad5d0c8d9ca6fad44541"
+  },
+  "upper/contrails/contrail_points/2026-05.parquet": {
+   "bytes": 4741958,
+   "sha256": "762e4f4b8fdd0d99d6f6d13efdb63ccfc5a5dfd55b4b751c0df533e0db791935"
+  },
+  "upper/contrails/contrail_points/2026-06.parquet": {
+   "bytes": 4546519,
+   "sha256": "8ef2331fc33035769e311f69cffbe0591a277dba17852193c10ffca045c3185f"
+  },
+  "upper/contrails/contrail_points/2026-07.parquet": {
+   "bytes": 4348468,
+   "sha256": "66b31556367e5cd7b2b9dce68c594c59bbd32854bd053ad423cb668b09d7086c"
+  },
+  "upper/contrails/contrail_points/2026-08.parquet": {
+   "bytes": 4803178,
+   "sha256": "126ddc0530c07e0b847fad63df4c1707c21f6aef9f704a3871a68ee54ff0293e"
+  },
+  "upper/contrails/contrail_points/2026-09.parquet": {
+   "bytes": 4365810,
+   "sha256": "b0ee5fbacd1733d88ba339b162550564bd4c71c73b82d4639c92d8110680b532"
+  },
+  "upper/contrails/contrail_points/2026-10.parquet": {
+   "bytes": 4389856,
+   "sha256": "b9d572c833c81d43e62c1b8aa83ceef40d273941b08aca35b2f8afc4ea4e9b13"
+  },
+  "upper/contrails/contrail_points/2026-11.parquet": {
+   "bytes": 4452857,
+   "sha256": "0b03a079110c57111ae841a21e768ffcca13549f262614e1a15d32b7d0712b3b"
+  },
+  "upper/contrails/contrail_box/2020-10.parquet": {
+   "bytes": 4320660,
+   "sha256": "7a54a4ae8de3d5141bd6b1d7ac973e0999599ccb1dcafd965b40094ed4eeb0c1"
+  },
+  "upper/contrails/contrail_box/2020-11.parquet": {
+   "bytes": 3911770,
+   "sha256": "37350c9e74c1c67e0561819d06dff94d74bdfd54d2dccbfa2969d27ba5ad7951"
+  },
+  "upper/contrails/contrail_box/2020-12.parquet": {
+   "bytes": 3919874,
+   "sha256": "0ad4e3409f40f9f4b5839843d6543486389979cadda30f3bb7a490f6db6d0416"
+  },
+  "upper/contrails/contrail_box/2021-01.parquet": {
+   "bytes": 3924162,
+   "sha256": "04ffcf70f1f702568ac2551d8ff151483e2bd11b044f4703641b82c6d1fa382d"
+  },
+  "upper/contrails/contrail_box/2021-02.parquet": {
+   "bytes": 3924944,
+   "sha256": "215b270a72032e202c28854888b2c0e82731af5ed0a16aaed14bac69c0e4a6e7"
+  },
+  "upper/contrails/contrail_box/2021-03.parquet": {
+   "bytes": 3904922,
+   "sha256": "ba7b34fc59b8aae2fcc2fd7cb557d9074b8fe1c0b6cd1c237b651484cf91037e"
+  },
+  "upper/contrails/contrail_box/2021-04.parquet": {
+   "bytes": 3923553,
+   "sha256": "c8b66d36a0498201fb59622207ccacb47784a98cadadda11e690e956200bf8f6"
+  },
+  "upper/contrails/contrail_box/2021-05.parquet": {
+   "bytes": 3914571,
+   "sha256": "76ee51751e8936c0d96437b7c7ed3b63fdb0bcf657d102164fba2dbeaa3d40a9"
+  },
+  "upper/contrails/contrail_box/2021-06.parquet": {
+   "bytes": 3950481,
+   "sha256": "8c67b4dffc1e33b5d2da896cb07974cef2cc73172e734ef785d82d4dd8e645e6"
+  },
+  "upper/contrails/contrail_box/2021-07.parquet": {
+   "bytes": 4307726,
+   "sha256": "89e07251a13ba82b27af02b2f5573c619e8ac1f6163b2f60e7dd82ff7e880a86"
+  },
+  "upper/contrails/contrail_box/2021-08.parquet": {
+   "bytes": 3917743,
+   "sha256": "3bfe68795a50d190c188629bea6b767f6f0b02a9533c84da48da1a1e6f04af14"
+  },
+  "upper/contrails/contrail_box/2021-09.parquet": {
+   "bytes": 3924123,
+   "sha256": "da79ba9f77721532d97660ac39c0c0e4e02f19b70f54a0fb110b08404148ac37"
+  },
+  "upper/contrails/contrail_box/2021-10.parquet": {
+   "bytes": 3916702,
+   "sha256": "eb0f4ca2c30321be58174351bb0b57b50a9147a36c6144d2b16cb6c4e11d9648"
+  },
+  "upper/contrails/contrail_box/2021-11.parquet": {
+   "bytes": 3934988,
+   "sha256": "f2d9d32c93a9dd289b6c0e6cdc442ecd3bf63788ebf828acf44923b4c4c4e08a"
+  },
+  "upper/contrails/contrail_box/2021-12.parquet": {
+   "bytes": 4290556,
+   "sha256": "3db6f2ee5b3c913ec79596d638727de55e68ce8ba1c52f152a282d83f38bbbdd"
+  },
+  "upper/contrails/contrail_box/2022-01.parquet": {
+   "bytes": 3882139,
+   "sha256": "339c2e8738c4f74d8bce3b396e9bcb9669299559d6b2066b42b23cbfd6deaf07"
+  },
+  "upper/contrails/contrail_box/2022-02.parquet": {
+   "bytes": 3512368,
+   "sha256": "c45a504943dfb84ac7cc49274f3d9b2b442e525655f1d1397c9f777be5fe1063"
+  },
+  "upper/contrails/contrail_box/2022-03.parquet": {
+   "bytes": 4324820,
+   "sha256": "9a8d2c78d3e0a8e74ba64a407a1228dab8a36d9a3ae29b9809b45adf188cb4db"
+  },
+  "upper/contrails/contrail_box/2022-04.parquet": {
+   "bytes": 3938199,
+   "sha256": "48c13ea2e192db749f732a674071ee433f2303335944892caf606edb9383cf76"
+  },
+  "upper/contrails/contrail_box/2022-05.parquet": {
+   "bytes": 3910499,
+   "sha256": "cbb638d4a4943113f59f6e2cbb6a86b64df43b96bc68028355a9116c7777c57f"
+  },
+  "upper/contrails/contrail_box/2022-06.parquet": {
+   "bytes": 3936501,
+   "sha256": "9f288311251abfbce8285470ec7ef2f1d3c83763ae927563d4748349c4bce6ca"
+  },
+  "upper/contrails/contrail_box/2022-07.parquet": {
+   "bytes": 3900040,
+   "sha256": "0ecdc6e8f253fc2536cc2db4d5fd44badca56bc7098e6fb00ee26f6b2c1d358f"
+  },
+  "upper/contrails/contrail_box/2022-08.parquet": {
+   "bytes": 4324295,
+   "sha256": "ba1d93f335048c72b348e1ca06f5aff0752b82d8534b15f2c97e4204884ae397"
+  },
+  "upper/contrails/contrail_box/2022-09.parquet": {
+   "bytes": 3917331,
+   "sha256": "4d62ecef39c8c1b1fc0fdcfe04f3e23adb4ffd668fe328d2ba48188a41e0495d"
+  },
+  "upper/contrails/contrail_box/2022-10.parquet": {
+   "bytes": 3893491,
+   "sha256": "480ff064dca3251392d5dff18e77b81cc989409535a077238f8f7d2021c0a12a"
+  },
+  "upper/contrails/contrail_box/2022-11.parquet": {
+   "bytes": 3905135,
+   "sha256": "368e088db62d879ac0e7323df2661ad33097818c46c1cc7c7e79a317d81bc64f"
+  },
+  "upper/contrails/contrail_box/2022-12.parquet": {
+   "bytes": 3922587,
+   "sha256": "3da49e9cfd464e82123c3972d20a46be168c3ba2cc1f15f5e44a915a93d328fa"
+  },
+  "upper/contrails/contrail_box/2023-01.parquet": {
+   "bytes": 4301311,
+   "sha256": "77889d1c636c7927a755e2ec290ed7655aaa1e33eb05cb5edd6152711d8d7959"
+  },
+  "upper/contrails/contrail_box/2023-02.parquet": {
+   "bytes": 3515908,
+   "sha256": "43c2af766c2beddfc74da0041799de6f0cd4532516efe8d8614e930c760c9b20"
+  },
+  "upper/contrails/contrail_box/2023-03.parquet": {
+   "bytes": 3939173,
+   "sha256": "0f41652ad798d4b19d541f595c51ca990cb0994a6cbc1b165b0e67d1c778c664"
+  },
+  "upper/contrails/contrail_box/2023-04.parquet": {
+   "bytes": 3911772,
+   "sha256": "f33c6d145a88119dc5b22adc5649756e7411f2060446f5f6a9d93fdb37e4a27d"
+  },
+  "upper/contrails/contrail_box/2023-05.parquet": {
+   "bytes": 4326815,
+   "sha256": "613dec34fc7f4495bc4b56566206da8df0b4ad5b58379bdcc5dc510242763176"
+  },
+  "upper/contrails/contrail_box/2023-06.parquet": {
+   "bytes": 3921734,
+   "sha256": "753d04d7f53dc3ed53323771fcdfed671fda94652a63fcee66f8b910ce61fb9f"
+  },
+  "upper/contrails/contrail_box/2023-07.parquet": {
+   "bytes": 3915210,
+   "sha256": "2da671df07ad265e7dcaabc8dadabb9ff1e3ceb8586eec4c86736e0bc368de0a"
+  },
+  "upper/contrails/contrail_box/2023-08.parquet": {
+   "bytes": 3898522,
+   "sha256": "2c532e259760a43f72cc69976a8c794bf9bab25d9c90b2d2517cdb78e857c497"
+  },
+  "upper/contrails/contrail_box/2023-09.parquet": {
+   "bytes": 3938893,
+   "sha256": "333ff8eb1aaa7d39cbfce010d59e1bfd61c25a23d867a2a49bfb32e25c673bd7"
+  },
+  "upper/contrails/contrail_box/2023-10.parquet": {
+   "bytes": 4307944,
+   "sha256": "1145b4b67f69d712a14a9f37842b0c5ad3fdad1182a0f7bf88bc2efb241ac736"
+  },
+  "upper/contrails/contrail_box/2023-11.parquet": {
+   "bytes": 3911843,
+   "sha256": "cfa50bf189a520710de74006c12755e1ac0851f5ac884603fa02c220fe5209ae"
+  },
+  "upper/contrails/contrail_box/2023-12.parquet": {
+   "bytes": 3914999,
+   "sha256": "2b02c3a8f8a018538c859aa4ba1eda2ad9958b397bbf95a996b30e592ed29c1f"
+  },
+  "upper/contrails/contrail_box/2024-01.parquet": {
+   "bytes": 3925646,
+   "sha256": "53094f79e5345326a28d4b9810d45d1a6ce4df5d670f7ab2d3abfca3bafbdebe"
+  },
+  "upper/contrails/contrail_box/2024-02.parquet": {
+   "bytes": 3947454,
+   "sha256": "9670ea78fb6597a0f9e8519ab239339b19615ea1b3133a7632b21dad8815335a"
+  },
+  "upper/contrails/contrail_box/2024-03.parquet": {
+   "bytes": 3945716,
+   "sha256": "2f9dfae8d86d1b24f75b4dfedb2b73a0a37f7d29a6a4c97c4c8fba78fa6cda0f"
+  },
+  "upper/contrails/contrail_box/2024-04.parquet": {
+   "bytes": 3941023,
+   "sha256": "b082af467b126618183205c07cb207bd929dec5abf438a245218f560f5f59876"
+  },
+  "upper/contrails/contrail_box/2024-05.parquet": {
+   "bytes": 4349052,
+   "sha256": "fe4536e52bc3386e948b4f5399d62e89971b40575701bd74897545483e8202f1"
+  },
+  "upper/contrails/contrail_box/2024-06.parquet": {
+   "bytes": 3950429,
+   "sha256": "d92da07e27544feeea2a3c9152fba2fe68d2b44902b8f12843dd0cb0a9e31315"
+  },
+  "upper/contrails/contrail_box/2024-07.parquet": {
+   "bytes": 3891314,
+   "sha256": "dea44c646c73f7c5bd0867d7f866d60f8ef65db8649b4e88fb6fea76fd0d1929"
+  },
+  "upper/contrails/contrail_box/2024-08.parquet": {
+   "bytes": 3923062,
+   "sha256": "cac22bde0483e5c3b97bb996ebafe20217c071aebcceac476604d482cdabe2bc"
+  },
+  "upper/contrails/contrail_box/2024-09.parquet": {
+   "bytes": 3935104,
+   "sha256": "882e84b56c8cfdb508fbd03d0a11f64d9b6d8894fa8d100f79f74afdf0c4ed4b"
+  },
+  "upper/contrails/contrail_box/2024-10.parquet": {
+   "bytes": 4322958,
+   "sha256": "f9f333fc81703a5d0b9a1cc4d833d64b5e4bd46475ee92d21216c3b209becb6e"
+  },
+  "upper/contrails/contrail_box/2024-11.parquet": {
+   "bytes": 3920092,
+   "sha256": "5ee3fa4fa50061c18d05beac760b73d9dc76efa117b3e2a35fe0cbb090d75200"
+  },
+  "upper/contrails/contrail_box/2024-12.parquet": {
+   "bytes": 3910220,
+   "sha256": "fba3a4f50a3b7fc6739b503a1787846cc9fb2cf935ca2c892d34af1361d87ecc"
+  },
+  "upper/contrails/contrail_box/2025-01.parquet": {
+   "bytes": 3939043,
+   "sha256": "9ba3146e04ef3ce6894dfa5d918efbd2645e81f57db10b350b6844b89db4e02f"
+  },
+  "upper/contrails/contrail_box/2025-02.parquet": {
+   "bytes": 3951342,
+   "sha256": "1e1b07bc3dad2acbdb90b4d2732debcc15bf189e457bb9142ba95f6177855b36"
+  },
+  "upper/contrails/contrail_box/2025-03.parquet": {
+   "bytes": 3940823,
+   "sha256": "e1e17b6ac735debcd0a908d7155a7af20f8fef6826fed9030834ede7fffa0d85"
+  },
+  "upper/contrails/contrail_box/2025-04.parquet": {
+   "bytes": 3933124,
+   "sha256": "dd9748a624adb05dc29dd83086762c909103dbad6c9b83667ed4c14c62a60590"
+  },
+  "upper/contrails/contrail_box/2025-05.parquet": {
+   "bytes": 3931540,
+   "sha256": "37281eefc2e48042f73741ac13264e0eafe928e16aa3eafc97f43e9842a2fe5f"
+  },
+  "upper/contrails/contrail_box/2025-06.parquet": {
+   "bytes": 3916534,
+   "sha256": "bdad03adafed6fb4f2b3e79b2b33a399e31a2efb0912ae174f11efe3035cf810"
+  },
+  "upper/contrails/contrail_box/2025-07.parquet": {
+   "bytes": 4302216,
+   "sha256": "d72c2f7dde9e66ad36b3a3aa681f605cb9508761c5a8d8177de266f5b7cf0a9f"
+  },
+  "upper/contrails/contrail_box/2025-08.parquet": {
+   "bytes": 3936350,
+   "sha256": "949fb970ed4f4b752305bad4a2738df499c66d070b8c49edac8709c8eb079405"
+  },
+  "upper/contrails/contrail_box/2025-09.parquet": {
+   "bytes": 3914989,
+   "sha256": "375b2377b690d1a72a736dc007be520a41727f484ff6b38797ea6a64d2fc1704"
+  },
+  "upper/contrails/contrail_box/2025-10.parquet": {
+   "bytes": 3909584,
+   "sha256": "f9f92e8f1ce5ec8ef9e0b05d4bda99f616b6da4eee8e68592dddd2c6d1f665a8"
+  },
+  "upper/contrails/contrail_box/2025-11.parquet": {
+   "bytes": 3932979,
+   "sha256": "b39ae67dd97281225c78b8091043c34cbc6390135c042967a4a3590d8cdf0573"
+  },
+  "upper/contrails/contrail_box/2025-12.parquet": {
+   "bytes": 4336159,
+   "sha256": "8d97a9a91caa992c4b037838fa37cda9d8921c518d9ce1c0630a588a7be486da"
+  },
+  "upper/contrails/contrail_box/2026-01.parquet": {
+   "bytes": 3959015,
+   "sha256": "be22c473ab7921cc6705da26f97fc1c1421414aa32c3208d057c3937458fb3d2"
+  },
+  "upper/contrails/contrail_box/2026-02.parquet": {
+   "bytes": 3541861,
+   "sha256": "e500612a33ccc58cdf8d1d836abbdfb4716e1b46ebe3332e7036a64fa8b2be27"
+  },
+  "upper/contrails/contrail_box/2026-03.parquet": {
+   "bytes": 4339690,
+   "sha256": "8a60d6c84dc190c20e8cd348b800359591d78360ce309dfd12ac0cf216d66289"
+  },
+  "upper/contrails/contrail_box/2026-04.parquet": {
+   "bytes": 3903469,
+   "sha256": "441be5bd82985e7b81a845db99c6a75a1389c4ff1252efad94abd68f0e78a0eb"
+  },
+  "upper/contrails/contrail_box/2026-05.parquet": {
+   "bytes": 3929535,
+   "sha256": "69eddfe79108ab95622e6a862be2cf70b09e3bc23180ad27cbb294ea120ea414"
+  },
+  "upper/contrails/contrail_box/2026-06.parquet": {
+   "bytes": 3898245,
+   "sha256": "0fad917397b4565fbdd22309f37c32e9296fc932979612d421c4c069e31237f5"
+  },
+  "upper/contrails/contrail_box/2026-07.parquet": {
+   "bytes": 3912404,
+   "sha256": "96a7a44c3dee1d1021f812d7e9f0e72ca438d759838b57406e171154e56221b4"
+  },
+  "upper/contrails/contrail_box/2026-08.parquet": {
+   "bytes": 4305206,
+   "sha256": "dddab90b95401e60a630bd24ffd52706e09e65beb88ea0ffd39194d491d28ee2"
+  },
+  "upper/contrails/contrail_box/2026-09.parquet": {
+   "bytes": 3897844,
+   "sha256": "27d37e985df90bb84194f3abfcaee3e48f86180253341a1947b5312299343bd5"
+  },
+  "upper/contrails/contrail_box/2026-10.parquet": {
+   "bytes": 3897253,
+   "sha256": "585d40063d66a5c633bef8a2de2282bf055761e9704834ff33c482d016db05a2"
+  },
+  "upper/contrails/contrail_box/2026-11.parquet": {
+   "bytes": 3906769,
+   "sha256": "128ece7d9b3ffafd23404ba0273bbf0350ffc9d34584486c2876b35f76248a3a"
+  },
+  "igra/08221_levels.parquet": {
+   "bytes": 1644127,
+   "sha256": "3773ba1666e969718514578610f50cbc125197f46e915cf2c5157dcd3989eae1"
+  },
+  "igra/08190_levels.parquet": {
+   "bytes": 1128643,
+   "sha256": "af8aacc9aec2f2389819ef10b19b396d19c2803c1284467c76b6e2d5d51062c2"
+  },
+  "igra/08383_levels.parquet": {
+   "bytes": 2580517,
+   "sha256": "daa54cc98dc1b23a6560dbc149e8e8ac41ea9a3469a72d187bebed788f647fdc"
+  },
+  "igra/08430_levels.parquet": {
+   "bytes": 1220466,
+   "sha256": "4388ea2e24ec8c305bb9b8e7802c2529e3b27cb76939b7c1e663fd2b04f61384"
+  },
+  "igra/60018_levels.parquet": {
+   "bytes": 1166406,
+   "sha256": "df64abadec1f3bd49260eeb394ab594ac5d9e4872b63fd4bf174627fd4e9fe97"
+  },
+  "igra/08221_soundings.parquet": {
+   "bytes": 88614,
+   "sha256": "ab1074f4a1c775416310272fed2d8afe5c484c81f595e0d4b0b668d89f5e6e53"
+  },
+  "igra/08190_soundings.parquet": {
+   "bytes": 87512,
+   "sha256": "12a24ea5452038b9469dc8a8aa16cf2c0ce51edecd6279f9df82c330ef38d2bc"
+  },
+  "igra/08383_soundings.parquet": {
+   "bytes": 89266,
+   "sha256": "ecba3def7af272869fac2b645cdfb7d49fb9e8b8c57a2115bbccfd2d74260165"
+  },
+  "igra/08430_soundings.parquet": {
+   "bytes": 88644,
+   "sha256": "76759e6994915914acdfa1bd379c5dfe6797e2150824f1e7dd7d197f3a08ecc9"
+  },
+  "igra/60018_soundings.parquet": {
+   "bytes": 89722,
+   "sha256": "e22a93b1dcff6e3f2e5a40830375a4488621c2717f61e89e333a8fc825575ef0"
+  }
+ },
+ "code": {
+  "awr/contrails.py": "149024bfbe6ab39ad9c67a7f925cdcc924bca6707569c2d6145360f492af65cc",
+  "scripts/phase6_contrails.py": "f419e81455e049ae4640dfc1868064f0016ac6f7311f2ed57215afaa759957c9",
+  "awr/physics/contrails.py": "e45d35a23b1b64bdeef531ae33047eb986e170fc936568a0b25fa251b6de28df",
+  "awr/upper/derive.py": "fcd3c2f7c8511e9c6ac6a399e216b111ca179187de785c569fb3551dc883ca9b"
+ }
+}

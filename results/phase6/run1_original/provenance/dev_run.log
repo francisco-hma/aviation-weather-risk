@@ -1,0 +1,8 @@
+2026-12-01 06:44:00,367 INFO GEFS: 525700 summary rows, 1164025 member rows
+2026-12-01 06:47:04,650 INFO dev ISSR L1: best {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01} (validation Brier 0.1092)
+2026-12-01 06:54:05,550 INFO dev ISSR L2: best {'features': 'base+neighbours', 'pooling': 'madrid', 'max_depth': 2, 'max_iter': 50} (validation Brier 0.1090)
+2026-12-01 07:11:37,317 INFO dev ISSR L3: best {'features': 'base+neighbours', 'pooling': 'all5', 'hidden': 16, 'wd': 0.001, 'epochs': [171, 161, 199, 203, 235]} (validation Brier 0.1083)
+2026-12-01 07:12:38,806 INFO dev ISSR DL: best {'features': 'dl', 'pooling': 'madrid', 'l2': 0.01} (validation Brier 0.1155)
+2026-12-01 07:13:04,270 INFO development done in 1572 s; delivered level L1; block 7 d
+2026-12-01 07:14:31,350 INFO case days: [{'rule': 'max', 'valid_time': Timestamp('2024-02-14 12:00:00+0000', tz='UTC'), 'area_p_ge_0.5_250hPa': 0.8666666666666667}, {'rule': 'median', 'valid_time': Timestamp('2024-04-29 12:00:00+0000', tz='UTC'), 'area_p_ge_0.5_250hPa': 0.11166666666666666}, {'rule': 'min', 'valid_time': Timestamp('2024-12-31 12:00:00+0000', tz='UTC'), 'area_p_ge_0.5_250hPa': 0.0}]
+2026-12-01 07:16:06,812 INFO peak RSS 539 MB

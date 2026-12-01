@@ -36,7 +36,7 @@ técnica de `docs/` está en inglés):
 | 3 | Baja visibilidad y niebla | prevista | - | - |
 | 4 | Engelamiento en vuelo por nivel de vuelo | hecha | AUC 0.807 [0.782, 0.834] (PIREP de EE. UU.; +0.087 frente a la climatología) | [`docs/icing.md`](docs/icing.md) |
 | 5 | Turbulencia en aire claro por nivel de vuelo | hecha | AUC 0.766 [0.747, 0.782] (PIREP de EE. UU.; +0.129 frente a la climatología) | [`docs/turbulence.md`](docs/turbulence.md) |
-| 6 | Estelas de condensación persistentes | prevista | - | - |
+| 6 | Estelas de condensación persistentes | hecha (paso 1: sondeos de Madrid) | L1 frente a la climatología BSS +0.307 [+0.265, +0.347] | [`docs/contrails.md`](docs/contrails.md) |
 | 7 | Vista integrada a 72 horas por aeropuerto y ruta | prevista | - | - |
 <!-- END status -->
 
@@ -115,15 +115,37 @@ de turbulencia moderada o peor a partir del conjunto NOAA GEFS de 31 miembros (v
 Detalles, limitaciones y reproducción: [`docs/turbulence.md`](docs/turbulence.md).
 <!-- END phase5 -->
 
+## Qué pronostica la fase 6
+
+<!-- BEGIN phase6 -->
+Una estela persistente solo se mantiene donde el aire está sobresaturado respecto al hielo (ISSR: humedad relativa sobre hielo de 100 % o más), y los modelos dicen poco de eso. El paso 1 de la fase 6 pide, para los niveles de 300, 250 y 200 hPa a uno o dos días vista (plazos de 24 y 36 h), una *probabilidad* de ISSR a partir del conjunto NOAA GEFS de 31 miembros, con una escalera de modelos desde el conjunto en bruto hasta una regresión logística calibrada sobre el conjunto.
+
+**La verificación es de una sola estación.** La verdad son los radiosondeos IGRA2 de Madrid 08221 (años de test 2023-2026, 2 753 casos con sondeo, 515 sucesos ISSR, tasa base 0.187, 205 bloques de siete días para el bootstrap). Los mapas y las secciones de ruta sobre España son el mismo modelo aplicado en otros sitios, **sin habilidad verificada allí**, y **no se verifica ninguna estela**.
+
+> **Resultado principal (sondeos de Madrid, test 2023-2026):** Brier skill score de la logística del conjunto L1 frente a la climatología **+0.307 [+0.265, +0.347]**; frente a la persistencia +0.309 [+0.267, +0.349]; AUC 0.879. Veredicto de la regla preregistrada: **éxito**.
+
+**Salvedades, por orden de importancia:**
+
+- *El test se abrió dos veces* (la revisión halló defectos de protocolo, no de resultados: cortes en el momento de emisión, estado de la persistencia y procedencia; [`docs/contrails.md`](docs/contrails.md) sección 11), con las mismas decisiones congeladas. El resultado principal de la primera pasada es el mismo hasta el tercer decimal (+0.307 [+0.265, +0.347]). Además, la referencia de persistencia P se volvió a puntuar una vez tras una segunda revisión, sin reajustar ningún modelo: la segunda pasada ya no es una primera apertura.
+- *El GEFS en bruto no sirve para esto:* el conjunto crudo es peor que la climatología (BSS -0.164 [-0.209, -0.115]), porque casi nunca sobresatura; toda la habilidad viene de calibrarlo. Y la climatología y la persistencia no se distinguen entre sí (P frente a C -0.004 [-0.017, +0.009]).
+- *La verdad es débil:* la humedad del sondeo se reconstruye a partir de la depresión del punto de rocío, con un código grueso y un sensor mal documentado, y se compara un punto de globo con una celda de 0.5 grados. Es habilidad frente a un radiosondeo, no frente a estelas observadas.
+- *El nivel entregado (L1) se eligió en 2022;* en el test L4 es algo mejor (+0.315).
+
+![Resultado principal de la fase 6: fiabilidad de P(ISSR) antes y después de la corrección, y un mapa de pronóstico a FL340](docs/img/phase6_headline.png)
+
+Detalles, limitaciones y reproducción: [`docs/contrails.md`](docs/contrails.md). Los pasos 2 y 3 (humedad en vuelo IAGOS y exposición del tráfico) no están incluidos.
+<!-- END phase6 -->
+
 ## Datos
 
 | Fuente | Uso | Licencia |
 |---|---|---|
 | ECMWF IFS ENS, AIFS ENS (datos abiertos, vía el archivo de dynamical.org) | miembros del conjunto, 00 UTC | CC BY 4.0 |
 | NOAA GEFS (vía dynamical.org) | miembros del conjunto, 00 UTC | datos abiertos de NOAA; archivo CC BY 4.0 |
-| Campos de altura de NOAA GEFS (NODD, AWS Open Data) | viento, temperatura, humedad, geopotencial y potencial de engelamiento por nivel de presión, fases 4 y 5 | datos abiertos de NOAA |
+| Campos de altura de NOAA GEFS (NODD, AWS Open Data) | viento, temperatura, humedad, geopotencial y potencial de engelamiento por nivel de presión, fases 4 a 6 | datos abiertos de NOAA |
 | METAR, Iowa Environmental Mesonet | verdad de verificación, desde 2005 | dominio público (IEM) |
 | PIREP, Iowa Environmental Mesonet | verdad de verificación de engelamiento y turbulencia, solo EE. UU., desde 2023 | dominio público (IEM) |
+| Radiosondeos IGRA v2.2, NOAA NCEI | verdad de verificación de la sobresaturación de hielo, Madrid 08221 (y otras cuatro estaciones solo para entrenar), fase 6 | datos abiertos de NOAA (NCEI) |
 | ENAIRE AIP España, AD 2 LEMD/LEMG | rumbos de pista, configuraciones preferentes | véanse las notas de licencia |
 
 Atribución exacta de cada fuente: [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md). La auditoría de datos
@@ -150,6 +172,7 @@ python3.12 -m venv ~/.venvs/awr                                        # entorno
 ~/.venvs/awr/bin/python scripts/render_readme.py --check               # ¿números de esta página al día?
 ~/.venvs/awr/bin/python scripts/phase4_icing.py --figures              # figuras de la fase 4 a partir de los resultados guardados
 ~/.venvs/awr/bin/python scripts/phase5_turbulence.py --figures         # figuras de la fase 5 a partir de los resultados guardados
+~/.venvs/awr/bin/python scripts/phase6_contrails.py --figures          # figuras de la fase 6 a partir de los resultados guardados
 ```
 
 Las entradas (series puntuales del conjunto y METAR) se leen de `AWR_DATA_DIR`, fuera del

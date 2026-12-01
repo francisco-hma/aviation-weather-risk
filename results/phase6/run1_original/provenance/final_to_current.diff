@@ -1,0 +1,8 @@
+5c5
+<     ~/.venvs/awr/bin/python scripts/phase6_contrails.py --adsb     # adsb.lol illustration (3 days, streamed)
+---
+>     ~/.venvs/awr/bin/python scripts/phase6_contrails.py --adsb     # adsb.lol overlay (3 days, one at a time, deleted)
+749c749
+<     ap.add_argument("--adsb", action="store_true", help="adsb.lol illustration (streams 3 days, nothing on disk)")
+---
+>     ap.add_argument("--adsb", action="store_true", help="adsb.lol overlay (3 days, one at a time, parts deleted)")

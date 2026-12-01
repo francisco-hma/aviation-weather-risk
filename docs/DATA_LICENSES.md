@@ -41,7 +41,7 @@ redistributed (for a data release) is noted per source.
   Dissemination archives. The results here are derived from, and are not, original NOAA
   data; no endorsement by NOAA is implied."
 
-- Phases 4 and 5 also read the GEFS upper-air fields (`TMP`, `RH`, `SPFH`, and for phase 5 `UGRD`, `VGRD`, `HGT`
+- Phases 4 to 6 also read the GEFS upper-air fields (`TMP`, `RH`, `SPFH`, and for phase 5 `UGRD`, `VGRD`, `HGT`
   by pressure level, and the NCEP icing fields `ICIP`, `ICSEV`) straight from the NOAA Open Data Dissemination archive on AWS
   (<https://registry.opendata.aws/noaa-gefs/>), same terms and attribution as above. Only the values
   at the grid cells near pilot reports and three Spanish routes are extracted; no GRIB data is stored here.
@@ -76,6 +76,21 @@ redistributed (for a data release) is noted per source.
   pilot reports as relayed by the National Weather Service.
 - Attribution used: "Pilot reports (PIREP) from the Iowa Environmental Mesonet (IEM), Iowa State
   University." Phases 4 and 5 store derived scores only, not the reports (phase 5 keeps, in the parser hand check, 400 turbulence strings such as `MOD CHOP` with their valid time, no position or aircraft).
+
+## IGRA v2.2 radiosondes (NOAA NCEI)
+
+- (Added 2026-12-01 from the archive's documentation as cited in `docs/contrails.md`; the NCEI terms page was not
+  re-read for this entry, so no quotation is given.)
+- Integrated Global Radiosonde Archive, version 2.2, NOAA National Centers for Environmental Information
+  (<https://www.ncei.noaa.gov/products/weather-balloon/integrated-global-radiosonde-archive>); period-of-record
+  files read from <https://www.ncei.noaa.gov/pub/data/igra/data/data-por/>. NCEI data are open to the public.
+- Citation requested by the archive: Durre, I., Vose, R. S., Yin, X., Applequist, S., and Arnfield, J. (2018),
+  Enhancements of the Integrated Global Radiosonde Archive, *J. Atmos. Oceanic Technol.* 35, 1753-1770. Not
+  endorsed by NOAA; the results here are derived, not original NCEI data.
+- Phase 6 (step 1) uses the Madrid 08221 soundings as ice-supersaturation truth and four more Spanish stations
+  for training. Only derived scores are stored in this repository, not the soundings.
+- The `adsb.lol` `globe_history` reader of phase 6 (Open Database License 1.0, (c) adsb.lol contributors) is
+  written but was not run for any published number; nothing derived from that data is published.
 
 ## ENAIRE AIP España
 

@@ -1,0 +1,249 @@
+{
+ "checked_utc": "2026-12-01T17:04:19+00:00",
+ "consumed_fields": [
+  "levels",
+  "grids",
+  "dev_hyperparameters.L1",
+  "dev_hyperparameters.L2",
+  "dev_hyperparameters.DL",
+  "dev_hyperparameters.D",
+  "delivered_level",
+  "block_days"
+ ],
+ "matches_frozen": true,
+ "code_sha256": {
+  "awr/contrails.py": "8be82d08dbd0cfa9347da93c382ca63b795955f544b344191a82d3510041b937",
+  "scripts/phase6_contrails.py": "599e999d0655bd777f9d81e5d10608d7bcc67767083abfa3ea2f206405f7ae78",
+  "awr/physics/contrails.py": "e45d35a23b1b64bdeef531ae33047eb986e170fc936568a0b25fa251b6de28df",
+  "awr/upper/derive.py": "1570837eee611e5eaba1e8b036b8775fbd20eed213f81e5bfafb2e6ed516a84e",
+  "awr/verify.py": "041248bd6be40a2dde107010985712b3690357be1319ad7c3f14e5b754f723f9",
+  "awr/postprocess/logistic.py": "2abbaa5e0f26d10d60ecace81ffa7cbbcf2cdc8787a278171e372ba2f64422b4",
+  "awr/postprocess/evaluation.py": "ed83f832c3650283f151e46ff6a652a046a592e7090f657c79c310420fcb5abf"
+ },
+ "same": {
+  "levels": true,
+  "grids": true,
+  "dev_hyperparameters.L1": true,
+  "dev_hyperparameters.L2": true,
+  "dev_hyperparameters.DL": true,
+  "dev_hyperparameters.D": true,
+  "delivered_level": true,
+  "block_days": true
+ },
+ "dev_only_differences": {
+  "block_rule": {
+   "frozen": {
+    "n_inits": 122,
+    "acf_3d": -0.056115647690958545,
+    "acf_6d": -0.13461734011439128,
+    "acf_9d": -0.17152251445815775,
+    "acf_12d": 0.10164135447759357,
+    "threshold": 0.18107149208503706,
+    "block_days": 7
+   },
+   "rerun": {
+    "n_inits": 121,
+    "acf_3d": -0.057058797971611584,
+    "acf_6d": -0.1345332214090482,
+    "acf_9d": -0.1687356604873509,
+    "acf_12d": 0.10202823980294697,
+    "threshold": 0.18181818181818182,
+    "block_days": 7
+   }
+  },
+  "dev_hyperparameters.L3": {
+   "frozen": {
+    "features": "base+neighbours",
+    "pooling": "all5",
+    "hidden": 16,
+    "wd": 0.001,
+    "epochs": [
+     171,
+     161,
+     199,
+     203,
+     235
+    ]
+   },
+   "rerun": {
+    "features": "base+neighbours",
+    "pooling": "all5",
+    "hidden": 16,
+    "wd": 0.001,
+    "epochs": [
+     171,
+     173,
+     199,
+     203,
+     235
+    ]
+   }
+  },
+  "l3_seed_brier_2022": {
+   "frozen": [
+    0.11038773220481361,
+    0.10874329813137672,
+    0.10758790209308712,
+    0.1083348284479259,
+    0.10838999502735418
+   ],
+   "rerun": [
+    0.10802203229762143,
+    0.10618529098536009,
+    0.10527738983310768,
+    0.10604314451910415,
+    0.10623398376676205
+   ]
+  }
+ },
+ "rerun": {
+  "frozen_at_utc": "2026-12-01T17:04:18+00:00",
+  "protocol": "phase6-plan.md + amendment 2026-12-01; development train 2020-10..2021-12, validation 2022",
+  "primary": {
+   "event": "ISSR (RHi >= 1.00, any sonde level within L +- 25 hPa)",
+   "station": "SPM00008221",
+   "levels_hpa": [
+    300,
+    250,
+    200
+   ],
+   "leads_h": [
+    24,
+    36
+   ],
+   "test_years": [
+    2023,
+    2024,
+    2025,
+    2026
+   ],
+   "system": "L1",
+   "references": [
+    "C",
+    "P"
+   ],
+   "success": "L1-C and L1-P 95% intervals < 0 and BSS(L1 vs better of C,P) >= 0.05"
+  },
+  "humidity": {
+   "truth": "dewpoint depression, dewpoint over liquid water (WMO convention, assumed); RHi = e_w(Td)/e_i(T), Murphy and Koop 2005",
+   "window_hpa": 25.0,
+   "eta_pc": 0.3
+  },
+  "levels": {
+   "L1": {
+    "features": "base+neighbours",
+    "pooling": "madrid"
+   },
+   "L2": {
+    "features": "base+neighbours",
+    "pooling": "madrid"
+   },
+   "L3": {
+    "features": "base+neighbours",
+    "pooling": "all5"
+   },
+   "DL": {
+    "features": "dl",
+    "pooling": "madrid"
+   }
+  },
+  "dev_hyperparameters": {
+   "L1": {
+    "features": "base+neighbours",
+    "pooling": "madrid",
+    "l2": 0.01
+   },
+   "L2": {
+    "features": "base+neighbours",
+    "pooling": "madrid",
+    "max_depth": 2,
+    "max_iter": 50
+   },
+   "L3": {
+    "features": "base+neighbours",
+    "pooling": "all5",
+    "hidden": 16,
+    "wd": 0.001,
+    "epochs": [
+     171,
+     173,
+     199,
+     203,
+     235
+    ]
+   },
+   "DL": {
+    "features": "dl",
+    "pooling": "madrid",
+    "l2": 0.01
+   },
+   "D": {
+    "tau": 0.84
+   }
+  },
+  "grids": {
+   "L1/DL l2": [
+    0.0001,
+    0.001,
+    0.01,
+    0.1
+   ],
+   "L2": {
+    "max_depth": [
+     2,
+     3
+    ],
+    "max_iter": [
+     50,
+     100,
+     200,
+     400
+    ]
+   },
+   "L3": {
+    "hidden": [
+     8,
+     16
+    ],
+    "wd": [
+     0.001,
+     0.01
+    ]
+   },
+   "L3 fixed": {
+    "emb": 2,
+    "n_seeds": 5,
+    "lr": 0.01,
+    "max_epochs": 400,
+    "patience": 40,
+    "batch": "full"
+   }
+  },
+  "test_hyperparameters": "re-selected per test year on train < Y-1 / validation Y-1 with the grids above, features and pooling fixed as frozen; refit on all years < Y",
+  "L4": "simple mean of L1, L2, L3 (validation years too short to fit weights without re-using them)",
+  "D": "control-member RHi threshold minimising the training Brier, grid 0.60..1.08",
+  "Q": "per-level quantile mapping of member RHi onto sonde window-max RHi, Madrid training years",
+  "block_days": 7,
+  "block_rule": {
+   "n_inits": 121,
+   "acf_3d": -0.057058797971611584,
+   "acf_6d": -0.1345332214090482,
+   "acf_9d": -0.1687356604873509,
+   "acf_12d": 0.10202823980294697,
+   "threshold": 0.18181818181818182,
+   "block_days": 7
+  },
+  "delivered_level": "L1",
+  "delivered_rule": "simplest of L1<L2<L3<L4 whose 2022 Brier is not significantly worse than the best (paired 95% block-bootstrap interval includes 0)",
+  "n_boot": 2000,
+  "seed": 20261201,
+  "reportable": ">= 20 events and >= 30 blocks",
+  "l3_seed_brier_2022": [
+   0.10802203229762143,
+   0.10618529098536009,
+   0.10527738983310768,
+   0.10604314451910415,
+   0.10623398376676205
+  ]
+ }
+}

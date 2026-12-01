@@ -1,0 +1,160 @@
+{
+ "checked_utc": "2026-12-01T09:07:43+00:00",
+ "matches_frozen": false,
+ "same": {
+  "levels": true,
+  "dev_hyperparameters": false,
+  "delivered_level": true,
+  "block_days": true
+ },
+ "rerun": {
+  "frozen_at_utc": "2026-12-01T09:07:43+00:00",
+  "protocol": "phase6-plan.md + amendment 2026-12-01; development train 2020-10..2021-12, validation 2022",
+  "primary": {
+   "event": "ISSR (RHi >= 1.00, any sonde level within L +- 25 hPa)",
+   "station": "SPM00008221",
+   "levels_hpa": [
+    300,
+    250,
+    200
+   ],
+   "leads_h": [
+    24,
+    36
+   ],
+   "test_years": [
+    2023,
+    2024,
+    2025,
+    2026
+   ],
+   "system": "L1",
+   "references": [
+    "C",
+    "P"
+   ],
+   "success": "L1-C and L1-P 95% intervals < 0 and BSS(L1 vs better of C,P) >= 0.05"
+  },
+  "humidity": {
+   "truth": "dewpoint depression, dewpoint over liquid water (WMO convention, assumed); RHi = e_w(Td)/e_i(T), Murphy and Koop 2005",
+   "window_hpa": 25.0,
+   "eta_pc": 0.3
+  },
+  "levels": {
+   "L1": {
+    "features": "base+neighbours",
+    "pooling": "madrid"
+   },
+   "L2": {
+    "features": "base+neighbours",
+    "pooling": "madrid"
+   },
+   "L3": {
+    "features": "base+neighbours",
+    "pooling": "all5"
+   },
+   "DL": {
+    "features": "dl",
+    "pooling": "madrid"
+   }
+  },
+  "dev_hyperparameters": {
+   "L1": {
+    "features": "base+neighbours",
+    "pooling": "madrid",
+    "l2": 0.01
+   },
+   "L2": {
+    "features": "base+neighbours",
+    "pooling": "madrid",
+    "max_depth": 2,
+    "max_iter": 50
+   },
+   "L3": {
+    "features": "base+neighbours",
+    "pooling": "all5",
+    "hidden": 16,
+    "wd": 0.001,
+    "epochs": [
+     171,
+     173,
+     199,
+     203,
+     235
+    ]
+   },
+   "DL": {
+    "features": "dl",
+    "pooling": "madrid",
+    "l2": 0.01
+   },
+   "D": {
+    "tau": 0.84
+   }
+  },
+  "grids": {
+   "L1/DL l2": [
+    0.0001,
+    0.001,
+    0.01,
+    0.1
+   ],
+   "L2": {
+    "max_depth": [
+     2,
+     3
+    ],
+    "max_iter": [
+     50,
+     100,
+     200,
+     400
+    ]
+   },
+   "L3": {
+    "hidden": [
+     8,
+     16
+    ],
+    "wd": [
+     0.001,
+     0.01
+    ]
+   },
+   "L3 fixed": {
+    "emb": 2,
+    "n_seeds": 5,
+    "lr": 0.01,
+    "max_epochs": 400,
+    "patience": 40,
+    "batch": "full"
+   }
+  },
+  "test_hyperparameters": "re-selected per test year on train < Y-1 / validation Y-1 with the grids above, features and pooling fixed as frozen; refit on all years < Y",
+  "L4": "simple mean of L1, L2, L3 (validation years too short to fit weights without re-using them)",
+  "D": "control-member RHi threshold minimising the training Brier, grid 0.60..1.08",
+  "Q": "per-level quantile mapping of member RHi onto sonde window-max RHi, Madrid training years",
+  "block_days": 7,
+  "block_rule": {
+   "n_inits": 121,
+   "acf_3d": -0.057058797971611584,
+   "acf_6d": -0.1345332214090482,
+   "acf_9d": -0.1687356604873509,
+   "acf_12d": 0.10202823980294697,
+   "threshold": 0.18181818181818182,
+   "block_days": 7
+  },
+  "delivered_level": "L1",
+  "delivered_rule": "simplest of L1<L2<L3<L4 whose 2022 Brier is not significantly worse than the best (paired 95% block-bootstrap interval includes 0)",
+  "n_boot": 2000,
+  "seed": 20261201,
+  "reportable": ">= 20 events and >= 30 blocks",
+  "l3_seed_brier_2022": [
+   0.10802203229762143,
+   0.10618529098536009,
+   0.10527738983310768,
+   0.10604314451910415,
+   0.10623398376676205
+  ]
+ }
+}

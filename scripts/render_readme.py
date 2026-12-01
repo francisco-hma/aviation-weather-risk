@@ -38,6 +38,7 @@ REPO = Path(__file__).resolve().parent.parent
 RES = REPO / "results" / "phase1"
 RES4 = REPO / "results" / "phase4"
 RES5 = REPO / "results" / "phase5"
+RES6 = REPO / "results" / "phase6"
 README_ES = REPO / "README.es.md"
 TARGETS = [REPO / "README.md", README_ES, REPO / "docs" / "crosswind.md"]
 
@@ -111,6 +112,10 @@ def load() -> dict:
                "run1_summary": json.loads((RES5 / "run1_original" / "summary.json").read_text()),
                "run1_paired": pd.read_csv(RES5 / "run1_original" / "paired_differences.csv"),
                "run1_metrics": pd.read_csv(RES5 / "run1_original" / "metrics.csv")}
+    d["p6"] = {"summary": json.loads((RES6 / "summary.json").read_text()),
+               "metrics": pd.read_csv(RES6 / "metrics.csv"),
+               "opened": json.loads((RES6 / "test_opened.json").read_text()),
+               "run1_summary": json.loads((RES6 / "run1_original" / "summary.json").read_text())}
     return d
 
 
@@ -527,20 +532,126 @@ def phase5_block(d: dict, lang: str = "en") -> str:
         "Details, limitations and reproduction: [`docs/turbulence.md`](docs/turbulence.md).\n")
 
 
+def _bss(x: float, lo: float, hi: float) -> str:
+    return f"{x:+.3f} [{lo:+.3f}, {hi:+.3f}]"
+
+
+def _p6_row(d: dict, system: str) -> pd.Series:
+    m = d["p6"]["metrics"]
+    r = m[(m["event"] == "ISSR") & (m["subset"] == "all") & (m["system"] == system)]
+    if len(r) != 1:
+        raise KeyError(f"phase 6 metrics row ISSR/all/{system}: {len(r)} rows")
+    return r.iloc[0]
+
+
+def p6_headline(d: dict, lang: str = "en") -> str:
+    """Phase 6 headline for the status table: Brier skill of L1 against climatology, Madrid soundings."""
+    s = d["p6"]["summary"]
+    b = _bss(*s["bss_L1_vs_C"])
+    return f"L1 {VS_CLIM[lang]} BSS {b}"
+
+
+def phase6_block(d: dict, lang: str = "en") -> str:
+    """'What phase 6 forecasts' (step 1), every number read from results/phase6."""
+    s = d["p6"]["summary"]
+    n, events, blocks_n = nf(s["n"], lang), nf(s["events"], lang), s["n_blocks"]
+    base = f"{s['base_rate']:.3f}"
+    l1_c, l1_p = _bss(*s["bss_L1_vs_C"]), _bss(*s["bss_L1_vs_P"])
+    auc = f"{s['auc_L1']:.3f}"
+    e0 = _p6_row(d, "E0")
+    e0_c = _bss(e0["bss_C"], e0["bss_C_lo"], e0["bss_C_hi"])
+    pp = _p6_row(d, "P")
+    p_c = _bss(pp["bss_C"], pp["bss_C_lo"], pp["bss_C_hi"])
+    l4 = _p6_row(d, "L4")
+    l4_c = f"{l4['bss_C']:+.3f}"
+    r1 = _bss(*d["p6"]["run1_summary"]["bss_L1_vs_C"])
+    opened = d["p6"]["opened"]
+    n_open = sum(1 for o in opened if "kind" not in o)
+    n_resc = sum(1 for o in opened if o.get("kind", "").startswith("reference-rescore"))
+    success = s["verdict"].startswith("success")
+    verdict_word = {"en": ("success" if success else "not a success"),
+                    "es": ("éxito" if success else "sin éxito")}[lang]
+    resc = {"en": {1: "once"}, "es": {1: "una vez"}}[lang].get(n_resc, str(n_resc))
+    two = {"en": {1: "once", 2: "twice"}, "es": {1: "una vez", 2: "dos veces"}}[lang].get(n_open, str(n_open))
+    if lang == "es":
+        return (
+            "Una estela persistente solo se mantiene donde el aire está sobresaturado respecto al hielo (ISSR: "
+            "humedad relativa sobre hielo de 100 % o más), y los modelos dicen poco de eso. El paso 1 de la fase 6 "
+            "pide, para los niveles de 300, 250 y 200 hPa a uno o dos días vista (plazos de 24 y 36 h), una "
+            "*probabilidad* de ISSR a partir del conjunto NOAA GEFS de 31 miembros, con una escalera de modelos "
+            "desde el conjunto en bruto hasta una regresión logística calibrada sobre el conjunto.\n\n"
+            "**La verificación es de una sola estación.** La verdad son los radiosondeos IGRA2 de Madrid 08221 "
+            f"(años de test 2023-2026, {n} casos con sondeo, {events} sucesos ISSR, tasa base {base}, "
+            f"{blocks_n} bloques de siete días para el bootstrap). Los mapas y las secciones de ruta sobre España "
+            "son el mismo modelo aplicado en otros sitios, **sin habilidad verificada allí**, y **no se verifica "
+            "ninguna estela**.\n\n"
+            "> **Resultado principal (sondeos de Madrid, test 2023-2026):** Brier skill score de la logística del "
+            f"conjunto L1 frente a la climatología **{l1_c}**; frente a la persistencia {l1_p}; AUC {auc}. "
+            f"Veredicto de la regla preregistrada: **{verdict_word}**.\n\n"
+            "**Salvedades, por orden de importancia:**\n\n"
+            f"- *El test se abrió {two}* (la revisión halló defectos de protocolo, no de resultados: cortes en el "
+            "momento de emisión, estado de la persistencia y procedencia; [`docs/contrails.md`](docs/contrails.md) "
+            "sección 11), con las mismas decisiones congeladas. El resultado principal de la primera pasada es el "
+            f"mismo hasta el tercer decimal ({r1}). Además, la referencia de persistencia P se volvió a puntuar "
+            f"{resc} tras una segunda revisión, sin reajustar ningún modelo: la segunda pasada ya no es una "
+            "primera apertura.\n"
+            f"- *El GEFS en bruto no sirve para esto:* el conjunto crudo es peor que la climatología (BSS {e0_c}), "
+            "porque casi nunca sobresatura; toda la habilidad viene de calibrarlo. Y la climatología y la "
+            f"persistencia no se distinguen entre sí (P frente a C {p_c}).\n"
+            "- *La verdad es débil:* la humedad del sondeo se reconstruye a partir de la depresión del punto de "
+            "rocío, con un código grueso y un sensor mal documentado, y se compara un punto de globo con una "
+            "celda de 0.5 grados. Es habilidad frente a un radiosondeo, no frente a estelas observadas.\n"
+            f"- *El nivel entregado (L1) se eligió en 2022;* en el test L4 es algo mejor ({l4_c}).\n\n"
+            "![Resultado principal de la fase 6: fiabilidad de P(ISSR) antes y después de la corrección, y un mapa "
+            "de pronóstico a FL340](docs/img/phase6_headline.png)\n\n"
+            "Detalles, limitaciones y reproducción: [`docs/contrails.md`](docs/contrails.md). Los pasos 2 y 3 "
+            "(humedad en vuelo IAGOS y exposición del tráfico) no están incluidos.\n")
+    return (
+        "A persistent contrail lasts only where the air is ice-supersaturated (ISSR: relative humidity over ice "
+        "of 100 % or more), and models say little about it. Step 1 of phase 6 asks, for the 300, 250 and 200 hPa "
+        "levels one to two days ahead (leads 24 and 36 h), for a *probability* of ISSR from the 31-member NOAA "
+        "GEFS ensemble, with a ladder of models from the raw ensemble up to a calibrated logistic regression on "
+        "the ensemble.\n\n"
+        "**Verification is one station.** The truth is IGRA2 radiosondes at Madrid 08221 "
+        f"(test years 2023-2026, {n} cases with a sounding, {events} ISSR events, base rate {base}, "
+        f"{blocks_n} seven-day blocks for the bootstrap). The maps and route sections over Spain are the same "
+        "model applied elsewhere, **with no skill verified there**, and **no contrail is verified**.\n\n"
+        "> **Headline (Madrid sounding test, 2023-2026):** Brier skill score of the ensemble logistic L1 against "
+        f"climatology **{l1_c}**; against persistence {l1_p}; AUC {auc}. "
+        f"Verdict by the pre-registered rule: **{verdict_word}**.\n\n"
+        "**Caveats, in the order they matter:**\n\n"
+        f"- *The test was opened {two}* (the review found protocol defects, not result defects: issue-time "
+        "cutoffs, persistence state and provenance; [`docs/contrails.md`](docs/contrails.md) section 11), with "
+        f"the same frozen choices. The primary result of the first run is the same to the third decimal ({r1}). "
+        f"The persistence reference P was also re-scored {resc} after a second review, with no model "
+        "refitted: the second run is no longer a first opening.\n"
+        f"- *The raw GEFS is no use for this:* the raw ensemble is worse than climatology (BSS {e0_c}) because it "
+        "almost never supersaturates; all the skill comes from the calibration. And climatology and persistence "
+        f"are indistinguishable from each other (P against C {p_c}).\n"
+        "- *The truth is weak:* sonde humidity is reconstructed from the dewpoint depression, with a coarse code "
+        "and a poorly documented sensor, and a balloon point is compared with a 0.5-degree cell. It is skill "
+        "against a radiosonde, not against observed contrails.\n"
+        f"- *The delivered level (L1) was chosen on 2022;* on the test L4 is marginally better ({l4_c}).\n\n"
+        "![Phase 6 headline: reliability of P(ISSR) before and after the correction, and a forecast map at "
+        "FL340](docs/img/phase6_headline.png)\n\n"
+        "Details, limitations and reproduction: [`docs/contrails.md`](docs/contrails.md). Steps 2 and 3 (in-flight "
+        "IAGOS humidity and traffic exposure) are not included.\n")
+
+
 STATUS = {
     "en": {"head": "| Phase | Hazard / content | Status | Headline result | Details |\n|---|---|---|---|---|\n",
            "done": "done", "wip": "in progress", "planned": "planned",
            "r0": "Data audit, member collector", "r1": "Crosswind and runway-configuration wind criterion, LEMD/LEMG",
            "r2": "Post-processing (logistic, EMOS, distributional network)", "r3": "Low visibility and fog",
            "r4": "In-flight icing by flight level", "r5": "Clear-air turbulence by flight level",
-           "r6": "Persistent contrails", "r7": "Integrated 72-hour view per airport and route", "e3": "E3 BSS"},
+           "r6": "Persistent contrails", "done6": "done (step 1: Madrid soundings)", "r7": "Integrated 72-hour view per airport and route", "e3": "E3 BSS"},
     "es": {"head": "| Fase | Peligro / contenido | Estado | Resultado principal | Detalles |\n|---|---|---|---|---|\n",
            "done": "hecha", "wip": "en curso", "planned": "prevista",
            "r0": "Auditoría de datos, recolector de miembros",
            "r1": "Viento cruzado y criterio de viento de configuración de pista, LEMD/LEMG",
            "r2": "Post-procesado (logística, EMOS, red distribucional)", "r3": "Baja visibilidad y niebla",
            "r4": "Engelamiento en vuelo por nivel de vuelo", "r5": "Turbulencia en aire claro por nivel de vuelo",
-           "r6": "Estelas de condensación persistentes",
+           "r6": "Estelas de condensación persistentes", "done6": "hecha (paso 1: sondeos de Madrid)",
            "r7": "Vista integrada a 72 horas por aeropuerto y ruta", "e3": "BSS de E3"},
 }
 
@@ -556,7 +667,7 @@ def status_table(d: dict, v: dict, lang: str = "en") -> str:
             f"| 3 | {t['r3']} | {t['planned']} | - | - |\n"
             f"| 4 | {t['r4']} | {t['done']} | {p4_headline(d, lang)} | [`docs/icing.md`](docs/icing.md) |\n"
             f"| 5 | {t['r5']} | {t['done']} | {p5_headline(d, lang)} | [`docs/turbulence.md`](docs/turbulence.md) |\n"
-            f"| 6 | {t['r6']} | {t['planned']} | - | - |\n"
+            f"| 6 | {t['r6']} | {t['done6']} | {p6_headline(d, lang)} | [`docs/contrails.md`](docs/contrails.md) |\n"
             f"| 7 | {t['r7']} | {t['planned']} | - | - |\n")
 
 
@@ -566,6 +677,7 @@ def blocks(d: dict, v: dict, lang: str = "en") -> dict[str, str]:
     b["status"] = status_table(d, v, lang)
     b["phase4"] = phase4_block(d, lang)
     b["phase5"] = phase5_block(d, lang)
+    b["phase6"] = phase6_block(d, lang)
     return b
 
 

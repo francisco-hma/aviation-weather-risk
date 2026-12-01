@@ -1,0 +1,14 @@
+547c547
+< def stage_final(cases, obs, mem) -> None:
+---
+> def stage_final(cases, obs, mem, tables_only: bool = False) -> None:
+552a553,555
+>     if tables_only:  # re-score saved test predictions (no refit)
+>         write_test_tables(pd.read_parquet(OUT / "predictions.parquet"), frozen, fhash, block)
+>         return
+747a751
+>     ap.add_argument("--tables-only", action="store_true", help="with --final: re-score saved predictions")
+778c782
+<         stage_final(cases, obs, mem)
+---
+>         stage_final(cases, obs, mem, tables_only=args.tables_only)

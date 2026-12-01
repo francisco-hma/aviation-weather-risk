@@ -35,7 +35,7 @@ figures, tables and the numbers on this page). Details, method and limitations:
 | 3 | Low visibility and fog | planned | - | - |
 | 4 | In-flight icing by flight level | done | AUC 0.807 [0.782, 0.834] (US PIREPs; +0.087 vs climatology) | [`docs/icing.md`](docs/icing.md) |
 | 5 | Clear-air turbulence by flight level | done | AUC 0.766 [0.747, 0.782] (US PIREPs; +0.129 vs climatology) | [`docs/turbulence.md`](docs/turbulence.md) |
-| 6 | Persistent contrails | planned | - | - |
+| 6 | Persistent contrails | done (step 1: Madrid soundings) | L1 vs climatology BSS +0.307 [+0.265, +0.347] | [`docs/contrails.md`](docs/contrails.md) |
 | 7 | Integrated 72-hour view per airport and route | planned | - | - |
 <!-- END status -->
 
@@ -112,15 +112,37 @@ of moderate-or-worse turbulence from the 31-member NOAA GEFS ensemble (wind, tem
 Details, limitations and reproduction: [`docs/turbulence.md`](docs/turbulence.md).
 <!-- END phase5 -->
 
+## What phase 6 forecasts
+
+<!-- BEGIN phase6 -->
+A persistent contrail lasts only where the air is ice-supersaturated (ISSR: relative humidity over ice of 100 % or more), and models say little about it. Step 1 of phase 6 asks, for the 300, 250 and 200 hPa levels one to two days ahead (leads 24 and 36 h), for a *probability* of ISSR from the 31-member NOAA GEFS ensemble, with a ladder of models from the raw ensemble up to a calibrated logistic regression on the ensemble.
+
+**Verification is one station.** The truth is IGRA2 radiosondes at Madrid 08221 (test years 2023-2026, 2,753 cases with a sounding, 515 ISSR events, base rate 0.187, 205 seven-day blocks for the bootstrap). The maps and route sections over Spain are the same model applied elsewhere, **with no skill verified there**, and **no contrail is verified**.
+
+> **Headline (Madrid sounding test, 2023-2026):** Brier skill score of the ensemble logistic L1 against climatology **+0.307 [+0.265, +0.347]**; against persistence +0.309 [+0.267, +0.349]; AUC 0.879. Verdict by the pre-registered rule: **success**.
+
+**Caveats, in the order they matter:**
+
+- *The test was opened twice* (the review found protocol defects, not result defects: issue-time cutoffs, persistence state and provenance; [`docs/contrails.md`](docs/contrails.md) section 11), with the same frozen choices. The primary result of the first run is the same to the third decimal (+0.307 [+0.265, +0.347]). The persistence reference P was also re-scored once after a second review, with no model refitted: the second run is no longer a first opening.
+- *The raw GEFS is no use for this:* the raw ensemble is worse than climatology (BSS -0.164 [-0.209, -0.115]) because it almost never supersaturates; all the skill comes from the calibration. And climatology and persistence are indistinguishable from each other (P against C -0.004 [-0.017, +0.009]).
+- *The truth is weak:* sonde humidity is reconstructed from the dewpoint depression, with a coarse code and a poorly documented sensor, and a balloon point is compared with a 0.5-degree cell. It is skill against a radiosonde, not against observed contrails.
+- *The delivered level (L1) was chosen on 2022;* on the test L4 is marginally better (+0.315).
+
+![Phase 6 headline: reliability of P(ISSR) before and after the correction, and a forecast map at FL340](docs/img/phase6_headline.png)
+
+Details, limitations and reproduction: [`docs/contrails.md`](docs/contrails.md). Steps 2 and 3 (in-flight IAGOS humidity and traffic exposure) are not included.
+<!-- END phase6 -->
+
 ## Data
 
 | Source | Use | Licence |
 |---|---|---|
 | ECMWF IFS ENS, AIFS ENS (open data, via the dynamical.org archive) | ensemble members, 00 UTC | CC BY 4.0 |
 | NOAA GEFS (via dynamical.org) | ensemble members, 00 UTC | NOAA open data; archive CC BY 4.0 |
-| NOAA GEFS upper-air fields (NODD, AWS Open Data) | wind, temperature, humidity, geopotential and icing potential by pressure level, phases 4 and 5 | NOAA open data |
+| NOAA GEFS upper-air fields (NODD, AWS Open Data) | wind, temperature, humidity, geopotential and icing potential by pressure level, phases 4 to 6 | NOAA open data |
 | METAR, Iowa Environmental Mesonet | verification truth, 2005 onwards | public domain (IEM) |
 | PIREP, Iowa Environmental Mesonet | icing and turbulence verification truth, US only, 2023 onwards | public domain (IEM) |
+| IGRA v2.2 radiosondes, NOAA NCEI | ice-supersaturation verification truth, Madrid 08221 (and four more stations for training), phase 6 | NOAA open data (NCEI) |
 | ENAIRE AIP España, AD 2 LEMD/LEMG | runway bearings, preferential configurations | see the licence notes |
 
 Exact attribution for each source: [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md). The data
@@ -147,6 +169,7 @@ python3.12 -m venv ~/.venvs/awr                                        # environ
 ~/.venvs/awr/bin/python scripts/render_readme.py --check               # numbers on this page up to date?
 ~/.venvs/awr/bin/python scripts/phase4_icing.py --figures              # phase 4 figures from the saved results
 ~/.venvs/awr/bin/python scripts/phase5_turbulence.py --figures         # phase 5 figures from the saved results
+~/.venvs/awr/bin/python scripts/phase6_contrails.py --figures          # phase 6 figures from the saved results
 ```
 
 Inputs (ensemble point series and METAR) are read from `AWR_DATA_DIR`, outside the

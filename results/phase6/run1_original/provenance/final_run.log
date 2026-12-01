@@ -1,0 +1,56 @@
+2026-12-01 07:38:31,314 INFO GEFS: 525700 summary rows, 1164025 member rows
+2026-12-01 07:40:58,298 INFO test2023 ISSR L1: best {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01} (validation Brier 0.1092)
+2026-12-01 07:42:06,847 INFO test2023 ISSR L2: best {'features': 'base+neighbours', 'pooling': 'madrid', 'max_depth': 2, 'max_iter': 50} (validation Brier 0.1090)
+2026-12-01 07:48:49,739 INFO test2023 ISSR L3: best {'features': 'base+neighbours', 'pooling': 'all5', 'hidden': 16, 'wd': 0.001, 'epochs': [171, 161, 199, 203, 235]} (validation Brier 0.1083)
+2026-12-01 07:50:24,688 INFO test2023 ISSR DL: best {'features': 'dl', 'pooling': 'madrid', 'l2': 0.01} (validation Brier 0.1155)
+2026-12-01 07:50:35,349 INFO ISSR 2023: {'L1': {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01}, 'L2': {'features': 'base+neighbours', 'pooling': 'madrid', 'max_depth': 2, 'max_iter': 50}, 'L3': {'features': 'base+neighbours', 'pooling': 'all5', 'hidden': 16, 'wd': 0.001, 'epochs': [171, 161, 199, 203, 235]}, 'DL': {'features': 'dl', 'pooling': 'madrid', 'l2': 0.01}, 'D': {'tau': 0.84}}
+2026-12-01 07:50:37,690 INFO test2024 ISSR L1: best {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01} (validation Brier 0.1078)
+2026-12-01 07:51:36,990 INFO test2024 ISSR L2: best {'features': 'base+neighbours', 'pooling': 'madrid', 'max_depth': 2, 'max_iter': 50} (validation Brier 0.1081)
+2026-12-01 08:03:04,388 INFO test2024 ISSR L3: best {'features': 'base+neighbours', 'pooling': 'all5', 'hidden': 16, 'wd': 0.001, 'epochs': [248, 379, 273, 144, 303]} (validation Brier 0.1085)
+2026-12-01 08:06:29,717 INFO test2024 ISSR DL: best {'features': 'dl', 'pooling': 'madrid', 'l2': 0.0001} (validation Brier 0.1141)
+2026-12-01 08:06:38,815 INFO ISSR 2024: {'L1': {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01}, 'L2': {'features': 'base+neighbours', 'pooling': 'madrid', 'max_depth': 2, 'max_iter': 50}, 'L3': {'features': 'base+neighbours', 'pooling': 'all5', 'hidden': 16, 'wd': 0.001, 'epochs': [248, 379, 273, 144, 303]}, 'DL': {'features': 'dl', 'pooling': 'madrid', 'l2': 0.0001}, 'D': {'tau': 0.9}}
+2026-12-01 08:06:40,416 INFO test2025 ISSR L1: best {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01} (validation Brier 0.0961)
+2026-12-01 08:07:59,017 INFO test2025 ISSR L2: best {'features': 'base+neighbours', 'pooling': 'madrid', 'max_depth': 2, 'max_iter': 100} (validation Brier 0.0968)
+2026-12-01 08:18:54,408 INFO test2025 ISSR L3: best {'features': 'base+neighbours', 'pooling': 'all5', 'hidden': 16, 'wd': 0.001, 'epochs': [370, 168, 39, 286, 223]} (validation Brier 0.0946)
+2026-12-01 08:21:43,116 INFO test2025 ISSR DL: best {'features': 'dl', 'pooling': 'madrid', 'l2': 0.001} (validation Brier 0.1039)
+2026-12-01 08:21:53,722 INFO ISSR 2025: {'L1': {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01}, 'L2': {'features': 'base+neighbours', 'pooling': 'madrid', 'max_depth': 2, 'max_iter': 100}, 'L3': {'features': 'base+neighbours', 'pooling': 'all5', 'hidden': 16, 'wd': 0.001, 'epochs': [370, 168, 39, 286, 223]}, 'DL': {'features': 'dl', 'pooling': 'madrid', 'l2': 0.001}, 'D': {'tau': 0.92}}
+2026-12-01 08:21:56,318 INFO test2026 ISSR L1: best {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01} (validation Brier 0.1082)
+2026-12-01 08:23:15,563 INFO test2026 ISSR L2: best {'features': 'base+neighbours', 'pooling': 'madrid', 'max_depth': 2, 'max_iter': 200} (validation Brier 0.1066)
+2026-12-01 08:36:08,169 INFO test2026 ISSR L3: best {'features': 'base+neighbours', 'pooling': 'all5', 'hidden': 16, 'wd': 0.001, 'epochs': [385, 282, 318, 222, 318]} (validation Brier 0.1050)
+2026-12-01 08:41:45,166 INFO test2026 ISSR DL: best {'features': 'dl', 'pooling': 'madrid', 'l2': 0.01} (validation Brier 0.1108)
+2026-12-01 08:41:59,950 INFO ISSR 2026: {'L1': {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01}, 'L2': {'features': 'base+neighbours', 'pooling': 'madrid', 'max_depth': 2, 'max_iter': 200}, 'L3': {'features': 'base+neighbours', 'pooling': 'all5', 'hidden': 16, 'wd': 0.001, 'epochs': [385, 282, 318, 222, 318]}, 'DL': {'features': 'dl', 'pooling': 'madrid', 'l2': 0.01}, 'D': {'tau': 0.94}}
+2026-12-01 08:42:02,686 INFO test2023 ISSR090 L1: best {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01} (validation Brier 0.1075)
+2026-12-01 08:42:12,567 INFO ISSR090 2023: {'L1': {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01}, 'D': {'tau': 0.7}}
+2026-12-01 08:42:14,430 INFO test2024 ISSR090 L1: best {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01} (validation Brier 0.1210)
+2026-12-01 08:42:24,990 INFO ISSR090 2024: {'L1': {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01}, 'D': {'tau': 0.78}}
+2026-12-01 08:42:28,622 INFO test2025 ISSR090 L1: best {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.001} (validation Brier 0.1005)
+2026-12-01 08:42:40,839 INFO ISSR090 2025: {'L1': {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.001}, 'D': {'tau': 0.72}}
+2026-12-01 08:42:44,013 INFO test2026 ISSR090 L1: best {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.0001} (validation Brier 0.1205)
+2026-12-01 08:42:55,484 INFO ISSR090 2026: {'L1': {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.0001}, 'D': {'tau': 0.74}}
+2026-12-01 08:42:57,529 INFO test2023 ISSR095 L1: best {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01} (validation Brier 0.1095)
+2026-12-01 08:43:07,062 INFO ISSR095 2023: {'L1': {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01}, 'D': {'tau': 0.82}}
+2026-12-01 08:43:09,062 INFO test2024 ISSR095 L1: best {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01} (validation Brier 0.1116)
+2026-12-01 08:43:18,851 INFO ISSR095 2024: {'L1': {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01}, 'D': {'tau': 0.82}}
+2026-12-01 08:43:21,797 INFO test2025 ISSR095 L1: best {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01} (validation Brier 0.0982)
+2026-12-01 08:43:36,317 INFO ISSR095 2025: {'L1': {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01}, 'D': {'tau': 0.84}}
+2026-12-01 08:43:38,555 INFO test2026 ISSR095 L1: best {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.001} (validation Brier 0.1147)
+2026-12-01 08:43:51,799 INFO ISSR095 2026: {'L1': {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.001}, 'D': {'tau': 0.78}}
+2026-12-01 08:43:53,899 INFO test2023 ISSR105 L1: best {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.0001} (validation Brier 0.0937)
+2026-12-01 08:44:06,365 INFO ISSR105 2023: {'L1': {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.0001}, 'D': {'tau': 0.96}}
+2026-12-01 08:44:09,626 INFO test2024 ISSR105 L1: best {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01} (validation Brier 0.0979)
+2026-12-01 08:44:20,620 INFO ISSR105 2024: {'L1': {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01}, 'D': {'tau': 0.96}}
+2026-12-01 08:44:24,158 INFO test2025 ISSR105 L1: best {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01} (validation Brier 0.0825)
+2026-12-01 08:44:34,884 INFO ISSR105 2025: {'L1': {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01}, 'D': {'tau': 0.96}}
+2026-12-01 08:44:39,262 INFO test2026 ISSR105 L1: best {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01} (validation Brier 0.1016)
+2026-12-01 08:44:48,363 INFO ISSR105 2026: {'L1': {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01}, 'D': {'tau': 0.98}}
+2026-12-01 08:44:50,635 INFO test2023 PC L1: best {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01} (validation Brier 0.0910)
+2026-12-01 08:44:53,641 INFO PC 2023: {'L1': {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01}, 'D': {'tau': 1.02}}
+2026-12-01 08:44:56,458 INFO test2024 PC L1: best {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01} (validation Brier 0.0892)
+2026-12-01 08:44:58,939 INFO PC 2024: {'L1': {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.01}, 'D': {'tau': 1.02}}
+2026-12-01 08:45:01,548 INFO test2025 PC L1: best {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.0001} (validation Brier 0.0758)
+2026-12-01 08:45:05,325 INFO PC 2025: {'L1': {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.0001}, 'D': {'tau': 1.02}}
+2026-12-01 08:45:08,212 INFO test2026 PC L1: best {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.001} (validation Brier 0.0884)
+2026-12-01 08:45:11,104 INFO PC 2026: {'L1': {'features': 'base+neighbours', 'pooling': 'madrid', 'l2': 0.001}, 'D': {'tau': 1.02}}
+2026-12-01 08:47:03,354 INFO PRIMARY: success: L1 beats C and P with 95 % intervals and BSS >= 0.05 vs the better reference
+2026-12-01 08:48:09,021 INFO case days: [{'rule': 'max', 'valid_time': Timestamp('2024-02-14 12:00:00+0000', tz='UTC'), 'area_p_ge_0.5_250hPa': 0.8666666666666667}, {'rule': 'median', 'valid_time': Timestamp('2024-04-29 12:00:00+0000', tz='UTC'), 'area_p_ge_0.5_250hPa': 0.11166666666666666}, {'rule': 'min', 'valid_time': Timestamp('2024-12-31 12:00:00+0000', tz='UTC'), 'area_p_ge_0.5_250hPa': 0.0}]
+2026-12-01 08:49:43,361 INFO peak RSS 554 MB

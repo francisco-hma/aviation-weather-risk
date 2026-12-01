@@ -1,0 +1,42 @@
+[
+ {
+  "opened_utc": "2026-12-01T06:38:31+00:00",
+  "frozen_sha256": "0278b18e875cb2ec8012018ae8973ed4124a05373b3594a3e6502aeeeb8ea1d3",
+  "code_sha256": {
+   "awr/contrails.py": "012520c0120d4a543ea437e79c9b04815e339b4e115e28512f616cd7ec4a07f6",
+   "scripts/phase6_contrails.py": "47e1d44989b9850875388f628f73a2cbec526f12108e7171e4eb62b58d860932",
+   "awr/physics/contrails.py": "e45d35a23b1b64bdeef531ae33047eb986e170fc936568a0b25fa251b6de28df",
+   "awr/upper/derive.py": "fcd3c2f7c8511e9c6ac6a399e216b111ca179187de785c569fb3551dc883ca9b"
+  },
+  "note": "first opening (run 1, 06:38-07:49 UTC per final_run.log); registry entry added retroactively on 2026-12-01 (the registry did not exist then); code hashes from input_manifest_final.json; outputs archived in results/phase6/run1_original/"
+ },
+ {
+  "opened_utc": "2026-12-01T09:23:47+00:00",
+  "frozen_sha256": "90cd8b239209048ae5183dcc77cf7b6e92a945939fe17b0e093a34d439bb0632",
+  "code_sha256": {
+   "awr/contrails.py": "149024bfbe6ab39ad9c67a7f925cdcc924bca6707569c2d6145360f492af65cc",
+   "scripts/phase6_contrails.py": "87b282f9191b4b4ee3064e85269734b129fe2f83e13dc40a9174f1b664f46b6b",
+   "awr/physics/contrails.py": "e45d35a23b1b64bdeef531ae33047eb986e170fc936568a0b25fa251b6de28df",
+   "awr/upper/derive.py": "fcd3c2f7c8511e9c6ac6a399e216b111ca179187de785c569fb3551dc883ca9b",
+   "awr/verify.py": "041248bd6be40a2dde107010985712b3690357be1319ad7c3f14e5b754f723f9",
+   "awr/postprocess/logistic.py": "2abbaa5e0f26d10d60ecace81ffa7cbbcf2cdc8787a278171e372ba2f64422b4",
+   "awr/postprocess/evaluation.py": "ed83f832c3650283f151e46ff6a652a046a592e7090f657c79c310420fcb5abf"
+  },
+  "note": "second opening after the G3 fixes (issue-time cutoffs, persistence state, freeze/provenance); same frozen choices"
+ },
+ {
+  "opened_utc": "2026-12-01T17:09:08+00:00",
+  "kind": "reference-rescore (P)",
+  "frozen_sha256": "c5a29560499ca309a5c703a42b2af463dd60cdcc828e629f32a8be8930aa5640",
+  "code_sha256": {
+   "awr/contrails.py": "8be82d08dbd0cfa9347da93c382ca63b795955f544b344191a82d3510041b937",
+   "scripts/phase6_contrails.py": "599e999d0655bd777f9d81e5d10608d7bcc67767083abfa3ea2f206405f7ae78",
+   "awr/physics/contrails.py": "e45d35a23b1b64bdeef531ae33047eb986e170fc936568a0b25fa251b6de28df",
+   "awr/upper/derive.py": "1570837eee611e5eaba1e8b036b8775fbd20eed213f81e5bfafb2e6ed516a84e",
+   "awr/verify.py": "041248bd6be40a2dde107010985712b3690357be1319ad7c3f14e5b754f723f9",
+   "awr/postprocess/logistic.py": "2abbaa5e0f26d10d60ecace81ffa7cbbcf2cdc8787a278171e372ba2f64422b4",
+   "awr/postprocess/evaluation.py": "ed83f832c3650283f151e46ff6a652a046a592e7090f657c79c310420fcb5abf"
+  },
+  "note": "reference-only re-score of P after the persistence-history fix (Codex pass 2); models not refitted"
+ }
+]
