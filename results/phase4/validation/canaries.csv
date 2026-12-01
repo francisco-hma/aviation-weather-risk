@@ -1,0 +1,8 @@
+canary,auc,auc_C,n,share_single_report_strata,expect
+reference: L1 and C on validation,0.7988724803803445,0.7287847210915367,1908,,
+"training labels shuffled, global",0.5800604057442443,0.7287847210915367,1908,0.0,about 0.5
+"training labels shuffled, C stratum (band x region x month x hour)",0.7884520824513986,0.7287847210915367,1908,0.12307692307692308,falls towards C (weak if strata are tiny)
+"training labels shuffled, band x region x season",0.7644151551662379,0.7287847210915367,1908,0.0038461538461538464,falls towards C (weak if strata are tiny)
+forecast features permuted within valid time,0.6909163437428767,0.7287847210915367,1908,,falls towards C
+"features shifted 24 h (same cell, other lead)",,,36,,n/r: too few cells extracted at both leads
+10 deg longitude shift,,,0,,n/r: only cells within one cell of a report were extracted

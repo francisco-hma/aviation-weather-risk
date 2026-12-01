@@ -41,6 +41,11 @@ redistributed (for a data release) is noted per source.
   Dissemination archives. The results here are derived from, and are not, original NOAA
   data; no endorsement by NOAA is implied."
 
+- Phase 4 also reads the GEFS upper-air fields (`TMP`, `RH`, `SPFH` by pressure level and the NCEP
+  icing fields `ICIP`, `ICSEV`) straight from the NOAA Open Data Dissemination archive on AWS
+  (<https://registry.opendata.aws/noaa-gefs/>), same terms and attribution as above. Only the values
+  at the grid cells near pilot reports and three Spanish routes are extracted; no GRIB data is stored here.
+
 ## dynamical.org archives
 
 - Catalogue pages for the three datasets used
@@ -62,6 +67,15 @@ redistributed (for a data release) is noted per source.
   appreciated." The IEM also provides the data "without any warranty of accuracy".
 - Attribution used: "METAR observations from the Iowa Environmental Mesonet (IEM), Iowa
   State University."
+
+## PIREP archive, Iowa Environmental Mesonet (IEM)
+
+- Same IEM disclaimer as for METAR (<https://mesonet.agron.iastate.edu/disclaimer.php>): public
+  domain, usable "for any lawful purpose", attribution appreciated, no warranty of accuracy. Source of
+  the data: <https://mesonet.agron.iastate.edu/request/gis/pireps.php>; the reports are US
+  pilot reports as relayed by the National Weather Service.
+- Attribution used: "Pilot reports (PIREP) from the Iowa Environmental Mesonet (IEM), Iowa State
+  University." Phase 4 stores derived scores only, not the reports.
 
 ## ENAIRE AIP España
 

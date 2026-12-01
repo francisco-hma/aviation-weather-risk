@@ -1,0 +1,171 @@
+{
+ "gbm_backend": "sklearn_hgb",
+ "mog": {
+  "DL": {
+   "l2": 0.01,
+   "columns": [
+    "ctrl_pot",
+    "ctrl_sp",
+    "ctrl_icip0",
+    "icip_missing",
+    "logit_C",
+    "p_hpa",
+    "lead_h"
+   ]
+  },
+  "L1": {
+   "l2": 0.01,
+   "columns": [
+    "ens_pot_mean",
+    "ens_pot_sd",
+    "ens_f_sp1",
+    "ens_f_sp2",
+    "ens_icip_mean0",
+    "icip_missing",
+    "logit_C",
+    "p_hpa",
+    "lead_h"
+   ]
+  },
+  "L2": {
+   "max_depth": 3,
+   "min_samples_leaf": 50,
+   "n_iter": 62,
+   "backend": "sklearn_hgb"
+  },
+  "L3": {
+   "hidden": [
+    32,
+    16
+   ],
+   "epochs": 15,
+   "best_epochs_val": [
+    13,
+    15,
+    18,
+    14,
+    17
+   ]
+  },
+  "L4": {
+   "rule": "simple mean",
+   "weights": [
+    0.3333333333333333,
+    0.3333333333333333,
+    0.3333333333333333
+   ],
+   "nested_wins": [
+    true,
+    false
+   ]
+  },
+  "delivered": {
+   "level": "L4",
+   "val_auc": {
+    "L1": 0.8003590152723957,
+    "L2": 0.8008263049920219,
+    "L3": 0.8049423621739555,
+    "L4": 0.8079887003809958
+   },
+   "rule": "simplest level unless a later one is >= 0.005 higher"
+  }
+ },
+ "any": {
+  "DL": {
+   "l2": 0.001,
+   "columns": [
+    "ctrl_pot",
+    "ctrl_sp",
+    "ctrl_icip0",
+    "icip_missing",
+    "logit_C",
+    "p_hpa",
+    "lead_h"
+   ]
+  },
+  "L1": {
+   "l2": 0.001,
+   "columns": [
+    "ens_pot_mean",
+    "ens_pot_sd",
+    "ens_f_sp1",
+    "ens_f_sp2",
+    "ens_icip_mean0",
+    "icip_missing",
+    "logit_C",
+    "p_hpa",
+    "lead_h"
+   ]
+  }
+ },
+ "route": {
+  "u": 0.3,
+  "f": 0.5,
+  "podn_target": 0.8,
+  "dev_table": [
+   {
+    "u": 0.1,
+    "pody": 0.667375132837407,
+    "podn": 0.6763005780346821
+   },
+   {
+    "u": 0.2,
+    "pody": 0.5483528161530287,
+    "podn": 0.7622350674373796
+   },
+   {
+    "u": 0.3,
+    "pody": 0.4452709883103082,
+    "podn": 0.8142581888246628
+   },
+   {
+    "u": 0.4,
+    "pody": 0.359192348565356,
+    "podn": 0.8585741811175337
+   },
+   {
+    "u": 0.5,
+    "pody": 0.2964930924548353,
+    "podn": 0.8917148362235068
+   },
+   {
+    "u": 0.6,
+    "pody": 0.23273113708820403,
+    "podn": 0.9179190751445087
+   },
+   {
+    "u": 0.7,
+    "pody": 0.1742826780021254,
+    "podn": 0.9391136801541425
+   },
+   {
+    "u": 0.8,
+    "pody": 0.12221041445270989,
+    "podn": 0.9572254335260115
+   },
+   {
+    "u": 0.9,
+    "pody": 0.07545164718384698,
+    "podn": 0.9772639691714836
+   }
+  ]
+ },
+ "frozen_at": "2026-12-01T06:53:13+00:00",
+ "code_sha": {
+  "icing.py": "6aa64542bba3c245",
+  "phase4_icing.py": "9e27080bde342c72"
+ },
+ "assemble_info": {
+  "n_labelled_reports_for_C": 216451,
+  "label_max_valid": "2024-12-31 23:56:00+00:00"
+ },
+ "protocol": {
+  "primary": "AUC ICE_MOG vs NEG, 850-400 hPa, CONUS, leads 24-48 h of 00 UTC, test inits 2025-01-01..2026-11-30; L1 vs C and L1 vs DL",
+  "success": "both paired AUC differences with 95% block-bootstrap interval > 0 and L1 - max(C, DL) >= 0.02",
+  "n_boot": 2000,
+  "blocks": "forecast run (init)",
+  "tolerance_min": 60,
+  "complexity_margin": 0.005,
+  "refit": "frozen settings refit on 2023-2024 (train + validation) before the test; no refit during the test"
+ }
+}

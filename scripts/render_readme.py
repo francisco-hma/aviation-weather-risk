@@ -29,6 +29,7 @@ import pandas as pd
 
 REPO = Path(__file__).resolve().parent.parent
 RES = REPO / "results" / "phase1"
+RES4 = REPO / "results" / "phase4"
 TARGETS = [REPO / "README.md", REPO / "docs" / "crosswind.md"]
 
 BLOCK_RE = re.compile(r"(<!-- BEGIN (\S+) -->\n)(.*?)(<!-- END \2 -->)", re.S)
@@ -54,6 +55,9 @@ def load() -> dict:
                  "factor_summary", "economic_value", "reliability", "diurnal_gust", "block_length"):
         d[name] = pd.read_csv(RES / f"{name}.csv")
     d["tables"] = split_tables((RES / "readme_tables.md").read_text())
+    d["p4"] = {"summary": json.loads((RES4 / "summary.json").read_text()),
+               "paired": pd.read_csv(RES4 / "paired_differences.csv"),
+               "metrics": pd.read_csv(RES4 / "metrics.csv")}
     return d
 
 
@@ -252,6 +256,59 @@ def key_results(d: dict, v: dict) -> str:
     return "\n".join(L) + "\n"
 
 
+def _auc(x: float, lo: float, hi: float) -> str:
+    return f"{x:.3f} [{lo:.3f}, {hi:.3f}]"
+
+
+def _d(x: float, lo: float, hi: float) -> str:
+    return f"{x:+.3f} [{lo:+.3f}, {hi:+.3f}]"
+
+
+def p4_headline(d: dict) -> str:
+    """Phase 4 headline for the status table, from results/phase4 (AUC of L1 on the US PIREP test)."""
+    s = d["p4"]["summary"]
+    ps = d["p4"]["paired"]
+    m = ps[(ps["event"] == "mog") & (ps["subset"] == "all") & (ps["pair"] == "L1-C")].iloc[0]
+    return (f"AUC {_auc(*_l1(d))} (US PIREPs; {m['d']:+.3f} vs climatology)"
+            if s["stage"] == "test" else "-")
+
+
+def _l1(d: dict) -> tuple[float, float, float]:
+    mt = d["p4"]["metrics"]
+    r = mt[(mt["event"] == "mog") & (mt["subset"] == "all") & (mt["level"] == "L1")].iloc[0]
+    return float(r["auc"]), float(r["lo"]), float(r["hi"])
+
+
+def phase4_block(d: dict) -> str:
+    """'What phase 4 forecasts', every number read from results/phase4."""
+    s, ps = d["p4"]["summary"], d["p4"]["paired"]
+    pr = s["primary"]
+    c = pr["L1-C"]
+    dl = pr["L1-DL"]
+    west = ps[(ps["event"] == "mog") & (ps["subset"] == "region=West") & (ps["pair"] == "L1-C")].iloc[0]
+    return (
+        "In-flight icing is hard to see from the ground and today's charts (SIGWX, SIGMET, WAFS) are categorical\n"
+        "and deterministic. Phase 4 asks, for a cruise or holding level one to two days ahead, for a *probability*\n"
+        "of moderate-or-severe icing from the 31-member NOAA GEFS ensemble (temperature and humidity at 850-300 hPa\n"
+        "plus the NCEP icing-potential fields, interpolated to the flight level), with a ladder of models\n"
+        "from physical indices up to a ridge logistic regression, gradient boosting and a small network.\n\n"
+        "**Verification is US-only.** The only public, multi-year pilot-report (PIREP) archive covers the contiguous\n"
+        "US, so skill is scored there (Iowa Environmental Mesonet PIREPs, leads 24-48 h, "
+        f"{s['n_runs']} test runs, {s['n_cases']:,} reports: {s['n_yes']} moderate or severe, {s['n_no']:,} explicit negatives). "
+        "The route product is drawn for Spain, but **no skill is claimed over Spain**.\n\n"
+        f"> **Headline (US PIREP test, 2025-2026):** AUC of the ensemble logistic L1 "
+        f"**{_auc(*_l1(d))}**; against the walk-forward PIREP climatology {_d(c['d'], c['lo'], c['hi'])}.\n\n"
+        "**Caveats, in the order they matter:**\n\n"
+        f"- *Partial success by the pre-registered rule.* The ensemble adds {dl['d']:+.3f} AUC over the same model "
+        f"fed only the control member (interval [{dl['lo']:+.3f}, {dl['hi']:+.3f}]), below the "
+        f"{s['success_margin']:.2f} margin fixed in the plan.\n"
+        "- *The test was opened twice* (a train/validation boundary leak found by review; "
+        "[`docs/icing.md`](docs/icing.md) section 11). The primary numbers are bit-identical in both runs.\n"
+        f"- *The West does not beat climatology:* L1 - C {_d(west['d'], west['lo'], west['hi'])}.\n\n"
+        "![Phase 4 headline: ROC on the US test and the Spanish route product](docs/img/phase4_headline.png)\n\n"
+        "Details, limitations and reproduction: [`docs/icing.md`](docs/icing.md).\n")
+
+
 def status_table(d: dict, v: dict) -> str:
     p = d["summary"]["primary"]
     head = " · ".join(f"{x} {v[f'p.{x}.cor']}" for x in ("LEMG", "LEMD") if x in p)
@@ -261,7 +318,7 @@ def status_table(d: dict, v: dict) -> str:
             "[`docs/crosswind.md`](docs/crosswind.md) |\n"
             "| 2 | Post-processing (logistic, EMOS, distributional network) | in progress | - | - |\n"
             "| 3 | Low visibility and fog | planned | - | - |\n"
-            "| 4 | In-flight icing by flight level | planned | - | - |\n"
+            f"| 4 | In-flight icing by flight level | done | {p4_headline(d)} | [`docs/icing.md`](docs/icing.md) |\n"
             "| 5 | Clear-air turbulence by flight level | planned | - | - |\n"
             "| 6 | Persistent contrails | planned | - | - |\n"
             "| 7 | Integrated 72-hour view per airport and route | planned | - | - |\n")
@@ -271,6 +328,7 @@ def blocks(d: dict, v: dict) -> dict[str, str]:
     b = {f"table:{k}": t + "\n" for k, t in d["tables"].items()}
     b["key-results"] = key_results(d, v)
     b["status"] = status_table(d, v)
+    b["phase4"] = phase4_block(d)
     return b
 
 

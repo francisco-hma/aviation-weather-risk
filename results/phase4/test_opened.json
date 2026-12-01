@@ -1,0 +1,28 @@
+{
+ "runs": [
+  {
+   "at": "2026-12-01T06:54:57+00:00",
+   "code_sha": {
+    "icing.py": "6aa64542bba3c245",
+    "phase4_icing.py": "9e27080bde342c72"
+   },
+   "frozen_code_sha": {
+    "icing.py": "6aa64542bba3c245",
+    "phase4_icing.py": "9e27080bde342c72"
+   }
+  },
+  {
+   "at": "2026-12-01T07:58:08+00:00",
+   "choices_file": "frozen_choices_recheck.json",
+   "code_sha": {
+    "icing.py": "d5ccbd619aa3eae8",
+    "phase4_icing.py": "b33e62f9c0598461"
+   },
+   "frozen_code_sha": {
+    "icing.py": "d5ccbd619aa3eae8",
+    "phase4_icing.py": "b33e62f9c0598461"
+   },
+   "reason": "G3 fix: train/validation boundary embargo changed the L2 / L3 settings and the delivered level (L1, DL, C unchanged)"
+  }
+ ]
+}

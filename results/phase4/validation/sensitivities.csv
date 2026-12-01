@@ -1,0 +1,16 @@
+sensitivity,score,auc,n,n_yes
+time tolerance +-30 min,E0,0.7002029698999956,974,213
+time tolerance +-30 min,ens_pot_mean,0.717967463123022,974,213
+time tolerance +-30 min,C,0.7250837482186152,974,213
+time tolerance +-60 min,E0,0.7228906835129767,1908,410
+time tolerance +-60 min,ens_pot_mean,0.7323317268553193,1908,410
+time tolerance +-60 min,C,0.7287847210915367,1908,410
+time tolerance +-120 min,E0,0.7329045373165695,3749,855
+time tolerance +-120 min,ens_pot_mean,0.7417572957965057,3749,855
+time tolerance +-120 min,C,0.7105663259738842,3749,855
+nearest cell,ens_pot_mean,0.7323317268553193,1908,410
+maximum over 3 x 3 cells,ens_pot_mean,0.731953987430395,1908,410
+nearest cell,ens_f_sp1,0.7041876974176952,1908,410
+maximum over 3 x 3 cells,ens_f_sp1,0.7080546419616399,1908,410
+nearest cell,ctrl_pot,0.7122846722459214,1908,410
+maximum over 3 x 3 cells,ctrl_pot,0.7248152007554789,1908,410

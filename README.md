@@ -31,7 +31,7 @@ figures, tables and the numbers on this page). Details, method and limitations:
 | 1 | Crosswind and runway-configuration wind criterion, LEMD/LEMG | done | E3 BSS LEMG +0.52 [+0.48, +0.55] · LEMD +0.16 [+0.11, +0.21] | [`docs/crosswind.md`](docs/crosswind.md) |
 | 2 | Post-processing (logistic, EMOS, distributional network) | in progress | - | - |
 | 3 | Low visibility and fog | planned | - | - |
-| 4 | In-flight icing by flight level | planned | - | - |
+| 4 | In-flight icing by flight level | done | AUC 0.807 [0.782, 0.834] (US PIREPs; +0.087 vs climatology) | [`docs/icing.md`](docs/icing.md) |
 | 5 | Clear-air turbulence by flight level | planned | - | - |
 | 6 | Persistent contrails | planned | - | - |
 | 7 | Integrated 72-hour view per airport and route | planned | - | - |
@@ -64,13 +64,40 @@ understates what the raw pool does there. GEFS alone has no skill at Madrid (it 
 the airport's diurnal cycle of gusts). Replacing the one-factor correction with proper
 post-processing is exactly what phase 2 is for.
 
+## What phase 4 forecasts
+
+<!-- BEGIN phase4 -->
+In-flight icing is hard to see from the ground and today's charts (SIGWX, SIGMET, WAFS) are categorical
+and deterministic. Phase 4 asks, for a cruise or holding level one to two days ahead, for a *probability*
+of moderate-or-severe icing from the 31-member NOAA GEFS ensemble (temperature and humidity at 850-300 hPa
+plus the NCEP icing-potential fields, interpolated to the flight level), with a ladder of models
+from physical indices up to a ridge logistic regression, gradient boosting and a small network.
+
+**Verification is US-only.** The only public, multi-year pilot-report (PIREP) archive covers the contiguous
+US, so skill is scored there (Iowa Environmental Mesonet PIREPs, leads 24-48 h, 53 test runs, 3,979 reports: 819 moderate or severe, 3,160 explicit negatives). The route product is drawn for Spain, but **no skill is claimed over Spain**.
+
+> **Headline (US PIREP test, 2025-2026):** AUC of the ensemble logistic L1 **0.807 [0.782, 0.834]**; against the walk-forward PIREP climatology +0.087 [+0.064, +0.111].
+
+**Caveats, in the order they matter:**
+
+- *Partial success by the pre-registered rule.* The ensemble adds +0.011 AUC over the same model fed only the control member (interval [+0.004, +0.017]), below the 0.02 margin fixed in the plan.
+- *The test was opened twice* (a train/validation boundary leak found by review; [`docs/icing.md`](docs/icing.md) section 11). The primary numbers are bit-identical in both runs.
+- *The West does not beat climatology:* L1 - C -0.023 [-0.082, +0.041].
+
+![Phase 4 headline: ROC on the US test and the Spanish route product](docs/img/phase4_headline.png)
+
+Details, limitations and reproduction: [`docs/icing.md`](docs/icing.md).
+<!-- END phase4 -->
+
 ## Data
 
 | Source | Use | Licence |
 |---|---|---|
 | ECMWF IFS ENS, AIFS ENS (open data, via the dynamical.org archive) | ensemble members, 00 UTC | CC BY 4.0 |
 | NOAA GEFS (via dynamical.org) | ensemble members, 00 UTC | NOAA open data; archive CC BY 4.0 |
+| NOAA GEFS upper-air fields (NODD, AWS Open Data) | temperature, humidity and icing potential by pressure level, phase 4 | NOAA open data |
 | METAR, Iowa Environmental Mesonet | verification truth, 2005 onwards | public domain (IEM) |
+| PIREP, Iowa Environmental Mesonet | icing verification truth, US only, 2023 onwards | public domain (IEM) |
 | ENAIRE AIP España, AD 2 LEMD/LEMG | runway bearings, preferential configurations | see the licence notes |
 
 Exact attribution for each source: [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md). The data
@@ -95,6 +122,7 @@ python3.12 -m venv ~/.venvs/awr                                        # environ
 ~/.venvs/awr/bin/python scripts/phase1_crosswind.py                    # phase 1 end to end
 ~/.venvs/awr/bin/python scripts/phase1_crosswind.py --check-manifest   # inputs identical to the published run?
 ~/.venvs/awr/bin/python scripts/render_readme.py --check               # numbers on this page up to date?
+~/.venvs/awr/bin/python scripts/phase4_icing.py --figures              # phase 4 figures from the saved results
 ```
 
 Inputs (ensemble point series and METAR) are read from `AWR_DATA_DIR`, outside the
@@ -103,7 +131,8 @@ repository; `results/phase1/input_manifest.json` lists every input file with its
 ## Stack
 
 Python 3.12 · numpy, pandas, scipy, matplotlib · xarray, Zarr and Icechunk (cloud
-archives read lazily) · pyarrow.
+archives read lazily) · pyarrow · scikit-learn (gradient boosting) and PyTorch, CPU
+(small networks) in the optional `ml` extra.
 
 ---
 
