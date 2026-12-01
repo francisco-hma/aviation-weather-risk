@@ -35,7 +35,7 @@ figures, tables and the numbers on this page). Details, method and limitations:
 | 3 | Low visibility, fog and approximate LVP, LEMD/LEMG | done (success at LEMD; no skill at LEMG) | LEMD LVP, Oct-Mar nights: L1 BSS +0.169 [+0.081, +0.240] vs climatology | [`docs/fog.md`](docs/fog.md) |
 | 4 | In-flight icing by flight level | done | AUC 0.807 [0.782, 0.834] (US PIREPs; +0.087 vs climatology) | [`docs/icing.md`](docs/icing.md) |
 | 5 | Clear-air turbulence by flight level | done | AUC 0.766 [0.747, 0.782] (US PIREPs; +0.129 vs climatology) | [`docs/turbulence.md`](docs/turbulence.md) |
-| 6 | Persistent contrails | done (steps 1-2: Madrid soundings, IAGOS in-situ humidity) | Step 1: L1 vs climatology BSS +0.307 [+0.265, +0.347] (Madrid soundings); step 2: frozen L1 vs climatology BSS +0.475 [+0.376, +0.552] (IAGOS), L1 - ERA5 -0.068 [-0.113, -0.030] | [`docs/contrails.md`](docs/contrails.md) |
+| 6 | Persistent contrails | done (steps 1-3) | Step 1: L1 vs climatology BSS +0.307 [+0.265, +0.347] (Madrid soundings); step 2: frozen L1 vs climatology BSS +0.475 [+0.376, +0.552] (IAGOS), L1 - ERA5 -0.068 [-0.113, -0.030] | [`docs/contrails.md`](docs/contrails.md) |
 | 7 | Integrated 72-hour view per airport and route | planned | - | - |
 <!-- END status -->
 
@@ -166,7 +166,19 @@ A persistent contrail lasts only where the air is ice-supersaturated (ISSR: rela
 
 ![Phase 6 step 2: reliability on IAGOS segments and skill by subset](docs/img/phase6_iagos_headline.png)
 
-Details, limitations and reproduction: [`docs/contrails.md`](docs/contrails.md) (step 1) and [`docs/contrails_iagos.md`](docs/contrails_iagos.md) (step 2). Step 3 (traffic exposure) is not included.
+**Step 3: modelled traffic exposure (OpenSky).** *Modelled exposure, not observed contrails.* The frozen step-1 L1 is applied over the Iberian box (35-44.5 N, 10 W-4.5 E; 300, 250 and 200 hPa) for 36 valid hours at 12 UTC chosen by a rule on the forecasts only, and crossed with OpenSky cruise traffic (7.97 million km flown). It is descriptive: no score, no verdict, no verification.
+
+> **Result (36 hours, shares weighted by kilometres flown; modelled exposure, not observed contrails):** 15.7 % [8.8, 24.0] of the kilometres were flown where the forecast P(ISSR) was 0.5 or more, and 43 % [30, 64] of those kilometres would have been in a lower class one model level away (50 hPa, about 1.8 km). The percentages are weighted by kilometres flown, not by flights or hours; the intervals are a bootstrap over the hours.
+
+**Limitations of step 3, as they stand:**
+
+- 36 hours at 12 UTC are not a climatology: the shares are not those of all 2023-2026 traffic.
+- The adjacent level is 50 hPa (about 1.8 km), more than a usual level change. There is no Schmidt-Appleman condition (so no formation) and no recommendation to avoid anything: traffic control, fuel, sectors and weather are ignored.
+- ADS-B coverage depends on the receivers: aircraft without ADS-B Out are absent, with gaps at the edges and over the sea.
+
+![Phase 6 step 3: kilometres by level and class of P(ISSR), and avoidable kilometres (modelled exposure, not observed contrails)](docs/img/phase6_opensky_exposure.png)
+
+Details, limitations and reproduction: [`docs/contrails.md`](docs/contrails.md) (step 1), [`docs/contrails_iagos.md`](docs/contrails_iagos.md) (step 2) and [`docs/contrails_opensky.md`](docs/contrails_opensky.md) (step 3).
 <!-- END phase6 -->
 
 ## Data
@@ -181,6 +193,7 @@ Details, limitations and reproduction: [`docs/contrails.md`](docs/contrails.md) 
 | IGRA v2.2 radiosondes, NOAA NCEI | ice-supersaturation verification truth, Madrid 08221 (and four more stations for training), phase 6 | NOAA open data (NCEI) |
 | IAGOS-CORE time series (L2) and ancillary L4, AERIS, DOI 10.25326/06 | in-situ humidity on airliner cruise segments, ISSR verification truth over Iberia, phase 6 step 2 | CC BY 4.0 |
 | ERA5 hourly data on pressure levels, Copernicus Climate Change Service (C3S) | analysis reference for the IAGOS comparison, phase 6 step 2 | Copernicus licence (free, with attribution) |
+| OpenSky Network, Trino historical state vectors (ADS-B) | aircraft positions for the modelled traffic exposure, phase 6 step 3 | OpenSky terms: research, non-commercial use, citation required; no raw data redistributed |
 | ENAIRE AIP España, AD 2 LEMD/LEMG | runway bearings, preferential configurations | see the licence notes |
 
 Exact attribution for each source: [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md). The data

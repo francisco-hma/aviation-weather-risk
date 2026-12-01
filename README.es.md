@@ -36,7 +36,7 @@ técnica de `docs/` está en inglés):
 | 3 | Baja visibilidad, niebla y LVP aproximado, LEMD/LEMG | hecha (éxito en LEMD; sin habilidad en LEMG) | LVP en LEMD, noches de oct-mar: L1 BSS +0.169 [+0.081, +0.240] frente a la climatología | [`docs/fog.md`](docs/fog.md) |
 | 4 | Engelamiento en vuelo por nivel de vuelo | hecha | AUC 0.807 [0.782, 0.834] (PIREP de EE. UU.; +0.087 frente a la climatología) | [`docs/icing.md`](docs/icing.md) |
 | 5 | Turbulencia en aire claro por nivel de vuelo | hecha | AUC 0.766 [0.747, 0.782] (PIREP de EE. UU.; +0.129 frente a la climatología) | [`docs/turbulence.md`](docs/turbulence.md) |
-| 6 | Estelas de condensación persistentes | hecha (pasos 1-2: sondeos de Madrid, humedad in situ de IAGOS) | Paso 1: L1 frente a la climatología BSS +0.307 [+0.265, +0.347] (sondeos de Madrid); paso 2: L1 congelado frente a la climatología BSS +0.475 [+0.376, +0.552] (IAGOS), L1 - ERA5 -0.068 [-0.113, -0.030] | [`docs/contrails.md`](docs/contrails.md) |
+| 6 | Estelas de condensación persistentes | hecha (pasos 1-3) | Paso 1: L1 frente a la climatología BSS +0.307 [+0.265, +0.347] (sondeos de Madrid); paso 2: L1 congelado frente a la climatología BSS +0.475 [+0.376, +0.552] (IAGOS), L1 - ERA5 -0.068 [-0.113, -0.030] | [`docs/contrails.md`](docs/contrails.md) |
 | 7 | Vista integrada a 72 horas por aeropuerto y ruta | prevista | - | - |
 <!-- END status -->
 
@@ -169,7 +169,19 @@ Una estela persistente solo se mantiene donde el aire está sobresaturado respec
 
 ![Paso 2 de la fase 6: fiabilidad en los tramos IAGOS y habilidad por subconjuntos](docs/img/phase6_iagos_headline.png)
 
-Detalles, limitaciones y reproducción: [`docs/contrails.md`](docs/contrails.md) (paso 1) y [`docs/contrails_iagos.md`](docs/contrails_iagos.md) (paso 2). El paso 3 (exposición del tráfico) no está incluido.
+**Paso 3: exposición modelada del tráfico (OpenSky).** *Modelled exposure, not observed contrails* (exposición modelada, no estelas observadas). El L1 congelado del paso 1 se aplica sobre la caja ibérica (35-44.5 N, 10 O-4.5 E; 300, 250 y 200 hPa) en 36 horas válidas a las 12 UTC elegidas con una regla que solo mira los pronósticos, y se cruza con el tráfico de crucero de OpenSky (7.97 millones de km volados). Es descriptivo: sin puntuación, sin veredicto, sin verificación.
+
+> **Resultado (36 horas, porcentajes ponderados por kilómetros volados; exposición modelada, no estelas observadas):** 15.7 % [8.8, 24.0] de los kilómetros se volaron donde la P(ISSR) pronosticada era 0.5 o más, y 43 % [30, 64] de esos kilómetros habrían estado en una clase inferior a un nivel del modelo de distancia (50 hPa, unos 1.8 km). Los porcentajes se ponderan por kilómetros volados, no por vuelos ni por horas; los intervalos son un bootstrap sobre las horas.
+
+**Limitaciones del paso 3, tal cual:**
+
+- 36 horas a las 12 UTC no son una climatología: los porcentajes no son los de todo el tráfico de 2023-2026.
+- El nivel adyacente está a 50 hPa (unos 1.8 km), más que un cambio de nivel habitual. No hay condición de Schmidt-Appleman (así que no hay formación) ni recomendación de evitar nada: se ignoran el control de tráfico, el combustible, los sectores y el tiempo.
+- La cobertura ADS-B depende de los receptores: faltan las aeronaves sin ADS-B Out y hay huecos en los bordes y sobre el mar.
+
+![Paso 3 de la fase 6: kilómetros por nivel y clase de P(ISSR), y kilómetros evitables (exposición modelada, no estelas observadas)](docs/img/phase6_opensky_exposure.png)
+
+Detalles, limitaciones y reproducción: [`docs/contrails.md`](docs/contrails.md) (paso 1), [`docs/contrails_iagos.md`](docs/contrails_iagos.md) (paso 2) y [`docs/contrails_opensky.md`](docs/contrails_opensky.md) (paso 3).
 <!-- END phase6 -->
 
 ## Datos
@@ -184,6 +196,7 @@ Detalles, limitaciones y reproducción: [`docs/contrails.md`](docs/contrails.md)
 | Radiosondeos IGRA v2.2, NOAA NCEI | verdad de verificación de la sobresaturación de hielo, Madrid 08221 (y otras cuatro estaciones solo para entrenar), fase 6 | datos abiertos de NOAA (NCEI) |
 | Series temporales IAGOS-CORE (L2) y L4 auxiliar, AERIS, DOI 10.25326/06 | humedad in situ en tramos de crucero de aviones comerciales, verdad de verificación de ISSR sobre Iberia, fase 6 paso 2 | CC BY 4.0 |
 | Datos horarios ERA5 en niveles de presión, Copernicus Climate Change Service (C3S) | referencia de análisis para la comparación con IAGOS, fase 6 paso 2 | licencia Copernicus (gratuita, con atribución) |
+| OpenSky Network, vectores de estado históricos (ADS-B) vía Trino | posiciones de aeronaves para la exposición modelada del tráfico, fase 6 paso 3 | términos de OpenSky: investigación, uso no comercial, cita obligatoria; no se redistribuyen datos crudos |
 | ENAIRE AIP España, AD 2 LEMD/LEMG | rumbos de pista, configuraciones preferentes | véanse las notas de licencia |
 
 Atribución exacta de cada fuente: [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md). La auditoría de datos

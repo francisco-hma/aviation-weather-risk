@@ -420,9 +420,9 @@ def test_adsb_trace_filter():
 
 
 def test_hooks_are_inert():
-    from awr.sources import iagos, opensky
+    from awr.sources import iagos
 
-    for f in (C.iagos_hook, C.opensky_hook, opensky.query_hour):  # step-2/3 scoring stays closed
+    for f in (C.iagos_hook, C.opensky_hook):  # the old scoring hooks stay closed (step 3 lives in awr.sources.opensky)
         with pytest.raises(NotImplementedError):
             f()
     # the IAGOS reader is no longer a hook (list_flights(root)); with no files it lists no flights

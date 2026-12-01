@@ -1,0 +1,80 @@
+{
+ "addendum_sha256": "0fe59164d5675a53d5c0eac763bbfbb83aa5134405b33fb49ea139f1c3e1b173",
+ "step1_frozen_sha256": "c5a29560499ca309a5c703a42b2af463dd60cdcc828e629f32a8be8930aa5640",
+ "code_sha256": {
+  "awr/sources/opensky.py": "5b840d2bc3d8f50c0d7ae4571889c307417bb78f6f7e3e31bbb7f8ee0d8f5e46",
+  "scripts/phase6_opensky.py": "d0a3ec87d041641957636f1e66d6788148840ea91a38a3f8f5e03dc6365be501"
+ },
+ "selected_hours_sha256": "e091b1348590fa4baca3bc2aad5df320ced730416e4a7a808b1df838c443e823",
+ "forecast_availability_sha256": "af5cc4d570f21889c1da7dd79f4c2612bb93d9e7dd0fab17e96f2826b8247526",
+ "pissr_parquet_sha256": "67bb56c766d747b8d33206444b311b4c9d2c8f1e41c9093555e68461e6578c1c",
+ "frozen_utc": "2026-12-01T19:52:41+00:00",
+ "note": "code-only re-freeze after review 1 (figure shading)",
+ "previous_freeze": {
+  "addendum_sha256": "0fe59164d5675a53d5c0eac763bbfbb83aa5134405b33fb49ea139f1c3e1b173",
+  "step1_frozen_sha256": "c5a29560499ca309a5c703a42b2af463dd60cdcc828e629f32a8be8930aa5640",
+  "code_sha256": {
+   "awr/sources/opensky.py": "5b840d2bc3d8f50c0d7ae4571889c307417bb78f6f7e3e31bbb7f8ee0d8f5e46",
+   "scripts/phase6_opensky.py": "6d364ec81d737f8b685d6d235131d5b6fec856c6fd726a1d1f4fe6a167f57569"
+  },
+  "selected_hours_sha256": "e091b1348590fa4baca3bc2aad5df320ced730416e4a7a808b1df838c443e823",
+  "forecast_availability_sha256": "af5cc4d570f21889c1da7dd79f4c2612bb93d9e7dd0fab17e96f2826b8247526",
+  "pissr_parquet_sha256": "67bb56c766d747b8d33206444b311b4c9d2c8f1e41c9093555e68461e6578c1c",
+  "frozen_utc": "2026-12-01T19:52:36+00:00",
+  "note": "code-only re-freeze after review 1 (figure shading)",
+  "previous_freeze": {
+   "addendum_sha256": "0fe59164d5675a53d5c0eac763bbfbb83aa5134405b33fb49ea139f1c3e1b173",
+   "step1_frozen_sha256": "c5a29560499ca309a5c703a42b2af463dd60cdcc828e629f32a8be8930aa5640",
+   "code_sha256": {
+    "awr/sources/opensky.py": "5b840d2bc3d8f50c0d7ae4571889c307417bb78f6f7e3e31bbb7f8ee0d8f5e46",
+    "scripts/phase6_opensky.py": "6d364ec81d737f8b685d6d235131d5b6fec856c6fd726a1d1f4fe6a167f57569"
+   },
+   "selected_hours_sha256": "e091b1348590fa4baca3bc2aad5df320ced730416e4a7a808b1df838c443e823",
+   "forecast_availability_sha256": "af5cc4d570f21889c1da7dd79f4c2612bb93d9e7dd0fab17e96f2826b8247526",
+   "pissr_parquet_sha256": "67bb56c766d747b8d33206444b311b4c9d2c8f1e41c9093555e68461e6578c1c",
+   "frozen_utc": "2026-12-01T19:52:27+00:00",
+   "note": "code-only re-freeze after review 1",
+   "previous_freeze": {
+    "addendum_sha256": "0fe59164d5675a53d5c0eac763bbfbb83aa5134405b33fb49ea139f1c3e1b173",
+    "step1_frozen_sha256": "c5a29560499ca309a5c703a42b2af463dd60cdcc828e629f32a8be8930aa5640",
+    "code_sha256": {
+     "awr/sources/opensky.py": "5b840d2bc3d8f50c0d7ae4571889c307417bb78f6f7e3e31bbb7f8ee0d8f5e46",
+     "scripts/phase6_opensky.py": "da4e95bea8241367f55dab78811a44e66ba3a253129f13aa11e0533b4313cc03"
+    },
+    "selected_hours_sha256": "e091b1348590fa4baca3bc2aad5df320ced730416e4a7a808b1df838c443e823",
+    "forecast_availability_sha256": "af5cc4d570f21889c1da7dd79f4c2612bb93d9e7dd0fab17e96f2826b8247526",
+    "frozen_utc": "2026-12-01T19:46:14+00:00",
+    "note": "code-only re-freeze after the queries (figures)",
+    "previous_freeze": {
+     "addendum_sha256": "0fe59164d5675a53d5c0eac763bbfbb83aa5134405b33fb49ea139f1c3e1b173",
+     "step1_frozen_sha256": "c5a29560499ca309a5c703a42b2af463dd60cdcc828e629f32a8be8930aa5640",
+     "code_sha256": {
+      "awr/sources/opensky.py": "5b840d2bc3d8f50c0d7ae4571889c307417bb78f6f7e3e31bbb7f8ee0d8f5e46",
+      "scripts/phase6_opensky.py": "5a170e8dd7cd7f3297b07f6184639e4bc16199191e82d029aff7f4bad8b13aac"
+     },
+     "selected_hours_sha256": "e091b1348590fa4baca3bc2aad5df320ced730416e4a7a808b1df838c443e823",
+     "forecast_availability_sha256": "af5cc4d570f21889c1da7dd79f4c2612bb93d9e7dd0fab17e96f2826b8247526",
+     "frozen_utc": "2026-12-01T19:45:48+00:00",
+     "note": "code-only re-freeze after the queries",
+     "previous_freeze": {
+      "addendum_sha256": "0fe59164d5675a53d5c0eac763bbfbb83aa5134405b33fb49ea139f1c3e1b173",
+      "step1_frozen_sha256": "c5a29560499ca309a5c703a42b2af463dd60cdcc828e629f32a8be8930aa5640",
+      "code_sha256": {
+       "awr/sources/opensky.py": "5b840d2bc3d8f50c0d7ae4571889c307417bb78f6f7e3e31bbb7f8ee0d8f5e46",
+       "scripts/phase6_opensky.py": "65770d3a33ce345e61c4ca0646f90a3e2c8906bee02fecf97a9b416dce8788a4"
+      },
+      "selected_hours_sha256": "e091b1348590fa4baca3bc2aad5df320ced730416e4a7a808b1df838c443e823",
+      "forecast_availability_sha256": "af5cc4d570f21889c1da7dd79f4c2612bb93d9e7dd0fab17e96f2826b8247526",
+      "frozen_utc": "2026-12-01T19:42:19+00:00",
+      "note": "addendum, code and selected hours frozen before the first Trino query"
+     },
+     "refreeze_after_opening": "analysis code only: the hour-spread bootstrap and the hours figure now include the hours with no km at P >= threshold (31 of 36 were counted before); no rule, hour or table definition changed; the 36 queries (1 per hour, 0 invalid) were run under the first freeze"
+    },
+    "refreeze_after_opening": "analysis code and figure layout only (hour-spread bootstrap includes the 5 hours with no km at P >= 0.5; map drawn with pcolormesh; footer position); no rule, hour or table definition changed; the 36 queries (1 per hour, 0 invalid, 0 spares used) were run under the first freeze"
+   },
+   "refreeze_after_opening": "code only, after review: error log keeps only the exception class and a fixed message; an errored hour counts as tried and the next spare is used on resume; a re-freeze now needs a reason and compares every non-code hash, with the sha256 of the forecast table pissr_box_lead36.parquet added (unchanged file); new stage pdist (aggregate P distribution, forecasts only); map shows aircraft density per 0.25 deg cell instead of individual positions. No query was sent, no rule, hour or table definition changed."
+  },
+  "refreeze_after_opening": "code only: grey scale of the density map; same review-1 changes as the previous freeze; no query, rule, hour or table changed"
+ },
+ "refreeze_after_opening": "code only: grey scale of the density map; no query, rule, hour or table changed"
+}

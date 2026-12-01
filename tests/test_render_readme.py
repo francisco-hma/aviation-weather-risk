@@ -18,7 +18,7 @@ sys.path.insert(0, str(REPO / "scripts"))
 import render_readme as R  # noqa: E402
 
 pytestmark = pytest.mark.skipif(
-    not all((r / "summary.json").is_file() for r in (R.RES, R.RES3, R.RES5, R.RES6, R.RES6 / "iagos")),
+    not all((r / "summary.json").is_file() for r in (R.RES, R.RES3, R.RES5, R.RES6, R.RES6 / "iagos", R.RES6 / "opensky")),
     reason="no phase-1/3/5/6 results")
 
 READMES = {"en": R.REPO / "README.md", "es": R.README_ES}
@@ -79,13 +79,15 @@ def test_phase5_status_row_is_done_with_headline():
 
 def test_phase6_status_row_and_block():
     exp = R.expected(R.load())
-    for lang, done in (("en", "done (steps 1-2: Madrid soundings, IAGOS in-situ humidity)"),
-                       ("es", "hecha (pasos 1-2: sondeos de Madrid, humedad in situ de IAGOS)")):
+    for lang, done in (("en", "done (steps 1-3)"), ("es", "hecha (pasos 1-3)")):
         row = [x for x in exp[lang][1]["status"].splitlines() if x.startswith("| 6 |")][0]
         assert done in row and "BSS +0.307 [+0.265, +0.347]" in row and "docs/contrails.md" in row
         block = exp[lang][1]["phase6"]
         assert "+0.307 [+0.265, +0.347]" in block and "docs/img/phase6_headline.png" in block
         assert "+0.475 [+0.376, +0.552]" in block and "-0.068 [-0.113, -0.030]" in block
+        assert "15.7 % [8.8, 24.0]" in block and "43 % [30, 64]" in block
+        assert "modelled exposure, not observed contrails" in block.lower() or "exposición modelada" in block
+        assert "docs/img/phase6_opensky_exposure.png" in block
         assert "docs/img/phase6_iagos_headline.png" in block and "+0.475 [+0.376, +0.552]" in row
         assert "2 753" in block if lang == "es" else "2,753" in block
 

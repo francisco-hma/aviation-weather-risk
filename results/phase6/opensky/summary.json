@@ -1,0 +1,8 @@
+{
+ "label": "modelled exposure, not observed contrails",
+ "hours_valid": 36,
+ "km_total": 7965456.448086523,
+ "km_no_forecast": 0.0,
+ "attribution": "Traffic: OpenSky Network (https://opensky-network.org), Trino historical database; Schafer, Strohmeier, Lenders, Martinovic, Wilhelm, IPSN 2014.",
+ "freeze": "2026-12-01T19:52:27+00:00"
+}

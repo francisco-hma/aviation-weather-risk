@@ -120,6 +120,25 @@ redistributed (for a data release) is noted per source.
   Copernicus information or data it contains." The licence terms were not re-read for this entry; check
   the CDS licence page before redistributing any ERA5 values. Only derived scores are stored here.
 
+## OpenSky Network (ADS-B state vectors)
+
+- OpenSky Network, <https://opensky-network.org>, historical database read through Trino
+  (`state_vectors_data4`), used in phase 6 step 3 for the modelled traffic exposure. Access is under OpenSky's
+  research terms, which, as understood here, allow non-commercial use only: this project is research and
+  educational, not commercial.
+- Citation OpenSky asks for, as recorded in `docs/contrails_opensky.md`: Schäfer, M., Strohmeier, M., Lenders,
+  V., Martinovic, I., Wilhelm, M., "Bringing Up OpenSky: A Large-scale ADS-B Sensor Network for Research",
+  *Proceedings of the 13th IEEE/ACM International Symposium on Information Processing in Sensor Networks
+  (IPSN)*, 2014. Attribution line used: "Traffic: OpenSky Network (https://opensky-network.org), Trino
+  historical database; Schafer, Strohmeier, Lenders, Martinovic, Wilhelm, IPSN 2014."
+- **Not verified against the source.** The OpenSky pages (data and terms of use) answered HTTP 403 to an
+  automated fetch on 2026-12-01, so neither the exact citation wording nor the exact wording of the terms
+  (non-commercial use, redistribution) was checked here; confirm both on the OpenSky site before reusing the
+  data or publishing beyond this repository.
+- No OpenSky state vector, trajectory or per-aircraft or per-minute value is stored or redistributed here: the
+  repository holds aggregates (kilometres by hour, level and class), the query log (times and counts) and
+  figures (a density per 0.25 degree cell, not tracks).
+
 ## ENAIRE AIP España
 
 - Pages used: AD 2 LEMD and AD 2 LEMG (<https://aip.enaire.es/AIP/>), AIRAC AMDT 11/26:

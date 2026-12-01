@@ -1,0 +1,5 @@
+issue_year,step1_keys,step1_duplicate_keys,matched_keys,matched_duplicate_keys,compared,full_coverage,max_abs_diff
+2023,732,0,732,0,732,True,0.0
+2024,732,0,732,0,732,True,0.0
+2025,732,0,732,0,732,True,0.0
+2026,666,0,666,0,666,True,0.0

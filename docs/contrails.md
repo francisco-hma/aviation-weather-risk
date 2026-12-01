@@ -359,10 +359,10 @@ step 3 (OpenSky Trino) would replace it anyway.
   Done: [contrails_iagos.md](contrails_iagos.md), under the frozen addendum `phase6_iagos_addendum.md`;
   `awr/sources/iagos.py` reads and segments the IAGOS files and `scripts/phase6_iagos.py` runs the
   verification (`awr.contrails.iagos_hook` is unused).
-- **Step 3, OpenSky Trino (`v0.6.2`).** Historical trajectories over Spain crossed with the forecast ISSR,
-  at most 40 valid hours chosen by a rule on the forecasts; output labelled *modelled exposure, not
-  observed contrails*. Access requested, not granted; `awr/sources/opensky.py` is a hook. No number is
-  reported.
+- **Step 3, OpenSky Trino (`v0.6.2`).** Historical trajectories over the Iberian box crossed with the
+  forecast ISSR of the frozen L1, 36 valid hours at 12 UTC chosen by a rule on the forecasts; descriptive,
+  labelled *modelled exposure, not observed contrails*, no verification. Done:
+  [contrails_opensky.md](contrails_opensky.md), under the frozen addendum `phase6_opensky_addendum.md`.
 
 ## 9. Reproduce
 

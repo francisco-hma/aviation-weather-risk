@@ -127,7 +127,9 @@ def load() -> dict:
                          "era5": pd.read_csv(RES6 / "iagos" / "rescore_l1_vs_era5.csv"),
                          "segments": pd.read_csv(RES6 / "iagos" / "segment_counts.csv"),
                          "labels": pd.read_csv(RES6 / "iagos" / "label_selection_scope.csv"),
-                         "opened": json.loads((RES6 / "iagos" / "opened.json").read_text())}}
+                         "opened": json.loads((RES6 / "iagos" / "opened.json").read_text())},
+               "opensky": {"summary": json.loads((RES6 / "opensky" / "summary.json").read_text()),
+                           "boot": pd.read_csv(RES6 / "opensky" / "hour_bootstrap.csv")}}
     return d
 
 
@@ -636,6 +638,15 @@ def phase6_block(d: dict, lang: str = "en") -> str:
     no_gefs = nf(int((other["selected_open3"] - other["selected_open3_with_gefs"]).sum()), lang)
     n_open2 = sum(1 for o in ia["opened"] if "kind" not in o)
     three = {"en": {3: "three times"}, "es": {3: "tres veces"}}[lang].get(n_open2, str(n_open2))
+    osk = d["p6"]["opensky"]
+    ob = osk["boot"].set_index("what")
+    hi = ob[ob.index.str.startswith("km at P>=thr")].iloc[0]
+    av = ob[ob.index.str.startswith("avoidable / high-P")].iloc[0]
+    o_high = f"{100 * hi['estimate']:.1f} % [{100 * hi['boot_low']:.1f}, {100 * hi['boot_high']:.1f}]"
+    o_av = f"{100 * av['estimate']:.0f} % [{100 * av['boot_low']:.0f}, {100 * av['boot_high']:.0f}]"
+    o_hours = int(osk["summary"]["hours_valid"])
+    o_km = f"{osk['summary']['km_total'] / 1e6:.2f}"
+    o_label = osk["summary"]["label"]
     success = s["verdict"].startswith("success")
     verdict_word = {"en": ("success" if success else "not a success"),
                     "es": ("éxito" if success else "sin éxito")}[lang]
@@ -696,9 +707,30 @@ def phase6_block(d: dict, lang: str = "en") -> str:
             f"de 2024, solo hay {i_days} días con suceso y casi todos los tramos verifican a las 12 UTC.\n\n"
             "![Paso 2 de la fase 6: fiabilidad en los tramos IAGOS y habilidad por subconjuntos]"
             "(docs/img/phase6_iagos_headline.png)\n\n"
-            "Detalles, limitaciones y reproducción: [`docs/contrails.md`](docs/contrails.md) (paso 1) y "
-            "[`docs/contrails_iagos.md`](docs/contrails_iagos.md) (paso 2). El paso 3 (exposición del tráfico) no "
-            "está incluido.\n")
+            f"**Paso 3: exposición modelada del tráfico (OpenSky).** *{o_label[0].upper() + o_label[1:]}* "
+            "(exposición modelada, no estelas observadas). El L1 congelado del paso 1 se aplica sobre la caja "
+            "ibérica (35-44.5 N, 10 O-4.5 E; 300, 250 y 200 hPa) en "
+            f"{o_hours} horas válidas a las 12 UTC elegidas con una regla que solo mira los pronósticos, y se cruza "
+            f"con el tráfico de crucero de OpenSky ({o_km} millones de km volados). Es descriptivo: sin "
+            "puntuación, sin veredicto, sin verificación.\n\n"
+            f"> **Resultado ({o_hours} horas, porcentajes ponderados por kilómetros volados; exposición modelada, "
+            f"no estelas observadas):** {o_high} de los kilómetros se volaron donde la P(ISSR) pronosticada era 0.5 "
+            f"o más, y {o_av} de esos kilómetros habrían estado en una clase inferior a un nivel del modelo de "
+            "distancia (50 hPa, unos 1.8 km). Los porcentajes se ponderan por kilómetros volados, no por vuelos ni "
+            "por horas; los intervalos son un bootstrap sobre las horas.\n\n"
+            "**Limitaciones del paso 3, tal cual:**\n\n"
+            f"- {o_hours} horas a las 12 UTC no son una climatología: los porcentajes no son los de todo el tráfico "
+            "de 2023-2026.\n"
+            "- El nivel adyacente está a 50 hPa (unos 1.8 km), más que un cambio de nivel habitual. No hay "
+            "condición de Schmidt-Appleman (así que no hay formación) ni recomendación de evitar nada: se ignoran "
+            "el control de tráfico, el combustible, los sectores y el tiempo.\n"
+            "- La cobertura ADS-B depende de los receptores: faltan las aeronaves sin ADS-B Out y hay huecos en los "
+            "bordes y sobre el mar.\n\n"
+            "![Paso 3 de la fase 6: kilómetros por nivel y clase de P(ISSR), y kilómetros evitables (exposición "
+            "modelada, no estelas observadas)](docs/img/phase6_opensky_exposure.png)\n\n"
+            "Detalles, limitaciones y reproducción: [`docs/contrails.md`](docs/contrails.md) (paso 1), "
+            "[`docs/contrails_iagos.md`](docs/contrails_iagos.md) (paso 2) y "
+            "[`docs/contrails_opensky.md`](docs/contrails_opensky.md) (paso 3).\n")
     return (
         "A persistent contrail lasts only where the air is ice-supersaturated (ISSR: relative humidity over ice "
         "of 100 % or more), and models say little about it. Step 1 of phase 6 asks, for the 300, 250 and 200 hPa "
@@ -748,8 +780,26 @@ def phase6_block(d: dict, lang: str = "en") -> str:
         f"- *IAGOS measures humidity, not contrails,* and the sample is concentrated: {n_2024} of the {i_n} "
         f"segments are from 2024, there are only {i_days} event-days, and nearly all segments verify at 12 UTC.\n\n"
         "![Phase 6 step 2: reliability on IAGOS segments and skill by subset](docs/img/phase6_iagos_headline.png)\n\n"
-        "Details, limitations and reproduction: [`docs/contrails.md`](docs/contrails.md) (step 1) and "
-        "[`docs/contrails_iagos.md`](docs/contrails_iagos.md) (step 2). Step 3 (traffic exposure) is not included.\n")
+        f"**Step 3: modelled traffic exposure (OpenSky).** *{o_label[0].upper() + o_label[1:]}.* The frozen step-1 "
+        "L1 is applied over the Iberian box (35-44.5 N, 10 W-4.5 E; 300, 250 and 200 hPa) for "
+        f"{o_hours} valid hours at 12 UTC chosen by a rule on the forecasts only, and crossed with OpenSky cruise "
+        f"traffic ({o_km} million km flown). It is descriptive: no score, no verdict, no verification.\n\n"
+        f"> **Result ({o_hours} hours, shares weighted by kilometres flown; {o_label}):** {o_high} of the "
+        f"kilometres were flown where the forecast P(ISSR) was 0.5 or more, and {o_av} of those kilometres would "
+        "have been in a lower class one model level away (50 hPa, about 1.8 km). The percentages are weighted by "
+        "kilometres flown, not by flights or hours; the intervals are a bootstrap over the hours.\n\n"
+        "**Limitations of step 3, as they stand:**\n\n"
+        f"- {o_hours} hours at 12 UTC are not a climatology: the shares are not those of all 2023-2026 traffic.\n"
+        "- The adjacent level is 50 hPa (about 1.8 km), more than a usual level change. There is no "
+        "Schmidt-Appleman condition (so no formation) and no recommendation to avoid anything: traffic control, "
+        "fuel, sectors and weather are ignored.\n"
+        "- ADS-B coverage depends on the receivers: aircraft without ADS-B Out are absent, with gaps at the "
+        "edges and over the sea.\n\n"
+        "![Phase 6 step 3: kilometres by level and class of P(ISSR), and avoidable kilometres (modelled exposure, "
+        "not observed contrails)](docs/img/phase6_opensky_exposure.png)\n\n"
+        "Details, limitations and reproduction: [`docs/contrails.md`](docs/contrails.md) (step 1), "
+        "[`docs/contrails_iagos.md`](docs/contrails_iagos.md) (step 2) and "
+        "[`docs/contrails_opensky.md`](docs/contrails_opensky.md) (step 3).\n")
 
 
 def _p3_row(d: dict, scope: str, system: str, experiment: str | None = None) -> pd.Series:
@@ -881,14 +931,14 @@ STATUS = {
            "r0": "Data audit, member collector", "r1": "Crosswind and runway-configuration wind criterion, LEMD/LEMG",
            "r2": "Post-processing (logistic, EMOS, distributional network)", "r3": "Low visibility, fog and approximate LVP, LEMD/LEMG", "done3": "done (success at LEMD; no skill at LEMG)",
            "r4": "In-flight icing by flight level", "r5": "Clear-air turbulence by flight level",
-           "r6": "Persistent contrails", "done6": "done (steps 1-2: Madrid soundings, IAGOS in-situ humidity)", "r7": "Integrated 72-hour view per airport and route", "e3": "E3 BSS"},
+           "r6": "Persistent contrails", "done6": "done (steps 1-3)", "r7": "Integrated 72-hour view per airport and route", "e3": "E3 BSS"},
     "es": {"head": "| Fase | Peligro / contenido | Estado | Resultado principal | Detalles |\n|---|---|---|---|---|\n",
            "done": "hecha", "wip": "en curso", "planned": "prevista",
            "r0": "Auditoría de datos, recolector de miembros",
            "r1": "Viento cruzado y criterio de viento de configuración de pista, LEMD/LEMG",
            "r2": "Post-procesado (logística, EMOS, red distribucional)", "r3": "Baja visibilidad, niebla y LVP aproximado, LEMD/LEMG", "done3": "hecha (éxito en LEMD; sin habilidad en LEMG)",
            "r4": "Engelamiento en vuelo por nivel de vuelo", "r5": "Turbulencia en aire claro por nivel de vuelo",
-           "r6": "Estelas de condensación persistentes", "done6": "hecha (pasos 1-2: sondeos de Madrid, humedad in situ de IAGOS)",
+           "r6": "Estelas de condensación persistentes", "done6": "hecha (pasos 1-3)",
            "r7": "Vista integrada a 72 horas por aeropuerto y ruta", "e3": "BSS de E3"},
 }
 
