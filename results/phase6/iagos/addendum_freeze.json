@@ -1,0 +1,37 @@
+{
+ "frozen_utc": "2026-12-01T17:33:27+00:00",
+ "addendum_sha256": "68251055acbfb4f9862bd0ac8b9c857ad7b08ad9b850673c1938f985f5f9e9df",
+ "step1_frozen_sha256": "c5a29560499ca309a5c703a42b2af463dd60cdcc828e629f32a8be8930aa5640",
+ "code_sha256": {
+  "awr/sources/iagos.py": "01ea88a53cfb355a2622a8c1242cd318cdaf0ee227d386cca65dc43a20ea8d2b",
+  "scripts/phase6_iagos.py": "cf8483c85e1e311305d377c9c9a7712014dac8472c1d2511cb8816095827a069"
+ },
+ "inventory_sha256": {
+  "inventory_flights.csv": "40c1c2070e64496d24401b3b0a3652aa21801c060254bef7fabbd70d900ebda3",
+  "inventory_segments.csv": "c38780c977e887ab937602c33b283df318ab85c232139db3d1549dd4a26e5baf"
+ },
+ "mode": {
+  "mode": "verification",
+  "segments": 1063,
+  "days": 99,
+  "expected_event_days": 31.8,
+  "blocks7": 64
+ },
+ "note": "ladder opening: targeted Kaggle GEFS runs (Iberia, France) now exist",
+ "refreeze_after_opening": "code only, no protocol change: point the runner at the Kaggle job folders contrails_iagos_{iberia,france}; summarise their station/route-cell members exactly as step 1 (checked equal to the box summaries); blind gate stage; gate counts each segment once as the open stage; C and walk-forward C_IAGOS for every ladder test row (targeted ones were dropped by the merge on flight+seg); validation table per level for the choice; GEFS features read only for the segment keys (RAM)",
+ "previous_freeze": {
+  "frozen_utc": "2026-12-01T14:14:35+00:00",
+  "code_sha256": {
+   "awr/sources/iagos.py": "01ea88a53cfb355a2622a8c1242cd318cdaf0ee227d386cca65dc43a20ea8d2b",
+   "scripts/phase6_iagos.py": "c907a32272a3866b03c8e68d00fd07c3a5958254a2c2e94f974084d79618b628"
+  },
+  "history": {
+   "frozen_utc": "2026-12-01T13:49:54+00:00",
+   "code_sha256": {
+    "awr/sources/iagos.py": "bf8846c26f1b0b791c00c69a605ab935e1ce93c0f6c3712e3a4ea94797d2b280",
+    "scripts/phase6_iagos.py": "5c2239c5e3c98b34b07b5325726bb368c1cf00f98bb0595dbbdf2a9187beb5a1"
+   },
+   "history": null
+  }
+ }
+}

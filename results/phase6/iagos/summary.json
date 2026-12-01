@@ -1,0 +1,20 @@
+{
+ "opened_utc": "2026-12-01T17:33:31+00:00",
+ "step1_frozen_sha256": "c5a29560499ca309a5c703a42b2af463dd60cdcc828e629f32a8be8930aa5640",
+ "addendum_sha256": "68251055acbfb4f9862bd0ac8b9c857ad7b08ad9b850673c1938f985f5f9e9df",
+ "frozen_l1_reproduces_step1": [
+  {
+   "issue_year": 2023,
+   "n": 732,
+   "max_abs_diff": 0.0
+  },
+  {
+   "issue_year": 2024,
+   "n": 732,
+   "max_abs_diff": 0.0
+  }
+ ],
+ "n_segments_primary": 1063,
+ "event_days_primary": 33,
+ "peak_rss_mb": 905.936896
+}

@@ -1,0 +1,12 @@
+issue_year,area,level_hpa,segments,flights,days,events
+2022,iberia,200,84,6,6,0.0
+2022,iberia,250,12,1,1,1.0
+2023,canaries,200,2,1,1,2.0
+2023,iberia,200,92,7,7,53.0
+2023,iberia,250,66,7,7,2.0
+2023,iberia,300,6,2,2,3.0
+2024,canaries,200,11,3,3,0.0
+2024,canaries,250,18,8,8,1.0
+2024,iberia,200,255,31,29,31.0
+2024,iberia,250,466,84,74,99.0
+2024,iberia,300,51,31,31,11.0

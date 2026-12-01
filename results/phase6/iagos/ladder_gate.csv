@@ -1,0 +1,4 @@
+part,segments,days,france_segments,expected_event_days,blocks7,passes
+train,1111,118,862,39.6,39,True
+val,2058,159,1560,54.0,39,True
+test,2350,245,0,84.9,52,True

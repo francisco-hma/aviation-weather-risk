@@ -1,0 +1,13 @@
+match,region,year,segments_all,segments_labelled,segments_usable,segments_primary,flights_primary,days_primary,valid_times_primary,blocks7_primary,primary_300,primary_250,primary_200,primary_canaries,expected_event_days
+any_00_12,france,2022,1179,971,971,862,132,117,117,39,51,408,403,0,39.2
+any_00_12,france,2023,1880,1740,1740,1574,207,156,156,40,92,997,485,0,51.9
+any_00_12,france,2024,3881,3279,3279,3017,327,235,240,52,175,1844,998,0,84.5
+any_00_12,iberia+canaries,2022,455,285,249,249,20,19,19,15,0,16,233,0,3.6
+any_00_12,iberia+canaries,2023,674,579,514,507,44,39,39,19,14,179,314,14,10.1
+any_00_12,iberia+canaries,2024,3891,3468,2563,2350,290,245,257,52,223,1544,583,67,84.9
+extracted,france,2022,395,351,351,315,42,36,36,30,13,159,143,0,12.1
+extracted,france,2023,602,566,566,510,65,49,49,32,26,305,179,0,17.4
+extracted,france,2024,1328,1166,1166,1076,104,72,74,45,84,605,387,0,26.8
+extracted,iberia+canaries,2022,150,108,96,96,7,7,7,7,0,12,84,0,1.2
+extracted,iberia+canaries,2023,212,185,168,166,13,13,13,10,6,66,94,2,3.2
+extracted,iberia+canaries,2024,1252,1131,871,801,99,79,85,47,51,484,266,29,27.4

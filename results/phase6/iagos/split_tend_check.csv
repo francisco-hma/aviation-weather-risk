@@ -1,0 +1,9 @@
+set,part,rows_nominal_cut,rows_t_end_cut,rows_changed
+all labelled,train,1715,1715,0
+all labelled,val,3043,3043,0
+all labelled,fit_final,4758,4758,0
+all labelled,test,9044,9044,0
+logical selection,train,1208,1208,0
+logical selection,val,2214,2214,0
+logical selection,fit_final,3422,3422,0
+logical selection,test,2563,2563,0

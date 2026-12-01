@@ -95,6 +95,31 @@ redistributed (for a data release) is noted per source.
 - The `adsb.lol` `globe_history` reader of phase 6 (Open Database License 1.0, (c) adsb.lol contributors) is
   written but was not run for any published number; nothing derived from that data is published.
 
+## IAGOS (AERIS)
+
+- IAGOS Time Series (L2, version 3.1.x) and ancillary L4, AERIS, DOI <https://doi.org/10.25326/06>, Creative
+  Commons Attribution 4.0 (<https://creativecommons.org/licenses/by/4.0/>), downloaded 2026-12-01 from the IAGOS
+  portal (<https://iagos.aeris-data.fr/>). Only aggregate statistics derived from them are published here;
+  for the original data and possible updates see the IAGOS data portal. Phase 6 step 2 uses the humidity of
+  the cruise segments over Iberia and the Canaries corridor.
+- Acknowledgement required by the IAGOS data policy (<https://iagos.aeris-data.fr/data-policy/>), as recorded
+  in `docs/contrails_iagos.md` (the policy page was not re-read for this entry): *MOZAIC/CARIBIC/IAGOS data
+  were created with support from the European Commission, national agencies in Germany (BMBF), France (MESR),
+  and the UK (NERC), and the IAGOS member institutions. The participating airlines (Lufthansa, Air France,
+  Austrian, China Airlines, Hawaiian Airlines, Air Canada, Iberia, Eurowings Discover, Cathay Pacific, Air
+  Namibia, Sabena) supported IAGOS by carrying the measurement equipment free of charge since 1994. The data
+  are available at http://www.iagos.fr thanks to additional support from AERIS.*
+
+## ERA5 (Copernicus Climate Change Service)
+
+- ERA5 hourly data on pressure levels, Copernicus Climate Change Service (C3S) Climate Data Store, DOI
+  <https://doi.org/10.24381/cds.bd0915c6>; Hersbach, H. et al. (2020), *Q. J. R. Meteorol. Soc.* 146,
+  1999-2049. Used in phase 6 step 2 as an analysis reference (temperature and humidity at the valid times of
+  the IAGOS segments). Attribution used: "Contains modified Copernicus Climate Change Service information
+  2026. Neither the European Commission nor ECMWF is responsible for any use that may be made of the
+  Copernicus information or data it contains." The licence terms were not re-read for this entry; check
+  the CDS licence page before redistributing any ERA5 values. Only derived scores are stored here.
+
 ## ENAIRE AIP España
 
 - Pages used: AD 2 LEMD and AD 2 LEMG (<https://aip.enaire.es/AIP/>), AIRAC AMDT 11/26:

@@ -1,0 +1,62 @@
+subset,event,system,ref,max_abs_diff_4dp,identical_at_4dp
+primary: all years,any_ge100,L1,C,0.0,True
+primary: all years,any_ge100,E0,C,0.0,True
+primary: all years,any_ge100,C,C,0.0,True
+event mean_ge100,mean_ge100,L1,C,0.0,True
+event mean_ge100,mean_ge100,E0,C,0.0,True
+event mean_ge100,mean_ge100,C,C,0.0,True
+event any_ge090,any_ge090,L1,C,0.0,True
+event any_ge090,any_ge090,E0,C,0.0,True
+event any_ge090,any_ge090,C,C,0.0,True
+event any_ge095,any_ge095,L1,C,0.0,True
+event any_ge095,any_ge095,E0,C,0.0,True
+event any_ge095,any_ge095,C,C,0.0,True
+event any_ge105,any_ge105,L1,C,0.0,True
+event any_ge105,any_ge105,E0,C,0.0,True
+event any_ge105,any_ge105,C,C,0.0,True
+vs IAGOS climatology (years with an earlier year),any_ge100,L1,C_IAGOS,0.0,True
+vs IAGOS climatology (years with an earlier year),any_ge100,E0,C_IAGOS,0.0,True
+vs IAGOS climatology (years with an earlier year),any_ge100,C,C_IAGOS,0.0,True
+vs IAGOS climatology (years with an earlier year),any_ge100,C_IAGOS,C_IAGOS,0.0,True
+ERA5 analysis reference (not a forecast),any_ge100,L1,C,0.0,True
+ERA5 analysis reference (not a forecast),any_ge100,ERA5,C,0.0,True
+ERA5 analysis reference (not a forecast),any_ge100,C,C,0.0,True
+level 300,any_ge100,L1,C,0.0,True
+level 300,any_ge100,E0,C,0.0,True
+level 300,any_ge100,C,C,0.0,True
+level 250,any_ge100,L1,C,0.0,True
+level 250,any_ge100,E0,C,0.0,True
+level 250,any_ge100,C,C,0.0,True
+level 200,any_ge100,L1,C,0.0,True
+level 200,any_ge100,E0,C,0.0,True
+level 200,any_ge100,C,C,0.0,True
+issue year 2022,any_ge100,L1,C,0.0,True
+issue year 2022,any_ge100,E0,C,0.0,True
+issue year 2022,any_ge100,C,C,0.0,True
+issue year 2023,any_ge100,L1,C,0.0,True
+issue year 2023,any_ge100,E0,C,0.0,True
+issue year 2023,any_ge100,C,C,0.0,True
+issue year 2024,any_ge100,L1,C,0.0,True
+issue year 2024,any_ge100,E0,C,0.0,True
+issue year 2024,any_ge100,C,C,0.0,True
+area iberia,any_ge100,L1,C,0.0,True
+area iberia,any_ge100,E0,C,0.0,True
+area iberia,any_ge100,C,C,0.0,True
+area canaries,any_ge100,L1,C,0.0,True
+area canaries,any_ge100,E0,C,0.0,True
+area canaries,any_ge100,C,C,0.0,True
+lead 24,any_ge100,L1,C,0.0,True
+lead 24,any_ge100,E0,C,0.0,True
+lead 24,any_ge100,C,C,0.0,True
+lead 36,any_ge100,L1,C,0.0,True
+lead 36,any_ge100,E0,C,0.0,True
+lead 36,any_ge100,C,C,0.0,True
+troposphere,any_ge100,L1,C,0.0,True
+troposphere,any_ge100,E0,C,0.0,True
+troposphere,any_ge100,C,C,0.0,True
+stratosphere,any_ge100,L1,C,0.0,True
+stratosphere,any_ge100,E0,C,0.0,True
+stratosphere,any_ge100,C,C,0.0,True
+all 150-350 hPa (window not required),any_ge100,L1,C,0.0,True
+all 150-350 hPa (window not required),any_ge100,E0,C,0.0,True
+all 150-350 hPa (window not required),any_ge100,C,C,0.0,True

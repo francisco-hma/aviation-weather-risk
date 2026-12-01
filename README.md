@@ -35,7 +35,7 @@ figures, tables and the numbers on this page). Details, method and limitations:
 | 3 | Low visibility, fog and approximate LVP, LEMD/LEMG | done (success at LEMD; no skill at LEMG) | LEMD LVP, Oct-Mar nights: L1 BSS +0.169 [+0.081, +0.240] vs climatology | [`docs/fog.md`](docs/fog.md) |
 | 4 | In-flight icing by flight level | done | AUC 0.807 [0.782, 0.834] (US PIREPs; +0.087 vs climatology) | [`docs/icing.md`](docs/icing.md) |
 | 5 | Clear-air turbulence by flight level | done | AUC 0.766 [0.747, 0.782] (US PIREPs; +0.129 vs climatology) | [`docs/turbulence.md`](docs/turbulence.md) |
-| 6 | Persistent contrails | done (step 1: Madrid soundings) | L1 vs climatology BSS +0.307 [+0.265, +0.347] | [`docs/contrails.md`](docs/contrails.md) |
+| 6 | Persistent contrails | done (steps 1-2: Madrid soundings, IAGOS in-situ humidity) | Step 1: L1 vs climatology BSS +0.307 [+0.265, +0.347] (Madrid soundings); step 2: frozen L1 vs climatology BSS +0.475 [+0.376, +0.552] (IAGOS), L1 - ERA5 -0.068 [-0.113, -0.030] | [`docs/contrails.md`](docs/contrails.md) |
 | 7 | Integrated 72-hour view per airport and route | planned | - | - |
 <!-- END status -->
 
@@ -153,7 +153,20 @@ A persistent contrail lasts only where the air is ice-supersaturated (ISSR: rela
 
 ![Phase 6 headline: reliability of P(ISSR) before and after the correction, and a forecast map at FL340](docs/img/phase6_headline.png)
 
-Details, limitations and reproduction: [`docs/contrails.md`](docs/contrails.md). Steps 2 and 3 (in-flight IAGOS humidity and traffic exposure) are not included.
+**Step 2: IAGOS in-situ humidity as a second truth.** The same step-1 model, frozen, is scored against humidity measured by airliners (IAGOS) on cruise segments of about 55 km over Iberia and the Canaries corridor, 2022-2024: 1,063 segments, 203 ISSR events on 33 event-days, 64 seven-day blocks.
+
+> **Headline (IAGOS segments, step 2):** Brier skill score of the frozen L1 against climatology **+0.475 [+0.376, +0.552]**; the raw GEFS gives -0.182 [-0.307, -0.012]; paired Brier difference L1 - ERA5 analysis (a reference that knows the state at the valid time, not a forecast) **-0.068 [-0.113, -0.030]**.
+
+**Caveats of step 2, in the order they matter:**
+
+- *The 2024 test was opened three times* (run 1 is invalid: a leakage bug let the model read the observation; [`docs/contrails_iagos.md`](docs/contrails_iagos.md) section 6), and the ladder's 2024 test set includes 801 segments whose humidity the first two openings had already read.
+- *Training on IAGOS did not clearly beat the frozen model.* On the 2024 test L2_JOINT has a slightly better point Brier than the frozen L1 (0.0941 against 0.0952), but the difference is uncertain (-0.0012 [-0.0043, +0.0019]); the level chosen on validation, L1_JOINT, is worse than the frozen L1 (+0.0060 [+0.0012, +0.0111]).
+- *Labels read without being scored.* The opening-3 code read 3,279 France segments of 2024 (a training-only area in the test year) and 743 segments without GEFS summaries; none entered a fit, a selection or a score. The code was hardened after the opening and was not re-run on IAGOS labels.
+- *IAGOS measures humidity, not contrails,* and the sample is concentrated: 801 of the 1,063 segments are from 2024, there are only 33 event-days, and nearly all segments verify at 12 UTC.
+
+![Phase 6 step 2: reliability on IAGOS segments and skill by subset](docs/img/phase6_iagos_headline.png)
+
+Details, limitations and reproduction: [`docs/contrails.md`](docs/contrails.md) (step 1) and [`docs/contrails_iagos.md`](docs/contrails_iagos.md) (step 2). Step 3 (traffic exposure) is not included.
 <!-- END phase6 -->
 
 ## Data
@@ -166,6 +179,8 @@ Details, limitations and reproduction: [`docs/contrails.md`](docs/contrails.md).
 | METAR, Iowa Environmental Mesonet | verification truth (LEMD, LEMG) and, in phase 3, training data from six more Spanish airports; 2005 onwards | public domain (IEM) |
 | PIREP, Iowa Environmental Mesonet | icing and turbulence verification truth, US only, 2023 onwards | public domain (IEM) |
 | IGRA v2.2 radiosondes, NOAA NCEI | ice-supersaturation verification truth, Madrid 08221 (and four more stations for training), phase 6 | NOAA open data (NCEI) |
+| IAGOS-CORE time series (L2) and ancillary L4, AERIS, DOI 10.25326/06 | in-situ humidity on airliner cruise segments, ISSR verification truth over Iberia, phase 6 step 2 | CC BY 4.0 |
+| ERA5 hourly data on pressure levels, Copernicus Climate Change Service (C3S) | analysis reference for the IAGOS comparison, phase 6 step 2 | Copernicus licence (free, with attribution) |
 | ENAIRE AIP España, AD 2 LEMD/LEMG | runway bearings, preferential configurations | see the licence notes |
 
 Exact attribution for each source: [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md). The data
@@ -194,6 +209,7 @@ python3.12 -m venv ~/.venvs/awr                                        # environ
 ~/.venvs/awr/bin/python scripts/phase4_icing.py --figures              # phase 4 figures from the saved results
 ~/.venvs/awr/bin/python scripts/phase5_turbulence.py --figures         # phase 5 figures from the saved results
 ~/.venvs/awr/bin/python scripts/phase6_contrails.py --figures          # phase 6 figures from the saved results
+~/.venvs/awr/bin/python scripts/phase6_iagos.py rescore --note "..."     # phase 6 step 2 tables from saved inputs (the opening is closed)
 ```
 
 Inputs (ensemble point series and METAR) are read from `AWR_DATA_DIR`, outside the

@@ -1,0 +1,3 @@
+check,keys,inits,maxabs_n_members,maxabs_rhi_mean,maxabs_rhi_sd,maxabs_rhi_min,maxabs_rhi_max,maxabs_rhi_q50,maxabs_rhi_q90,maxabs_f_rhi_ge100,maxabs_t_mean,maxabs_t_sd,maxabs_q_mean,t_mean_a_K,t_mean_b_K
+"Kaggle France box vs Mac 3-day box (same run, cell, level)",51000,85,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,224.7760467529297,224.7760467529297
+targeted Iberia: point summaries (members) vs box summaries,95880,204,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,225.56973266601562,225.56973266601562

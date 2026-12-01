@@ -1,0 +1,146 @@
+[
+ {
+  "opened_utc": "2026-12-01T13:50:20+00:00",
+  "addendum_sha256": "68251055acbfb4f9862bd0ac8b9c857ad7b08ad9b850673c1938f985f5f9e9df",
+  "step1_frozen_sha256": "90cd8b239209048ae5183dcc77cf7b6e92a945939fe17b0e093a34d439bb0632",
+  "code_sha256": {
+   "awr/sources/iagos.py": "bf8846c26f1b0b791c00c69a605ab935e1ce93c0f6c3712e3a4ea94797d2b280",
+   "scripts/phase6_iagos.py": "5c2239c5e3c98b34b07b5325726bb368c1cf00f98bb0595dbbdf2a9187beb5a1"
+  },
+  "note": "first opening under the frozen addendum 68251055"
+ },
+ {
+  "opened_utc": "2026-12-01T14:14:52+00:00",
+  "addendum_sha256": "68251055acbfb4f9862bd0ac8b9c857ad7b08ad9b850673c1938f985f5f9e9df",
+  "step1_frozen_sha256": "90cd8b239209048ae5183dcc77cf7b6e92a945939fe17b0e093a34d439bb0632",
+  "code_sha256": {
+   "awr/sources/iagos.py": "01ea88a53cfb355a2622a8c1242cd318cdaf0ee227d386cca65dc43a20ea8d2b",
+   "scripts/phase6_iagos.py": "c907a32272a3866b03c8e68d00fd07c3a5958254a2c2e94f974084d79618b628"
+  },
+  "note": "second opening after the leakage and PV fixes (code-only re-freeze, addendum 68251055 unchanged)"
+ },
+ {
+  "opened_utc": "2026-12-01T17:33:31+00:00",
+  "addendum_sha256": "68251055acbfb4f9862bd0ac8b9c857ad7b08ad9b850673c1938f985f5f9e9df",
+  "step1_frozen_sha256": "c5a29560499ca309a5c703a42b2af463dd60cdcc828e629f32a8be8930aa5640",
+  "code_sha256": {
+   "awr/sources/iagos.py": "01ea88a53cfb355a2622a8c1242cd318cdaf0ee227d386cca65dc43a20ea8d2b",
+   "scripts/phase6_iagos.py": "cf8483c85e1e311305d377c9c9a7712014dac8472c1d2511cb8816095827a069"
+  },
+  "note": "third opening: declared extension (targeted Iberia runs) and IAGOS-trained ladder + learning curve (addendum 6.3-6.4, 7.2), blind gate passed (train 39.6, val 54.0, test 84.9 expected event-days, 52 blocks); primary unchanged"
+ },
+ {
+  "kind": "rescore",
+  "utc": "2026-12-01T18:56:49+00:00",
+  "code_sha256": {
+   "awr/sources/iagos.py": "01ea88a53cfb355a2622a8c1242cd318cdaf0ee227d386cca65dc43a20ea8d2b",
+   "scripts/phase6_iagos.py": "f289764926c3756d5f947dd9a90a940c63fd286fd41a6c1494cb08a7a8489614"
+  },
+  "inputs_sha256": {
+   "segments_scored_open3.parquet": "08f8a054d88d017ff288826bb7e5853a93c82f9a1a6c5e4b5c12b967e362c20d",
+   "run2_metrics_printed.csv": "75e41685b92efeb8959b05b20d9a64dd589ef967399b075e5aac6ba01fc365b0"
+  },
+  "note": "tables-only re-score after review 1 (no IAGOS file read, no ladder refit): paired L1 - ERA5; frozen L1 rebuilt by the hardened code vs the saved opening-3 L1 column, with coefficients; opening-2 metrics (printed to 4 decimals in the session log) vs opening 3"
+ },
+ {
+  "kind": "closed",
+  "utc": "2026-12-01T18:57:07+00:00",
+  "code_sha256": {
+   "awr/sources/iagos.py": "01ea88a53cfb355a2622a8c1242cd318cdaf0ee227d386cca65dc43a20ea8d2b",
+   "scripts/phase6_iagos.py": "f289764926c3756d5f947dd9a90a940c63fd286fd41a6c1494cb08a7a8489614"
+  },
+  "results_code_sha256": {
+   "awr/sources/iagos.py": "01ea88a53cfb355a2622a8c1242cd318cdaf0ee227d386cca65dc43a20ea8d2b",
+   "scripts/phase6_iagos.py": "cf8483c85e1e311305d377c9c9a7712014dac8472c1d2511cb8816095827a069"
+  },
+  "results_opened_utc": "2026-12-01T17:33:31+00:00",
+  "rerun_with_labels": false,
+  "note": "step 2 closed after opening 3 (coordinator, review 1): the published numbers are those of opening 3, produced by results_code_sha256; the code was hardened afterwards (gate and label selection before any label, blind dry-run columns, France 2024 and segments without GEFS excluded before labels, inventory/gate hashes validated, t_end time cuts, full-coverage step-1 reproduction, rescore/checks/close stages) and was NOT re-run on IAGOS labels; open now refuses"
+ },
+ {
+  "kind": "code-update",
+  "utc": "2026-12-01T18:59:25+00:00",
+  "code_sha256": {
+   "awr/sources/iagos.py": "01ea88a53cfb355a2622a8c1242cd318cdaf0ee227d386cca65dc43a20ea8d2b",
+   "scripts/phase6_iagos.py": "42311c03e1548b639eab4593652010d2a77f2809620bf31b07227476b8d51c47"
+  },
+  "note": "import order only (ruff I001), after the closing; no behaviour change, no run on labels"
+ },
+ {
+  "kind": "coefficients",
+  "utc": "2026-12-01T19:25:46+00:00",
+  "code_sha256": {
+   "awr/sources/iagos.py": "01ea88a53cfb355a2622a8c1242cd318cdaf0ee227d386cca65dc43a20ea8d2b",
+   "scripts/phase6_iagos.py": "45519ece3ff533f72462ceb688652559e74820076d592e3f7cf1d45ac27dff90"
+  },
+  "inputs": {
+   "results/phase6/frozen_choices.json": "c5a29560499ca309a5c703a42b2af463dd60cdcc828e629f32a8be8930aa5640",
+   "results/phase6/predictions.parquet": "754a0b2823d976e29030c10d09b9cecacba974e6a56b49d3e7011d5d86e9828a",
+   "Madrid sondes": "step-1 partitions incl. the test partition opened by step 1"
+  },
+  "outputs": [
+   "frozen_l1_models.json",
+   "frozen_l1_coefficients.csv",
+   "step1_reproduction_coverage.csv"
+  ],
+  "note": "frozen L1 coefficients from step-1 inputs only (review 2): models JSON for the rescore without sondes; step-1 reproduction coverage by unique key"
+ },
+ {
+  "kind": "rescore",
+  "utc": "2026-12-01T19:25:52+00:00",
+  "code_sha256": {
+   "awr/sources/iagos.py": "01ea88a53cfb355a2622a8c1242cd318cdaf0ee227d386cca65dc43a20ea8d2b",
+   "scripts/phase6_iagos.py": "45519ece3ff533f72462ceb688652559e74820076d592e3f7cf1d45ac27dff90"
+  },
+  "operations": [
+   {
+    "name": "paired L1 - ERA5",
+    "inputs": {
+     "segments_scored_open3.parquet": "08f8a054d88d017ff288826bb7e5853a93c82f9a1a6c5e4b5c12b967e362c20d"
+    },
+    "outputs": [
+     "rescore_l1_vs_era5.csv"
+    ]
+   },
+   {
+    "name": "L1 from saved coefficients",
+    "inputs": {
+     "segments_scored_open3.parquet": "08f8a054d88d017ff288826bb7e5853a93c82f9a1a6c5e4b5c12b967e362c20d",
+     "frozen_l1_models.json": "097f3bcbf93101b72ffa6860a8f58f8dc8fa478e5c341b8ceda75a0562a98178"
+    },
+    "outputs": [
+     "rescore_frozen_l1_check.csv"
+    ]
+   },
+   {
+    "name": "openings 2 vs 3",
+    "inputs": {
+     "run2_metrics_printed.csv": "75e41685b92efeb8959b05b20d9a64dd589ef967399b075e5aac6ba01fc365b0",
+     "metrics.csv": "ba04614e6065d6ee59b1b37c1ce0306e2c23be1b74d7db7dad2949f06c58dd6b"
+    },
+    "outputs": [
+     "rescore_openings_compare.csv"
+    ]
+   },
+   {
+    "name": "segment statistics",
+    "inputs": {
+     "segments_scored_open3.parquet": "08f8a054d88d017ff288826bb7e5853a93c82f9a1a6c5e4b5c12b967e362c20d"
+    },
+    "outputs": [
+     "segment_stats.csv"
+    ]
+   }
+  ],
+  "note": "review 2: tables-only re-score; inputs per operation recorded; copy hash checked before reading; L1 checked from the saved coefficients (no sonde read)"
+ },
+ {
+  "kind": "code-update",
+  "utc": "2026-12-01T19:26:17+00:00",
+  "code_sha256": {
+   "awr/sources/iagos.py": "01ea88a53cfb355a2622a8c1242cd318cdaf0ee227d386cca65dc43a20ea8d2b",
+   "scripts/phase6_iagos.py": "45519ece3ff533f72462ceb688652559e74820076d592e3f7cf1d45ac27dff90"
+  },
+  "note": "review 2 hardening after the closing (no run on labels): label columns taken only at the rows of the selected segments; every inventory/gate hash mandatory and closed checked first; full freeze history; step-1 coverage by unique key; coefficients stage (step-1 inputs only); rescore from saved coefficients with the copy hash checked first; blind split/gate/runs facts"
+ }
+]

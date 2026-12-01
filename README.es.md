@@ -36,7 +36,7 @@ técnica de `docs/` está en inglés):
 | 3 | Baja visibilidad, niebla y LVP aproximado, LEMD/LEMG | hecha (éxito en LEMD; sin habilidad en LEMG) | LVP en LEMD, noches de oct-mar: L1 BSS +0.169 [+0.081, +0.240] frente a la climatología | [`docs/fog.md`](docs/fog.md) |
 | 4 | Engelamiento en vuelo por nivel de vuelo | hecha | AUC 0.807 [0.782, 0.834] (PIREP de EE. UU.; +0.087 frente a la climatología) | [`docs/icing.md`](docs/icing.md) |
 | 5 | Turbulencia en aire claro por nivel de vuelo | hecha | AUC 0.766 [0.747, 0.782] (PIREP de EE. UU.; +0.129 frente a la climatología) | [`docs/turbulence.md`](docs/turbulence.md) |
-| 6 | Estelas de condensación persistentes | hecha (paso 1: sondeos de Madrid) | L1 frente a la climatología BSS +0.307 [+0.265, +0.347] | [`docs/contrails.md`](docs/contrails.md) |
+| 6 | Estelas de condensación persistentes | hecha (pasos 1-2: sondeos de Madrid, humedad in situ de IAGOS) | Paso 1: L1 frente a la climatología BSS +0.307 [+0.265, +0.347] (sondeos de Madrid); paso 2: L1 congelado frente a la climatología BSS +0.475 [+0.376, +0.552] (IAGOS), L1 - ERA5 -0.068 [-0.113, -0.030] | [`docs/contrails.md`](docs/contrails.md) |
 | 7 | Vista integrada a 72 horas por aeropuerto y ruta | prevista | - | - |
 <!-- END status -->
 
@@ -156,7 +156,20 @@ Una estela persistente solo se mantiene donde el aire está sobresaturado respec
 
 ![Resultado principal de la fase 6: fiabilidad de P(ISSR) antes y después de la corrección, y un mapa de pronóstico a FL340](docs/img/phase6_headline.png)
 
-Detalles, limitaciones y reproducción: [`docs/contrails.md`](docs/contrails.md). Los pasos 2 y 3 (humedad en vuelo IAGOS y exposición del tráfico) no están incluidos.
+**Paso 2: la humedad in situ de IAGOS como segunda verdad.** El mismo modelo del paso 1, congelado, se puntúa contra la humedad medida por aviones comerciales (IAGOS) en tramos de crucero de unos 55 km sobre Iberia y el corredor de Canarias, 2022-2024: 1 063 tramos, 203 sucesos ISSR en 33 días con suceso, 64 bloques de siete días.
+
+> **Resultado principal (tramos IAGOS, paso 2):** Brier skill score del L1 congelado frente a la climatología **+0.475 [+0.376, +0.552]**; el GEFS en bruto da -0.182 [-0.307, -0.012]; diferencia pareada de Brier L1 - análisis ERA5 (una referencia que conoce el estado en el momento válido, no un pronóstico) **-0.068 [-0.113, -0.030]**.
+
+**Salvedades del paso 2, por orden de importancia:**
+
+- *El test de 2024 se abrió tres veces* (la primera pasada no es válida: un error de fuga dejó que el modelo leyera la observación; [`docs/contrails_iagos.md`](docs/contrails_iagos.md) sección 6), y el test de 2024 de la escalera incluye 801 tramos cuya humedad ya habían leído las dos primeras aperturas.
+- *Entrenar con IAGOS no superó con claridad al modelo congelado.* En el test de 2024 L2_JOINT tiene un Brier puntual algo mejor que el L1 congelado (0.0941 frente a 0.0952), pero la diferencia es incierta (-0.0012 [-0.0043, +0.0019]); el nivel elegido en validación, L1_JOINT, es peor que el L1 congelado (+0.0060 [+0.0012, +0.0111]).
+- *Etiquetas leídas sin puntuarse.* El código de la tercera apertura leyó 3 279 tramos de Francia de 2024 (zona solo de entrenamiento en el año de test) y 743 tramos sin resúmenes GEFS; ninguno entró en un ajuste, una selección ni una puntuación. El código se endureció después de la apertura y no se volvió a ejecutar sobre etiquetas IAGOS.
+- *IAGOS mide humedad, no estelas,* y la muestra está concentrada: 801 de los 1 063 tramos son de 2024, solo hay 33 días con suceso y casi todos los tramos verifican a las 12 UTC.
+
+![Paso 2 de la fase 6: fiabilidad en los tramos IAGOS y habilidad por subconjuntos](docs/img/phase6_iagos_headline.png)
+
+Detalles, limitaciones y reproducción: [`docs/contrails.md`](docs/contrails.md) (paso 1) y [`docs/contrails_iagos.md`](docs/contrails_iagos.md) (paso 2). El paso 3 (exposición del tráfico) no está incluido.
 <!-- END phase6 -->
 
 ## Datos
@@ -169,6 +182,8 @@ Detalles, limitaciones y reproducción: [`docs/contrails.md`](docs/contrails.md)
 | METAR, Iowa Environmental Mesonet | verdad de verificación (LEMD, LEMG) y, en la fase 3, datos de entrenamiento de otros seis aeropuertos españoles; desde 2005 | dominio público (IEM) |
 | PIREP, Iowa Environmental Mesonet | verdad de verificación de engelamiento y turbulencia, solo EE. UU., desde 2023 | dominio público (IEM) |
 | Radiosondeos IGRA v2.2, NOAA NCEI | verdad de verificación de la sobresaturación de hielo, Madrid 08221 (y otras cuatro estaciones solo para entrenar), fase 6 | datos abiertos de NOAA (NCEI) |
+| Series temporales IAGOS-CORE (L2) y L4 auxiliar, AERIS, DOI 10.25326/06 | humedad in situ en tramos de crucero de aviones comerciales, verdad de verificación de ISSR sobre Iberia, fase 6 paso 2 | CC BY 4.0 |
+| Datos horarios ERA5 en niveles de presión, Copernicus Climate Change Service (C3S) | referencia de análisis para la comparación con IAGOS, fase 6 paso 2 | licencia Copernicus (gratuita, con atribución) |
 | ENAIRE AIP España, AD 2 LEMD/LEMG | rumbos de pista, configuraciones preferentes | véanse las notas de licencia |
 
 Atribución exacta de cada fuente: [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md). La auditoría de datos
@@ -197,6 +212,7 @@ python3.12 -m venv ~/.venvs/awr                                        # entorno
 ~/.venvs/awr/bin/python scripts/phase4_icing.py --figures              # figuras de la fase 4 a partir de los resultados guardados
 ~/.venvs/awr/bin/python scripts/phase5_turbulence.py --figures         # figuras de la fase 5 a partir de los resultados guardados
 ~/.venvs/awr/bin/python scripts/phase6_contrails.py --figures          # figuras de la fase 6 a partir de los resultados guardados
+~/.venvs/awr/bin/python scripts/phase6_iagos.py rescore --note "..."     # tablas del paso 2 de la fase 6 desde entradas guardadas (la apertura está cerrada)
 ```
 
 Las entradas (series puntuales del conjunto y METAR) se leen de `AWR_DATA_DIR`, fuera del

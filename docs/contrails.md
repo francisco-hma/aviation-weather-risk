@@ -356,8 +356,9 @@ step 3 (OpenSky Trino) would replace it anyway.
 
 - **Step 2, IAGOS (`v0.6.1`).** In-situ humidity from airliners as a second truth for the **frozen** step-1
   model (same `frozen_choices.json` hash), on cruise segments of about 55 km within ± 1.5 h of a valid time.
-  Access requested, not granted; `awr/sources/iagos.py` and `awr.contrails.iagos_hook` raise until the
-  protocol addendum `phase6_iagos_addendum.md` is frozen. No number is reported.
+  Done: [contrails_iagos.md](contrails_iagos.md), under the frozen addendum `phase6_iagos_addendum.md`;
+  `awr/sources/iagos.py` reads and segments the IAGOS files and `scripts/phase6_iagos.py` runs the
+  verification (`awr.contrails.iagos_hook` is unused).
 - **Step 3, OpenSky Trino (`v0.6.2`).** Historical trajectories over Spain crossed with the forecast ISSR,
   at most 40 valid hours chosen by a rule on the forecasts; output labelled *modelled exposure, not
   observed contrails*. Access requested, not granted; `awr/sources/opensky.py` is a hook. No number is

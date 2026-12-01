@@ -56,6 +56,7 @@ INLINE_RE = re.compile(r"(<!--v:([\w.]+)-->)(.*?)(<!--/v-->)", re.S)
 # percent sign must sit inside a generated region.
 STATIC_NUMBERS = {"0.25", "0.5", "95 %", "5 %", "3.12",  # 3.12 = Python version
                   "2.20", "4.0", "12.0",  # AIP section AD 2.20, CC BY 4.0, GEFS version 12.0
+                  "10.25326",  # DOI prefix of IAGOS (10.25326/06)
                   *(f"6.{i}" for i in range(1, 8))}  # section numbers of docs/crosswind.md
 NUMBER_RE = re.compile(r"(?<![\w.])[-+]?\d+(?:\.\d+)?\s?%|(?<![\w.])[-+]?\d+\.\d+(?![\w.])")
 
@@ -119,7 +120,14 @@ def load() -> dict:
     d["p6"] = {"summary": json.loads((RES6 / "summary.json").read_text()),
                "metrics": pd.read_csv(RES6 / "metrics.csv"),
                "opened": json.loads((RES6 / "test_opened.json").read_text()),
-               "run1_summary": json.loads((RES6 / "run1_original" / "summary.json").read_text())}
+               "run1_summary": json.loads((RES6 / "run1_original" / "summary.json").read_text()),
+               "iagos": {"summary": json.loads((RES6 / "iagos" / "summary.json").read_text()),
+                         "metrics": pd.read_csv(RES6 / "iagos" / "metrics.csv"),
+                         "paired": pd.read_csv(RES6 / "iagos" / "paired_differences.csv"),
+                         "era5": pd.read_csv(RES6 / "iagos" / "rescore_l1_vs_era5.csv"),
+                         "segments": pd.read_csv(RES6 / "iagos" / "segment_counts.csv"),
+                         "labels": pd.read_csv(RES6 / "iagos" / "label_selection_scope.csv"),
+                         "opened": json.loads((RES6 / "iagos" / "opened.json").read_text())}}
     return d
 
 
@@ -548,11 +556,49 @@ def _p6_row(d: dict, system: str) -> pd.Series:
     return r.iloc[0]
 
 
+def _iagos_row(d: dict, subset: str, system: str) -> pd.Series:
+    m = d["p6"]["iagos"]["metrics"]
+    r = m[(m["subset"] == subset) & (m["system"] == system) & (m["event"] == "any_ge100")]
+    if len(r) != 1:
+        raise KeyError(f"phase 6 IAGOS metrics row {subset}/{system}: {len(r)} rows")
+    return r.iloc[0]
+
+
+def _iagos_pair(d: dict, subset: str, a: str, b: str) -> pd.Series:
+    p = d["p6"]["iagos"]["paired"]
+    r = p[(p["subset"] == subset) & (p["a"] == a) & (p["b"] == b)]
+    if len(r) != 1:
+        raise KeyError(f"phase 6 IAGOS paired row {subset}/{a}-{b}: {len(r)} rows")
+    return r.iloc[0]
+
+
+def _dd(r: pd.Series) -> str:
+    return f"{r['d_brier']:+.4f} [{r['d_lo']:+.4f}, {r['d_hi']:+.4f}]"
+
+
+def _era5_diff(d: dict) -> str:
+    e = d["p6"]["iagos"]["era5"]
+    r = e[e["table"] == "paired"]
+    if len(r) != 1:
+        raise KeyError(f"phase 6 IAGOS ERA5 paired row: {len(r)} rows")
+    r = r.iloc[0]
+    return _bss(r["d_brier"], r["d_lo"], r["d_hi"])
+
+
+def _iagos_bss(d: dict) -> str:
+    r = _iagos_row(d, "primary: all years", "L1")
+    return _bss(r["bss"], r["bss_lo"], r["bss_hi"])
+
+
 def p6_headline(d: dict, lang: str = "en") -> str:
-    """Phase 6 headline for the status table: Brier skill of L1 against climatology, Madrid soundings."""
+    """Phase 6 headline for the status table: step 1 (Madrid soundings) and step 2 (IAGOS), L1 against climatology."""
     s = d["p6"]["summary"]
     b = _bss(*s["bss_L1_vs_C"])
-    return f"L1 {VS_CLIM[lang]} BSS {b}"
+    if lang == "es":
+        return (f"Paso 1: L1 {VS_CLIM[lang]} BSS {b} (sondeos de Madrid); paso 2: L1 congelado {VS_CLIM[lang]} "
+                f"BSS {_iagos_bss(d)} (IAGOS), L1 - ERA5 {_era5_diff(d)}")
+    return (f"Step 1: L1 {VS_CLIM[lang]} BSS {b} (Madrid soundings); step 2: frozen L1 {VS_CLIM[lang]} "
+            f"BSS {_iagos_bss(d)} (IAGOS), L1 - ERA5 {_era5_diff(d)}")
 
 
 def phase6_block(d: dict, lang: str = "en") -> str:
@@ -572,6 +618,24 @@ def phase6_block(d: dict, lang: str = "en") -> str:
     opened = d["p6"]["opened"]
     n_open = sum(1 for o in opened if "kind" not in o)
     n_resc = sum(1 for o in opened if o.get("kind", "").startswith("reference-rescore"))
+    ia = d["p6"]["iagos"]
+    i_l1 = _iagos_row(d, "primary: all years", "L1")
+    i_e0 = _iagos_row(d, "primary: all years", "E0")
+    i_bss, i_e0_bss = _iagos_bss(d), _bss(i_e0["bss"], i_e0["bss_lo"], i_e0["bss_hi"])
+    i_era5 = _era5_diff(d)
+    i_n, i_ev, i_days, i_blocks = nf(int(i_l1["n"]), lang), int(i_l1["events"]), int(i_l1["event_days"]), int(i_l1["n_blocks"])
+    seg = ia["segments"]
+    n_2024 = nf(int(seg.loc[seg["issue_year"] == 2024, "segments"].sum()), lang)
+    t1 = _iagos_row(d, "ladder test 2024", "L1")
+    t2 = _iagos_row(d, "ladder test 2024", "L2_JOINT")
+    d_l2 = _dd(_iagos_pair(d, "ladder test 2024: vs frozen L1", "L2_JOINT", "L1"))
+    d_j = _dd(_iagos_pair(d, "ladder test 2024: vs frozen L1", "L1_JOINT", "L1"))
+    lab = ia["labels"]
+    fr24 = nf(int(lab.loc[(lab["area"] == "france") & (lab["issue_year"] == 2024), "selected_open3"].sum()), lang)
+    other = lab[~((lab["area"] == "france") & (lab["issue_year"] == 2024))]
+    no_gefs = nf(int((other["selected_open3"] - other["selected_open3_with_gefs"]).sum()), lang)
+    n_open2 = sum(1 for o in ia["opened"] if "kind" not in o)
+    three = {"en": {3: "three times"}, "es": {3: "tres veces"}}[lang].get(n_open2, str(n_open2))
     success = s["verdict"].startswith("success")
     verdict_word = {"en": ("success" if success else "not a success"),
                     "es": ("éxito" if success else "sin éxito")}[lang]
@@ -608,8 +672,33 @@ def phase6_block(d: dict, lang: str = "en") -> str:
             f"- *El nivel entregado (L1) se eligió en 2022;* en el test L4 es algo mejor ({l4_c}).\n\n"
             "![Resultado principal de la fase 6: fiabilidad de P(ISSR) antes y después de la corrección, y un mapa "
             "de pronóstico a FL340](docs/img/phase6_headline.png)\n\n"
-            "Detalles, limitaciones y reproducción: [`docs/contrails.md`](docs/contrails.md). Los pasos 2 y 3 "
-            "(humedad en vuelo IAGOS y exposición del tráfico) no están incluidos.\n")
+            "**Paso 2: la humedad in situ de IAGOS como segunda verdad.** El mismo modelo del paso 1, congelado, se "
+            "puntúa contra la humedad medida por aviones comerciales (IAGOS) en tramos de crucero de unos 55 km "
+            f"sobre Iberia y el corredor de Canarias, 2022-2024: {i_n} tramos, {i_ev} sucesos ISSR en {i_days} "
+            f"días con suceso, {i_blocks} bloques de siete días.\n\n"
+            "> **Resultado principal (tramos IAGOS, paso 2):** Brier skill score del L1 congelado frente a la "
+            f"climatología **{i_bss}**; el GEFS en bruto da {i_e0_bss}; diferencia pareada de Brier L1 - análisis "
+            f"ERA5 (una referencia que conoce el estado en el momento válido, no un pronóstico) **{i_era5}**.\n\n"
+            "**Salvedades del paso 2, por orden de importancia:**\n\n"
+            f"- *El test de 2024 se abrió {three}* (la primera pasada no es válida: un error de fuga dejó que el "
+            "modelo leyera la observación; [`docs/contrails_iagos.md`](docs/contrails_iagos.md) sección 6), y el "
+            f"test de 2024 de la escalera incluye {n_2024} tramos cuya humedad ya habían leído las dos primeras "
+            "aperturas.\n"
+            "- *Entrenar con IAGOS no superó con claridad al modelo congelado.* En el test de 2024 L2_JOINT tiene "
+            f"un Brier puntual algo mejor que el L1 congelado ({t2['brier']:.4f} frente a {t1['brier']:.4f}), pero "
+            f"la diferencia es incierta ({d_l2}); el nivel elegido en validación, L1_JOINT, es peor que el L1 "
+            f"congelado ({d_j}).\n"
+            f"- *Etiquetas leídas sin puntuarse.* El código de la tercera apertura leyó {fr24} tramos de Francia de "
+            f"2024 (zona solo de entrenamiento en el año de test) y {no_gefs} tramos sin resúmenes GEFS; ninguno "
+            "entró en un ajuste, una selección ni una puntuación. El código se endureció después de la apertura y "
+            "no se volvió a ejecutar sobre etiquetas IAGOS.\n"
+            f"- *IAGOS mide humedad, no estelas,* y la muestra está concentrada: {n_2024} de los {i_n} tramos son "
+            f"de 2024, solo hay {i_days} días con suceso y casi todos los tramos verifican a las 12 UTC.\n\n"
+            "![Paso 2 de la fase 6: fiabilidad en los tramos IAGOS y habilidad por subconjuntos]"
+            "(docs/img/phase6_iagos_headline.png)\n\n"
+            "Detalles, limitaciones y reproducción: [`docs/contrails.md`](docs/contrails.md) (paso 1) y "
+            "[`docs/contrails_iagos.md`](docs/contrails_iagos.md) (paso 2). El paso 3 (exposición del tráfico) no "
+            "está incluido.\n")
     return (
         "A persistent contrail lasts only where the air is ice-supersaturated (ISSR: relative humidity over ice "
         "of 100 % or more), and models say little about it. Step 1 of phase 6 asks, for the 300, 250 and 200 hPa "
@@ -638,8 +727,29 @@ def phase6_block(d: dict, lang: str = "en") -> str:
         f"- *The delivered level (L1) was chosen on 2022;* on the test L4 is marginally better ({l4_c}).\n\n"
         "![Phase 6 headline: reliability of P(ISSR) before and after the correction, and a forecast map at "
         "FL340](docs/img/phase6_headline.png)\n\n"
-        "Details, limitations and reproduction: [`docs/contrails.md`](docs/contrails.md). Steps 2 and 3 (in-flight "
-        "IAGOS humidity and traffic exposure) are not included.\n")
+        "**Step 2: IAGOS in-situ humidity as a second truth.** The same step-1 model, frozen, is scored against "
+        "humidity measured by airliners (IAGOS) on cruise segments of about 55 km over Iberia and the Canaries "
+        f"corridor, 2022-2024: {i_n} segments, {i_ev} ISSR events on {i_days} event-days, {i_blocks} "
+        "seven-day blocks.\n\n"
+        "> **Headline (IAGOS segments, step 2):** Brier skill score of the frozen L1 against climatology "
+        f"**{i_bss}**; the raw GEFS gives {i_e0_bss}; paired Brier difference L1 - ERA5 analysis (a reference "
+        f"that knows the state at the valid time, not a forecast) **{i_era5}**.\n\n"
+        "**Caveats of step 2, in the order they matter:**\n\n"
+        f"- *The 2024 test was opened {three}* (run 1 is invalid: a leakage bug let the model read the "
+        "observation; [`docs/contrails_iagos.md`](docs/contrails_iagos.md) section 6), and the ladder's 2024 test "
+        f"set includes {n_2024} segments whose humidity the first two openings had already read.\n"
+        "- *Training on IAGOS did not clearly beat the frozen model.* On the 2024 test L2_JOINT has a slightly "
+        f"better point Brier than the frozen L1 ({t2['brier']:.4f} against {t1['brier']:.4f}), but the difference "
+        f"is uncertain ({d_l2}); the level chosen on validation, L1_JOINT, is worse than the frozen L1 ({d_j}).\n"
+        f"- *Labels read without being scored.* The opening-3 code read {fr24} France segments of 2024 (a "
+        f"training-only area in the test year) and {no_gefs} segments without GEFS summaries; none entered a "
+        "fit, a selection or a score. The code was hardened after the opening and was not re-run on IAGOS "
+        "labels.\n"
+        f"- *IAGOS measures humidity, not contrails,* and the sample is concentrated: {n_2024} of the {i_n} "
+        f"segments are from 2024, there are only {i_days} event-days, and nearly all segments verify at 12 UTC.\n\n"
+        "![Phase 6 step 2: reliability on IAGOS segments and skill by subset](docs/img/phase6_iagos_headline.png)\n\n"
+        "Details, limitations and reproduction: [`docs/contrails.md`](docs/contrails.md) (step 1) and "
+        "[`docs/contrails_iagos.md`](docs/contrails_iagos.md) (step 2). Step 3 (traffic exposure) is not included.\n")
 
 
 def _p3_row(d: dict, scope: str, system: str, experiment: str | None = None) -> pd.Series:
@@ -771,14 +881,14 @@ STATUS = {
            "r0": "Data audit, member collector", "r1": "Crosswind and runway-configuration wind criterion, LEMD/LEMG",
            "r2": "Post-processing (logistic, EMOS, distributional network)", "r3": "Low visibility, fog and approximate LVP, LEMD/LEMG", "done3": "done (success at LEMD; no skill at LEMG)",
            "r4": "In-flight icing by flight level", "r5": "Clear-air turbulence by flight level",
-           "r6": "Persistent contrails", "done6": "done (step 1: Madrid soundings)", "r7": "Integrated 72-hour view per airport and route", "e3": "E3 BSS"},
+           "r6": "Persistent contrails", "done6": "done (steps 1-2: Madrid soundings, IAGOS in-situ humidity)", "r7": "Integrated 72-hour view per airport and route", "e3": "E3 BSS"},
     "es": {"head": "| Fase | Peligro / contenido | Estado | Resultado principal | Detalles |\n|---|---|---|---|---|\n",
            "done": "hecha", "wip": "en curso", "planned": "prevista",
            "r0": "Auditoría de datos, recolector de miembros",
            "r1": "Viento cruzado y criterio de viento de configuración de pista, LEMD/LEMG",
            "r2": "Post-procesado (logística, EMOS, red distribucional)", "r3": "Baja visibilidad, niebla y LVP aproximado, LEMD/LEMG", "done3": "hecha (éxito en LEMD; sin habilidad en LEMG)",
            "r4": "Engelamiento en vuelo por nivel de vuelo", "r5": "Turbulencia en aire claro por nivel de vuelo",
-           "r6": "Estelas de condensación persistentes", "done6": "hecha (paso 1: sondeos de Madrid)",
+           "r6": "Estelas de condensación persistentes", "done6": "hecha (pasos 1-2: sondeos de Madrid, humedad in situ de IAGOS)",
            "r7": "Vista integrada a 72 horas por aeropuerto y ruta", "e3": "BSS de E3"},
 }
 
