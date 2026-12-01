@@ -1,112 +1,109 @@
 # Aviation Weather Risk
 
-Calibrated probabilities of weather hazards for aviation, built from multi-model
-ensemble forecasts and verified against real observations.
+Calibrated probabilities of aviation weather hazards from multi-model ensembles
+(ECMWF IFS ENS, ECMWF AIFS ENS, NOAA GEFS), verified against two decades of METAR
+observations with walk-forward references and block-bootstrap intervals.
 
-> **Status: phase 0 of 8 (data audit and infrastructure).** No hazard model is
-> published yet. This README describes the scope, the data that actually exists
-> (audited, not assumed) and the roadmap. Each later phase adds one hazard with its
-> own method, verification and figures.
+<!-- BEGIN key-results -->
+> **Hazard 1 · runway-configuration wind criterion at Madrid and Málaga** (primary result, declared in advance: Brier skill score of E3 against a walk-forward climatology, nominal leads 9-72 h, 95 % block-bootstrap interval)
+>
+> - **Málaga (LEMG)** (scored leads 9-72 h): the probability from the pooled IFS ENS + GEFS ensemble, with a walk-forward speed correction, beats climatology: BSS +0.52 [+0.48, +0.55]; against persistence +0.49 [+0.45, +0.52]. Without the correction (pooled raw): +0.52 [+0.48, +0.55]; the walk-forward speed correction makes no clear difference (paired BSS difference, corrected - raw, -0.000 [-0.009, +0.007]).
+> - **Madrid-Barajas (LEMD)** (scored leads 9-69 h): the probability from the pooled IFS ENS + GEFS ensemble, with a walk-forward speed correction, beats climatology: BSS +0.16 [+0.11, +0.21]; against persistence +0.14 [+0.10, +0.19]. Without the correction (pooled raw): +0.21 [+0.17, +0.27]; the walk-forward speed correction makes it worse (paired BSS difference, corrected - raw, -0.057 [-0.091, -0.023]).
+> - 2,011 (LEMD) / 2,011 (LEMG) real 00 UTC ensemble runs, 30,902 (LEMD) / 44,178 (LEMG) forecast-observation pairs, no look-ahead (tested). Multi-model comparison: reported.
+<!-- END key-results -->
 
-## 1. Problem
+![Primary result: skill and reliability of P(E3) at Málaga and Madrid](docs/img/phase1_headline.png)
 
-Much of aviation meteorology still works with single deterministic forecasts:
-"wind 25 kt at 18 UTC". Decisions such as alternates, fuel, runway configuration,
-de-icing or flight level are better served by a **reliable probability**:
+**Run it:** `~/.venvs/awr/bin/python scripts/phase1_crosswind.py` (one command: verification,
+figures, tables and the numbers on this page). Details, method and limitations:
+[`docs/crosswind.md`](docs/crosswind.md).
 
-- *P(crosswind > 20 kt on the best runway at LEMD tomorrow 18 UTC) = 0.35*
-- *P(persistent-contrail region at FL360 along this route) = 0.7*
+> **Research and educational project.** Not an aeronautical meteorological service (ICAO
+> Annex 3 / Regulation (EU) 2017/373); not for flight planning or operational use. Runway
+> data from AIP España, AIRAC AMDT 11/26: not for navigation.
 
-A probability is only useful if it is **calibrated** (events forecast at 30 %
-happen about 30 % of the time) and **sharp** (it departs from climatology when the
-weather allows). This project builds such probabilities from pooled ensembles of
-several global models, corrects them statistically and proves their calibration
-with the Brier score, the Brier skill score, the CRPS and reliability diagrams.
+## Status
 
-## 2. Scope: five hazards
+<!-- BEGIN status -->
+| Phase | Hazard / content | Status | Headline result | Details |
+|---|---|---|---|---|
+| 0 | Data audit, member collector | done | - | [`docs/data_sources.md`](docs/data_sources.md) |
+| 1 | Crosswind and runway-configuration wind criterion, LEMD/LEMG | done | E3 BSS LEMG +0.52 [+0.48, +0.55] · LEMD +0.16 [+0.11, +0.21] | [`docs/crosswind.md`](docs/crosswind.md) |
+| 2 | Post-processing (logistic, EMOS, distributional network) | in progress | - | - |
+| 3 | Low visibility and fog | planned | - | - |
+| 4 | In-flight icing by flight level | planned | - | - |
+| 5 | Clear-air turbulence by flight level | planned | - | - |
+| 6 | Persistent contrails | planned | - | - |
+| 7 | Integrated 72-hour view per airport and route | planned | - | - |
+<!-- END status -->
+
+## What phase 1 forecasts
+
+Madrid-Barajas and Málaga keep a *preferential runway configuration* while the wind
+allows it; the AIP (AD 2.20) gives the limit: 10 kt of tailwind and/or 20 kt of crosswind,
+gusts included. **E3** is the event "that AIP wind criterion is exceeded", forecast as a
+probability for every 3-hourly valid time up to 72 h ahead from the 00 UTC runs. Each
+ensemble member gives a crosswind and tailwind on the AIP runway ends; the probability is
+the fraction of members over the limit, pooled over models, with a minimal walk-forward
+speed correction (declared in advance as the primary system; proper post-processing is
+phase 2). Only leads of <!--v:min_lead-->9<!--/v--> h or more are scored: 09 UTC is the first valid time after the pooled
+forecast is assumed in hand (07:40 UTC; the runs arrive 6 to 8 hours after the nominal
+time). Lead is measured to the end of the 3-hour verifying window, so at the first lead part
+of the window (06:00, 09:00] UTC has already elapsed. Scored leads reach <!--v:p.LEMD.lead_max-->69<!--/v--> h at Madrid (E3 there is
+scored 07-23 local time only) and <!--v:p.LEMG.lead_max-->72<!--/v--> h at Málaga. Two references, both built from
+the past only: a walk-forward climatology (prior years) and persistence (anchored on the
+06 UTC observation); the speed correction uses prior valid days only. A TAF can only say
+PROB30 or PROB40; this gives a continuous probability for the exact AIP threshold.
+
+**What a reader should take from it:** at Málaga the pooled probability is skilful out to
+72 h, with or without the correction, though its top probability bin is overconfident (mean
+forecast <!--v:rel.LEMG.pool_cor.top_p-->98%<!--/v--> against <!--v:rel.LEMG.pool_cor.top_o-->88%<!--/v--> observed, corrected). At Madrid the pooled raw
+ensemble is skilful (<!--v:p.LEMD.raw-->+0.21 [+0.17, +0.27]<!--/v-->) and the walk-forward speed correction makes it
+worse (paired difference <!--v:p.LEMD.cor_minus_raw-->-0.057 [-0.091, -0.023]<!--/v-->): the pre-registered corrected headline
+understates what the raw pool does there. GEFS alone has no skill at Madrid (it barely has
+the airport's diurnal cycle of gusts). Replacing the one-factor correction with proper
+post-processing is exactly what phase 2 is for.
+
+## Data
+
+| Source | Use | Licence |
+|---|---|---|
+| ECMWF IFS ENS, AIFS ENS (open data, via the dynamical.org archive) | ensemble members, 00 UTC | CC BY 4.0 |
+| NOAA GEFS (via dynamical.org) | ensemble members, 00 UTC | NOAA open data; archive CC BY 4.0 |
+| METAR, Iowa Environmental Mesonet | verification truth, 2005 onwards | public domain (IEM) |
+| ENAIRE AIP España, AD 2 LEMD/LEMG | runway bearings, preferential configurations | see the licence notes |
+
+Exact attribution for each source: [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md). The data
+audit of phase 0 (what exists, what does not): [`docs/data_sources.md`](docs/data_sources.md).
+
+## Scope
 
 | # | Hazard | Where | Verification truth |
 |---|---|---|---|
-| 1 | Crosswind and gusts on the most favourable runway | Madrid-Barajas (LEMD), Málaga (LEMG) | METAR (Iowa Environmental Mesonet archive) |
+| 1 | Crosswind and the runway-configuration wind criterion | LEMD, LEMG | METAR |
 | 2 | Low visibility and fog (LVP, CAT II/III) | LEMD, LEMG | METAR visibility and RVR |
-| 3 | Clear-air turbulence (Ellrod TI1/TI2, vertical wind shear) | En route, by flight level | PIREPs (public archive covers the US only) |
-| 4 | In-flight icing (supercooled liquid water) | En route, by flight level | PIREPs (US) |
-| 5 | Persistent contrails (ice supersaturation + Schmidt-Appleman) | En route, by flight level | Radiosondes / satellite contrail datasets where they exist |
+| 3 | Clear-air turbulence | en route, by flight level | PIREPs (public archive covers the US only) |
+| 4 | In-flight icing | en route, by flight level | PIREPs (US) |
+| 5 | Persistent contrails | en route, by flight level | radiosondes / satellite contrail datasets |
 
-A statistical post-processing layer (phase 2) learns each model's errors from the
-past, walk-forward, and compares three levels: raw ensemble, logistic regression /
-EMOS, and a distributional neural network.
-
-## 3. Data: what actually exists
-
-The full, machine-generated audit is in [`docs/data_sources.md`](docs/data_sources.md)
-(produced by [`scripts/audit_data_sources.py`](scripts/audit_data_sources.py)).
-The findings that shape the design:
-
-- **Real ensemble members are archived.** The dynamical.org Zarr archives hold
-  every member of ECMWF IFS ENS (51 members) and NOAA GEFS (31) from October 2020,
-  and ECMWF AIFS ENS (51, machine-learning based) from July 2025. Surface
-  hazards can therefore be backtested on several years of *real* members rather
-  than on members rebuilt from a mean and a spread.
-- **Upper-air ensembles exist only for some models.** Through Open-Meteo, only
-  ECMWF IFS and AIFS provide pressure-level variables per member, and its quota
-  (which scales with members × locations) rules out gridded downloads. Pressure-level
-  members for IFS ENS (from April 2024, 14 levels) are read from the dynamical.org
-  virtual dataset over the ECMWF open-data GRIB archive. The GEFS virtual dataset has
-  no pressure levels, so GEFS upper-air members will be read directly from NOAA's
-  GRIB archive on AWS (byte-range requests on the `.idx` files).
-- **Some models are not archived anywhere.** DWD ICON-EPS, ICON-EU-EPS, ECCC GEPS
-  and UKMO MOGREPS-G members are kept by Open-Meteo for only a few days. A small
-  private collector, run locally and outside this repository, saves every new run
-  for LEMD and LEMG so that these models can be evaluated as the sample grows.
-- **PIREPs are a US-only verification source.** The public PIREP archive has
-  thousands of reports per day over the US and none over Europe. Turbulence and icing
-  will therefore be verified over the US, and that limitation is stated, not hidden.
-
-## 4. Roadmap
-
-Each phase ends with the repository in a self-contained, publishable state: method,
-real results and figures, limitations.
-
-| Phase | Content | Status |
-|---|---|---|
-| 0 | Data audit, member collector, repository skeleton | **done** |
-| 1 | Crosswind and gusts at LEMD/LEMG: official runway headings, per-member crosswind on the best runway, A320/B737 limits, METAR verification | next |
-| 2 | Post-processing that learns from past errors: raw vs logistic/EMOS vs distributional neural network; Brier, CRPS, reliability; walk-forward; contribution of AIFS | planned |
-| 3 | Low visibility and fog: statistical post-processing on ensemble predictors | planned |
-| 4 | In-flight icing by flight level | planned |
-| 5 | Clear-air turbulence by flight level | planned |
-| 6 | Persistent contrails: ISSR + Schmidt-Appleman per member, ADS-B trajectories, flight-level changes | planned |
-| 7 | Integrated 72-hour view per airport and route | planned |
-
-## 5. Stack
-
-Python 3.12 · xarray, Zarr and Icechunk (cloud archives read lazily) · pandas,
-pyarrow · Open-Meteo Ensemble API · Iowa Environmental Mesonet.
-
-## 6. How to run
+## How to run
 
 ```bash
-python3.12 -m venv ~/.venvs/awr          # keep the environment outside the repo
+python3.12 -m venv ~/.venvs/awr                                        # environment outside the repo
 ~/.venvs/awr/bin/pip install -r requirements.txt
-cp .env.example .env                      # optional settings
-~/.venvs/awr/bin/python scripts/audit_data_sources.py   # re-run the data audit (~minutes, rate-limited)
+~/.venvs/awr/bin/python -m pytest -q                                   # unit tests
+~/.venvs/awr/bin/python scripts/phase1_crosswind.py                    # phase 1 end to end
+~/.venvs/awr/bin/python scripts/phase1_crosswind.py --check-manifest   # inputs identical to the published run?
+~/.venvs/awr/bin/python scripts/render_readme.py --check               # numbers on this page up to date?
 ```
 
-Large data and caches are written outside the repository (`AWR_DATA_DIR`).
+Inputs (ensemble point series and METAR) are read from `AWR_DATA_DIR`, outside the
+repository; `results/phase1/input_manifest.json` lists every input file with its SHA-256.
 
-## 7. Limitations (so far)
+## Stack
 
-- Upper-air hazards will have fewer models than surface hazards (IFS, AIFS and GEFS).
-- Turbulence and icing verification relies on US PIREPs: no open pilot-report
-  archive exists for Europe.
-- Models only available from the local collector start their sample on 2026-11-30.
-
-## Data credits
-
-Ensemble data © ECMWF (CC BY 4.0), NOAA (public domain), DWD, ECCC and the Met Office
-via Open-Meteo (CC BY 4.0); archives by dynamical.org; METAR and PIREP archives by the
-Iowa Environmental Mesonet.
+Python 3.12 · numpy, pandas, scipy, matplotlib · xarray, Zarr and Icechunk (cloud
+archives read lazily) · pyarrow.
 
 ---
 

@@ -1,10 +1,3 @@
-# Python 3.12+
-numpy
-pandas
-pyarrow
-xarray
-zarr>=3
-icechunk>=2
-pystac
-requests
-certifi
+# Python 3.12+. Dependencies live in pyproject.toml; this installs the package with all extras.
+# CPU-only torch: pip install torch --index-url https://download.pytorch.org/whl/cpu
+-e .[ml,dev]

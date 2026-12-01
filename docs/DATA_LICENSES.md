@@ -1,0 +1,79 @@
+# Data licences and attribution
+
+Read on 2026-11-30 from the pages linked below; quotations are verbatim. This repository
+stores **derived results only** (scores, tables, figures, runway numbers); the raw ensemble
+and METAR files live outside it, in `AWR_DATA_DIR`. Whether the raw inputs may be
+redistributed (for a data release) is noted per source.
+
+## ECMWF IFS ENS and AIFS ENS (ECMWF open data)
+
+- Licence: **CC BY 4.0**, under the ECMWF Terms of Use
+  (<https://apps.ecmwf.int/datasets/licences/general/>). The terms ask for a copyright
+  statement "© [year] European Centre for Medium-Range Weather Forecasts (ECMWF)", the
+  source www.ecmwf.int, the licence statement "This data is published under a Creative
+  Commons Attribution 4.0 International (CC BY 4.0)" with a link to
+  <https://creativecommons.org/licenses/by/4.0/>, ECMWF's disclaimer of liability, and
+  "where applicable, an indication of whether the material has been modified and an
+  indication of previous modifications".
+- ECMWF's open-data page states the data "may be redistributed and used commercially,
+  subject to appropriate attribution".
+- Attribution used in this project:
+
+  > © 2020-2026 European Centre for Medium-Range Weather Forecasts (ECMWF). Source:
+  > www.ecmwf.int. This data is published under a Creative Commons Attribution 4.0
+  > International (CC BY 4.0), <https://creativecommons.org/licenses/by/4.0/>. ECMWF does
+  > not accept any liability whatsoever for any error or omission in the data, their
+  > availability, or for any loss or damage arising from their use. **Modified:** the
+  > results in this repository are derived from ECMWF IFS ENS and AIFS ENS forecasts
+  > (nearest grid point extracted; crosswind, tailwind and event probabilities computed;
+  > wind speeds rescaled by a walk-forward factor). ECMWF IFS ENS and AIFS ENS forecast
+  > data processed by dynamical.org from ECMWF Open Data.
+
+## NOAA GEFS
+
+- Source licence (AWS Open Data Registry, <https://registry.opendata.aws/noaa-gefs/>):
+  "NOAA data disseminated through NODD are open to the public and can be used as
+  desired." NOAA "requests attribution for the use or dissemination of unaltered NOAA
+  data"; it is "not permissible to state or imply endorsement by or affiliation with NOAA";
+  "If you modify NOAA data, you may not state or imply that it is original, unaltered NOAA
+  data."
+- Attribution used: "NOAA NWS NCEP GEFS data processed by dynamical.org from NOAA Open Data
+  Dissemination archives. The results here are derived from, and are not, original NOAA
+  data; no endorsement by NOAA is implied."
+
+## dynamical.org archives
+
+- Catalogue pages for the three datasets used
+  (`ecmwf-ifs-ens-forecast-15-day-0-25-degree`, `ecmwf-aifs-ens-forecast`,
+  `noaa-gefs-forecast-35-day`, <https://dynamical.org/catalog/>): IFS ENS and AIFS ENS
+  "Dataset licensed under CC BY 4.0 and ECMWF Terms of Use"; GEFS "Dataset licensed under
+  CC BY 4.0". Suggested citations, used above: "ECMWF IFS ENS forecast data processed by
+  dynamical.org from ECMWF Open Data", "ECMWF AIFS ENS forecast data processed by
+  dynamical.org from ECMWF Open Data", "NOAA NWS NCEP GEFS data processed by dynamical.org
+  from NOAA Open Data Dissemination archives".
+- Licence page (<https://dynamical.org/license/>): "Each dataset in the catalog is licensed
+  as stated on its catalog page and in its STAC Collection metadata."
+
+## METAR archive, Iowa Environmental Mesonet (IEM)
+
+- <https://mesonet.agron.iastate.edu/disclaimer.php>: "The materials found on this website
+  are in the public domain and may be used freely by anyone for any lawful purpose."
+  "Attributing the Iowa Environmental Mesonet of Iowa State University would be
+  appreciated." The IEM also provides the data "without any warranty of accuracy".
+- Attribution used: "METAR observations from the Iowa Environmental Mesonet (IEM), Iowa
+  State University."
+
+## ENAIRE AIP España
+
+- Pages used: AD 2 LEMD and AD 2 LEMG (<https://aip.enaire.es/AIP/>), AIRAC AMDT 11/26:
+  runway bearings and thresholds (AD 2.12) and preferential configurations (AD 2.20).
+- No reuse licence or legal notice was found on the AIP pages read (checked 2026-11-30).
+  This repository stores only the few numbers needed (bearings, threshold positions,
+  configuration rules, in `awr/runways.py`) with a link to the source. **Not for
+  navigation**; always use the current AIP and NOTAM.
+
+## Redistribution of the raw inputs
+
+ECMWF open data (CC BY 4.0, with the attribution above), the dynamical.org archives (CC BY
+4.0) and NOAA and IEM data (open / public domain) permit redistribution under the terms
+quoted. The AIP extracts stay as numbers in code with a source link.

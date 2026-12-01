@@ -1,0 +1,72 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aviation-weather-risk"
+version = "0.1.0"
+description = "Aviation weather risk: ensemble data layer, post-processing and hazard models."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "Francisco Heras Martínez-Amo" }]
+dependencies = [
+    "numpy>=2.5,<3",
+    "pandas>=3.1,<4",
+    "scipy>=1.18,<2",
+    "pyarrow>=26,<27",
+    "xarray>=2026.9",
+    "zarr>=3.4,<4",
+    "icechunk>=2.4,<3",
+    "pystac>=1.16,<2",
+    "gribberish>=1.11,<2",
+    "requests>=2.34,<3",
+    "certifi>=2026.11",
+    "matplotlib>=3.11,<4",
+]
+
+[project.optional-dependencies]
+ml = [
+    "torch>=2.15,<3",
+    "scikit-learn>=1.9,<2",
+    "lightgbm>=4.7,<5",
+]
+dev = [
+    "pytest>=9,<10",
+    "ruff>=0.15",
+]
+
+[tool.setuptools.packages.find]
+include = ["awr*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "data: needs local data or network (skipped in CI)",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["*.ipynb", ".ipynb_checkpoints"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = [
+    "E501",  # long lines: no mass reformatting (numeric tables and fixtures are laid out by hand)
+    "E702",  # compact one-line statements in scripts
+    "E731",  # lambda assignment
+    "E741",  # math-style names (l, O) in numeric code
+    "B007",  # unused loop control variable
+    "B023",  # closures over loop variables are consumed immediately
+    "B905",  # zip(strict=...) would change behaviour on ragged inputs
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Under concurrent edit: autofixable style rules are deferred here (remove once settled).
+"awr/postprocess/*" = ["I001", "UP017", "UP037", "F401", "F841"]
+"awr/upper/*" = ["I001", "UP017", "UP037", "F401", "F841"]
+# n_kept is bound at the first header line before any use (false positive of the flow analysis).
+"awr/sources/igra.py" = ["F821"]
+"scripts/phase1_crosswind.py" = ["F841"]
+"tests/*" = ["F841"]

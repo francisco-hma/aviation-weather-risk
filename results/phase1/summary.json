@@ -1,0 +1,157 @@
+{
+  "generated": "2026-12-01T01:09:45+00:00",
+  "coverage": {
+    "ifs/LEMD": "2020-10..2026-11",
+    "ifs/LEMG": "2020-10..2026-11",
+    "gefs/LEMD": "2020-10..2026-11",
+    "gefs/LEMG": "2020-10..2026-11",
+    "aifs/LEMD": "2025-07..2026-11",
+    "aifs/LEMG": "2025-07..2026-11"
+  },
+  "settings": {
+    "until": "2026-11-29",
+    "blocks": {
+      "0-24": [
+        0,
+        24
+      ],
+      "24-48": [
+        24,
+        48
+      ],
+      "48-72": [
+        48,
+        72
+      ]
+    },
+    "verif_start": "2020-10-01",
+    "clim_years": [
+      2005,
+      2019
+    ],
+    "factor_window_days": 90,
+    "factor_min_days": 20,
+    "factor_clip": [
+      0.5,
+      2.0
+    ],
+    "n_boot": 1000,
+    "bootstrap_block_days": 7,
+    "seed": 20261130,
+    "min_event_times": 20,
+    "min_bootstrap_blocks": 30,
+    "latency_h": {
+      "ifs": 7.667,
+      "aifs": 7.667,
+      "gefs": 6.0
+    },
+    "min_scored_lead_h": 9,
+    "persistence_anchor_utc_h": 6,
+    "fdr_q": 0.05,
+    "runs": "00 UTC only"
+  },
+  "primary": {
+    "LEMD": {
+      "sample": "common",
+      "multi_model": "reported",
+      "pool_raw": {
+        "bss": 0.21441465831419237,
+        "bss_lo": 0.1656185393542938,
+        "bss_hi": 0.2661924428203257,
+        "bss_pers": 0.20276469776870532,
+        "bss_pers_lo": 0.1521650500310128,
+        "bss_pers_hi": 0.2546028447571555,
+        "auc": 0.8764469515943116,
+        "reportable": true
+      },
+      "n_cases": 30902,
+      "n_runs": 2011,
+      "n_event_times": 2071,
+      "n_boot_blocks": 289,
+      "lead_min": 9,
+      "lead_max": 69,
+      "base_rate": 0.19814251504756974,
+      "pool_cor": {
+        "bss": 0.15716495661001184,
+        "bss_lo": 0.10703062932242838,
+        "bss_hi": 0.20888813352801858,
+        "bss_pers": 0.14466600266978635,
+        "bss_pers_lo": 0.09627469085631384,
+        "bss_pers_hi": 0.1942465521992754,
+        "auc": 0.8364504888575122,
+        "reportable": true
+      },
+      "ref_pers": {
+        "bss": 0.014612951173738953,
+        "bss_lo": 0.005077951002170148,
+        "bss_hi": 0.025351647301082535,
+        "bss_pers": 0.0,
+        "bss_pers_lo": 0.0,
+        "bss_pers_hi": 0.0,
+        "auc": 0.7272616699548227,
+        "reportable": true
+      }
+    },
+    "LEMG": {
+      "sample": "common",
+      "multi_model": "reported",
+      "pool_raw": {
+        "bss": 0.5184231488417603,
+        "bss_lo": 0.4839911784276896,
+        "bss_hi": 0.551878275249201,
+        "bss_pers": 0.48716903055353034,
+        "bss_pers_lo": 0.45213843817148935,
+        "bss_pers_hi": 0.5205749465173126,
+        "auc": 0.9303134799469138,
+        "reportable": true
+      },
+      "n_cases": 44178,
+      "n_runs": 2011,
+      "n_event_times": 2878,
+      "n_boot_blocks": 289,
+      "lead_min": 9,
+      "lead_max": 72,
+      "base_rate": 0.17721490334555662,
+      "pool_cor": {
+        "bss": 0.518090297893065,
+        "bss_lo": 0.48064779350928283,
+        "bss_hi": 0.5533095862257479,
+        "bss_pers": 0.486814577729874,
+        "bss_pers_lo": 0.4493205535737276,
+        "bss_pers_hi": 0.5221349460226589,
+        "auc": 0.9316800676469494,
+        "reportable": true
+      },
+      "ref_pers": {
+        "bss": 0.060944287982382495,
+        "bss_lo": 0.044549870446343114,
+        "bss_hi": 0.07683033190789966,
+        "bss_pers": 0.0,
+        "bss_pers_lo": 0.0,
+        "bss_pers_hi": 0.0,
+        "auc": 0.6823048288687378,
+        "reportable": true
+      }
+    }
+  },
+  "n_paired_differences_tested": 72,
+  "n_paired_differences_bh_reject": 39,
+  "runtime_s": 2864.6,
+  "peak_rss_mb": 592.3,
+  "case_study": {
+    "site": "LEMD",
+    "peak_time": "2026-02-05 15:00:00+00:00",
+    "init": "2026-02-04 00:00:00+00:00",
+    "peak_obs_best_axis_gust_crosswind_kt": 38.196936586522526,
+    "peak_obs_gust_kt": 44.0
+  },
+  "case_study_forecast": {
+    "site": "LEMD",
+    "event": "E3",
+    "peak_time": "2020-10-19 15:00:00+00:00",
+    "init": "2020-10-17 00:00:00+00:00",
+    "lead_h": 63,
+    "p_max": 1.0,
+    "observed": 0
+  }
+}

@@ -8,11 +8,10 @@ Run: ~/.venvs/awr/bin/python scripts/audit_data_sources.py
 import csv
 import io
 import json
-import math
 import os
 import re
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import certifi
@@ -106,7 +105,7 @@ def probe_openmeteo_ensemble():
 
 
 def probe_previous_runs():
-    date = (datetime.now(timezone.utc) - timedelta(days=10)).strftime("%Y-%m-%d")
+    date = (datetime.now(UTC) - timedelta(days=10)).strftime("%Y-%m-%d")
     base = {"latitude": LEMD[0], "longitude": LEMD[1], "start_date": date, "end_date": date}
     out = {"date": date, "models": {}}
     for model in PREV_MODELS:
@@ -153,6 +152,7 @@ def register_metadata_only_gribberish_codec():
     """Virtual datasets reference GRIB files via the `gribberish` codec, which is not installed here.
     Register a stub so zarr can parse array metadata; data chunks are never read, so decode is never called."""
     from dataclasses import dataclass
+
     from zarr.abc.codec import ArrayBytesCodec
     from zarr.registry import register_codec
 
@@ -361,7 +361,7 @@ def render_md(res):
 
 
 def main():
-    res = {"audited_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    res = {"audited_at": datetime.now(UTC).isoformat(timespec="seconds"),
            "openmeteo_ensemble": safe("Open-Meteo ensemble", probe_openmeteo_ensemble),
            "openmeteo_previous_runs": safe("Open-Meteo previous runs", probe_previous_runs),
            "dynamical_zarr": safe("dynamical.org", probe_dynamical),
