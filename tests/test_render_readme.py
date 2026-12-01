@@ -1,10 +1,13 @@
-"""README.md and docs/crosswind.md: every result figure comes from results/phase1.
+"""README.md, README.es.md and docs/crosswind.md: every result figure comes from results/.
 
 1. Rendering the documents from results/phase1 must leave them unchanged (no stale or
    hand-edited number inside a generated region).
 2. Hand-written text (outside generated regions) may not contain decimal numbers or
    percentages other than fixed definitions (render_readme.STATIC_NUMBERS).
+3. The Spanish README carries the same figures, links, images and generated regions as the
+   English one, and each carries the language switch line.
 """
+import re
 import sys
 from pathlib import Path
 
@@ -14,14 +17,16 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "scripts"))
 import render_readme as R  # noqa: E402
 
-pytestmark = pytest.mark.skipif(not (R.RES / "summary.json").is_file(), reason="no phase-1 results")
+pytestmark = pytest.mark.skipif(not ((R.RES / "summary.json").is_file() and (R.RES5 / "summary.json").is_file()),
+                                reason="no phase-1/phase-5 results")
+
+READMES = {"en": R.REPO / "README.md", "es": R.README_ES}
 
 
 def test_documents_match_results():
-    d = R.load()
-    v = R.values(d)
-    b = R.blocks(d, v)
+    exp = R.expected(R.load())
     for path in R.TARGETS:
+        v, b = exp[R.lang_of(path)]
         text = path.read_text()
         assert R.render(text, v, b) == text, f"{path.name} is stale: run scripts/render_readme.py"
 
@@ -30,6 +35,45 @@ def test_documents_match_results():
 def test_no_hand_written_figures(path):
     found = R.static_numbers(path.read_text())
     assert not found, f"{path.name}: figures outside generated regions: {found[:10]}"
+
+
+def test_both_readmes_share_figures_links_and_regions():
+    en, es = (READMES[k].read_text() for k in ("en", "es"))
+    # same generated regions, same inline value keys, same images and links, in the same order
+    assert [m[1] for m in R.BLOCK_RE.findall(en)] == [m[1] for m in R.BLOCK_RE.findall(es)]
+    assert [m[1] for m in R.INLINE_RE.findall(en)] == [m[1] for m in R.INLINE_RE.findall(es)]
+    link = re.compile(r"\]\(([^)#]+)\)")
+    assert [x for x in link.findall(en) if x != "README.es.md"] == [x for x in link.findall(es) if x != "README.md"]
+    # same figures (decimals only; integers inside counts differ in the thousands separator)
+    dec = lambda t: re.findall(r"[-+]?\d+\.\d+", R.strip_generated(t))  # noqa: E731
+    assert dec(en) == dec(es)
+
+
+def test_generated_blocks_carry_the_same_decimals_in_both_languages():
+    exp = R.expected(R.load())
+    dec = lambda t: re.findall(r"[-+]?\d+\.\d+", t)  # noqa: E731
+    for name in ("key-results", "status", "phase4", "phase5"):
+        assert dec(exp["en"][1][name]) == dec(exp["es"][1][name]), name
+    for key, val in exp["en"][0].items():
+        assert dec(val) == dec(exp["es"][0][key]), key
+
+
+def test_language_switch_lines():
+    assert READMES["en"].read_text().splitlines()[2] == "English | [Español](README.es.md)"
+    assert READMES["es"].read_text().splitlines()[2] == "[English](README.md) | Español"
+
+
+def test_spanish_number_format():
+    assert R.nf(14148, "es") == "14 148" and R.nf(14148, "en") == "14,148"
+    es = R.expected(R.load())["es"][1]["phase5"]
+    assert "14 148" in es and "14,148" not in es
+
+
+def test_phase5_status_row_is_done_with_headline():
+    exp = R.expected(R.load())
+    for lang in ("en", "es"):
+        row = [x for x in exp[lang][1]["status"].splitlines() if x.startswith("| 5 |")][0]
+        assert "AUC 0.766 [0.747, 0.782]" in row and "+0.129" in row and "docs/turbulence.md" in row
 
 
 def test_static_number_detector():

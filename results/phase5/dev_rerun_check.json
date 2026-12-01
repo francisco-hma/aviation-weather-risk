@@ -1,0 +1,85 @@
+{
+ "checked_utc": "2026-12-01T14:45:45+00:00",
+ "recheck_frozen_at": "2026-12-01T14:45:45+00:00",
+ "consumed_fields": [
+  "edr_params",
+  "g_thr",
+  "ti1_thr",
+  "gw_weights",
+  "DL",
+  "L1",
+  "L1m",
+  "L2",
+  "L3",
+  "L4",
+  "delivered",
+  "route"
+ ],
+ "same": {
+  "edr_params": true,
+  "g_thr": true,
+  "ti1_thr": true,
+  "gw_weights": true,
+  "DL": false,
+  "L1": true,
+  "L1m": true,
+  "L2": false,
+  "L3": false,
+  "L4": true,
+  "delivered": true,
+  "route": true
+ },
+ "matches_frozen": false,
+ "differences": {
+  "DL": {
+   "frozen": {
+    "l2": 0.0001,
+    "columns": [
+     "ctrl_lnG",
+     "logit_C",
+     "p_hpa",
+     "lead_h"
+    ]
+   },
+   "rerun": {
+    "l2": 0.001,
+    "columns": [
+     "ctrl_lnG",
+     "logit_C",
+     "p_hpa",
+     "lead_h"
+    ]
+   }
+  },
+  "L2": {
+   "frozen": {
+    "max_depth": 2,
+    "min_samples_leaf": 50,
+    "n_iter": 183,
+    "backend": "sklearn_hgb"
+   },
+   "rerun": {
+    "max_depth": 2,
+    "min_samples_leaf": 50,
+    "n_iter": 225,
+    "backend": "sklearn_hgb"
+   }
+  },
+  "L3": {
+   "frozen": {
+    "hidden": [
+     32,
+     16
+    ],
+    "epochs": 12
+   },
+   "rerun": {
+    "hidden": [
+     32,
+     16
+    ],
+    "epochs": 14
+   }
+  }
+ }
+}

@@ -1,5 +1,7 @@
 # Aviation Weather Risk
 
+English | [Español](README.es.md)
+
 Calibrated probabilities of aviation weather hazards from multi-model ensembles
 (ECMWF IFS ENS, ECMWF AIFS ENS, NOAA GEFS), verified against two decades of METAR
 observations with walk-forward references and block-bootstrap intervals.
@@ -32,7 +34,7 @@ figures, tables and the numbers on this page). Details, method and limitations:
 | 2 | Post-processing (logistic, EMOS, distributional network) | in progress | - | - |
 | 3 | Low visibility and fog | planned | - | - |
 | 4 | In-flight icing by flight level | done | AUC 0.807 [0.782, 0.834] (US PIREPs; +0.087 vs climatology) | [`docs/icing.md`](docs/icing.md) |
-| 5 | Clear-air turbulence by flight level | planned | - | - |
+| 5 | Clear-air turbulence by flight level | done | AUC 0.766 [0.747, 0.782] (US PIREPs; +0.129 vs climatology) | [`docs/turbulence.md`](docs/turbulence.md) |
 | 6 | Persistent contrails | planned | - | - |
 | 7 | Integrated 72-hour view per airport and route | planned | - | - |
 <!-- END status -->
@@ -89,15 +91,36 @@ US, so skill is scored there (Iowa Environmental Mesonet PIREPs, leads 24-48 h, 
 Details, limitations and reproduction: [`docs/icing.md`](docs/icing.md).
 <!-- END phase4 -->
 
+## What phase 5 forecasts
+
+<!-- BEGIN phase5 -->
+Clear-air turbulence (CAT) is forecast today with deterministic charts (SIGWX, SIGMET, WAFS). Phase 5 asks, for a flight level (FL240 to about FL445) one to two days ahead, for a *probability*
+of moderate-or-worse turbulence from the 31-member NOAA GEFS ensemble (wind, temperature and geopotential at 400-100 hPa and their horizontal derivatives, turned into shear, Ellrod-type and Richardson-number indices and a GTG-type combination), with the same ladder of models as phase 4: from single indices up to a ridge logistic regression, gradient boosting and a small network.
+
+**Verification is US-only.** Iowa Environmental Mesonet PIREPs are the only public, multi-year archive of turbulence reports, and they cover the contiguous US; skill is scored there (leads 24-48 h, 53 test runs, 14,148 reports: 8,572 moderate-or-worse turbulence, 5,576 explicit negatives). The route product is drawn for Spain, but **no skill is claimed over Spain**.
+
+> **Headline (US PIREP test, 2025-2026):** AUC of the ensemble logistic L1 **0.766 [0.747, 0.782]**; against the walk-forward PIREP climatology +0.129 [+0.112, +0.145]; against the same model fed only the control member +0.033 [+0.023, +0.042]. Verdict by the pre-registered rule: **success** (margin over the best reference 0.033, above the 0.02 fixed in the plan).
+
+**Caveats, in the order they matter:**
+
+- *The test was opened twice* (the review found protocol problems, not numerical ones; [`docs/turbulence.md`](docs/turbulence.md) section 12). The second run is a corrected run, not a fresh holdout: same people and same test period, with the protocol fixes in the code. The headline results agree to the third decimal (L1 AUC 0.766 [0.747, 0.783] in run 1, 0.766 [0.747, 0.782] in run 2; L1 - C +0.129 [+0.113, +0.145] and +0.129 [+0.112, +0.145]).
+- *Contamination of the event and of the truth.* The verified event mixes convective and mountain-wave turbulence with CAT, and the reports almost never say which: restricted to reports typed CAT the L1 AUC is 0.801 [0.769, 0.831], and outside June-August with no convective word 0.761 [0.743, 0.780]. Also, in run 1 labels from the test period were read before the choices were frozen (the label cache, and 100 reports of the parser check sample, read by hand); nothing was fitted or scored on them, but they were read.
+- *The truth is biased and there is no base rate.* PIREPs are subjective and follow traffic, and the positives outnumber the negatives because of who reports, not because of the atmosphere: only ranking skill (AUC) is claimed; probabilities are calibrated to the PIREP sample, not to the atmosphere.
+
+![Phase 5 headline: ROC on the US test and the Spanish route section](docs/img/phase5_headline.png)
+
+Details, limitations and reproduction: [`docs/turbulence.md`](docs/turbulence.md).
+<!-- END phase5 -->
+
 ## Data
 
 | Source | Use | Licence |
 |---|---|---|
 | ECMWF IFS ENS, AIFS ENS (open data, via the dynamical.org archive) | ensemble members, 00 UTC | CC BY 4.0 |
 | NOAA GEFS (via dynamical.org) | ensemble members, 00 UTC | NOAA open data; archive CC BY 4.0 |
-| NOAA GEFS upper-air fields (NODD, AWS Open Data) | temperature, humidity and icing potential by pressure level, phase 4 | NOAA open data |
+| NOAA GEFS upper-air fields (NODD, AWS Open Data) | wind, temperature, humidity, geopotential and icing potential by pressure level, phases 4 and 5 | NOAA open data |
 | METAR, Iowa Environmental Mesonet | verification truth, 2005 onwards | public domain (IEM) |
-| PIREP, Iowa Environmental Mesonet | icing verification truth, US only, 2023 onwards | public domain (IEM) |
+| PIREP, Iowa Environmental Mesonet | icing and turbulence verification truth, US only, 2023 onwards | public domain (IEM) |
 | ENAIRE AIP España, AD 2 LEMD/LEMG | runway bearings, preferential configurations | see the licence notes |
 
 Exact attribution for each source: [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md). The data
@@ -123,6 +146,7 @@ python3.12 -m venv ~/.venvs/awr                                        # environ
 ~/.venvs/awr/bin/python scripts/phase1_crosswind.py --check-manifest   # inputs identical to the published run?
 ~/.venvs/awr/bin/python scripts/render_readme.py --check               # numbers on this page up to date?
 ~/.venvs/awr/bin/python scripts/phase4_icing.py --figures              # phase 4 figures from the saved results
+~/.venvs/awr/bin/python scripts/phase5_turbulence.py --figures         # phase 5 figures from the saved results
 ```
 
 Inputs (ensemble point series and METAR) are read from `AWR_DATA_DIR`, outside the

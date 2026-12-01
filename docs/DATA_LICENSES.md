@@ -41,8 +41,8 @@ redistributed (for a data release) is noted per source.
   Dissemination archives. The results here are derived from, and are not, original NOAA
   data; no endorsement by NOAA is implied."
 
-- Phase 4 also reads the GEFS upper-air fields (`TMP`, `RH`, `SPFH` by pressure level and the NCEP
-  icing fields `ICIP`, `ICSEV`) straight from the NOAA Open Data Dissemination archive on AWS
+- Phases 4 and 5 also read the GEFS upper-air fields (`TMP`, `RH`, `SPFH`, and for phase 5 `UGRD`, `VGRD`, `HGT`
+  by pressure level, and the NCEP icing fields `ICIP`, `ICSEV`) straight from the NOAA Open Data Dissemination archive on AWS
   (<https://registry.opendata.aws/noaa-gefs/>), same terms and attribution as above. Only the values
   at the grid cells near pilot reports and three Spanish routes are extracted; no GRIB data is stored here.
 
@@ -75,7 +75,7 @@ redistributed (for a data release) is noted per source.
   the data: <https://mesonet.agron.iastate.edu/request/gis/pireps.php>; the reports are US
   pilot reports as relayed by the National Weather Service.
 - Attribution used: "Pilot reports (PIREP) from the Iowa Environmental Mesonet (IEM), Iowa State
-  University." Phase 4 stores derived scores only, not the reports.
+  University." Phases 4 and 5 store derived scores only, not the reports (phase 5 keeps, in the parser hand check, 400 turbulence strings such as `MOD CHOP` with their valid time, no position or aircraft).
 
 ## ENAIRE AIP España
 

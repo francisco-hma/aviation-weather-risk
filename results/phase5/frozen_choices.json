@@ -1,0 +1,163 @@
+{
+ "gbm_backend": "sklearn_hgb",
+ "edr_params": {
+  "vws": {
+   "floor": 0.00044598755339393393,
+   "mu": -5.4869100616226705,
+   "sd": 0.769529652413973
+  },
+  "ti1": {
+   "floor": 1.6606422281739697e-08,
+   "mu": -15.249230619793298,
+   "sd": 1.0487313860470584
+  },
+  "ti2": {
+   "floor": 9.676162697758172e-09,
+   "mu": -15.355964425944792,
+   "sd": 1.2445299596007138
+  },
+  "inv_ri": {
+   "floor": 0.0012350185425020754,
+   "mu": -2.2431511890352414,
+   "sd": 1.4917458828170085
+  },
+  "brown": {
+   "floor": 5.176076798077412e-13,
+   "mu": -23.600751722634826,
+   "sd": 1.7212225370159582
+  },
+  "dutton": {
+   "floor": 1.6461836445331575,
+   "mu": 2.771547406108252,
+   "sd": 0.7592944405421672
+  },
+  "wdef": {
+   "floor": 7.415659601974768e-05,
+   "mu": -6.580480044474974,
+   "sd": 1.0128393429247822
+  },
+  "gradt": {
+   "floor": 7.238976581902534e-07,
+   "mu": -11.885733623895923,
+   "sd": 0.8090455372434231
+  }
+ },
+ "edr_source": "Sharman and Pearson (2017) constants for 20-45 kft (C1 = -2.953, C2 = 0.602) as quoted by Kim et al. (2020, AMT 13, sect. 3.1); NOT verified against the primary paper",
+ "g_thr": 0.07,
+ "ti1_thr": 3.3682337061691206e-07,
+ "ti1_quantile": 0.6,
+ "gw_weights": {
+  "vws": 0.1477330494686412,
+  "ti1": 0.1845407215824698,
+  "ti2": 0.16609285403405072,
+  "inv_ri": 0.14236135920701143,
+  "brown": 0.16547762676859823,
+  "dutton": 0.11491233220057484,
+  "wdef": 0.13760042100325653,
+  "gradt": 0.12221025799495833
+ },
+ "n_train_rows_for_mapping": 8766,
+ "DL": {
+  "l2": 0.0001,
+  "columns": [
+   "ctrl_lnG",
+   "logit_C",
+   "p_hpa",
+   "lead_h"
+  ]
+ },
+ "L1": {
+  "l2": 0.001,
+  "columns": [
+   "ens_lnG_mean",
+   "ens_lnG_sd",
+   "ens_f_G",
+   "logit_C",
+   "p_hpa",
+   "lead_h"
+  ]
+ },
+ "L1m": {
+  "l2": 0.0001,
+  "columns": [
+   "ens_lnG_mean",
+   "logit_C",
+   "p_hpa",
+   "lead_h"
+  ]
+ },
+ "L2": {
+  "max_depth": 2,
+  "min_samples_leaf": 50,
+  "n_iter": 183,
+  "backend": "sklearn_hgb"
+ },
+ "L3": {
+  "hidden": [
+   32,
+   16
+  ],
+  "epochs": 12,
+  "best_epochs_val": [
+   6,
+   10,
+   12,
+   13,
+   16
+  ]
+ },
+ "L4": {
+  "rule": "simple mean",
+  "weights": [
+   0.3333333333333333,
+   0.3333333333333333,
+   0.3333333333333333
+  ],
+  "nested_wins": [
+   true,
+   false
+  ]
+ },
+ "delivered": {
+  "level": "L1",
+  "val_auc": {
+   "L1": 0.7692594304369234,
+   "L2": 0.7627460519704709,
+   "L3": 0.7681252867653041,
+   "L4": 0.770579368667572
+  },
+  "rule": "simplest level unless a later one is >= 0.005 higher"
+ },
+ "route": {
+  "u": 0.07,
+  "f": 0.5,
+  "podn_target": 0.8,
+  "chosen_on": "2023-2024 TURB_MOG cases"
+ },
+ "_route_rule": {
+  "pody": 0.4562242016076472,
+  "podn": 0.8185328185328186,
+  "n": 7193
+ },
+ "frozen_at": "2026-12-01T12:12:28+00:00",
+ "code_sha": {
+  "turbulence.py": "a69a966f656037df",
+  "phase5_turbulence.py": "35c3967dddd35d1e"
+ },
+ "assemble_info": {
+  "n_labelled_reports_for_C": 587259,
+  "label_max_time": "2024-12-31 23:59:00+00:00"
+ },
+ "protocol": {
+  "primary": "AUC TURB_MOG vs NEG/SMOOTH, 400-150 hPa, CONUS, leads 24-48 h of 00 UTC, test cases with init, valid and report time in 2025-01-01..2026-11-30; L1 vs C and L1 vs DL",
+  "verdict_rule": "stop (negative result) if the 95 % interval of L1 - C or of L1 - D1 is not above 0; else success if the interval of L1 - DL is also above 0 and L1 - max(C, DL) >= 0.02; else partial success",
+  "success_margin": 0.02,
+  "n_boot": 2000,
+  "blocks": "forecast run (init)",
+  "tolerance_min": 60,
+  "complexity_margin": 0.005,
+  "split": "init, valid and report time in the same period; otherwise embargoed",
+  "refit": "DL, L1, L2, L3 refit on 2023-2024 with the frozen settings; EDR mapping, thresholds, G weights and L4 weights frozen from 2023 / 2024",
+  "secondary_events": "TURB_CAT, TURB_NOCONV, TURB_SEV scored with the TURB_MOG models (no refit); their C is their own walk-forward climatology"
+ }
+}

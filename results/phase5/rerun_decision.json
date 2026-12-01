@@ -1,0 +1,69 @@
+{
+ "decided_utc": "2026-12-01T14:48:35+00:00",
+ "decision": "the corrected development wins (same policy as phase 4, docs/icing.md section 11): open the test once more with the re-frozen run-2 choices",
+ "decided_by": "project coordinator, after the G3 review of phase 5",
+ "accept_rerun_choices": true,
+ "accepted_fields": [
+  "DL",
+  "L2",
+  "L3"
+ ],
+ "differences": {
+  "DL": {
+   "frozen": {
+    "l2": 0.0001,
+    "columns": [
+     "ctrl_lnG",
+     "logit_C",
+     "p_hpa",
+     "lead_h"
+    ]
+   },
+   "rerun": {
+    "l2": 0.001,
+    "columns": [
+     "ctrl_lnG",
+     "logit_C",
+     "p_hpa",
+     "lead_h"
+    ]
+   }
+  },
+  "L2": {
+   "frozen": {
+    "max_depth": 2,
+    "min_samples_leaf": 50,
+    "n_iter": 183,
+    "backend": "sklearn_hgb"
+   },
+   "rerun": {
+    "max_depth": 2,
+    "min_samples_leaf": 50,
+    "n_iter": 225,
+    "backend": "sklearn_hgb"
+   }
+  },
+  "L3": {
+   "frozen": {
+    "hidden": [
+     32,
+     16
+    ],
+    "epochs": 12
+   },
+   "rerun": {
+    "hidden": [
+     32,
+     16
+    ],
+    "epochs": 14
+   }
+  }
+ },
+ "dev_rerun_check_sha": "6f957f1cdbf73b2b",
+ "recheck_frozen_at": "2026-12-01T14:45:45+00:00",
+ "recheck_code_sha": {
+  "turbulence.py": "3f830f851091fc37",
+  "phase5_turbulence.py": "8bef070e9ec80492"
+ }
+}

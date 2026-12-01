@@ -1,0 +1,9 @@
+canary,auc,auc_C,n,auc_min,auc_max,share_single_report_strata,expect,auc_true_subset
+reference: L1 and C on validation,0.7684827001359698,0.6649496257686568,7193,,,,,
+"training labels shuffled, global (20 draws: mean, min, max)",0.5162164091405891,0.6649496257686568,7193,0.3580718299380042,0.6448463609011078,0.0,mean about 0.5,
+"training labels shuffled, C stratum (band x region x month x hour) (20 draws: mean, min, max)",0.7305322825385827,0.6649496257686568,7193,0.7186648459079482,0.7393350987311448,0.031167359274650547,falls towards C,
+"training labels shuffled, band x region x season (20 draws: mean, min, max)",0.6834856443296591,0.6649496257686568,7193,0.6658542313767167,0.6992047321832244,0.00018889308651303362,falls towards C,
+forecast features permuted within valid time,0.6391347090239117,0.6649496257686568,7193,,,,falls towards C,
+D1 (control TI1) taken one stored layer higher,0.6413742254715533,,7193,,,,falls,0.6871170556049983
+"features shifted 24 h (same cell, other lead)",0.678116391184573,,220,,,,falls,0.6976584022038568
+10 deg longitude shift,,,0,,,,n/r: only cells within one cell of a report were extracted,

@@ -1,6 +1,6 @@
-"""Fill every number in README.md and docs/crosswind.md from results/phase1.
+"""Fill every number in README.md, README.es.md and docs/crosswind.md from results/.
 
-The two Markdown files are their own templates. Generated parts are delimited by HTML
+The Markdown files are their own templates. Generated parts are delimited by HTML
 comments, invisible on GitHub:
 
     <!-- BEGIN name -->            a block (a table from results/phase1/readme_tables.md,
@@ -16,6 +16,13 @@ not a fixed definition listed in ``STATIC_NUMBERS``.
     ~/.venvs/awr/bin/python scripts/render_readme.py --check  # exit 1 if they are stale
 
 ``scripts/phase1_crosswind.py`` calls it at the end of every run.
+
+Bilingual README: README.md (English) and README.es.md (Spanish) are rendered from the same
+results. The generated words (verdicts, system labels, whole blocks) are translated through
+``I18N`` and the block functions; the figures are identical. Number format in Spanish: the
+decimal stays a dot, as in the figures, tables and plots of the whole project (one format
+everywhere, no 0.766 here and 0,766 there), and the thousands separator is a space, never a
+comma, because "2,011" would read as two point zero one one to a Spanish reader.
 """
 from __future__ import annotations
 
@@ -30,7 +37,15 @@ import pandas as pd
 REPO = Path(__file__).resolve().parent.parent
 RES = REPO / "results" / "phase1"
 RES4 = REPO / "results" / "phase4"
-TARGETS = [REPO / "README.md", REPO / "docs" / "crosswind.md"]
+RES5 = REPO / "results" / "phase5"
+README_ES = REPO / "README.es.md"
+TARGETS = [REPO / "README.md", README_ES, REPO / "docs" / "crosswind.md"]
+
+
+def lang_of(path: Path) -> str:
+    """Language a target is written in: README.es.md is Spanish, everything else English."""
+    return "es" if path == README_ES else "en"
+
 
 BLOCK_RE = re.compile(r"(<!-- BEGIN (\S+) -->\n)(.*?)(<!-- END \2 -->)", re.S)
 INLINE_RE = re.compile(r"(<!--v:([\w.]+)-->)(.*?)(<!--/v-->)", re.S)
@@ -42,10 +57,42 @@ STATIC_NUMBERS = {"0.25", "0.5", "95 %", "5 %", "3.12",  # 3.12 = Python version
                   *(f"6.{i}" for i in range(1, 8))}  # section numbers of docs/crosswind.md
 NUMBER_RE = re.compile(r"(?<![\w.])[-+]?\d+(?:\.\d+)?\s?%|(?<![\w.])[-+]?\d+\.\d+(?![\w.])")
 
-SYSTEM_LABEL = {"pool_cor": "pooled IFS ENS + GEFS ensemble, with a walk-forward speed correction",
-                "pool_raw": "pooled IFS ENS + GEFS ensemble, raw",
-                "gefs_cor": "GEFS ensemble, with a walk-forward speed correction", "gefs_raw": "GEFS ensemble, raw"}
+I18N = {
+    "en": {
+        "system": {"pool_cor": "pooled IFS ENS + GEFS ensemble, with a walk-forward speed correction",
+                   "pool_raw": "pooled IFS ENS + GEFS ensemble, raw",
+                   "gefs_cor": "GEFS ensemble, with a walk-forward speed correction", "gefs_raw": "GEFS ensemble, raw"},
+        "beats": "beats {ref}", "worse": "is worse than {ref}", "same": "is not distinguishable from {ref}",
+        "climatology": "climatology", "persistence": "persistence",
+        "cor_better": "the walk-forward speed correction improves it",
+        "cor_worse": "the walk-forward speed correction makes it worse",
+        "cor_none": "the walk-forward speed correction makes no clear difference",
+        "sample_common": "IFS ENS and GEFS both available", "sample_gefs": "GEFS, all runs",
+        "observed": "observed", "not_observed": "not observed (a false alarm)",
+        "raw_pool": "pooled raw", "raw_gefs": "raw GEFS",
+    },
+    "es": {
+        "system": {"pool_cor": "conjunto combinado IFS ENS + GEFS, con corrección de velocidad walk-forward",
+                   "pool_raw": "conjunto combinado IFS ENS + GEFS, en bruto",
+                   "gefs_cor": "conjunto GEFS, con corrección de velocidad walk-forward",
+                   "gefs_raw": "conjunto GEFS, en bruto"},
+        "beats": "supera a la {ref}", "worse": "es peor que la {ref}",
+        "same": "no se distingue de la {ref}",
+        "climatology": "climatología", "persistence": "persistencia",
+        "cor_better": "la corrección de velocidad walk-forward la mejora",
+        "cor_worse": "la corrección de velocidad walk-forward la empeora",
+        "cor_none": "la corrección de velocidad walk-forward no marca una diferencia clara",
+        "sample_common": "IFS ENS y GEFS disponibles a la vez", "sample_gefs": "GEFS, todas las pasadas",
+        "observed": "observado", "not_observed": "no observado (una falsa alarma)",
+        "raw_pool": "combinado en bruto", "raw_gefs": "GEFS en bruto",
+    },
+}
 SITE_NAME = {"LEMD": "Madrid-Barajas (LEMD)", "LEMG": "Málaga (LEMG)"}
+
+
+def nf(n: int, lang: str = "en") -> str:
+    """Integer with a thousands separator: comma in English, space in Spanish (see the module docstring)."""
+    return f"{n:,}".replace(",", " ") if lang == "es" else f"{n:,}"
 
 
 # --------------------------------------------------------------------------- inputs
@@ -58,6 +105,12 @@ def load() -> dict:
     d["p4"] = {"summary": json.loads((RES4 / "summary.json").read_text()),
                "paired": pd.read_csv(RES4 / "paired_differences.csv"),
                "metrics": pd.read_csv(RES4 / "metrics.csv")}
+    d["p5"] = {"summary": json.loads((RES5 / "summary.json").read_text()),
+               "paired": pd.read_csv(RES5 / "paired_differences.csv"),
+               "metrics": pd.read_csv(RES5 / "metrics.csv"),
+               "run1_summary": json.loads((RES5 / "run1_original" / "summary.json").read_text()),
+               "run1_paired": pd.read_csv(RES5 / "run1_original" / "paired_differences.csv"),
+               "run1_metrics": pd.read_csv(RES5 / "run1_original" / "metrics.csv")}
     return d
 
 
@@ -76,25 +129,28 @@ def ci(r: dict | pd.Series, col: str = "bss") -> str:
     return f"{r[col]:+.2f} [{r[col + '_lo']:+.2f}, {r[col + '_hi']:+.2f}]"
 
 
-def verdict(r, col: str = "bss", ref: str = "climatology") -> str:
+def verdict(r, col: str = "bss", ref: str = "climatology", lang: str = "en") -> str:
+    t = I18N[lang]
+    ref = t[ref]
     if r[col + "_lo"] > 0:
-        return f"beats {ref}"
+        return t["beats"].format(ref=ref)
     if r[col + "_hi"] < 0:
-        return f"is worse than {ref}"
-    return f"is not distinguishable from {ref}"
+        return t["worse"].format(ref=ref)
+    return t["same"].format(ref=ref)
 
 
 def ci3(r, col: str) -> str:
     return f"{r[col]:+.3f} [{r[col + '_lo']:+.3f}, {r[col + '_hi']:+.3f}]"
 
 
-def correction_effect(r) -> str:
+def correction_effect(r, lang: str = "en") -> str:
     """Paired BSS difference corrected - raw -> plain words."""
+    t = I18N[lang]
     if r["dbss_lo"] > 0:
-        return "the walk-forward speed correction improves it"
+        return t["cor_better"]
     if r["dbss_hi"] < 0:
-        return "the walk-forward speed correction makes it worse"
-    return "the walk-forward speed correction makes no clear difference"
+        return t["cor_worse"]
+    return t["cor_none"]
 
 
 def paired(dd: pd.DataFrame, site, event, sample, a, b, block="all") -> pd.Series:
@@ -114,8 +170,9 @@ def metric(m: pd.DataFrame, site, event, sample, system, block="all") -> pd.Seri
 
 
 # --------------------------------------------------------------------------- values
-def values(d: dict) -> dict[str, str]:
+def values(d: dict, lang: str = "en") -> dict[str, str]:
     s, m = d["summary"], d["metrics"]
+    T = I18N[lang]
     st = s["settings"]
     v: dict[str, str] = {
         "until": st["until"], "min_lead": str(st["min_scored_lead_h"]), "min_blocks": str(st["min_bootstrap_blocks"]),
@@ -131,18 +188,19 @@ def values(d: dict) -> dict[str, str]:
         cor = "pool_cor" if p["sample"] == "common" else "gefs_cor"
         raw = cor.replace("_cor", "_raw")
         k = f"p.{site}"
-        v.update({f"{k}.system": SYSTEM_LABEL[cor], f"{k}.cor": ci(p[cor]), f"{k}.raw": ci(p[raw]),
+        v.update({f"{k}.system": T["system"][cor], f"{k}.cor": ci(p[cor]), f"{k}.raw": ci(p[raw]),
                   f"{k}.pers": ci(p["ref_pers"]), f"{k}.cor_vs_pers": ci(p[cor], "bss_pers"),
-                  f"{k}.verdict": verdict(p[cor]), f"{k}.verdict_pers": verdict(p[cor], "bss_pers", "persistence"),
-                  f"{k}.auc": f"{p[cor]['auc']:.2f}", f"{k}.n_runs": f"{p['n_runs']:,}",
-                  f"{k}.n_cases": f"{p['n_cases']:,}", f"{k}.n_event_times": f"{p['n_event_times']:,}",
+                  f"{k}.verdict": verdict(p[cor], lang=lang),
+                  f"{k}.verdict_pers": verdict(p[cor], "bss_pers", "persistence", lang),
+                  f"{k}.auc": f"{p[cor]['auc']:.2f}", f"{k}.n_runs": nf(p["n_runs"], lang),
+                  f"{k}.n_cases": nf(p["n_cases"], lang), f"{k}.n_event_times": nf(p["n_event_times"], lang),
                   f"{k}.n_blocks": str(p["n_boot_blocks"]), f"{k}.base_rate": f"{p['base_rate']:.1%}",
                   f"{k}.multi": p["multi_model"],
-                  f"{k}.sample": "IFS ENS and GEFS both available" if p["sample"] == "common" else "GEFS, all runs",
+                  f"{k}.sample": T["sample_common"] if p["sample"] == "common" else T["sample_gefs"],
                   f"{k}.lead_min": str(p["lead_min"]), f"{k}.lead_max": str(p["lead_max"])})
         pr = paired(d["paired_differences"], site, "E3", p["sample"], cor, raw)
         v[f"{k}.cor_minus_raw"] = ci3(pr, "dbss")
-        v[f"{k}.cor_effect"] = correction_effect(pr)
+        v[f"{k}.cor_effect"] = correction_effect(pr, lang)
         v[f"{k}.rel_raw"] = f"{metric(m, site, 'E3', p['sample'], raw)['rel']:.4f}"
     # GEFS long sample, E3 (always reported next to the primary)
     for site in ("LEMD", "LEMG"):
@@ -150,8 +208,8 @@ def values(d: dict) -> dict[str, str]:
             r = metric(m, site, "E3", "gefs_long", sy)
             v[f"g.{site}.{sy}"] = ci(r) if r["reportable"] else "n/r"
         r = metric(m, site, "E3", "gefs_long", "gefs_cor")
-        v[f"g.{site}.verdict"] = verdict(r)
-        v[f"g.{site}.n_runs"] = f"{int(r['n_init_dates']):,}"
+        v[f"g.{site}.verdict"] = verdict(r, lang=lang)
+        v[f"g.{site}.n_runs"] = nf(int(r["n_init_dates"]), lang)
         v[f"g.{site}.n_blocks"] = str(int(r["n_boot_blocks"]))
         v[f"g.{site}.cor_vs_pers"] = ci(r, "bss_pers")
         raw = metric(m, site, "E3", "gefs_long", "gefs_raw")
@@ -208,12 +266,12 @@ def values(d: dict) -> dict[str, str]:
     for site in ("LEMD", "LEMG"):
         for e in ("E1_15", "E1_20", "E2_20", "E3"):
             r = oc.loc[(site, e)]
-            v[f"o.{site}.{e}"] = f"{int(r['verif_period_events']):,}"
-            v[f"o.{site}.{e}.vrb"] = f"{int(r['events_only_with_vrb_rule_verif_period']):,}"
+            v[f"o.{site}.{e}"] = nf(int(r["verif_period_events"]), lang)
+            v[f"o.{site}.{e}.vrb"] = nf(int(r["events_only_with_vrb_rule_verif_period"]), lang)
             v[f"o.{site}.{e}.rate"] = f"{r['verif_period_rate']:.1%}"
         v[f"o.{site}.miss_sus"] = str(int(oc.loc[(site, "_missing_sustained_obs_verif"), "verif_period_events"]))
         v[f"o.{site}.miss_gust"] = str(int(oc.loc[(site, "_missing_gust_window_verif"), "verif_period_events"]))
-        v[f"o.{site}.n_times"] = f"{int(oc.loc[(site, '_missing_sustained_obs_verif'), 'verif_period_n']):,}"
+        v[f"o.{site}.n_times"] = nf(int(oc.loc[(site, "_missing_sustained_obs_verif"), "verif_period_n"]), lang)
     ec = d["event_counts"]
     v["op_flips"] = str(int(ec.loc[(ec["event"] == "E3") & (ec["block"] == "all"), "operator_flips"].sum()))
     for site in ("LEMD", "LEMG"):
@@ -227,32 +285,51 @@ def values(d: dict) -> dict[str, str]:
     if "case_study_forecast" in s:
         c = s["case_study_forecast"]
         v.update({"cs2.time": c["peak_time"][:13] + " UTC", "cs2.init": c["init"][:10], "cs2.lead": str(c["lead_h"]),
-                  "cs2.p": f"{c['p_max']:.2f}", "cs2.obs": "observed" if c["observed"] else "not observed (a false alarm)"})
+                  "cs2.p": f"{c['p_max']:.2f}", "cs2.obs": T["observed"] if c["observed"] else T["not_observed"]})
     return v
 
 
 # --------------------------------------------------------------------------- blocks
-def key_results(d: dict, v: dict) -> str:
+def key_results(d: dict, v: dict, lang: str = "en") -> str:
     s = d["summary"]
-    L = ["> **Hazard 1 · runway-configuration wind criterion at Madrid and Málaga** "
-         f"(primary result, declared in advance: Brier skill score of E3 against a walk-forward climatology, "
-         f"nominal leads {v['min_lead']}-72 h, 95 % block-bootstrap interval)", ">"]
+    T = I18N[lang]
+    if lang == "es":
+        L = ["> **Peligro 1 · criterio de viento de configuración de pista en Madrid y Málaga** "
+             f"(resultado principal, declarado de antemano: Brier skill score de E3 frente a una climatología "
+             f"walk-forward, plazos nominales {v['min_lead']}-72 h, intervalo bootstrap por bloques al 95 %)", ">"]
+    else:
+        L = ["> **Hazard 1 · runway-configuration wind criterion at Madrid and Málaga** "
+             f"(primary result, declared in advance: Brier skill score of E3 against a walk-forward climatology, "
+             f"nominal leads {v['min_lead']}-72 h, 95 % block-bootstrap interval)", ">"]
     for site in ("LEMG", "LEMD"):
         if site not in s["primary"]:
             continue
         k = f"p.{site}"
         p = s["primary"][site]
-        raw_word = "pooled raw" if p["sample"] == "common" else "raw GEFS"
-        L.append(f"> - **{SITE_NAME[site]}** (scored leads {v[k + '.lead_min']}-{v[k + '.lead_max']} h): the "
-                 f"probability from the {v[k + '.system']}, {v[k + '.verdict']}: BSS {v[k + '.cor']}; against persistence "
-                 f"{v[k + '.cor_vs_pers']}. Without the correction ({raw_word}): {v[k + '.raw']}; "
-                 f"{v[k + '.cor_effect']} (paired BSS difference, corrected - raw, {v[k + '.cor_minus_raw']}).")
+        raw_word = T["raw_pool"] if p["sample"] == "common" else T["raw_gefs"]
+        if lang == "es":
+            L.append(f"> - **{SITE_NAME[site]}** (plazos evaluados {v[k + '.lead_min']}-{v[k + '.lead_max']} h): la "
+                     f"probabilidad del {v[k + '.system']}, {v[k + '.verdict']}: BSS {v[k + '.cor']}; frente a "
+                     f"persistencia {v[k + '.cor_vs_pers']}. Sin la corrección ({raw_word}): {v[k + '.raw']}; "
+                     f"{v[k + '.cor_effect']} (diferencia pareada de BSS, corregido - bruto, "
+                     f"{v[k + '.cor_minus_raw']}).")
+        else:
+            L.append(f"> - **{SITE_NAME[site]}** (scored leads {v[k + '.lead_min']}-{v[k + '.lead_max']} h): the "
+                     f"probability from the {v[k + '.system']}, {v[k + '.verdict']}: BSS {v[k + '.cor']}; against "
+                     f"persistence {v[k + '.cor_vs_pers']}. Without the correction ({raw_word}): {v[k + '.raw']}; "
+                     f"{v[k + '.cor_effect']} (paired BSS difference, corrected - raw, {v[k + '.cor_minus_raw']}).")
     multi = {p["multi_model"] for p in s["primary"].values()}
     n_runs = " / ".join(f"{v[f'p.{x}.n_runs']} ({x})" for x in s["primary"])
     n_cases = " / ".join(f"{v[f'p.{x}.n_cases']} ({x})" for x in s["primary"])
-    L.append(f"> - {n_runs} real 00 UTC ensemble runs, {n_cases} forecast-observation pairs, no look-ahead (tested). "
-             + ("Multi-model comparison: reported." if multi == {"reported"} else
-                "Multi-model comparison: **pending** (the IFS sample is not reportable yet)."))
+    if lang == "es":
+        L.append(f"> - {n_runs} pasadas reales del conjunto de las 00 UTC, {n_cases} pares predicción-observación, "
+                 "sin mirada al futuro (verificado con tests). "
+                 + ("Comparación multimodelo: informada." if multi == {"reported"} else
+                    "Comparación multimodelo: **pendiente** (la muestra de IFS aún no es informable)."))
+    else:
+        L.append(f"> - {n_runs} real 00 UTC ensemble runs, {n_cases} forecast-observation pairs, no look-ahead "
+                 "(tested). " + ("Multi-model comparison: reported." if multi == {"reported"} else
+                                 "Multi-model comparison: **pending** (the IFS sample is not reportable yet)."))
     return "\n".join(L) + "\n"
 
 
@@ -264,12 +341,16 @@ def _d(x: float, lo: float, hi: float) -> str:
     return f"{x:+.3f} [{lo:+.3f}, {hi:+.3f}]"
 
 
-def p4_headline(d: dict) -> str:
+VS_CLIM = {"en": "vs climatology", "es": "frente a la climatología"}
+US_PIREPS = {"en": "US PIREPs", "es": "PIREP de EE. UU."}
+
+
+def p4_headline(d: dict, lang: str = "en") -> str:
     """Phase 4 headline for the status table, from results/phase4 (AUC of L1 on the US PIREP test)."""
     s = d["p4"]["summary"]
     ps = d["p4"]["paired"]
     m = ps[(ps["event"] == "mog") & (ps["subset"] == "all") & (ps["pair"] == "L1-C")].iloc[0]
-    return (f"AUC {_auc(*_l1(d))} (US PIREPs; {m['d']:+.3f} vs climatology)"
+    return (f"AUC {_auc(*_l1(d))} ({US_PIREPS[lang]}; {m['d']:+.3f} {VS_CLIM[lang]})"
             if s["stage"] == "test" else "-")
 
 
@@ -279,13 +360,64 @@ def _l1(d: dict) -> tuple[float, float, float]:
     return float(r["auc"]), float(r["lo"]), float(r["hi"])
 
 
-def phase4_block(d: dict) -> str:
+def _p5_auc(m: pd.DataFrame, event: str, level: str) -> tuple[float, float, float]:
+    r = m[(m["event"] == event) & (m["subset"] == "all") & (m["level"] == level)]
+    if len(r) != 1:
+        raise KeyError(f"phase 5 metrics row {event}/{level}: {len(r)} rows")
+    r = r.iloc[0]
+    return float(r["auc"]), float(r["lo"]), float(r["hi"])
+
+
+def _p5_pair(ps: pd.DataFrame, event: str, pair: str) -> tuple[float, float, float]:
+    r = ps[(ps["event"] == event) & (ps["subset"] == "all") & (ps["pair"] == pair)]
+    if len(r) != 1:
+        raise KeyError(f"phase 5 paired row {event}/{pair}: {len(r)} rows")
+    r = r.iloc[0]
+    return float(r["d"]), float(r["lo"]), float(r["hi"])
+
+
+def p5_headline(d: dict, lang: str = "en") -> str:
+    """Phase 5 headline for the status table, from results/phase5 (AUC of L1 on the US PIREP test)."""
+    p5 = d["p5"]
+    if p5["summary"]["stage"] != "test":
+        return "-"
+    c = _p5_pair(p5["paired"], "TURB_MOG", "L1-C")
+    return f"AUC {_auc(*_p5_auc(p5['metrics'], 'TURB_MOG', 'L1'))} ({US_PIREPS[lang]}; {c[0]:+.3f} {VS_CLIM[lang]})"
+
+
+def phase4_block(d: dict, lang: str = "en") -> str:
     """'What phase 4 forecasts', every number read from results/phase4."""
     s, ps = d["p4"]["summary"], d["p4"]["paired"]
     pr = s["primary"]
     c = pr["L1-C"]
     dl = pr["L1-DL"]
     west = ps[(ps["event"] == "mog") & (ps["subset"] == "region=West") & (ps["pair"] == "L1-C")].iloc[0]
+    if lang == "es":
+        return (
+            "El engelamiento en vuelo es difícil de ver desde tierra y las cartas actuales (SIGWX, SIGMET, WAFS) son "
+            "categóricas\ny deterministas. La fase 4 pide, para un nivel de crucero o de espera a uno o dos días "
+            "vista, una *probabilidad*\nde engelamiento moderado o severo a partir del conjunto NOAA GEFS de 31 "
+            "miembros (temperatura y humedad a 850-300 hPa\nmás los campos de potencial de engelamiento de NCEP, "
+            "interpolados al nivel de vuelo), con una escalera de modelos\ndesde índices físicos hasta una regresión "
+            "logística ridge, gradient boosting y una red pequeña.\n\n"
+            "**La verificación es solo de EE. UU.** El único archivo público y plurianual de reportes de piloto "
+            "(PIREP) cubre los\nEE. UU. contiguos, así que la habilidad se mide allí (PIREP del Iowa Environmental "
+            f"Mesonet, plazos de 24-48 h, {s['n_runs']} pasadas de test, {nf(s['n_cases'], lang)} reportes: "
+            f"{s['n_yes']} moderados o severos, {nf(s['n_no'], lang)} negativos explícitos). "
+            "El producto de ruta se dibuja para España, pero **no se afirma ninguna habilidad sobre España**.\n\n"
+            "> **Resultado principal (test de PIREP de EE. UU., 2025-2026):** AUC de la logística del conjunto L1 "
+            f"**{_auc(*_l1(d))}**; frente a la climatología PIREP walk-forward {_d(c['d'], c['lo'], c['hi'])}.\n\n"
+            "**Salvedades, por orden de importancia:**\n\n"
+            f"- *Éxito parcial según la regla preregistrada.* El conjunto añade {dl['d']:+.3f} de AUC sobre el mismo "
+            f"modelo alimentado solo con el miembro de control (intervalo [{dl['lo']:+.3f}, {dl['hi']:+.3f}]), por "
+            f"debajo del margen de {s['success_margin']:.2f} fijado en el plan.\n"
+            "- *El test se abrió dos veces* (una fuga en la frontera entrenamiento/validación hallada en la revisión; "
+            "[`docs/icing.md`](docs/icing.md) sección 11). Los números principales son idénticos bit a bit en ambas "
+            "pasadas.\n"
+            f"- *El Oeste no supera a la climatología:* L1 - C {_d(west['d'], west['lo'], west['hi'])}.\n\n"
+            "![Resultado principal de la fase 4: ROC en el test de EE. UU. y el producto de ruta en España]"
+            "(docs/img/phase4_headline.png)\n\n"
+            "Detalles, limitaciones y reproducción: [`docs/icing.md`](docs/icing.md).\n")
     return (
         "In-flight icing is hard to see from the ground and today's charts (SIGWX, SIGMET, WAFS) are categorical\n"
         "and deterministic. Phase 4 asks, for a cruise or holding level one to two days ahead, for a *probability*\n"
@@ -294,7 +426,8 @@ def phase4_block(d: dict) -> str:
         "from physical indices up to a ridge logistic regression, gradient boosting and a small network.\n\n"
         "**Verification is US-only.** The only public, multi-year pilot-report (PIREP) archive covers the contiguous\n"
         "US, so skill is scored there (Iowa Environmental Mesonet PIREPs, leads 24-48 h, "
-        f"{s['n_runs']} test runs, {s['n_cases']:,} reports: {s['n_yes']} moderate or severe, {s['n_no']:,} explicit negatives). "
+        f"{s['n_runs']} test runs, {nf(s['n_cases'], lang)} reports: {s['n_yes']} moderate or severe, "
+        f"{nf(s['n_no'], lang)} explicit negatives). "
         "The route product is drawn for Spain, but **no skill is claimed over Spain**.\n\n"
         f"> **Headline (US PIREP test, 2025-2026):** AUC of the ensemble logistic L1 "
         f"**{_auc(*_l1(d))}**; against the walk-forward PIREP climatology {_d(c['d'], c['lo'], c['hi'])}.\n\n"
@@ -309,27 +442,140 @@ def phase4_block(d: dict) -> str:
         "Details, limitations and reproduction: [`docs/icing.md`](docs/icing.md).\n")
 
 
-def status_table(d: dict, v: dict) -> str:
+def phase5_block(d: dict, lang: str = "en") -> str:
+    """'What phase 5 forecasts', every number read from results/phase5 (run 2, and run 1 for the comparison)."""
+    p5 = d["p5"]
+    s, m, ps = p5["summary"], p5["metrics"], p5["paired"]
+    l1 = _auc(*_p5_auc(m, "TURB_MOG", "L1"))
+    l1_c = _d(*_p5_pair(ps, "TURB_MOG", "L1-C"))
+    l1_dl = _d(*_p5_pair(ps, "TURB_MOG", "L1-DL"))
+    cat = _auc(*_p5_auc(m, "TURB_CAT", "L1"))
+    noconv = _auc(*_p5_auc(m, "TURB_NOCONV", "L1"))
+    r1_l1 = _auc(*_p5_auc(p5["run1_metrics"], "TURB_MOG", "L1"))
+    r1_l1_c = _d(*_p5_pair(p5["run1_paired"], "TURB_MOG", "L1-C"))
+    margin, adv = s["success_margin"], s["advantage_over_best_reference"]
+    verdict_word = {"en": {"success": "success", "partial success": "partial success"},
+                    "es": {"success": "éxito", "partial success": "éxito parcial"}}[lang].get(
+        s["verdict"], s["verdict"])
+    n_runs, n_cases = s["n_runs"], nf(s["n_cases"], lang)
+    n_yes, n_no = nf(s["n_yes"], lang), nf(s["n_no"], lang)
+    if lang == "es":
+        return (
+            "La turbulencia en aire claro (CAT) se pronostica hoy con cartas deterministas (SIGWX, SIGMET, WAFS). "
+            "La fase 5 pide, para un nivel de vuelo (de FL240 a unos FL445) a uno o dos días vista, una "
+            "*probabilidad*\nde turbulencia moderada o peor a partir del conjunto NOAA GEFS de 31 miembros (viento, "
+            "temperatura y geopotencial a 400-100 hPa y sus derivadas horizontales, convertidos en cizalladura, "
+            "índices tipo Ellrod y número de Richardson, y una combinación tipo GTG), con la misma escalera de "
+            "modelos que la fase 4: desde índices sueltos hasta una regresión logística ridge, gradient boosting y "
+            "una red pequeña.\n\n"
+            "**La verificación es solo de EE. UU.** Los PIREP del Iowa Environmental Mesonet son el único archivo "
+            "público y plurianual de reportes de turbulencia, y cubren los EE. UU. contiguos; ahí se mide la "
+            f"habilidad (plazos de 24-48 h, {n_runs} pasadas de test, {n_cases} reportes: {n_yes} de turbulencia "
+            f"moderada o peor, {n_no} negativos explícitos). El producto de ruta se dibuja para España, pero "
+            "**no se afirma ninguna habilidad sobre España**.\n\n"
+            "> **Resultado principal (test de PIREP de EE. UU., 2025-2026):** AUC de la logística del conjunto L1 "
+            f"**{l1}**; frente a la climatología PIREP walk-forward {l1_c}; frente al mismo modelo alimentado solo "
+            f"con el miembro de control {l1_dl}. Veredicto de la regla preregistrada: **{verdict_word}** (margen "
+            f"sobre la mejor referencia {adv:.3f}, por encima de los {margin:.2f} fijados en el plan).\n\n"
+            "**Salvedades, por orden de importancia:**\n\n"
+            "- *El test se abrió dos veces* (la revisión halló problemas de protocolo, no numéricos; "
+            "[`docs/turbulence.md`](docs/turbulence.md) sección 12). La segunda pasada es una pasada corregida, no "
+            "un conjunto de reserva nuevo: mismas personas y mismo periodo de test, con las correcciones de protocolo en el código. Los resultados "
+            f"principales coinciden hasta el tercer decimal (AUC de L1 {r1_l1} en la primera pasada, {l1} en la "
+            f"segunda; L1 - C {r1_l1_c} y {l1_c}).\n"
+            "- *Contaminación del suceso y de la verdad.* El suceso verificado mezcla turbulencia convectiva y de "
+            "onda de montaña con CAT, y los reportes casi nunca dicen cuál es: restringido a los reportes tipados "
+            f"CAT el AUC de L1 es {cat}, y fuera de junio-agosto y sin palabra convectiva {noconv}. Además, en la "
+            "primera pasada se leyeron etiquetas del periodo de test antes de congelar las decisiones (caché de "
+            "etiquetas y 100 reportes de la muestra de comprobación del parser, leídos a mano); no se ajustó ni "
+            "puntuó nada con ellas, pero se leyeron.\n"
+            "- *La verdad es sesgada y no hay tasa base.* Los PIREP son subjetivos y siguen al tráfico, y los "
+            "positivos superan a los negativos por quién reporta, no por la atmósfera: solo se afirma habilidad de "
+            "ordenación (AUC); las probabilidades están calibradas a la muestra PIREP, no a la atmósfera.\n\n"
+            "![Resultado principal de la fase 5: ROC en el test de EE. UU. y la sección de ruta en España]"
+            "(docs/img/phase5_headline.png)\n\n"
+            "Detalles, limitaciones y reproducción: [`docs/turbulence.md`](docs/turbulence.md).\n")
+    return (
+        "Clear-air turbulence (CAT) is forecast today with deterministic charts (SIGWX, SIGMET, WAFS). Phase 5 "
+        "asks, for a flight level (FL240 to about FL445) one to two days ahead, for a *probability*\n"
+        "of moderate-or-worse turbulence from the 31-member NOAA GEFS ensemble (wind, temperature and geopotential "
+        "at 400-100 hPa and their horizontal derivatives, turned into shear, Ellrod-type and Richardson-number "
+        "indices and a GTG-type combination), with the same ladder of models as phase 4: from single indices up to "
+        "a ridge logistic regression, gradient boosting and a small network.\n\n"
+        "**Verification is US-only.** Iowa Environmental Mesonet PIREPs are the only public, multi-year archive of "
+        "turbulence reports, and they cover the contiguous US; skill is scored there "
+        f"(leads 24-48 h, {n_runs} test runs, {n_cases} reports: {n_yes} moderate-or-worse turbulence, {n_no} "
+        "explicit negatives). The route product is drawn for Spain, but **no skill is claimed over Spain**.\n\n"
+        "> **Headline (US PIREP test, 2025-2026):** AUC of the ensemble logistic L1 "
+        f"**{l1}**; against the walk-forward PIREP climatology {l1_c}; against the same model fed only the "
+        f"control member {l1_dl}. Verdict by the pre-registered rule: **{verdict_word}** (margin over the best "
+        f"reference {adv:.3f}, above the {margin:.2f} fixed in the plan).\n\n"
+        "**Caveats, in the order they matter:**\n\n"
+        "- *The test was opened twice* (the review found protocol problems, not numerical ones; "
+        "[`docs/turbulence.md`](docs/turbulence.md) section 12). The second run is a corrected run, not a fresh "
+        "holdout: same people and same test period, with the protocol fixes in the code. The headline results agree to the third decimal "
+        f"(L1 AUC {r1_l1} in run 1, {l1} in run 2; L1 - C {r1_l1_c} and {l1_c}).\n"
+        "- *Contamination of the event and of the truth.* The verified event mixes convective and mountain-wave "
+        "turbulence with CAT, and the reports almost never say which: restricted to reports typed CAT the L1 AUC "
+        f"is {cat}, and outside June-August with no convective word {noconv}. Also, in run 1 labels from the test "
+        "period were read before the choices were frozen (the label cache, and 100 reports of the parser check "
+        "sample, read by hand); nothing was fitted or scored on them, but they were read.\n"
+        "- *The truth is biased and there is no base rate.* PIREPs are subjective and follow traffic, and the "
+        "positives outnumber the negatives because of who reports, not because of the atmosphere: only ranking "
+        "skill (AUC) is claimed; probabilities are calibrated to the PIREP sample, not to the atmosphere.\n\n"
+        "![Phase 5 headline: ROC on the US test and the Spanish route section](docs/img/phase5_headline.png)\n\n"
+        "Details, limitations and reproduction: [`docs/turbulence.md`](docs/turbulence.md).\n")
+
+
+STATUS = {
+    "en": {"head": "| Phase | Hazard / content | Status | Headline result | Details |\n|---|---|---|---|---|\n",
+           "done": "done", "wip": "in progress", "planned": "planned",
+           "r0": "Data audit, member collector", "r1": "Crosswind and runway-configuration wind criterion, LEMD/LEMG",
+           "r2": "Post-processing (logistic, EMOS, distributional network)", "r3": "Low visibility and fog",
+           "r4": "In-flight icing by flight level", "r5": "Clear-air turbulence by flight level",
+           "r6": "Persistent contrails", "r7": "Integrated 72-hour view per airport and route", "e3": "E3 BSS"},
+    "es": {"head": "| Fase | Peligro / contenido | Estado | Resultado principal | Detalles |\n|---|---|---|---|---|\n",
+           "done": "hecha", "wip": "en curso", "planned": "prevista",
+           "r0": "Auditoría de datos, recolector de miembros",
+           "r1": "Viento cruzado y criterio de viento de configuración de pista, LEMD/LEMG",
+           "r2": "Post-procesado (logística, EMOS, red distribucional)", "r3": "Baja visibilidad y niebla",
+           "r4": "Engelamiento en vuelo por nivel de vuelo", "r5": "Turbulencia en aire claro por nivel de vuelo",
+           "r6": "Estelas de condensación persistentes",
+           "r7": "Vista integrada a 72 horas por aeropuerto y ruta", "e3": "BSS de E3"},
+}
+
+
+def status_table(d: dict, v: dict, lang: str = "en") -> str:
     p = d["summary"]["primary"]
+    t = STATUS[lang]
     head = " · ".join(f"{x} {v[f'p.{x}.cor']}" for x in ("LEMG", "LEMD") if x in p)
-    return ("| Phase | Hazard / content | Status | Headline result | Details |\n|---|---|---|---|---|\n"
-            "| 0 | Data audit, member collector | done | - | [`docs/data_sources.md`](docs/data_sources.md) |\n"
-            f"| 1 | Crosswind and runway-configuration wind criterion, LEMD/LEMG | done | E3 BSS {head} | "
-            "[`docs/crosswind.md`](docs/crosswind.md) |\n"
-            "| 2 | Post-processing (logistic, EMOS, distributional network) | in progress | - | - |\n"
-            "| 3 | Low visibility and fog | planned | - | - |\n"
-            f"| 4 | In-flight icing by flight level | done | {p4_headline(d)} | [`docs/icing.md`](docs/icing.md) |\n"
-            "| 5 | Clear-air turbulence by flight level | planned | - | - |\n"
-            "| 6 | Persistent contrails | planned | - | - |\n"
-            "| 7 | Integrated 72-hour view per airport and route | planned | - | - |\n")
+    return (t["head"]
+            + f"| 0 | {t['r0']} | {t['done']} | - | [`docs/data_sources.md`](docs/data_sources.md) |\n"
+            f"| 1 | {t['r1']} | {t['done']} | {t['e3']} {head} | [`docs/crosswind.md`](docs/crosswind.md) |\n"
+            f"| 2 | {t['r2']} | {t['wip']} | - | - |\n"
+            f"| 3 | {t['r3']} | {t['planned']} | - | - |\n"
+            f"| 4 | {t['r4']} | {t['done']} | {p4_headline(d, lang)} | [`docs/icing.md`](docs/icing.md) |\n"
+            f"| 5 | {t['r5']} | {t['done']} | {p5_headline(d, lang)} | [`docs/turbulence.md`](docs/turbulence.md) |\n"
+            f"| 6 | {t['r6']} | {t['planned']} | - | - |\n"
+            f"| 7 | {t['r7']} | {t['planned']} | - | - |\n")
 
 
-def blocks(d: dict, v: dict) -> dict[str, str]:
+def blocks(d: dict, v: dict, lang: str = "en") -> dict[str, str]:
     b = {f"table:{k}": t + "\n" for k, t in d["tables"].items()}
-    b["key-results"] = key_results(d, v)
-    b["status"] = status_table(d, v)
-    b["phase4"] = phase4_block(d)
+    b["key-results"] = key_results(d, v, lang)
+    b["status"] = status_table(d, v, lang)
+    b["phase4"] = phase4_block(d, lang)
+    b["phase5"] = phase5_block(d, lang)
     return b
+
+
+def expected(d: dict) -> dict[str, tuple[dict, dict]]:
+    """{lang: (inline values, blocks)} computed once from the results."""
+    out = {}
+    for lang in I18N:
+        v = values(d, lang)
+        out[lang] = (v, blocks(d, v, lang))
+    return out
 
 
 # --------------------------------------------------------------------------- render
@@ -363,11 +609,11 @@ def main(argv=None) -> int:
     ap.add_argument("--check", action="store_true", help="exit 1 if a file is not what the results produce")
     args = ap.parse_args(argv)
     d = load()
-    v = values(d)
-    b = blocks(d, v)
+    exp = expected(d)
     stale = []
     for path in TARGETS:
         old = path.read_text()
+        v, b = exp[lang_of(path)]
         new = render(old, v, b)
         if new != old:
             stale.append(path)

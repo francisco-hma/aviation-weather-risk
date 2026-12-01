@@ -1,0 +1,7 @@
+{
+ "finished": "2026-12-01T12:12:28+00:00",
+ "stage": "validation",
+ "seconds": 1217,
+ "max_rss_gb": 0.54,
+ "python": "3.12.13"
+}

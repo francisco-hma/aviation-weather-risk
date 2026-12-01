@@ -1,0 +1,1836 @@
+split,year,band,region,hslot,aircraft_class,mog_class,typed,conv,reports
+embargo_train,2024,200-150,Central-N,0,jet,NEG/SMOOTH,none,False,1
+embargo_train,2024,200-150,Central-N,18,jet,MOD+,CHOP,False,1
+embargo_train,2024,200-150,Central-S,12,jet,outside (LGT/UNK),CHOP,False,1
+embargo_train,2024,200-150,Central-S,18,jet,MOD+,CHOP,False,1
+embargo_train,2024,200-150,Central-S,18,jet,MOD+,none,False,1
+embargo_train,2024,200-150,East-N,12,jet,NEG/SMOOTH,none,False,1
+embargo_train,2024,200-150,East-N,18,jet,outside (LGT/UNK),CHOP,False,1
+embargo_train,2024,200-150,East-S,0,jet,MOD+,none,False,2
+embargo_train,2024,200-150,East-S,0,jet,NEG/SMOOTH,none,False,1
+embargo_train,2024,200-150,East-S,6,jet,outside (LGT/UNK),CHOP,False,1
+embargo_train,2024,200-150,East-S,12,jet,MOD+,CHOP,False,1
+embargo_train,2024,200-150,East-S,12,jet,NEG/SMOOTH,CHOP,False,1
+embargo_train,2024,200-150,East-S,18,jet,MOD+,CHOP,False,1
+embargo_train,2024,200-150,East-S,18,jet,outside (LGT/UNK),none,False,1
+embargo_train,2024,250-200,Central-N,0,jet,MOD+,CHOP,False,2
+embargo_train,2024,250-200,Central-N,0,jet,outside (LGT/UNK),CHOP,False,3
+embargo_train,2024,250-200,Central-N,0,jet,outside (LGT/UNK),none,False,1
+embargo_train,2024,250-200,Central-N,6,jet,NEG/SMOOTH,none,False,2
+embargo_train,2024,250-200,Central-N,18,other,outside (LGT/UNK),none,False,1
+embargo_train,2024,250-200,Central-S,0,jet,MOD+,CAT,False,1
+embargo_train,2024,250-200,Central-S,0,jet,MOD+,CHOP,False,2
+embargo_train,2024,250-200,Central-S,0,jet,MOD+,none,False,1
+embargo_train,2024,250-200,Central-S,6,jet,MOD+,CHOP,False,1
+embargo_train,2024,250-200,Central-S,6,jet,outside (LGT/UNK),CHOP,False,1
+embargo_train,2024,250-200,Central-S,12,jet,outside (LGT/UNK),CHOP,False,1
+embargo_train,2024,250-200,Central-S,18,jet,MOD+,CHOP,False,1
+embargo_train,2024,250-200,Central-S,18,jet,outside (LGT/UNK),CHOP,False,1
+embargo_train,2024,250-200,East-N,0,jet,NEG/SMOOTH,none,False,2
+embargo_train,2024,250-200,East-N,0,jet,outside (LGT/UNK),CHOP,False,1
+embargo_train,2024,250-200,East-N,0,jet,outside (LGT/UNK),none,False,1
+embargo_train,2024,250-200,East-N,6,jet,NEG/SMOOTH,none,False,1
+embargo_train,2024,250-200,East-N,12,jet,MOD+,CHOP,False,1
+embargo_train,2024,250-200,East-N,12,jet,NEG/SMOOTH,none,False,3
+embargo_train,2024,250-200,East-N,18,jet,outside (LGT/UNK),CHOP,False,1
+embargo_train,2024,250-200,East-S,0,jet,MOD+,CAT,False,1
+embargo_train,2024,250-200,East-S,0,jet,MOD+,CHOP,False,2
+embargo_train,2024,250-200,East-S,0,jet,MOD+,none,False,4
+embargo_train,2024,250-200,East-S,0,jet,NEG/SMOOTH,none,False,6
+embargo_train,2024,250-200,East-S,0,jet,outside (LGT/UNK),CAT,False,1
+embargo_train,2024,250-200,East-S,0,jet,outside (LGT/UNK),CHOP,False,2
+embargo_train,2024,250-200,East-S,0,jet,outside (LGT/UNK),none,False,2
+embargo_train,2024,250-200,East-S,0,other,MOD+,CHOP,False,1
+embargo_train,2024,250-200,East-S,0,other,NEG/SMOOTH,none,False,1
+embargo_train,2024,250-200,East-S,6,jet,NEG/SMOOTH,none,False,3
+embargo_train,2024,250-200,East-S,12,jet,MOD+,none,False,2
+embargo_train,2024,250-200,East-S,12,jet,NEG/SMOOTH,none,False,2
+embargo_train,2024,250-200,East-S,12,jet,outside (LGT/UNK),CHOP,False,9
+embargo_train,2024,250-200,East-S,12,other,NEG/SMOOTH,none,False,2
+embargo_train,2024,250-200,East-S,18,jet,MOD+,CHOP,False,2
+embargo_train,2024,250-200,East-S,18,jet,NEG/SMOOTH,CHOP,False,2
+embargo_train,2024,250-200,East-S,18,jet,NEG/SMOOTH,none,False,5
+embargo_train,2024,250-200,East-S,18,jet,outside (LGT/UNK),CHOP,False,5
+embargo_train,2024,250-200,East-S,18,jet,outside (LGT/UNK),none,False,1
+embargo_train,2024,250-200,East-S,18,other,outside (LGT/UNK),CHOP,False,1
+embargo_train,2024,250-200,Mountain,0,jet,MOD+,CHOP,False,1
+embargo_train,2024,250-200,Mountain,0,jet,MOD+,none,False,1
+embargo_train,2024,250-200,Mountain,0,jet,outside (LGT/UNK),none,False,1
+embargo_train,2024,250-200,Mountain,0,other,MOD+,none,False,1
+embargo_train,2024,250-200,Mountain,12,jet,MOD+,CHOP,False,1
+embargo_train,2024,250-200,Mountain,18,jet,MOD+,none,False,1
+embargo_train,2024,250-200,West,0,jet,MOD+,CHOP,False,3
+embargo_train,2024,250-200,West,0,jet,MOD+,none,False,5
+embargo_train,2024,250-200,West,0,jet,outside (LGT/UNK),none,False,1
+embargo_train,2024,250-200,West,18,jet,MOD+,CHOP,False,1
+embargo_train,2024,250-200,West,18,jet,MOD+,none,False,1
+embargo_train,2024,250-200,West,18,jet,outside (LGT/UNK),CHOP,False,1
+embargo_train,2024,300-250,Central-N,0,jet,outside (LGT/UNK),CHOP,False,1
+embargo_train,2024,300-250,Central-N,18,jet,MOD+,CHOP,False,1
+embargo_train,2024,300-250,Central-S,18,jet,MOD+,CHOP,False,1
+embargo_train,2024,300-250,East-N,0,jet,NEG/SMOOTH,none,False,1
+embargo_train,2024,300-250,East-N,0,jet,outside (LGT/UNK),none,False,1
+embargo_train,2024,300-250,East-N,18,jet,outside (LGT/UNK),CHOP,False,2
+embargo_train,2024,300-250,East-N,18,other,outside (LGT/UNK),CHOP,False,1
+embargo_train,2024,300-250,East-S,0,jet,MOD+,CHOP,False,2
+embargo_train,2024,300-250,East-S,0,jet,MOD+,none,False,1
+embargo_train,2024,300-250,East-S,0,jet,NEG/SMOOTH,none,False,1
+embargo_train,2024,300-250,East-S,0,jet,outside (LGT/UNK),CHOP,False,3
+embargo_train,2024,300-250,East-S,12,jet,NEG/SMOOTH,CHOP,False,1
+embargo_train,2024,300-250,East-S,12,jet,NEG/SMOOTH,none,False,1
+embargo_train,2024,300-250,East-S,12,jet,outside (LGT/UNK),CHOP,False,1
+embargo_train,2024,300-250,East-S,18,jet,NEG/SMOOTH,CHOP,False,1
+embargo_train,2024,300-250,East-S,18,jet,NEG/SMOOTH,none,False,3
+embargo_train,2024,300-250,Mountain,0,jet,MOD+,none,False,1
+embargo_train,2024,300-250,Mountain,0,jet,outside (LGT/UNK),none,False,1
+embargo_train,2024,300-250,Mountain,18,jet,MOD+,CHOP,False,1
+embargo_train,2024,300-250,West,0,jet,MOD+,CHOP,False,1
+embargo_train,2024,300-250,West,0,jet,MOD+,none,False,2
+embargo_train,2024,300-250,West,12,jet,MOD+,CAT,False,1
+embargo_train,2024,400-300,Central-S,0,jet,MOD+,CHOP,False,1
+embargo_train,2024,400-300,Central-S,0,jet,MOD+,none,False,2
+embargo_train,2024,400-300,Central-S,0,jet,outside (LGT/UNK),CHOP,False,1
+embargo_train,2024,400-300,Central-S,0,other,MOD+,none,False,1
+embargo_train,2024,400-300,Central-S,12,jet,outside (LGT/UNK),CHOP,False,1
+embargo_train,2024,400-300,Central-S,18,jet,MOD+,CHOP,False,2
+embargo_train,2024,400-300,Central-S,18,jet,outside (LGT/UNK),none,False,1
+embargo_train,2024,400-300,Central-S,18,turboprop,outside (LGT/UNK),CHOP,False,1
+embargo_train,2024,400-300,East-N,0,jet,outside (LGT/UNK),none,False,1
+embargo_train,2024,400-300,East-N,12,jet,outside (LGT/UNK),CHOP,False,1
+embargo_train,2024,400-300,East-S,0,jet,MOD+,CHOP,False,2
+embargo_train,2024,400-300,East-S,0,jet,NEG/SMOOTH,none,False,5
+embargo_train,2024,400-300,East-S,0,jet,outside (LGT/UNK),CHOP,False,3
+embargo_train,2024,400-300,East-S,0,other,NEG/SMOOTH,none,False,1
+embargo_train,2024,400-300,East-S,12,jet,MOD+,CHOP,False,1
+embargo_train,2024,400-300,East-S,12,jet,NEG/SMOOTH,CHOP,False,3
+embargo_train,2024,400-300,East-S,12,jet,outside (LGT/UNK),CHOP,False,1
+embargo_train,2024,400-300,East-S,12,other,NEG/SMOOTH,none,False,1
+embargo_train,2024,400-300,East-S,12,turboprop,NEG/SMOOTH,CHOP,False,1
+embargo_train,2024,400-300,East-S,18,jet,MOD+,CHOP,False,2
+embargo_train,2024,400-300,East-S,18,jet,MOD+,none,False,1
+embargo_train,2024,400-300,East-S,18,jet,NEG/SMOOTH,none,False,3
+embargo_train,2024,400-300,East-S,18,jet,outside (LGT/UNK),CHOP,False,2
+embargo_train,2024,400-300,Mountain,0,jet,MOD+,CHOP,False,1
+embargo_train,2024,400-300,Mountain,0,turboprop,MOD+,none,False,1
+embargo_train,2024,400-300,Mountain,18,jet,outside (LGT/UNK),CAT,False,1
+embargo_train,2024,400-300,West,0,jet,MOD+,CAT,False,1
+embargo_train,2024,400-300,West,0,jet,MOD+,CHOP,False,1
+embargo_train,2024,400-300,West,0,jet,MOD+,none,False,4
+embargo_train,2024,400-300,West,0,other,MOD+,CHOP,False,1
+embargo_train,2024,400-300,West,12,jet,MOD+,CAT,False,1
+embargo_train,2024,400-300,West,18,jet,MOD+,none,False,2
+train,2023,200-150,Central-N,0,jet,MOD+,CHOP,False,9
+train,2023,200-150,Central-N,0,jet,MOD+,none,False,4
+train,2023,200-150,Central-N,0,jet,NEG/SMOOTH,none,False,10
+train,2023,200-150,Central-N,0,jet,outside (LGT/UNK),CHOP,False,17
+train,2023,200-150,Central-N,0,jet,outside (LGT/UNK),none,False,6
+train,2023,200-150,Central-N,0,other,MOD+,CHOP,False,1
+train,2023,200-150,Central-N,0,other,NEG/SMOOTH,none,False,1
+train,2023,200-150,Central-N,0,other,outside (LGT/UNK),CHOP,False,1
+train,2023,200-150,Central-N,6,jet,MOD+,CHOP,False,2
+train,2023,200-150,Central-N,6,jet,MOD+,none,False,1
+train,2023,200-150,Central-N,6,jet,NEG/SMOOTH,none,False,1
+train,2023,200-150,Central-N,6,jet,outside (LGT/UNK),CHOP,False,2
+train,2023,200-150,Central-N,6,other,NEG/SMOOTH,none,False,3
+train,2023,200-150,Central-N,12,jet,MOD+,CHOP,False,5
+train,2023,200-150,Central-N,12,jet,MOD+,none,False,2
+train,2023,200-150,Central-N,12,jet,NEG/SMOOTH,none,False,13
+train,2023,200-150,Central-N,12,jet,outside (LGT/UNK),CHOP,False,18
+train,2023,200-150,Central-N,12,jet,outside (LGT/UNK),none,False,4
+train,2023,200-150,Central-N,12,other,outside (LGT/UNK),CHOP,False,1
+train,2023,200-150,Central-N,12,other,outside (LGT/UNK),none,False,1
+train,2023,200-150,Central-N,18,jet,MOD+,CHOP,False,5
+train,2023,200-150,Central-N,18,jet,MOD+,none,False,2
+train,2023,200-150,Central-N,18,jet,NEG/SMOOTH,CHOP,False,1
+train,2023,200-150,Central-N,18,jet,NEG/SMOOTH,none,False,20
+train,2023,200-150,Central-N,18,jet,outside (LGT/UNK),CAT,False,1
+train,2023,200-150,Central-N,18,jet,outside (LGT/UNK),CHOP,False,14
+train,2023,200-150,Central-N,18,jet,outside (LGT/UNK),none,False,5
+train,2023,200-150,Central-N,18,other,MOD+,CHOP,False,4
+train,2023,200-150,Central-N,18,other,NEG/SMOOTH,none,False,1
+train,2023,200-150,Central-S,0,jet,MOD+,CAT,False,2
+train,2023,200-150,Central-S,0,jet,MOD+,CHOP,False,6
+train,2023,200-150,Central-S,0,jet,MOD+,none,False,8
+train,2023,200-150,Central-S,0,jet,NEG/SMOOTH,none,False,3
+train,2023,200-150,Central-S,0,jet,NEG/SMOOTH,none,True,1
+train,2023,200-150,Central-S,0,jet,outside (LGT/UNK),CHOP,False,5
+train,2023,200-150,Central-S,0,other,MOD+,CHOP,False,1
+train,2023,200-150,Central-S,0,other,MOD+,none,False,3
+train,2023,200-150,Central-S,0,other,outside (LGT/UNK),CHOP,False,1
+train,2023,200-150,Central-S,6,jet,MOD+,CHOP,False,2
+train,2023,200-150,Central-S,6,jet,MOD+,none,False,2
+train,2023,200-150,Central-S,12,jet,MOD+,CHOP,False,3
+train,2023,200-150,Central-S,12,jet,MOD+,none,False,5
+train,2023,200-150,Central-S,12,jet,outside (LGT/UNK),CAT,False,1
+train,2023,200-150,Central-S,12,jet,outside (LGT/UNK),CHOP,False,5
+train,2023,200-150,Central-S,12,jet,outside (LGT/UNK),none,False,5
+train,2023,200-150,Central-S,12,other,MOD+,none,False,1
+train,2023,200-150,Central-S,18,jet,MOD+,CAT,False,1
+train,2023,200-150,Central-S,18,jet,MOD+,CHOP,False,9
+train,2023,200-150,Central-S,18,jet,MOD+,none,False,9
+train,2023,200-150,Central-S,18,jet,outside (LGT/UNK),none,False,1
+train,2023,200-150,Central-S,18,other,MOD+,none,False,1
+train,2023,200-150,East-N,0,jet,MOD+,CAT,False,2
+train,2023,200-150,East-N,0,jet,MOD+,CHOP,False,21
+train,2023,200-150,East-N,0,jet,MOD+,none,False,27
+train,2023,200-150,East-N,0,jet,NEG/SMOOTH,none,False,34
+train,2023,200-150,East-N,0,jet,outside (LGT/UNK),CAT,False,1
+train,2023,200-150,East-N,0,jet,outside (LGT/UNK),CHOP,False,35
+train,2023,200-150,East-N,0,jet,outside (LGT/UNK),OTHER,False,2
+train,2023,200-150,East-N,0,jet,outside (LGT/UNK),none,False,15
+train,2023,200-150,East-N,0,other,MOD+,CHOP,False,1
+train,2023,200-150,East-N,0,other,MOD+,none,False,4
+train,2023,200-150,East-N,0,other,NEG/SMOOTH,none,False,3
+train,2023,200-150,East-N,0,other,outside (LGT/UNK),CHOP,False,4
+train,2023,200-150,East-N,0,other,outside (LGT/UNK),none,False,1
+train,2023,200-150,East-N,0,piston,NEG/SMOOTH,none,False,1
+train,2023,200-150,East-N,6,jet,MOD+,none,False,1
+train,2023,200-150,East-N,6,jet,NEG/SMOOTH,CHOP,False,1
+train,2023,200-150,East-N,6,jet,NEG/SMOOTH,none,False,3
+train,2023,200-150,East-N,6,jet,outside (LGT/UNK),CHOP,False,2
+train,2023,200-150,East-N,6,other,MOD+,CAT,False,1
+train,2023,200-150,East-N,6,other,outside (LGT/UNK),CHOP,False,3
+train,2023,200-150,East-N,12,jet,MOD+,CHOP,False,6
+train,2023,200-150,East-N,12,jet,MOD+,none,False,11
+train,2023,200-150,East-N,12,jet,NEG/SMOOTH,none,False,10
+train,2023,200-150,East-N,12,jet,outside (LGT/UNK),CAT,False,2
+train,2023,200-150,East-N,12,jet,outside (LGT/UNK),CHOP,False,18
+train,2023,200-150,East-N,12,jet,outside (LGT/UNK),none,False,6
+train,2023,200-150,East-N,12,other,MOD+,none,False,1
+train,2023,200-150,East-N,12,other,NEG/SMOOTH,none,False,2
+train,2023,200-150,East-N,12,other,outside (LGT/UNK),CHOP,False,2
+train,2023,200-150,East-N,12,other,outside (LGT/UNK),none,False,1
+train,2023,200-150,East-N,18,jet,MOD+,CAT,False,2
+train,2023,200-150,East-N,18,jet,MOD+,CHOP,False,19
+train,2023,200-150,East-N,18,jet,MOD+,none,False,15
+train,2023,200-150,East-N,18,jet,NEG/SMOOTH,none,False,14
+train,2023,200-150,East-N,18,jet,outside (LGT/UNK),CHOP,False,24
+train,2023,200-150,East-N,18,jet,outside (LGT/UNK),OTHER,False,1
+train,2023,200-150,East-N,18,jet,outside (LGT/UNK),none,False,10
+train,2023,200-150,East-N,18,other,MOD+,none,False,1
+train,2023,200-150,East-N,18,other,NEG/SMOOTH,none,False,2
+train,2023,200-150,East-N,18,other,outside (LGT/UNK),CHOP,False,2
+train,2023,200-150,East-S,0,jet,MOD+,CAT,False,1
+train,2023,200-150,East-S,0,jet,MOD+,CHOP,False,10
+train,2023,200-150,East-S,0,jet,MOD+,none,False,20
+train,2023,200-150,East-S,0,jet,NEG/SMOOTH,CHOP,False,2
+train,2023,200-150,East-S,0,jet,NEG/SMOOTH,none,False,22
+train,2023,200-150,East-S,0,jet,NEG/SMOOTH,none,True,1
+train,2023,200-150,East-S,0,jet,outside (LGT/UNK),CAT,False,3
+train,2023,200-150,East-S,0,jet,outside (LGT/UNK),CHOP,False,26
+train,2023,200-150,East-S,0,jet,outside (LGT/UNK),none,False,7
+train,2023,200-150,East-S,0,other,MOD+,none,False,1
+train,2023,200-150,East-S,0,other,NEG/SMOOTH,none,False,2
+train,2023,200-150,East-S,0,other,outside (LGT/UNK),CHOP,False,2
+train,2023,200-150,East-S,0,other,outside (LGT/UNK),none,False,1
+train,2023,200-150,East-S,6,jet,MOD+,none,False,1
+train,2023,200-150,East-S,6,jet,outside (LGT/UNK),none,False,2
+train,2023,200-150,East-S,12,jet,MOD+,CAT,False,2
+train,2023,200-150,East-S,12,jet,MOD+,CHOP,False,10
+train,2023,200-150,East-S,12,jet,MOD+,none,False,13
+train,2023,200-150,East-S,12,jet,NEG/SMOOTH,CHOP,False,1
+train,2023,200-150,East-S,12,jet,NEG/SMOOTH,none,False,14
+train,2023,200-150,East-S,12,jet,outside (LGT/UNK),CHOP,False,16
+train,2023,200-150,East-S,12,jet,outside (LGT/UNK),none,False,13
+train,2023,200-150,East-S,12,other,MOD+,none,False,1
+train,2023,200-150,East-S,12,other,outside (LGT/UNK),none,False,1
+train,2023,200-150,East-S,18,jet,MOD+,CAT,False,1
+train,2023,200-150,East-S,18,jet,MOD+,CHOP,False,11
+train,2023,200-150,East-S,18,jet,MOD+,none,False,13
+train,2023,200-150,East-S,18,jet,NEG/SMOOTH,CHOP,False,2
+train,2023,200-150,East-S,18,jet,NEG/SMOOTH,none,False,22
+train,2023,200-150,East-S,18,jet,outside (LGT/UNK),CAT,False,1
+train,2023,200-150,East-S,18,jet,outside (LGT/UNK),CHOP,False,7
+train,2023,200-150,East-S,18,jet,outside (LGT/UNK),none,False,7
+train,2023,200-150,East-S,18,other,MOD+,none,False,1
+train,2023,200-150,East-S,18,other,NEG/SMOOTH,none,False,1
+train,2023,200-150,East-S,18,other,outside (LGT/UNK),CHOP,False,1
+train,2023,200-150,Mountain,0,jet,MOD+,CHOP,False,16
+train,2023,200-150,Mountain,0,jet,MOD+,OTHER,False,1
+train,2023,200-150,Mountain,0,jet,MOD+,none,False,14
+train,2023,200-150,Mountain,0,jet,NEG/SMOOTH,none,False,6
+train,2023,200-150,Mountain,0,jet,outside (LGT/UNK),CHOP,False,9
+train,2023,200-150,Mountain,0,jet,outside (LGT/UNK),OTHER,False,2
+train,2023,200-150,Mountain,0,jet,outside (LGT/UNK),none,False,8
+train,2023,200-150,Mountain,0,other,MOD+,CHOP,False,1
+train,2023,200-150,Mountain,0,other,MOD+,OTHER,False,1
+train,2023,200-150,Mountain,0,other,MOD+,none,False,2
+train,2023,200-150,Mountain,6,jet,MOD+,CHOP,False,2
+train,2023,200-150,Mountain,6,jet,MOD+,none,False,1
+train,2023,200-150,Mountain,12,jet,MOD+,CHOP,False,2
+train,2023,200-150,Mountain,12,jet,MOD+,none,False,2
+train,2023,200-150,Mountain,12,jet,NEG/SMOOTH,none,False,2
+train,2023,200-150,Mountain,12,jet,outside (LGT/UNK),CHOP,False,1
+train,2023,200-150,Mountain,12,jet,outside (LGT/UNK),none,False,2
+train,2023,200-150,Mountain,18,jet,MOD+,CAT,False,2
+train,2023,200-150,Mountain,18,jet,MOD+,CHOP,False,5
+train,2023,200-150,Mountain,18,jet,MOD+,none,False,4
+train,2023,200-150,Mountain,18,jet,NEG/SMOOTH,none,False,2
+train,2023,200-150,Mountain,18,jet,outside (LGT/UNK),CHOP,False,7
+train,2023,200-150,Mountain,18,jet,outside (LGT/UNK),OTHER,False,2
+train,2023,200-150,Mountain,18,jet,outside (LGT/UNK),none,False,1
+train,2023,200-150,Mountain,18,other,MOD+,none,False,1
+train,2023,200-150,West,0,jet,MOD+,CHOP,False,2
+train,2023,200-150,West,0,jet,MOD+,none,False,10
+train,2023,200-150,West,0,jet,NEG/SMOOTH,none,False,3
+train,2023,200-150,West,0,jet,outside (LGT/UNK),none,False,1
+train,2023,200-150,West,0,other,MOD+,CHOP,False,1
+train,2023,200-150,West,6,jet,MOD+,CHOP,False,1
+train,2023,200-150,West,6,jet,MOD+,none,False,1
+train,2023,200-150,West,6,other,MOD+,none,False,1
+train,2023,200-150,West,12,jet,MOD+,CHOP,False,2
+train,2023,200-150,West,18,jet,MOD+,CHOP,False,1
+train,2023,200-150,West,18,jet,MOD+,none,False,2
+train,2023,200-150,West,18,jet,NEG/SMOOTH,none,False,2
+train,2023,200-150,West,18,jet,outside (LGT/UNK),CHOP,False,1
+train,2023,200-150,West,18,other,MOD+,none,False,1
+train,2023,200-150,West,18,other,outside (LGT/UNK),none,False,1
+train,2023,250-200,Central-N,0,jet,MOD+,CAT,False,2
+train,2023,250-200,Central-N,0,jet,MOD+,CHOP,False,78
+train,2023,250-200,Central-N,0,jet,MOD+,none,False,48
+train,2023,250-200,Central-N,0,jet,NEG/SMOOTH,CHOP,False,1
+train,2023,250-200,Central-N,0,jet,NEG/SMOOTH,none,False,108
+train,2023,250-200,Central-N,0,jet,outside (LGT/UNK),CAT,False,3
+train,2023,250-200,Central-N,0,jet,outside (LGT/UNK),CHOP,False,143
+train,2023,250-200,Central-N,0,jet,outside (LGT/UNK),none,False,51
+train,2023,250-200,Central-N,0,other,MOD+,CAT,False,1
+train,2023,250-200,Central-N,0,other,MOD+,CHOP,False,3
+train,2023,250-200,Central-N,0,other,NEG/SMOOTH,none,False,4
+train,2023,250-200,Central-N,0,other,outside (LGT/UNK),CHOP,False,2
+train,2023,250-200,Central-N,6,jet,MOD+,CHOP,False,7
+train,2023,250-200,Central-N,6,jet,MOD+,none,False,9
+train,2023,250-200,Central-N,6,jet,NEG/SMOOTH,none,False,6
+train,2023,250-200,Central-N,6,jet,outside (LGT/UNK),CHOP,False,8
+train,2023,250-200,Central-N,6,jet,outside (LGT/UNK),none,False,6
+train,2023,250-200,Central-N,6,other,MOD+,CHOP,False,1
+train,2023,250-200,Central-N,12,jet,MOD+,CHOP,False,24
+train,2023,250-200,Central-N,12,jet,MOD+,none,False,16
+train,2023,250-200,Central-N,12,jet,NEG/SMOOTH,none,False,58
+train,2023,250-200,Central-N,12,jet,outside (LGT/UNK),CAT,False,2
+train,2023,250-200,Central-N,12,jet,outside (LGT/UNK),CHOP,False,75
+train,2023,250-200,Central-N,12,jet,outside (LGT/UNK),none,False,19
+train,2023,250-200,Central-N,12,other,MOD+,CHOP,False,1
+train,2023,250-200,Central-N,12,other,MOD+,none,False,2
+train,2023,250-200,Central-N,12,other,NEG/SMOOTH,none,False,4
+train,2023,250-200,Central-N,12,other,outside (LGT/UNK),CHOP,False,6
+train,2023,250-200,Central-N,18,jet,MOD+,CAT,False,2
+train,2023,250-200,Central-N,18,jet,MOD+,CHOP,False,43
+train,2023,250-200,Central-N,18,jet,MOD+,none,False,11
+train,2023,250-200,Central-N,18,jet,NEG/SMOOTH,none,False,49
+train,2023,250-200,Central-N,18,jet,outside (LGT/UNK),CAT,False,1
+train,2023,250-200,Central-N,18,jet,outside (LGT/UNK),CHOP,False,87
+train,2023,250-200,Central-N,18,jet,outside (LGT/UNK),none,False,21
+train,2023,250-200,Central-N,18,other,MOD+,CAT,False,1
+train,2023,250-200,Central-N,18,other,MOD+,CHOP,False,1
+train,2023,250-200,Central-N,18,other,NEG/SMOOTH,none,False,3
+train,2023,250-200,Central-N,18,other,outside (LGT/UNK),CHOP,False,3
+train,2023,250-200,Central-S,0,jet,MOD+,CAT,False,4
+train,2023,250-200,Central-S,0,jet,MOD+,CHOP,False,38
+train,2023,250-200,Central-S,0,jet,MOD+,none,False,34
+train,2023,250-200,Central-S,0,jet,NEG/SMOOTH,CAT,False,1
+train,2023,250-200,Central-S,0,jet,NEG/SMOOTH,none,False,7
+train,2023,250-200,Central-S,0,jet,outside (LGT/UNK),CAT,False,1
+train,2023,250-200,Central-S,0,jet,outside (LGT/UNK),CHOP,False,18
+train,2023,250-200,Central-S,0,jet,outside (LGT/UNK),none,False,15
+train,2023,250-200,Central-S,0,other,MOD+,CHOP,False,2
+train,2023,250-200,Central-S,0,other,MOD+,none,False,3
+train,2023,250-200,Central-S,0,other,outside (LGT/UNK),none,False,1
+train,2023,250-200,Central-S,0,turboprop,MOD+,CHOP,False,1
+train,2023,250-200,Central-S,6,jet,MOD+,CHOP,False,6
+train,2023,250-200,Central-S,6,jet,MOD+,none,False,1
+train,2023,250-200,Central-S,6,jet,outside (LGT/UNK),none,False,1
+train,2023,250-200,Central-S,6,other,MOD+,CHOP,False,1
+train,2023,250-200,Central-S,6,other,MOD+,none,False,1
+train,2023,250-200,Central-S,12,jet,MOD+,CHOP,False,19
+train,2023,250-200,Central-S,12,jet,MOD+,none,False,16
+train,2023,250-200,Central-S,12,jet,NEG/SMOOTH,none,False,5
+train,2023,250-200,Central-S,12,jet,outside (LGT/UNK),CAT,False,1
+train,2023,250-200,Central-S,12,jet,outside (LGT/UNK),CHOP,False,16
+train,2023,250-200,Central-S,12,jet,outside (LGT/UNK),none,False,10
+train,2023,250-200,Central-S,12,other,MOD+,none,False,2
+train,2023,250-200,Central-S,12,other,NEG/SMOOTH,none,False,1
+train,2023,250-200,Central-S,18,jet,MOD+,CAT,False,2
+train,2023,250-200,Central-S,18,jet,MOD+,CHOP,False,36
+train,2023,250-200,Central-S,18,jet,MOD+,none,False,29
+train,2023,250-200,Central-S,18,jet,NEG/SMOOTH,CAT,False,1
+train,2023,250-200,Central-S,18,jet,NEG/SMOOTH,none,False,4
+train,2023,250-200,Central-S,18,jet,outside (LGT/UNK),CAT,False,1
+train,2023,250-200,Central-S,18,jet,outside (LGT/UNK),CHOP,False,9
+train,2023,250-200,Central-S,18,jet,outside (LGT/UNK),none,False,3
+train,2023,250-200,Central-S,18,other,MOD+,none,False,1
+train,2023,250-200,East-N,0,jet,MOD+,CAT,False,5
+train,2023,250-200,East-N,0,jet,MOD+,CHOP,False,119
+train,2023,250-200,East-N,0,jet,MOD+,none,False,83
+train,2023,250-200,East-N,0,jet,NEG/SMOOTH,CAT,False,1
+train,2023,250-200,East-N,0,jet,NEG/SMOOTH,CHOP,False,3
+train,2023,250-200,East-N,0,jet,NEG/SMOOTH,none,False,167
+train,2023,250-200,East-N,0,jet,outside (LGT/UNK),CAT,False,3
+train,2023,250-200,East-N,0,jet,outside (LGT/UNK),CHOP,False,226
+train,2023,250-200,East-N,0,jet,outside (LGT/UNK),OTHER,False,1
+train,2023,250-200,East-N,0,jet,outside (LGT/UNK),none,False,57
+train,2023,250-200,East-N,0,other,MOD+,CHOP,False,7
+train,2023,250-200,East-N,0,other,MOD+,none,False,10
+train,2023,250-200,East-N,0,other,NEG/SMOOTH,none,False,9
+train,2023,250-200,East-N,0,other,outside (LGT/UNK),CAT,False,1
+train,2023,250-200,East-N,0,other,outside (LGT/UNK),CHOP,False,8
+train,2023,250-200,East-N,0,other,outside (LGT/UNK),none,False,2
+train,2023,250-200,East-N,6,jet,MOD+,CAT,False,2
+train,2023,250-200,East-N,6,jet,MOD+,CHOP,False,10
+train,2023,250-200,East-N,6,jet,MOD+,none,False,4
+train,2023,250-200,East-N,6,jet,NEG/SMOOTH,none,False,27
+train,2023,250-200,East-N,6,jet,outside (LGT/UNK),CHOP,False,12
+train,2023,250-200,East-N,6,jet,outside (LGT/UNK),none,False,3
+train,2023,250-200,East-N,6,other,MOD+,CHOP,False,1
+train,2023,250-200,East-N,6,other,MOD+,none,False,1
+train,2023,250-200,East-N,6,other,NEG/SMOOTH,none,False,5
+train,2023,250-200,East-N,6,other,outside (LGT/UNK),CHOP,False,2
+train,2023,250-200,East-N,12,jet,MOD+,CAT,False,2
+train,2023,250-200,East-N,12,jet,MOD+,CHOP,False,48
+train,2023,250-200,East-N,12,jet,MOD+,none,False,50
+train,2023,250-200,East-N,12,jet,NEG/SMOOTH,CHOP,False,1
+train,2023,250-200,East-N,12,jet,NEG/SMOOTH,none,False,90
+train,2023,250-200,East-N,12,jet,outside (LGT/UNK),CAT,False,3
+train,2023,250-200,East-N,12,jet,outside (LGT/UNK),CHOP,False,136
+train,2023,250-200,East-N,12,jet,outside (LGT/UNK),none,False,47
+train,2023,250-200,East-N,12,other,MOD+,CHOP,False,2
+train,2023,250-200,East-N,12,other,MOD+,none,False,2
+train,2023,250-200,East-N,12,other,NEG/SMOOTH,none,False,10
+train,2023,250-200,East-N,12,other,outside (LGT/UNK),CAT,False,1
+train,2023,250-200,East-N,12,other,outside (LGT/UNK),CHOP,False,3
+train,2023,250-200,East-N,12,other,outside (LGT/UNK),none,False,1
+train,2023,250-200,East-N,18,jet,MOD+,CAT,False,2
+train,2023,250-200,East-N,18,jet,MOD+,CHOP,False,65
+train,2023,250-200,East-N,18,jet,MOD+,none,False,37
+train,2023,250-200,East-N,18,jet,NEG/SMOOTH,none,False,64
+train,2023,250-200,East-N,18,jet,outside (LGT/UNK),CAT,False,3
+train,2023,250-200,East-N,18,jet,outside (LGT/UNK),CHOP,False,119
+train,2023,250-200,East-N,18,jet,outside (LGT/UNK),none,False,41
+train,2023,250-200,East-N,18,other,MOD+,CAT,False,1
+train,2023,250-200,East-N,18,other,MOD+,CHOP,False,5
+train,2023,250-200,East-N,18,other,MOD+,none,False,6
+train,2023,250-200,East-N,18,other,NEG/SMOOTH,none,False,6
+train,2023,250-200,East-N,18,other,outside (LGT/UNK),CHOP,False,6
+train,2023,250-200,East-N,18,other,outside (LGT/UNK),none,False,3
+train,2023,250-200,East-S,0,jet,MOD+,CAT,False,4
+train,2023,250-200,East-S,0,jet,MOD+,CHOP,False,72
+train,2023,250-200,East-S,0,jet,MOD+,none,False,38
+train,2023,250-200,East-S,0,jet,NEG/SMOOTH,CAT,False,1
+train,2023,250-200,East-S,0,jet,NEG/SMOOTH,CHOP,False,5
+train,2023,250-200,East-S,0,jet,NEG/SMOOTH,none,False,121
+train,2023,250-200,East-S,0,jet,NEG/SMOOTH,none,True,1
+train,2023,250-200,East-S,0,jet,outside (LGT/UNK),CAT,False,4
+train,2023,250-200,East-S,0,jet,outside (LGT/UNK),CHOP,False,107
+train,2023,250-200,East-S,0,jet,outside (LGT/UNK),none,False,43
+train,2023,250-200,East-S,0,other,MOD+,CHOP,False,2
+train,2023,250-200,East-S,0,other,MOD+,none,False,2
+train,2023,250-200,East-S,0,other,NEG/SMOOTH,none,False,3
+train,2023,250-200,East-S,0,other,outside (LGT/UNK),CHOP,False,6
+train,2023,250-200,East-S,0,piston,outside (LGT/UNK),none,False,1
+train,2023,250-200,East-S,6,jet,MOD+,CHOP,False,2
+train,2023,250-200,East-S,6,jet,MOD+,none,False,8
+train,2023,250-200,East-S,6,jet,NEG/SMOOTH,none,False,17
+train,2023,250-200,East-S,6,jet,outside (LGT/UNK),CHOP,False,6
+train,2023,250-200,East-S,6,jet,outside (LGT/UNK),none,False,11
+train,2023,250-200,East-S,6,other,MOD+,CHOP,False,1
+train,2023,250-200,East-S,6,other,MOD+,none,False,3
+train,2023,250-200,East-S,6,other,outside (LGT/UNK),CHOP,False,1
+train,2023,250-200,East-S,12,jet,MOD+,CAT,False,9
+train,2023,250-200,East-S,12,jet,MOD+,CHOP,False,48
+train,2023,250-200,East-S,12,jet,MOD+,none,False,50
+train,2023,250-200,East-S,12,jet,NEG/SMOOTH,CAT,False,1
+train,2023,250-200,East-S,12,jet,NEG/SMOOTH,CHOP,False,4
+train,2023,250-200,East-S,12,jet,NEG/SMOOTH,none,False,96
+train,2023,250-200,East-S,12,jet,NEG/SMOOTH,none,True,2
+train,2023,250-200,East-S,12,jet,outside (LGT/UNK),CAT,False,2
+train,2023,250-200,East-S,12,jet,outside (LGT/UNK),CHOP,False,100
+train,2023,250-200,East-S,12,jet,outside (LGT/UNK),OTHER,False,1
+train,2023,250-200,East-S,12,jet,outside (LGT/UNK),none,False,33
+train,2023,250-200,East-S,12,other,MOD+,CHOP,False,3
+train,2023,250-200,East-S,12,other,MOD+,none,False,4
+train,2023,250-200,East-S,12,other,NEG/SMOOTH,CHOP,False,2
+train,2023,250-200,East-S,12,other,outside (LGT/UNK),CAT,False,1
+train,2023,250-200,East-S,12,other,outside (LGT/UNK),CHOP,False,5
+train,2023,250-200,East-S,12,other,outside (LGT/UNK),none,False,1
+train,2023,250-200,East-S,18,jet,MOD+,CAT,False,4
+train,2023,250-200,East-S,18,jet,MOD+,CHOP,False,43
+train,2023,250-200,East-S,18,jet,MOD+,none,False,46
+train,2023,250-200,East-S,18,jet,NEG/SMOOTH,CHOP,False,6
+train,2023,250-200,East-S,18,jet,NEG/SMOOTH,none,False,91
+train,2023,250-200,East-S,18,jet,NEG/SMOOTH,none,True,1
+train,2023,250-200,East-S,18,jet,outside (LGT/UNK),CAT,False,1
+train,2023,250-200,East-S,18,jet,outside (LGT/UNK),CHOP,False,89
+train,2023,250-200,East-S,18,jet,outside (LGT/UNK),none,False,25
+train,2023,250-200,East-S,18,other,MOD+,none,False,1
+train,2023,250-200,East-S,18,other,NEG/SMOOTH,none,False,6
+train,2023,250-200,East-S,18,other,outside (LGT/UNK),CHOP,False,3
+train,2023,250-200,East-S,18,other,outside (LGT/UNK),none,False,1
+train,2023,250-200,Mountain,0,jet,MOD+,CAT,False,11
+train,2023,250-200,Mountain,0,jet,MOD+,CHOP,False,47
+train,2023,250-200,Mountain,0,jet,MOD+,none,False,31
+train,2023,250-200,Mountain,0,jet,NEG/SMOOTH,none,False,15
+train,2023,250-200,Mountain,0,jet,outside (LGT/UNK),CAT,False,7
+train,2023,250-200,Mountain,0,jet,outside (LGT/UNK),CHOP,False,20
+train,2023,250-200,Mountain,0,jet,outside (LGT/UNK),OTHER,False,3
+train,2023,250-200,Mountain,0,jet,outside (LGT/UNK),none,False,10
+train,2023,250-200,Mountain,0,other,MOD+,CAT,False,2
+train,2023,250-200,Mountain,0,other,MOD+,CHOP,False,3
+train,2023,250-200,Mountain,0,other,MOD+,OTHER,False,1
+train,2023,250-200,Mountain,0,other,MOD+,none,False,3
+train,2023,250-200,Mountain,0,other,NEG/SMOOTH,none,False,2
+train,2023,250-200,Mountain,0,other,outside (LGT/UNK),CHOP,False,3
+train,2023,250-200,Mountain,0,other,outside (LGT/UNK),OTHER,False,1
+train,2023,250-200,Mountain,6,jet,MOD+,CAT,False,1
+train,2023,250-200,Mountain,6,jet,MOD+,CHOP,False,4
+train,2023,250-200,Mountain,6,jet,MOD+,none,False,4
+train,2023,250-200,Mountain,6,jet,outside (LGT/UNK),CAT,False,1
+train,2023,250-200,Mountain,6,jet,outside (LGT/UNK),none,False,2
+train,2023,250-200,Mountain,6,other,MOD+,none,False,2
+train,2023,250-200,Mountain,6,other,outside (LGT/UNK),CHOP,False,1
+train,2023,250-200,Mountain,12,jet,MOD+,CHOP,False,2
+train,2023,250-200,Mountain,12,jet,MOD+,none,False,12
+train,2023,250-200,Mountain,12,jet,NEG/SMOOTH,none,False,4
+train,2023,250-200,Mountain,12,jet,outside (LGT/UNK),CHOP,False,4
+train,2023,250-200,Mountain,12,jet,outside (LGT/UNK),none,False,1
+train,2023,250-200,Mountain,12,other,MOD+,CHOP,False,1
+train,2023,250-200,Mountain,12,other,outside (LGT/UNK),CHOP,False,1
+train,2023,250-200,Mountain,12,other,outside (LGT/UNK),none,False,1
+train,2023,250-200,Mountain,18,jet,MOD+,CAT,False,3
+train,2023,250-200,Mountain,18,jet,MOD+,CHOP,False,20
+train,2023,250-200,Mountain,18,jet,MOD+,none,False,25
+train,2023,250-200,Mountain,18,jet,NEG/SMOOTH,none,False,5
+train,2023,250-200,Mountain,18,jet,outside (LGT/UNK),CAT,False,2
+train,2023,250-200,Mountain,18,jet,outside (LGT/UNK),CHOP,False,15
+train,2023,250-200,Mountain,18,jet,outside (LGT/UNK),OTHER,False,3
+train,2023,250-200,Mountain,18,jet,outside (LGT/UNK),none,False,5
+train,2023,250-200,Mountain,18,other,MOD+,none,False,1
+train,2023,250-200,Mountain,18,other,outside (LGT/UNK),none,False,1
+train,2023,250-200,West,0,jet,MOD+,CAT,False,1
+train,2023,250-200,West,0,jet,MOD+,CHOP,False,7
+train,2023,250-200,West,0,jet,MOD+,none,False,30
+train,2023,250-200,West,0,jet,NEG/SMOOTH,none,False,4
+train,2023,250-200,West,0,jet,outside (LGT/UNK),CAT,False,1
+train,2023,250-200,West,0,jet,outside (LGT/UNK),CHOP,False,14
+train,2023,250-200,West,0,jet,outside (LGT/UNK),OTHER,False,2
+train,2023,250-200,West,0,jet,outside (LGT/UNK),none,False,5
+train,2023,250-200,West,0,other,outside (LGT/UNK),CHOP,False,1
+train,2023,250-200,West,6,jet,MOD+,CHOP,False,2
+train,2023,250-200,West,6,jet,MOD+,none,False,6
+train,2023,250-200,West,12,jet,MOD+,CAT,False,1
+train,2023,250-200,West,12,jet,MOD+,none,False,1
+train,2023,250-200,West,12,jet,NEG/SMOOTH,none,False,1
+train,2023,250-200,West,12,jet,outside (LGT/UNK),none,False,1
+train,2023,250-200,West,18,jet,MOD+,CHOP,False,12
+train,2023,250-200,West,18,jet,MOD+,none,False,15
+train,2023,250-200,West,18,jet,NEG/SMOOTH,none,False,2
+train,2023,250-200,West,18,jet,outside (LGT/UNK),CHOP,False,4
+train,2023,250-200,West,18,jet,outside (LGT/UNK),OTHER,False,6
+train,2023,250-200,West,18,jet,outside (LGT/UNK),none,False,5
+train,2023,250-200,West,18,other,MOD+,none,False,1
+train,2023,300-250,Central-N,0,jet,MOD+,CHOP,False,22
+train,2023,300-250,Central-N,0,jet,MOD+,none,False,23
+train,2023,300-250,Central-N,0,jet,NEG/SMOOTH,none,False,38
+train,2023,300-250,Central-N,0,jet,outside (LGT/UNK),CAT,False,3
+train,2023,300-250,Central-N,0,jet,outside (LGT/UNK),CHOP,False,48
+train,2023,300-250,Central-N,0,jet,outside (LGT/UNK),none,False,15
+train,2023,300-250,Central-N,0,other,MOD+,CHOP,False,1
+train,2023,300-250,Central-N,6,jet,MOD+,CHOP,False,2
+train,2023,300-250,Central-N,6,jet,MOD+,none,False,3
+train,2023,300-250,Central-N,6,jet,NEG/SMOOTH,none,False,4
+train,2023,300-250,Central-N,6,jet,outside (LGT/UNK),CHOP,False,1
+train,2023,300-250,Central-N,6,other,NEG/SMOOTH,none,False,1
+train,2023,300-250,Central-N,6,other,outside (LGT/UNK),none,False,1
+train,2023,300-250,Central-N,12,jet,MOD+,CAT,False,1
+train,2023,300-250,Central-N,12,jet,MOD+,CHOP,False,2
+train,2023,300-250,Central-N,12,jet,MOD+,none,False,6
+train,2023,300-250,Central-N,12,jet,NEG/SMOOTH,none,False,21
+train,2023,300-250,Central-N,12,jet,outside (LGT/UNK),CHOP,False,24
+train,2023,300-250,Central-N,12,jet,outside (LGT/UNK),none,False,6
+train,2023,300-250,Central-N,12,other,NEG/SMOOTH,none,False,1
+train,2023,300-250,Central-N,12,other,outside (LGT/UNK),CHOP,False,1
+train,2023,300-250,Central-N,12,turboprop,NEG/SMOOTH,none,False,1
+train,2023,300-250,Central-N,18,jet,MOD+,CHOP,False,9
+train,2023,300-250,Central-N,18,jet,MOD+,none,False,6
+train,2023,300-250,Central-N,18,jet,NEG/SMOOTH,none,False,33
+train,2023,300-250,Central-N,18,jet,outside (LGT/UNK),CAT,False,1
+train,2023,300-250,Central-N,18,jet,outside (LGT/UNK),CHOP,False,34
+train,2023,300-250,Central-N,18,jet,outside (LGT/UNK),none,False,8
+train,2023,300-250,Central-N,18,other,MOD+,CHOP,False,1
+train,2023,300-250,Central-N,18,other,MOD+,none,False,1
+train,2023,300-250,Central-N,18,other,NEG/SMOOTH,none,False,1
+train,2023,300-250,Central-N,18,other,outside (LGT/UNK),CHOP,False,2
+train,2023,300-250,Central-S,0,jet,MOD+,CHOP,False,22
+train,2023,300-250,Central-S,0,jet,MOD+,none,False,20
+train,2023,300-250,Central-S,0,jet,NEG/SMOOTH,none,False,2
+train,2023,300-250,Central-S,0,jet,outside (LGT/UNK),CAT,False,1
+train,2023,300-250,Central-S,0,jet,outside (LGT/UNK),CHOP,False,5
+train,2023,300-250,Central-S,0,jet,outside (LGT/UNK),none,False,4
+train,2023,300-250,Central-S,0,other,outside (LGT/UNK),none,False,1
+train,2023,300-250,Central-S,0,turboprop,NEG/SMOOTH,none,False,1
+train,2023,300-250,Central-S,6,jet,MOD+,none,False,2
+train,2023,300-250,Central-S,6,jet,outside (LGT/UNK),none,False,1
+train,2023,300-250,Central-S,12,jet,MOD+,CAT,False,1
+train,2023,300-250,Central-S,12,jet,MOD+,CHOP,False,10
+train,2023,300-250,Central-S,12,jet,MOD+,none,False,10
+train,2023,300-250,Central-S,12,jet,NEG/SMOOTH,none,False,2
+train,2023,300-250,Central-S,12,jet,outside (LGT/UNK),CHOP,False,3
+train,2023,300-250,Central-S,12,jet,outside (LGT/UNK),none,False,2
+train,2023,300-250,Central-S,12,other,MOD+,CAT,False,1
+train,2023,300-250,Central-S,12,other,MOD+,CHOP,False,1
+train,2023,300-250,Central-S,12,other,MOD+,none,False,1
+train,2023,300-250,Central-S,18,jet,MOD+,CHOP,False,17
+train,2023,300-250,Central-S,18,jet,MOD+,none,False,17
+train,2023,300-250,Central-S,18,jet,outside (LGT/UNK),CAT,False,1
+train,2023,300-250,Central-S,18,jet,outside (LGT/UNK),none,False,2
+train,2023,300-250,Central-S,18,other,MOD+,none,False,1
+train,2023,300-250,East-N,0,jet,MOD+,CAT,False,5
+train,2023,300-250,East-N,0,jet,MOD+,CHOP,False,58
+train,2023,300-250,East-N,0,jet,MOD+,none,False,49
+train,2023,300-250,East-N,0,jet,NEG/SMOOTH,CHOP,False,1
+train,2023,300-250,East-N,0,jet,NEG/SMOOTH,none,False,51
+train,2023,300-250,East-N,0,jet,outside (LGT/UNK),CAT,False,5
+train,2023,300-250,East-N,0,jet,outside (LGT/UNK),CHOP,False,79
+train,2023,300-250,East-N,0,jet,outside (LGT/UNK),none,False,24
+train,2023,300-250,East-N,0,other,MOD+,CAT,False,2
+train,2023,300-250,East-N,0,other,MOD+,CHOP,False,2
+train,2023,300-250,East-N,0,other,MOD+,none,False,8
+train,2023,300-250,East-N,0,other,NEG/SMOOTH,none,False,3
+train,2023,300-250,East-N,0,other,outside (LGT/UNK),CHOP,False,2
+train,2023,300-250,East-N,0,other,outside (LGT/UNK),none,False,3
+train,2023,300-250,East-N,0,turboprop,NEG/SMOOTH,none,False,1
+train,2023,300-250,East-N,6,jet,MOD+,CHOP,False,4
+train,2023,300-250,East-N,6,jet,MOD+,none,False,1
+train,2023,300-250,East-N,6,jet,NEG/SMOOTH,none,False,4
+train,2023,300-250,East-N,6,jet,outside (LGT/UNK),CHOP,False,10
+train,2023,300-250,East-N,6,other,MOD+,none,False,1
+train,2023,300-250,East-N,6,other,NEG/SMOOTH,none,False,1
+train,2023,300-250,East-N,12,jet,MOD+,CAT,False,1
+train,2023,300-250,East-N,12,jet,MOD+,CHOP,False,19
+train,2023,300-250,East-N,12,jet,MOD+,none,False,21
+train,2023,300-250,East-N,12,jet,NEG/SMOOTH,CHOP,False,1
+train,2023,300-250,East-N,12,jet,NEG/SMOOTH,none,False,29
+train,2023,300-250,East-N,12,jet,outside (LGT/UNK),CAT,False,1
+train,2023,300-250,East-N,12,jet,outside (LGT/UNK),CHOP,False,54
+train,2023,300-250,East-N,12,jet,outside (LGT/UNK),none,False,20
+train,2023,300-250,East-N,12,other,MOD+,none,False,1
+train,2023,300-250,East-N,12,other,NEG/SMOOTH,none,False,3
+train,2023,300-250,East-N,12,other,outside (LGT/UNK),CHOP,False,3
+train,2023,300-250,East-N,12,turboprop,NEG/SMOOTH,none,False,1
+train,2023,300-250,East-N,12,turboprop,outside (LGT/UNK),none,False,1
+train,2023,300-250,East-N,18,jet,MOD+,CAT,False,3
+train,2023,300-250,East-N,18,jet,MOD+,CHOP,False,22
+train,2023,300-250,East-N,18,jet,MOD+,none,False,13
+train,2023,300-250,East-N,18,jet,NEG/SMOOTH,none,False,21
+train,2023,300-250,East-N,18,jet,outside (LGT/UNK),CHOP,False,44
+train,2023,300-250,East-N,18,jet,outside (LGT/UNK),none,False,17
+train,2023,300-250,East-N,18,other,MOD+,CHOP,False,3
+train,2023,300-250,East-N,18,other,MOD+,none,False,3
+train,2023,300-250,East-N,18,other,NEG/SMOOTH,none,False,1
+train,2023,300-250,East-N,18,other,outside (LGT/UNK),CHOP,False,3
+train,2023,300-250,East-N,18,other,outside (LGT/UNK),none,False,2
+train,2023,300-250,East-N,18,turboprop,NEG/SMOOTH,none,False,1
+train,2023,300-250,East-S,0,jet,MOD+,CAT,False,1
+train,2023,300-250,East-S,0,jet,MOD+,CHOP,False,19
+train,2023,300-250,East-S,0,jet,MOD+,none,False,21
+train,2023,300-250,East-S,0,jet,NEG/SMOOTH,none,False,47
+train,2023,300-250,East-S,0,jet,outside (LGT/UNK),CHOP,False,45
+train,2023,300-250,East-S,0,jet,outside (LGT/UNK),none,False,13
+train,2023,300-250,East-S,0,other,MOD+,CHOP,False,3
+train,2023,300-250,East-S,0,other,MOD+,none,False,2
+train,2023,300-250,East-S,0,other,outside (LGT/UNK),CHOP,False,4
+train,2023,300-250,East-S,0,other,outside (LGT/UNK),none,False,3
+train,2023,300-250,East-S,6,jet,MOD+,CHOP,False,1
+train,2023,300-250,East-S,6,jet,NEG/SMOOTH,none,False,3
+train,2023,300-250,East-S,6,jet,outside (LGT/UNK),CHOP,False,2
+train,2023,300-250,East-S,6,jet,outside (LGT/UNK),none,False,3
+train,2023,300-250,East-S,12,jet,MOD+,CAT,False,4
+train,2023,300-250,East-S,12,jet,MOD+,CHOP,False,20
+train,2023,300-250,East-S,12,jet,MOD+,none,False,15
+train,2023,300-250,East-S,12,jet,NEG/SMOOTH,CAT,False,1
+train,2023,300-250,East-S,12,jet,NEG/SMOOTH,none,False,29
+train,2023,300-250,East-S,12,jet,outside (LGT/UNK),CAT,False,2
+train,2023,300-250,East-S,12,jet,outside (LGT/UNK),CHOP,False,22
+train,2023,300-250,East-S,12,jet,outside (LGT/UNK),none,False,15
+train,2023,300-250,East-S,12,other,MOD+,none,False,1
+train,2023,300-250,East-S,12,other,NEG/SMOOTH,none,False,1
+train,2023,300-250,East-S,12,other,outside (LGT/UNK),none,False,2
+train,2023,300-250,East-S,18,jet,MOD+,CAT,False,3
+train,2023,300-250,East-S,18,jet,MOD+,CHOP,False,17
+train,2023,300-250,East-S,18,jet,MOD+,none,False,18
+train,2023,300-250,East-S,18,jet,NEG/SMOOTH,CHOP,False,8
+train,2023,300-250,East-S,18,jet,NEG/SMOOTH,none,False,19
+train,2023,300-250,East-S,18,jet,outside (LGT/UNK),CAT,False,3
+train,2023,300-250,East-S,18,jet,outside (LGT/UNK),CHOP,False,29
+train,2023,300-250,East-S,18,jet,outside (LGT/UNK),none,False,12
+train,2023,300-250,East-S,18,other,MOD+,none,False,2
+train,2023,300-250,East-S,18,other,NEG/SMOOTH,none,False,1
+train,2023,300-250,East-S,18,turboprop,NEG/SMOOTH,none,False,1
+train,2023,300-250,Mountain,0,jet,MOD+,CAT,False,3
+train,2023,300-250,Mountain,0,jet,MOD+,CHOP,False,19
+train,2023,300-250,Mountain,0,jet,MOD+,none,False,6
+train,2023,300-250,Mountain,0,jet,NEG/SMOOTH,none,False,3
+train,2023,300-250,Mountain,0,jet,outside (LGT/UNK),CAT,False,1
+train,2023,300-250,Mountain,0,jet,outside (LGT/UNK),CHOP,False,7
+train,2023,300-250,Mountain,0,jet,outside (LGT/UNK),OTHER,False,1
+train,2023,300-250,Mountain,0,jet,outside (LGT/UNK),none,False,4
+train,2023,300-250,Mountain,0,other,MOD+,CHOP,False,1
+train,2023,300-250,Mountain,0,other,MOD+,none,False,1
+train,2023,300-250,Mountain,0,other,NEG/SMOOTH,none,False,2
+train,2023,300-250,Mountain,0,other,outside (LGT/UNK),CHOP,False,1
+train,2023,300-250,Mountain,0,turboprop,MOD+,CHOP,False,2
+train,2023,300-250,Mountain,6,jet,MOD+,none,False,2
+train,2023,300-250,Mountain,6,jet,outside (LGT/UNK),CHOP,False,1
+train,2023,300-250,Mountain,12,jet,MOD+,CHOP,False,2
+train,2023,300-250,Mountain,12,jet,outside (LGT/UNK),CHOP,False,5
+train,2023,300-250,Mountain,12,jet,outside (LGT/UNK),none,False,1
+train,2023,300-250,Mountain,12,other,MOD+,CHOP,False,1
+train,2023,300-250,Mountain,18,jet,MOD+,CAT,False,3
+train,2023,300-250,Mountain,18,jet,MOD+,CHOP,False,8
+train,2023,300-250,Mountain,18,jet,MOD+,none,False,10
+train,2023,300-250,Mountain,18,jet,NEG/SMOOTH,none,False,3
+train,2023,300-250,Mountain,18,jet,outside (LGT/UNK),CHOP,False,4
+train,2023,300-250,Mountain,18,jet,outside (LGT/UNK),none,False,3
+train,2023,300-250,West,0,jet,MOD+,CHOP,False,4
+train,2023,300-250,West,0,jet,MOD+,none,False,14
+train,2023,300-250,West,0,jet,outside (LGT/UNK),none,False,1
+train,2023,300-250,West,0,other,MOD+,none,False,2
+train,2023,300-250,West,6,jet,MOD+,CHOP,False,3
+train,2023,300-250,West,6,jet,MOD+,none,False,2
+train,2023,300-250,West,6,jet,NEG/SMOOTH,none,False,1
+train,2023,300-250,West,12,jet,MOD+,none,False,1
+train,2023,300-250,West,12,jet,outside (LGT/UNK),CHOP,False,1
+train,2023,300-250,West,18,jet,MOD+,CHOP,False,1
+train,2023,300-250,West,18,jet,MOD+,none,False,7
+train,2023,300-250,West,18,jet,NEG/SMOOTH,none,False,2
+train,2023,300-250,West,18,jet,outside (LGT/UNK),CHOP,False,1
+train,2023,300-250,West,18,jet,outside (LGT/UNK),OTHER,False,1
+train,2023,300-250,West,18,jet,outside (LGT/UNK),none,False,2
+train,2023,300-250,West,18,other,MOD+,none,False,1
+train,2023,400-300,Central-N,0,jet,MOD+,CHOP,False,20
+train,2023,400-300,Central-N,0,jet,MOD+,none,False,11
+train,2023,400-300,Central-N,0,jet,NEG/SMOOTH,none,False,18
+train,2023,400-300,Central-N,0,jet,outside (LGT/UNK),CAT,False,2
+train,2023,400-300,Central-N,0,jet,outside (LGT/UNK),CHOP,False,26
+train,2023,400-300,Central-N,0,jet,outside (LGT/UNK),none,False,12
+train,2023,400-300,Central-N,0,other,MOD+,CAT,False,1
+train,2023,400-300,Central-N,0,other,MOD+,CHOP,False,1
+train,2023,400-300,Central-N,0,other,NEG/SMOOTH,none,False,1
+train,2023,400-300,Central-N,0,other,outside (LGT/UNK),CHOP,False,4
+train,2023,400-300,Central-N,0,turboprop,MOD+,none,False,1
+train,2023,400-300,Central-N,0,turboprop,NEG/SMOOTH,none,False,2
+train,2023,400-300,Central-N,0,turboprop,outside (LGT/UNK),CHOP,False,1
+train,2023,400-300,Central-N,6,jet,MOD+,CHOP,False,1
+train,2023,400-300,Central-N,6,jet,MOD+,none,False,2
+train,2023,400-300,Central-N,6,jet,NEG/SMOOTH,none,False,1
+train,2023,400-300,Central-N,6,jet,outside (LGT/UNK),CHOP,False,2
+train,2023,400-300,Central-N,6,jet,outside (LGT/UNK),none,False,1
+train,2023,400-300,Central-N,12,jet,MOD+,CAT,False,2
+train,2023,400-300,Central-N,12,jet,MOD+,CHOP,False,9
+train,2023,400-300,Central-N,12,jet,MOD+,none,False,4
+train,2023,400-300,Central-N,12,jet,NEG/SMOOTH,none,False,16
+train,2023,400-300,Central-N,12,jet,outside (LGT/UNK),CHOP,False,26
+train,2023,400-300,Central-N,12,jet,outside (LGT/UNK),none,False,11
+train,2023,400-300,Central-N,12,other,MOD+,CHOP,False,1
+train,2023,400-300,Central-N,12,other,outside (LGT/UNK),none,False,1
+train,2023,400-300,Central-N,12,turboprop,MOD+,none,False,1
+train,2023,400-300,Central-N,12,turboprop,NEG/SMOOTH,none,False,1
+train,2023,400-300,Central-N,12,turboprop,outside (LGT/UNK),CHOP,False,1
+train,2023,400-300,Central-N,12,turboprop,outside (LGT/UNK),none,False,1
+train,2023,400-300,Central-N,18,jet,MOD+,CHOP,False,9
+train,2023,400-300,Central-N,18,jet,MOD+,none,False,5
+train,2023,400-300,Central-N,18,jet,NEG/SMOOTH,none,False,21
+train,2023,400-300,Central-N,18,jet,outside (LGT/UNK),CAT,False,1
+train,2023,400-300,Central-N,18,jet,outside (LGT/UNK),CHOP,False,22
+train,2023,400-300,Central-N,18,jet,outside (LGT/UNK),none,False,7
+train,2023,400-300,Central-N,18,other,MOD+,CHOP,False,2
+train,2023,400-300,Central-N,18,other,MOD+,none,False,2
+train,2023,400-300,Central-N,18,other,NEG/SMOOTH,none,False,1
+train,2023,400-300,Central-N,18,other,outside (LGT/UNK),CHOP,False,2
+train,2023,400-300,Central-N,18,turboprop,MOD+,CHOP,False,2
+train,2023,400-300,Central-N,18,turboprop,NEG/SMOOTH,none,False,1
+train,2023,400-300,Central-N,18,turboprop,outside (LGT/UNK),none,False,1
+train,2023,400-300,Central-S,0,jet,MOD+,CAT,False,2
+train,2023,400-300,Central-S,0,jet,MOD+,CHOP,False,28
+train,2023,400-300,Central-S,0,jet,MOD+,none,False,28
+train,2023,400-300,Central-S,0,jet,NEG/SMOOTH,none,False,1
+train,2023,400-300,Central-S,0,jet,outside (LGT/UNK),CAT,False,2
+train,2023,400-300,Central-S,0,jet,outside (LGT/UNK),CHOP,False,5
+train,2023,400-300,Central-S,0,jet,outside (LGT/UNK),none,False,10
+train,2023,400-300,Central-S,0,other,MOD+,none,False,1
+train,2023,400-300,Central-S,0,turboprop,MOD+,none,False,3
+train,2023,400-300,Central-S,0,turboprop,outside (LGT/UNK),none,False,1
+train,2023,400-300,Central-S,6,jet,MOD+,CHOP,False,1
+train,2023,400-300,Central-S,6,jet,MOD+,none,False,2
+train,2023,400-300,Central-S,12,jet,MOD+,CHOP,False,13
+train,2023,400-300,Central-S,12,jet,MOD+,none,False,15
+train,2023,400-300,Central-S,12,jet,NEG/SMOOTH,none,False,2
+train,2023,400-300,Central-S,12,jet,outside (LGT/UNK),CHOP,False,7
+train,2023,400-300,Central-S,12,jet,outside (LGT/UNK),none,False,2
+train,2023,400-300,Central-S,12,other,MOD+,none,False,1
+train,2023,400-300,Central-S,12,other,outside (LGT/UNK),CHOP,False,1
+train,2023,400-300,Central-S,18,jet,MOD+,CAT,False,1
+train,2023,400-300,Central-S,18,jet,MOD+,CHOP,False,15
+train,2023,400-300,Central-S,18,jet,MOD+,none,False,21
+train,2023,400-300,Central-S,18,jet,outside (LGT/UNK),CHOP,False,2
+train,2023,400-300,Central-S,18,jet,outside (LGT/UNK),none,False,2
+train,2023,400-300,Central-S,18,other,MOD+,CHOP,False,1
+train,2023,400-300,Central-S,18,other,MOD+,none,False,1
+train,2023,400-300,East-N,0,jet,MOD+,CAT,False,4
+train,2023,400-300,East-N,0,jet,MOD+,CHOP,False,59
+train,2023,400-300,East-N,0,jet,MOD+,none,False,59
+train,2023,400-300,East-N,0,jet,NEG/SMOOTH,none,False,72
+train,2023,400-300,East-N,0,jet,outside (LGT/UNK),CAT,False,3
+train,2023,400-300,East-N,0,jet,outside (LGT/UNK),CHOP,False,120
+train,2023,400-300,East-N,0,jet,outside (LGT/UNK),none,False,41
+train,2023,400-300,East-N,0,other,MOD+,CHOP,False,7
+train,2023,400-300,East-N,0,other,MOD+,none,False,5
+train,2023,400-300,East-N,0,other,NEG/SMOOTH,none,False,7
+train,2023,400-300,East-N,0,other,outside (LGT/UNK),CHOP,False,5
+train,2023,400-300,East-N,0,other,outside (LGT/UNK),none,False,1
+train,2023,400-300,East-N,0,piston,MOD+,none,False,1
+train,2023,400-300,East-N,0,turboprop,MOD+,CHOP,False,2
+train,2023,400-300,East-N,0,turboprop,MOD+,none,False,4
+train,2023,400-300,East-N,0,turboprop,NEG/SMOOTH,none,False,7
+train,2023,400-300,East-N,0,turboprop,outside (LGT/UNK),CHOP,False,5
+train,2023,400-300,East-N,0,turboprop,outside (LGT/UNK),none,False,2
+train,2023,400-300,East-N,6,jet,MOD+,CHOP,False,3
+train,2023,400-300,East-N,6,jet,MOD+,none,False,1
+train,2023,400-300,East-N,6,jet,NEG/SMOOTH,none,False,6
+train,2023,400-300,East-N,6,jet,outside (LGT/UNK),CAT,False,1
+train,2023,400-300,East-N,6,jet,outside (LGT/UNK),CHOP,False,7
+train,2023,400-300,East-N,6,other,outside (LGT/UNK),CHOP,False,2
+train,2023,400-300,East-N,6,other,outside (LGT/UNK),none,False,2
+train,2023,400-300,East-N,6,turboprop,MOD+,none,False,1
+train,2023,400-300,East-N,6,turboprop,NEG/SMOOTH,none,False,1
+train,2023,400-300,East-N,12,jet,MOD+,CAT,False,2
+train,2023,400-300,East-N,12,jet,MOD+,CHOP,False,39
+train,2023,400-300,East-N,12,jet,MOD+,none,False,20
+train,2023,400-300,East-N,12,jet,NEG/SMOOTH,CHOP,False,1
+train,2023,400-300,East-N,12,jet,NEG/SMOOTH,none,False,48
+train,2023,400-300,East-N,12,jet,outside (LGT/UNK),CAT,False,1
+train,2023,400-300,East-N,12,jet,outside (LGT/UNK),CHOP,False,88
+train,2023,400-300,East-N,12,jet,outside (LGT/UNK),none,False,31
+train,2023,400-300,East-N,12,other,MOD+,CHOP,False,3
+train,2023,400-300,East-N,12,other,NEG/SMOOTH,none,False,3
+train,2023,400-300,East-N,12,other,outside (LGT/UNK),CHOP,False,1
+train,2023,400-300,East-N,12,other,outside (LGT/UNK),none,False,1
+train,2023,400-300,East-N,12,turboprop,MOD+,CHOP,False,1
+train,2023,400-300,East-N,12,turboprop,MOD+,none,False,1
+train,2023,400-300,East-N,12,turboprop,NEG/SMOOTH,none,False,5
+train,2023,400-300,East-N,12,turboprop,outside (LGT/UNK),CHOP,False,4
+train,2023,400-300,East-N,12,turboprop,outside (LGT/UNK),none,False,2
+train,2023,400-300,East-N,18,jet,MOD+,CAT,False,2
+train,2023,400-300,East-N,18,jet,MOD+,CHOP,False,41
+train,2023,400-300,East-N,18,jet,MOD+,none,False,25
+train,2023,400-300,East-N,18,jet,NEG/SMOOTH,none,False,35
+train,2023,400-300,East-N,18,jet,outside (LGT/UNK),CAT,False,2
+train,2023,400-300,East-N,18,jet,outside (LGT/UNK),CHOP,False,57
+train,2023,400-300,East-N,18,jet,outside (LGT/UNK),none,False,24
+train,2023,400-300,East-N,18,other,MOD+,CAT,False,2
+train,2023,400-300,East-N,18,other,MOD+,CHOP,False,1
+train,2023,400-300,East-N,18,other,MOD+,none,False,4
+train,2023,400-300,East-N,18,other,NEG/SMOOTH,none,False,3
+train,2023,400-300,East-N,18,other,outside (LGT/UNK),CHOP,False,3
+train,2023,400-300,East-N,18,other,outside (LGT/UNK),none,False,1
+train,2023,400-300,East-N,18,piston,outside (LGT/UNK),CHOP,False,1
+train,2023,400-300,East-N,18,turboprop,NEG/SMOOTH,none,False,10
+train,2023,400-300,East-N,18,turboprop,outside (LGT/UNK),CHOP,False,3
+train,2023,400-300,East-N,18,turboprop,outside (LGT/UNK),none,False,1
+train,2023,400-300,East-S,0,jet,MOD+,CAT,False,2
+train,2023,400-300,East-S,0,jet,MOD+,CHOP,False,39
+train,2023,400-300,East-S,0,jet,MOD+,none,False,33
+train,2023,400-300,East-S,0,jet,NEG/SMOOTH,CHOP,False,2
+train,2023,400-300,East-S,0,jet,NEG/SMOOTH,none,False,60
+train,2023,400-300,East-S,0,jet,NEG/SMOOTH,none,True,2
+train,2023,400-300,East-S,0,jet,outside (LGT/UNK),CAT,False,1
+train,2023,400-300,East-S,0,jet,outside (LGT/UNK),CHOP,False,47
+train,2023,400-300,East-S,0,jet,outside (LGT/UNK),none,False,14
+train,2023,400-300,East-S,0,other,MOD+,CHOP,False,1
+train,2023,400-300,East-S,0,other,MOD+,none,False,3
+train,2023,400-300,East-S,0,other,NEG/SMOOTH,none,False,2
+train,2023,400-300,East-S,0,other,outside (LGT/UNK),CHOP,False,1
+train,2023,400-300,East-S,0,turboprop,MOD+,none,False,1
+train,2023,400-300,East-S,0,turboprop,NEG/SMOOTH,none,False,4
+train,2023,400-300,East-S,6,jet,MOD+,CHOP,False,1
+train,2023,400-300,East-S,6,jet,NEG/SMOOTH,none,False,2
+train,2023,400-300,East-S,6,jet,outside (LGT/UNK),CHOP,False,4
+train,2023,400-300,East-S,6,turboprop,MOD+,CHOP,False,1
+train,2023,400-300,East-S,6,turboprop,NEG/SMOOTH,none,False,1
+train,2023,400-300,East-S,12,jet,MOD+,CAT,False,2
+train,2023,400-300,East-S,12,jet,MOD+,CHOP,False,25
+train,2023,400-300,East-S,12,jet,MOD+,none,False,19
+train,2023,400-300,East-S,12,jet,NEG/SMOOTH,CHOP,False,1
+train,2023,400-300,East-S,12,jet,NEG/SMOOTH,none,False,41
+train,2023,400-300,East-S,12,jet,outside (LGT/UNK),CAT,False,4
+train,2023,400-300,East-S,12,jet,outside (LGT/UNK),CHOP,False,37
+train,2023,400-300,East-S,12,jet,outside (LGT/UNK),none,False,12
+train,2023,400-300,East-S,12,other,MOD+,CAT,False,1
+train,2023,400-300,East-S,12,other,MOD+,CHOP,False,1
+train,2023,400-300,East-S,12,other,MOD+,none,False,3
+train,2023,400-300,East-S,12,other,NEG/SMOOTH,CHOP,False,1
+train,2023,400-300,East-S,12,other,NEG/SMOOTH,none,False,4
+train,2023,400-300,East-S,12,other,outside (LGT/UNK),CAT,False,1
+train,2023,400-300,East-S,12,other,outside (LGT/UNK),CHOP,False,2
+train,2023,400-300,East-S,12,turboprop,NEG/SMOOTH,none,False,3
+train,2023,400-300,East-S,12,turboprop,outside (LGT/UNK),CHOP,False,1
+train,2023,400-300,East-S,18,jet,MOD+,CAT,False,6
+train,2023,400-300,East-S,18,jet,MOD+,CHOP,False,20
+train,2023,400-300,East-S,18,jet,MOD+,none,False,29
+train,2023,400-300,East-S,18,jet,NEG/SMOOTH,CHOP,False,2
+train,2023,400-300,East-S,18,jet,NEG/SMOOTH,none,False,25
+train,2023,400-300,East-S,18,jet,outside (LGT/UNK),CAT,False,2
+train,2023,400-300,East-S,18,jet,outside (LGT/UNK),CHOP,False,29
+train,2023,400-300,East-S,18,jet,outside (LGT/UNK),none,False,10
+train,2023,400-300,East-S,18,other,MOD+,CHOP,False,2
+train,2023,400-300,East-S,18,other,MOD+,none,False,1
+train,2023,400-300,East-S,18,other,NEG/SMOOTH,none,False,1
+train,2023,400-300,East-S,18,other,outside (LGT/UNK),CHOP,False,2
+train,2023,400-300,East-S,18,other,outside (LGT/UNK),none,False,1
+train,2023,400-300,East-S,18,turboprop,MOD+,CAT,False,1
+train,2023,400-300,East-S,18,turboprop,MOD+,CHOP,False,2
+train,2023,400-300,East-S,18,turboprop,MOD+,none,False,1
+train,2023,400-300,East-S,18,turboprop,MOD+,none,True,1
+train,2023,400-300,East-S,18,turboprop,NEG/SMOOTH,CHOP,False,1
+train,2023,400-300,East-S,18,turboprop,NEG/SMOOTH,none,False,6
+train,2023,400-300,East-S,18,turboprop,outside (LGT/UNK),CHOP,False,1
+train,2023,400-300,East-S,18,turboprop,outside (LGT/UNK),none,False,1
+train,2023,400-300,Mountain,0,jet,MOD+,CAT,False,3
+train,2023,400-300,Mountain,0,jet,MOD+,CHOP,False,9
+train,2023,400-300,Mountain,0,jet,MOD+,none,False,20
+train,2023,400-300,Mountain,0,jet,outside (LGT/UNK),CAT,False,3
+train,2023,400-300,Mountain,0,jet,outside (LGT/UNK),CHOP,False,6
+train,2023,400-300,Mountain,0,jet,outside (LGT/UNK),none,False,5
+train,2023,400-300,Mountain,0,other,MOD+,none,False,1
+train,2023,400-300,Mountain,0,other,outside (LGT/UNK),OTHER,False,1
+train,2023,400-300,Mountain,0,other,outside (LGT/UNK),none,False,1
+train,2023,400-300,Mountain,0,turboprop,MOD+,CHOP,False,1
+train,2023,400-300,Mountain,0,turboprop,MOD+,none,False,3
+train,2023,400-300,Mountain,6,jet,MOD+,CHOP,False,2
+train,2023,400-300,Mountain,6,jet,MOD+,none,False,1
+train,2023,400-300,Mountain,6,jet,outside (LGT/UNK),none,False,2
+train,2023,400-300,Mountain,6,turboprop,NEG/SMOOTH,none,False,1
+train,2023,400-300,Mountain,12,jet,MOD+,none,False,4
+train,2023,400-300,Mountain,12,jet,outside (LGT/UNK),CHOP,False,1
+train,2023,400-300,Mountain,18,jet,MOD+,CAT,False,7
+train,2023,400-300,Mountain,18,jet,MOD+,CHOP,False,8
+train,2023,400-300,Mountain,18,jet,MOD+,none,False,9
+train,2023,400-300,Mountain,18,jet,NEG/SMOOTH,none,False,3
+train,2023,400-300,Mountain,18,jet,outside (LGT/UNK),CAT,False,1
+train,2023,400-300,Mountain,18,jet,outside (LGT/UNK),CHOP,False,2
+train,2023,400-300,Mountain,18,jet,outside (LGT/UNK),none,False,2
+train,2023,400-300,Mountain,18,other,NEG/SMOOTH,none,False,1
+train,2023,400-300,West,0,jet,MOD+,CAT,False,1
+train,2023,400-300,West,0,jet,MOD+,CHOP,False,12
+train,2023,400-300,West,0,jet,MOD+,none,False,16
+train,2023,400-300,West,0,jet,outside (LGT/UNK),CAT,False,2
+train,2023,400-300,West,0,jet,outside (LGT/UNK),CHOP,False,2
+train,2023,400-300,West,0,jet,outside (LGT/UNK),none,False,2
+train,2023,400-300,West,0,other,MOD+,none,False,1
+train,2023,400-300,West,0,turboprop,MOD+,CHOP,False,2
+train,2023,400-300,West,0,turboprop,MOD+,none,False,4
+train,2023,400-300,West,0,turboprop,outside (LGT/UNK),CHOP,False,1
+train,2023,400-300,West,6,jet,MOD+,CHOP,False,2
+train,2023,400-300,West,6,jet,MOD+,none,False,1
+train,2023,400-300,West,6,jet,outside (LGT/UNK),none,False,1
+train,2023,400-300,West,12,jet,outside (LGT/UNK),none,False,1
+train,2023,400-300,West,18,jet,MOD+,CHOP,False,6
+train,2023,400-300,West,18,jet,MOD+,none,False,13
+train,2023,400-300,West,18,jet,NEG/SMOOTH,none,False,2
+train,2023,400-300,West,18,jet,outside (LGT/UNK),CHOP,False,2
+train,2023,400-300,West,18,jet,outside (LGT/UNK),OTHER,False,1
+train,2023,400-300,West,18,jet,outside (LGT/UNK),none,False,2
+train,2023,400-300,West,18,other,MOD+,CHOP,False,1
+train,2023,400-300,West,18,other,MOD+,none,False,1
+val,2024,200-150,Central-N,0,jet,MOD+,CAT,False,1
+val,2024,200-150,Central-N,0,jet,MOD+,CHOP,False,15
+val,2024,200-150,Central-N,0,jet,MOD+,none,False,18
+val,2024,200-150,Central-N,0,jet,NEG/SMOOTH,CHOP,False,1
+val,2024,200-150,Central-N,0,jet,NEG/SMOOTH,none,False,16
+val,2024,200-150,Central-N,0,jet,outside (LGT/UNK),CHOP,False,23
+val,2024,200-150,Central-N,0,jet,outside (LGT/UNK),none,False,5
+val,2024,200-150,Central-N,0,other,MOD+,CHOP,False,4
+val,2024,200-150,Central-N,0,other,MOD+,none,False,2
+val,2024,200-150,Central-N,0,other,NEG/SMOOTH,none,False,1
+val,2024,200-150,Central-N,0,other,outside (LGT/UNK),CHOP,False,1
+val,2024,200-150,Central-N,0,other,outside (LGT/UNK),none,False,1
+val,2024,200-150,Central-N,6,jet,MOD+,CHOP,False,2
+val,2024,200-150,Central-N,6,jet,MOD+,none,False,1
+val,2024,200-150,Central-N,6,jet,NEG/SMOOTH,none,False,1
+val,2024,200-150,Central-N,6,jet,outside (LGT/UNK),CHOP,False,1
+val,2024,200-150,Central-N,6,jet,outside (LGT/UNK),none,False,2
+val,2024,200-150,Central-N,12,jet,MOD+,CHOP,False,6
+val,2024,200-150,Central-N,12,jet,MOD+,none,False,7
+val,2024,200-150,Central-N,12,jet,NEG/SMOOTH,none,False,5
+val,2024,200-150,Central-N,12,jet,outside (LGT/UNK),CHOP,False,23
+val,2024,200-150,Central-N,12,jet,outside (LGT/UNK),none,False,2
+val,2024,200-150,Central-N,12,other,MOD+,none,False,1
+val,2024,200-150,Central-N,12,other,NEG/SMOOTH,none,False,2
+val,2024,200-150,Central-N,12,other,outside (LGT/UNK),CHOP,False,2
+val,2024,200-150,Central-N,12,other,outside (LGT/UNK),none,False,4
+val,2024,200-150,Central-N,18,jet,MOD+,CHOP,False,12
+val,2024,200-150,Central-N,18,jet,MOD+,none,False,10
+val,2024,200-150,Central-N,18,jet,NEG/SMOOTH,none,False,17
+val,2024,200-150,Central-N,18,jet,outside (LGT/UNK),CHOP,False,30
+val,2024,200-150,Central-N,18,jet,outside (LGT/UNK),none,False,5
+val,2024,200-150,Central-N,18,other,MOD+,CHOP,False,5
+val,2024,200-150,Central-N,18,other,MOD+,none,False,1
+val,2024,200-150,Central-N,18,other,NEG/SMOOTH,none,False,1
+val,2024,200-150,Central-N,18,other,outside (LGT/UNK),CHOP,False,1
+val,2024,200-150,Central-S,0,jet,MOD+,CHOP,False,19
+val,2024,200-150,Central-S,0,jet,MOD+,none,False,10
+val,2024,200-150,Central-S,0,jet,NEG/SMOOTH,none,False,4
+val,2024,200-150,Central-S,0,jet,outside (LGT/UNK),CAT,False,1
+val,2024,200-150,Central-S,0,jet,outside (LGT/UNK),CHOP,False,5
+val,2024,200-150,Central-S,0,jet,outside (LGT/UNK),OTHER,False,1
+val,2024,200-150,Central-S,0,jet,outside (LGT/UNK),none,False,1
+val,2024,200-150,Central-S,0,other,MOD+,none,False,1
+val,2024,200-150,Central-S,0,other,NEG/SMOOTH,none,False,1
+val,2024,200-150,Central-S,6,jet,outside (LGT/UNK),CHOP,False,1
+val,2024,200-150,Central-S,6,other,MOD+,CHOP,False,1
+val,2024,200-150,Central-S,12,jet,MOD+,CHOP,False,3
+val,2024,200-150,Central-S,12,jet,MOD+,none,False,5
+val,2024,200-150,Central-S,12,jet,NEG/SMOOTH,none,False,1
+val,2024,200-150,Central-S,12,jet,outside (LGT/UNK),CHOP,False,1
+val,2024,200-150,Central-S,12,jet,outside (LGT/UNK),none,False,1
+val,2024,200-150,Central-S,18,jet,MOD+,CHOP,False,6
+val,2024,200-150,Central-S,18,jet,MOD+,none,False,7
+val,2024,200-150,Central-S,18,jet,outside (LGT/UNK),CHOP,False,5
+val,2024,200-150,Central-S,18,jet,outside (LGT/UNK),none,False,1
+val,2024,200-150,East-N,0,jet,MOD+,CHOP,False,36
+val,2024,200-150,East-N,0,jet,MOD+,none,False,27
+val,2024,200-150,East-N,0,jet,NEG/SMOOTH,none,False,24
+val,2024,200-150,East-N,0,jet,outside (LGT/UNK),CAT,False,2
+val,2024,200-150,East-N,0,jet,outside (LGT/UNK),CHOP,False,33
+val,2024,200-150,East-N,0,jet,outside (LGT/UNK),OTHER,False,1
+val,2024,200-150,East-N,0,jet,outside (LGT/UNK),none,False,9
+val,2024,200-150,East-N,0,other,MOD+,CAT,False,1
+val,2024,200-150,East-N,0,other,MOD+,none,False,1
+val,2024,200-150,East-N,0,other,NEG/SMOOTH,none,False,2
+val,2024,200-150,East-N,0,other,outside (LGT/UNK),CHOP,False,4
+val,2024,200-150,East-N,0,other,outside (LGT/UNK),none,False,2
+val,2024,200-150,East-N,0,piston,MOD+,none,False,1
+val,2024,200-150,East-N,6,jet,MOD+,CHOP,False,5
+val,2024,200-150,East-N,6,jet,MOD+,none,False,6
+val,2024,200-150,East-N,6,jet,NEG/SMOOTH,none,False,4
+val,2024,200-150,East-N,6,jet,outside (LGT/UNK),CHOP,False,1
+val,2024,200-150,East-N,6,jet,outside (LGT/UNK),none,False,3
+val,2024,200-150,East-N,6,other,MOD+,CAT,False,1
+val,2024,200-150,East-N,6,other,MOD+,CHOP,False,1
+val,2024,200-150,East-N,6,other,outside (LGT/UNK),CHOP,False,2
+val,2024,200-150,East-N,12,jet,MOD+,CHOP,False,15
+val,2024,200-150,East-N,12,jet,MOD+,none,False,8
+val,2024,200-150,East-N,12,jet,NEG/SMOOTH,none,False,21
+val,2024,200-150,East-N,12,jet,outside (LGT/UNK),CAT,False,3
+val,2024,200-150,East-N,12,jet,outside (LGT/UNK),CHOP,False,33
+val,2024,200-150,East-N,12,jet,outside (LGT/UNK),none,False,7
+val,2024,200-150,East-N,12,other,MOD+,CHOP,False,1
+val,2024,200-150,East-N,12,other,MOD+,none,False,6
+val,2024,200-150,East-N,12,other,NEG/SMOOTH,none,False,4
+val,2024,200-150,East-N,12,other,outside (LGT/UNK),CHOP,False,1
+val,2024,200-150,East-N,12,piston,NEG/SMOOTH,none,False,1
+val,2024,200-150,East-N,18,jet,MOD+,CAT,False,1
+val,2024,200-150,East-N,18,jet,MOD+,CHOP,False,19
+val,2024,200-150,East-N,18,jet,MOD+,none,False,22
+val,2024,200-150,East-N,18,jet,NEG/SMOOTH,none,False,13
+val,2024,200-150,East-N,18,jet,outside (LGT/UNK),CHOP,False,23
+val,2024,200-150,East-N,18,jet,outside (LGT/UNK),OTHER,False,1
+val,2024,200-150,East-N,18,jet,outside (LGT/UNK),none,False,6
+val,2024,200-150,East-N,18,other,MOD+,CHOP,False,3
+val,2024,200-150,East-N,18,other,MOD+,none,False,3
+val,2024,200-150,East-N,18,other,outside (LGT/UNK),CHOP,False,1
+val,2024,200-150,East-S,0,jet,MOD+,CAT,False,3
+val,2024,200-150,East-S,0,jet,MOD+,CHOP,False,19
+val,2024,200-150,East-S,0,jet,MOD+,none,False,19
+val,2024,200-150,East-S,0,jet,NEG/SMOOTH,CAT,False,2
+val,2024,200-150,East-S,0,jet,NEG/SMOOTH,CHOP,False,9
+val,2024,200-150,East-S,0,jet,NEG/SMOOTH,none,False,34
+val,2024,200-150,East-S,0,jet,outside (LGT/UNK),CHOP,False,32
+val,2024,200-150,East-S,0,jet,outside (LGT/UNK),none,False,4
+val,2024,200-150,East-S,0,other,MOD+,CHOP,False,1
+val,2024,200-150,East-S,0,other,MOD+,none,False,3
+val,2024,200-150,East-S,0,other,NEG/SMOOTH,none,False,1
+val,2024,200-150,East-S,0,other,outside (LGT/UNK),CHOP,False,3
+val,2024,200-150,East-S,0,other,outside (LGT/UNK),none,False,1
+val,2024,200-150,East-S,6,jet,NEG/SMOOTH,none,False,6
+val,2024,200-150,East-S,6,jet,outside (LGT/UNK),CHOP,False,3
+val,2024,200-150,East-S,6,jet,outside (LGT/UNK),none,False,2
+val,2024,200-150,East-S,6,other,outside (LGT/UNK),none,False,1
+val,2024,200-150,East-S,12,jet,MOD+,CAT,False,3
+val,2024,200-150,East-S,12,jet,MOD+,CHOP,False,10
+val,2024,200-150,East-S,12,jet,MOD+,none,False,16
+val,2024,200-150,East-S,12,jet,NEG/SMOOTH,none,False,23
+val,2024,200-150,East-S,12,jet,outside (LGT/UNK),CHOP,False,21
+val,2024,200-150,East-S,12,jet,outside (LGT/UNK),none,False,8
+val,2024,200-150,East-S,12,other,MOD+,CAT,False,1
+val,2024,200-150,East-S,12,other,NEG/SMOOTH,none,False,1
+val,2024,200-150,East-S,12,other,outside (LGT/UNK),CHOP,False,2
+val,2024,200-150,East-S,18,jet,MOD+,CAT,False,4
+val,2024,200-150,East-S,18,jet,MOD+,CHOP,False,25
+val,2024,200-150,East-S,18,jet,MOD+,none,False,22
+val,2024,200-150,East-S,18,jet,NEG/SMOOTH,CHOP,False,1
+val,2024,200-150,East-S,18,jet,NEG/SMOOTH,none,False,19
+val,2024,200-150,East-S,18,jet,outside (LGT/UNK),CHOP,False,16
+val,2024,200-150,East-S,18,jet,outside (LGT/UNK),none,False,5
+val,2024,200-150,East-S,18,other,MOD+,CHOP,False,1
+val,2024,200-150,East-S,18,other,NEG/SMOOTH,none,False,2
+val,2024,200-150,East-S,18,other,outside (LGT/UNK),CHOP,False,1
+val,2024,200-150,East-S,18,other,outside (LGT/UNK),none,False,1
+val,2024,200-150,Mountain,0,jet,MOD+,CAT,False,1
+val,2024,200-150,Mountain,0,jet,MOD+,CHOP,False,22
+val,2024,200-150,Mountain,0,jet,MOD+,OTHER,False,1
+val,2024,200-150,Mountain,0,jet,MOD+,none,False,12
+val,2024,200-150,Mountain,0,jet,NEG/SMOOTH,CHOP,False,2
+val,2024,200-150,Mountain,0,jet,NEG/SMOOTH,none,False,22
+val,2024,200-150,Mountain,0,jet,outside (LGT/UNK),CAT,False,1
+val,2024,200-150,Mountain,0,jet,outside (LGT/UNK),CHOP,False,12
+val,2024,200-150,Mountain,0,jet,outside (LGT/UNK),OTHER,False,1
+val,2024,200-150,Mountain,0,jet,outside (LGT/UNK),none,False,4
+val,2024,200-150,Mountain,0,other,MOD+,none,False,2
+val,2024,200-150,Mountain,0,other,NEG/SMOOTH,none,False,4
+val,2024,200-150,Mountain,0,other,outside (LGT/UNK),CHOP,False,3
+val,2024,200-150,Mountain,0,other,outside (LGT/UNK),none,False,1
+val,2024,200-150,Mountain,6,jet,MOD+,CHOP,False,3
+val,2024,200-150,Mountain,6,jet,MOD+,none,False,1
+val,2024,200-150,Mountain,6,jet,NEG/SMOOTH,none,False,2
+val,2024,200-150,Mountain,6,jet,outside (LGT/UNK),CHOP,False,1
+val,2024,200-150,Mountain,12,jet,MOD+,CHOP,False,1
+val,2024,200-150,Mountain,12,jet,MOD+,none,False,1
+val,2024,200-150,Mountain,12,jet,outside (LGT/UNK),CHOP,False,2
+val,2024,200-150,Mountain,18,jet,MOD+,CAT,False,5
+val,2024,200-150,Mountain,18,jet,MOD+,CHOP,False,15
+val,2024,200-150,Mountain,18,jet,MOD+,OTHER,False,1
+val,2024,200-150,Mountain,18,jet,MOD+,none,False,14
+val,2024,200-150,Mountain,18,jet,NEG/SMOOTH,CHOP,False,1
+val,2024,200-150,Mountain,18,jet,NEG/SMOOTH,none,False,10
+val,2024,200-150,Mountain,18,jet,outside (LGT/UNK),CAT,False,2
+val,2024,200-150,Mountain,18,jet,outside (LGT/UNK),CHOP,False,15
+val,2024,200-150,Mountain,18,jet,outside (LGT/UNK),none,False,8
+val,2024,200-150,Mountain,18,other,MOD+,CAT,False,1
+val,2024,200-150,Mountain,18,other,MOD+,CHOP,False,1
+val,2024,200-150,Mountain,18,other,MOD+,none,False,1
+val,2024,200-150,Mountain,18,other,outside (LGT/UNK),none,False,1
+val,2024,200-150,West,0,jet,MOD+,CHOP,False,3
+val,2024,200-150,West,0,jet,MOD+,none,False,5
+val,2024,200-150,West,0,jet,outside (LGT/UNK),none,False,1
+val,2024,200-150,West,0,other,MOD+,CHOP,False,1
+val,2024,200-150,West,0,other,MOD+,none,False,1
+val,2024,200-150,West,6,jet,MOD+,CHOP,False,1
+val,2024,200-150,West,6,jet,MOD+,none,False,1
+val,2024,200-150,West,6,jet,outside (LGT/UNK),CHOP,False,1
+val,2024,200-150,West,12,jet,MOD+,CHOP,False,1
+val,2024,200-150,West,12,jet,MOD+,none,False,1
+val,2024,200-150,West,12,jet,outside (LGT/UNK),CHOP,False,1
+val,2024,200-150,West,18,jet,MOD+,CAT,False,1
+val,2024,200-150,West,18,jet,MOD+,CHOP,False,3
+val,2024,200-150,West,18,jet,MOD+,none,False,1
+val,2024,200-150,West,18,jet,NEG/SMOOTH,none,False,2
+val,2024,200-150,West,18,jet,outside (LGT/UNK),CAT,False,1
+val,2024,200-150,West,18,jet,outside (LGT/UNK),CHOP,False,1
+val,2024,200-150,West,18,jet,outside (LGT/UNK),none,False,2
+val,2024,250-200,Central-N,0,jet,MOD+,CAT,False,5
+val,2024,250-200,Central-N,0,jet,MOD+,CHOP,False,72
+val,2024,250-200,Central-N,0,jet,MOD+,none,False,71
+val,2024,250-200,Central-N,0,jet,NEG/SMOOTH,CHOP,False,1
+val,2024,250-200,Central-N,0,jet,NEG/SMOOTH,none,False,111
+val,2024,250-200,Central-N,0,jet,NEG/SMOOTH,none,True,1
+val,2024,250-200,Central-N,0,jet,outside (LGT/UNK),CAT,False,3
+val,2024,250-200,Central-N,0,jet,outside (LGT/UNK),CHOP,False,121
+val,2024,250-200,Central-N,0,jet,outside (LGT/UNK),none,False,47
+val,2024,250-200,Central-N,0,other,MOD+,CAT,False,1
+val,2024,250-200,Central-N,0,other,MOD+,CHOP,False,5
+val,2024,250-200,Central-N,0,other,MOD+,none,False,3
+val,2024,250-200,Central-N,0,other,NEG/SMOOTH,none,False,6
+val,2024,250-200,Central-N,0,other,outside (LGT/UNK),CHOP,False,6
+val,2024,250-200,Central-N,6,jet,MOD+,CHOP,False,5
+val,2024,250-200,Central-N,6,jet,MOD+,none,False,6
+val,2024,250-200,Central-N,6,jet,NEG/SMOOTH,none,False,5
+val,2024,250-200,Central-N,6,jet,outside (LGT/UNK),CHOP,False,8
+val,2024,250-200,Central-N,6,jet,outside (LGT/UNK),none,False,1
+val,2024,250-200,Central-N,6,other,MOD+,CHOP,False,1
+val,2024,250-200,Central-N,6,other,MOD+,none,False,2
+val,2024,250-200,Central-N,12,jet,MOD+,CAT,False,1
+val,2024,250-200,Central-N,12,jet,MOD+,CHOP,False,44
+val,2024,250-200,Central-N,12,jet,MOD+,none,False,22
+val,2024,250-200,Central-N,12,jet,NEG/SMOOTH,CHOP,False,1
+val,2024,250-200,Central-N,12,jet,NEG/SMOOTH,none,False,61
+val,2024,250-200,Central-N,12,jet,outside (LGT/UNK),CHOP,False,72
+val,2024,250-200,Central-N,12,jet,outside (LGT/UNK),none,False,22
+val,2024,250-200,Central-N,12,other,MOD+,CHOP,False,3
+val,2024,250-200,Central-N,12,other,MOD+,none,False,2
+val,2024,250-200,Central-N,12,other,NEG/SMOOTH,none,False,3
+val,2024,250-200,Central-N,12,other,outside (LGT/UNK),CHOP,False,3
+val,2024,250-200,Central-N,18,jet,MOD+,CAT,False,1
+val,2024,250-200,Central-N,18,jet,MOD+,CHOP,False,40
+val,2024,250-200,Central-N,18,jet,MOD+,none,False,35
+val,2024,250-200,Central-N,18,jet,NEG/SMOOTH,none,False,87
+val,2024,250-200,Central-N,18,jet,outside (LGT/UNK),CHOP,False,66
+val,2024,250-200,Central-N,18,jet,outside (LGT/UNK),none,False,23
+val,2024,250-200,Central-N,18,other,MOD+,none,False,1
+val,2024,250-200,Central-N,18,other,NEG/SMOOTH,CHOP,False,1
+val,2024,250-200,Central-N,18,other,NEG/SMOOTH,none,False,1
+val,2024,250-200,Central-N,18,other,outside (LGT/UNK),CHOP,False,5
+val,2024,250-200,Central-N,18,other,outside (LGT/UNK),none,False,1
+val,2024,250-200,Central-S,0,jet,MOD+,CAT,False,4
+val,2024,250-200,Central-S,0,jet,MOD+,CHOP,False,57
+val,2024,250-200,Central-S,0,jet,MOD+,none,False,36
+val,2024,250-200,Central-S,0,jet,NEG/SMOOTH,CHOP,False,1
+val,2024,250-200,Central-S,0,jet,NEG/SMOOTH,none,False,8
+val,2024,250-200,Central-S,0,jet,outside (LGT/UNK),CAT,False,5
+val,2024,250-200,Central-S,0,jet,outside (LGT/UNK),CHOP,False,18
+val,2024,250-200,Central-S,0,jet,outside (LGT/UNK),none,False,12
+val,2024,250-200,Central-S,0,other,MOD+,CHOP,False,2
+val,2024,250-200,Central-S,0,other,MOD+,none,False,6
+val,2024,250-200,Central-S,0,other,outside (LGT/UNK),none,False,1
+val,2024,250-200,Central-S,6,jet,MOD+,CHOP,False,3
+val,2024,250-200,Central-S,6,jet,MOD+,none,False,2
+val,2024,250-200,Central-S,12,jet,MOD+,CHOP,False,30
+val,2024,250-200,Central-S,12,jet,MOD+,none,False,8
+val,2024,250-200,Central-S,12,jet,NEG/SMOOTH,CHOP,False,1
+val,2024,250-200,Central-S,12,jet,NEG/SMOOTH,none,False,4
+val,2024,250-200,Central-S,12,jet,outside (LGT/UNK),CAT,False,1
+val,2024,250-200,Central-S,12,jet,outside (LGT/UNK),CHOP,False,4
+val,2024,250-200,Central-S,12,jet,outside (LGT/UNK),none,False,1
+val,2024,250-200,Central-S,12,other,MOD+,none,False,3
+val,2024,250-200,Central-S,12,other,outside (LGT/UNK),none,False,1
+val,2024,250-200,Central-S,18,jet,MOD+,CAT,False,2
+val,2024,250-200,Central-S,18,jet,MOD+,CHOP,False,27
+val,2024,250-200,Central-S,18,jet,MOD+,none,False,23
+val,2024,250-200,Central-S,18,jet,NEG/SMOOTH,CAT,False,1
+val,2024,250-200,Central-S,18,jet,NEG/SMOOTH,CHOP,False,1
+val,2024,250-200,Central-S,18,jet,NEG/SMOOTH,none,False,5
+val,2024,250-200,Central-S,18,jet,outside (LGT/UNK),CHOP,False,8
+val,2024,250-200,Central-S,18,jet,outside (LGT/UNK),CHOP,True,1
+val,2024,250-200,Central-S,18,jet,outside (LGT/UNK),none,False,4
+val,2024,250-200,Central-S,18,other,MOD+,none,False,2
+val,2024,250-200,Central-S,18,other,outside (LGT/UNK),CHOP,False,1
+val,2024,250-200,East-N,0,jet,MOD+,CAT,False,7
+val,2024,250-200,East-N,0,jet,MOD+,CHOP,False,122
+val,2024,250-200,East-N,0,jet,MOD+,none,False,115
+val,2024,250-200,East-N,0,jet,NEG/SMOOTH,CHOP,False,1
+val,2024,250-200,East-N,0,jet,NEG/SMOOTH,none,False,116
+val,2024,250-200,East-N,0,jet,outside (LGT/UNK),CAT,False,8
+val,2024,250-200,East-N,0,jet,outside (LGT/UNK),CHOP,False,218
+val,2024,250-200,East-N,0,jet,outside (LGT/UNK),none,False,69
+val,2024,250-200,East-N,0,other,MOD+,CAT,False,2
+val,2024,250-200,East-N,0,other,MOD+,CHOP,False,3
+val,2024,250-200,East-N,0,other,MOD+,none,False,6
+val,2024,250-200,East-N,0,other,NEG/SMOOTH,CHOP,False,1
+val,2024,250-200,East-N,0,other,NEG/SMOOTH,none,False,8
+val,2024,250-200,East-N,0,other,outside (LGT/UNK),CHOP,False,6
+val,2024,250-200,East-N,0,other,outside (LGT/UNK),none,False,4
+val,2024,250-200,East-N,6,jet,MOD+,CHOP,False,9
+val,2024,250-200,East-N,6,jet,MOD+,none,False,9
+val,2024,250-200,East-N,6,jet,NEG/SMOOTH,none,False,15
+val,2024,250-200,East-N,6,jet,outside (LGT/UNK),CHOP,False,16
+val,2024,250-200,East-N,6,jet,outside (LGT/UNK),none,False,5
+val,2024,250-200,East-N,6,other,MOD+,CHOP,False,1
+val,2024,250-200,East-N,6,other,MOD+,none,False,2
+val,2024,250-200,East-N,6,other,NEG/SMOOTH,none,False,4
+val,2024,250-200,East-N,6,other,outside (LGT/UNK),CHOP,False,4
+val,2024,250-200,East-N,6,other,outside (LGT/UNK),none,False,4
+val,2024,250-200,East-N,12,jet,MOD+,CAT,False,9
+val,2024,250-200,East-N,12,jet,MOD+,CHOP,False,114
+val,2024,250-200,East-N,12,jet,MOD+,none,False,77
+val,2024,250-200,East-N,12,jet,NEG/SMOOTH,CHOP,False,2
+val,2024,250-200,East-N,12,jet,NEG/SMOOTH,none,False,94
+val,2024,250-200,East-N,12,jet,outside (LGT/UNK),CAT,False,2
+val,2024,250-200,East-N,12,jet,outside (LGT/UNK),CHOP,False,189
+val,2024,250-200,East-N,12,jet,outside (LGT/UNK),none,False,60
+val,2024,250-200,East-N,12,other,MOD+,CHOP,False,5
+val,2024,250-200,East-N,12,other,MOD+,none,False,5
+val,2024,250-200,East-N,12,other,NEG/SMOOTH,none,False,6
+val,2024,250-200,East-N,12,other,outside (LGT/UNK),CHOP,False,7
+val,2024,250-200,East-N,12,other,outside (LGT/UNK),none,False,6
+val,2024,250-200,East-N,18,jet,MOD+,CAT,False,4
+val,2024,250-200,East-N,18,jet,MOD+,CHOP,False,61
+val,2024,250-200,East-N,18,jet,MOD+,none,False,68
+val,2024,250-200,East-N,18,jet,NEG/SMOOTH,CHOP,False,3
+val,2024,250-200,East-N,18,jet,NEG/SMOOTH,none,False,62
+val,2024,250-200,East-N,18,jet,outside (LGT/UNK),CAT,False,3
+val,2024,250-200,East-N,18,jet,outside (LGT/UNK),CHOP,False,103
+val,2024,250-200,East-N,18,jet,outside (LGT/UNK),OTHER,False,1
+val,2024,250-200,East-N,18,jet,outside (LGT/UNK),none,False,38
+val,2024,250-200,East-N,18,other,MOD+,CHOP,False,8
+val,2024,250-200,East-N,18,other,MOD+,none,False,4
+val,2024,250-200,East-N,18,other,NEG/SMOOTH,CHOP,False,1
+val,2024,250-200,East-N,18,other,NEG/SMOOTH,none,False,8
+val,2024,250-200,East-N,18,other,outside (LGT/UNK),CHOP,False,8
+val,2024,250-200,East-N,18,other,outside (LGT/UNK),none,False,5
+val,2024,250-200,East-S,0,jet,MOD+,CAT,False,13
+val,2024,250-200,East-S,0,jet,MOD+,CHOP,False,105
+val,2024,250-200,East-S,0,jet,MOD+,none,False,80
+val,2024,250-200,East-S,0,jet,NEG/SMOOTH,CAT,False,2
+val,2024,250-200,East-S,0,jet,NEG/SMOOTH,CHOP,False,13
+val,2024,250-200,East-S,0,jet,NEG/SMOOTH,none,False,178
+val,2024,250-200,East-S,0,jet,NEG/SMOOTH,none,True,1
+val,2024,250-200,East-S,0,jet,outside (LGT/UNK),CAT,False,10
+val,2024,250-200,East-S,0,jet,outside (LGT/UNK),CHOP,False,225
+val,2024,250-200,East-S,0,jet,outside (LGT/UNK),none,False,53
+val,2024,250-200,East-S,0,other,MOD+,CHOP,False,2
+val,2024,250-200,East-S,0,other,MOD+,none,False,1
+val,2024,250-200,East-S,0,other,NEG/SMOOTH,CHOP,False,1
+val,2024,250-200,East-S,0,other,NEG/SMOOTH,none,False,9
+val,2024,250-200,East-S,0,other,outside (LGT/UNK),CHOP,False,8
+val,2024,250-200,East-S,0,other,outside (LGT/UNK),none,False,3
+val,2024,250-200,East-S,6,jet,MOD+,CAT,False,3
+val,2024,250-200,East-S,6,jet,MOD+,CHOP,False,2
+val,2024,250-200,East-S,6,jet,MOD+,none,False,6
+val,2024,250-200,East-S,6,jet,NEG/SMOOTH,CAT,False,1
+val,2024,250-200,East-S,6,jet,NEG/SMOOTH,none,False,24
+val,2024,250-200,East-S,6,jet,outside (LGT/UNK),CHOP,False,15
+val,2024,250-200,East-S,6,jet,outside (LGT/UNK),none,False,13
+val,2024,250-200,East-S,6,other,NEG/SMOOTH,none,False,4
+val,2024,250-200,East-S,12,jet,MOD+,CAT,False,4
+val,2024,250-200,East-S,12,jet,MOD+,CHOP,False,58
+val,2024,250-200,East-S,12,jet,MOD+,none,False,55
+val,2024,250-200,East-S,12,jet,NEG/SMOOTH,CAT,False,1
+val,2024,250-200,East-S,12,jet,NEG/SMOOTH,CHOP,False,12
+val,2024,250-200,East-S,12,jet,NEG/SMOOTH,none,False,141
+val,2024,250-200,East-S,12,jet,NEG/SMOOTH,none,True,1
+val,2024,250-200,East-S,12,jet,outside (LGT/UNK),CAT,False,1
+val,2024,250-200,East-S,12,jet,outside (LGT/UNK),CHOP,False,156
+val,2024,250-200,East-S,12,jet,outside (LGT/UNK),none,False,50
+val,2024,250-200,East-S,12,other,MOD+,CHOP,False,1
+val,2024,250-200,East-S,12,other,MOD+,none,False,3
+val,2024,250-200,East-S,12,other,NEG/SMOOTH,CHOP,False,1
+val,2024,250-200,East-S,12,other,NEG/SMOOTH,none,False,2
+val,2024,250-200,East-S,12,other,outside (LGT/UNK),CAT,False,2
+val,2024,250-200,East-S,12,other,outside (LGT/UNK),CHOP,False,6
+val,2024,250-200,East-S,12,piston,NEG/SMOOTH,none,False,1
+val,2024,250-200,East-S,18,jet,MOD+,CAT,False,3
+val,2024,250-200,East-S,18,jet,MOD+,CHOP,False,45
+val,2024,250-200,East-S,18,jet,MOD+,none,False,45
+val,2024,250-200,East-S,18,jet,NEG/SMOOTH,CAT,False,1
+val,2024,250-200,East-S,18,jet,NEG/SMOOTH,CHOP,False,6
+val,2024,250-200,East-S,18,jet,NEG/SMOOTH,none,False,120
+val,2024,250-200,East-S,18,jet,outside (LGT/UNK),CAT,False,5
+val,2024,250-200,East-S,18,jet,outside (LGT/UNK),CHOP,False,105
+val,2024,250-200,East-S,18,jet,outside (LGT/UNK),none,False,33
+val,2024,250-200,East-S,18,other,MOD+,CHOP,False,3
+val,2024,250-200,East-S,18,other,MOD+,none,False,2
+val,2024,250-200,East-S,18,other,NEG/SMOOTH,none,False,3
+val,2024,250-200,East-S,18,other,outside (LGT/UNK),CHOP,False,1
+val,2024,250-200,Mountain,0,jet,MOD+,CAT,False,10
+val,2024,250-200,Mountain,0,jet,MOD+,CHOP,False,51
+val,2024,250-200,Mountain,0,jet,MOD+,OTHER,False,1
+val,2024,250-200,Mountain,0,jet,MOD+,none,False,53
+val,2024,250-200,Mountain,0,jet,NEG/SMOOTH,none,False,47
+val,2024,250-200,Mountain,0,jet,outside (LGT/UNK),CAT,False,2
+val,2024,250-200,Mountain,0,jet,outside (LGT/UNK),CHOP,False,56
+val,2024,250-200,Mountain,0,jet,outside (LGT/UNK),CHOP,True,2
+val,2024,250-200,Mountain,0,jet,outside (LGT/UNK),OTHER,False,2
+val,2024,250-200,Mountain,0,jet,outside (LGT/UNK),none,False,13
+val,2024,250-200,Mountain,0,other,MOD+,CHOP,False,1
+val,2024,250-200,Mountain,0,other,MOD+,none,False,2
+val,2024,250-200,Mountain,0,other,NEG/SMOOTH,none,False,7
+val,2024,250-200,Mountain,0,other,outside (LGT/UNK),CHOP,False,3
+val,2024,250-200,Mountain,6,jet,MOD+,CAT,False,3
+val,2024,250-200,Mountain,6,jet,MOD+,CHOP,False,9
+val,2024,250-200,Mountain,6,jet,MOD+,none,False,10
+val,2024,250-200,Mountain,6,jet,NEG/SMOOTH,none,False,3
+val,2024,250-200,Mountain,6,jet,outside (LGT/UNK),CHOP,False,1
+val,2024,250-200,Mountain,6,jet,outside (LGT/UNK),OTHER,False,1
+val,2024,250-200,Mountain,12,jet,MOD+,CAT,False,3
+val,2024,250-200,Mountain,12,jet,MOD+,CHOP,False,8
+val,2024,250-200,Mountain,12,jet,MOD+,none,False,9
+val,2024,250-200,Mountain,12,jet,NEG/SMOOTH,none,False,13
+val,2024,250-200,Mountain,12,jet,outside (LGT/UNK),CHOP,False,13
+val,2024,250-200,Mountain,12,jet,outside (LGT/UNK),OTHER,False,1
+val,2024,250-200,Mountain,12,jet,outside (LGT/UNK),none,False,5
+val,2024,250-200,Mountain,12,other,MOD+,CAT,False,1
+val,2024,250-200,Mountain,12,other,NEG/SMOOTH,none,False,1
+val,2024,250-200,Mountain,12,other,outside (LGT/UNK),CHOP,False,2
+val,2024,250-200,Mountain,18,jet,MOD+,CAT,False,10
+val,2024,250-200,Mountain,18,jet,MOD+,CHOP,False,34
+val,2024,250-200,Mountain,18,jet,MOD+,none,False,19
+val,2024,250-200,Mountain,18,jet,NEG/SMOOTH,CHOP,False,1
+val,2024,250-200,Mountain,18,jet,NEG/SMOOTH,none,False,38
+val,2024,250-200,Mountain,18,jet,outside (LGT/UNK),CHOP,False,49
+val,2024,250-200,Mountain,18,jet,outside (LGT/UNK),none,False,7
+val,2024,250-200,Mountain,18,other,MOD+,CAT,False,2
+val,2024,250-200,Mountain,18,other,MOD+,CHOP,False,1
+val,2024,250-200,Mountain,18,other,MOD+,none,False,2
+val,2024,250-200,Mountain,18,other,NEG/SMOOTH,none,False,1
+val,2024,250-200,Mountain,18,other,outside (LGT/UNK),CHOP,False,2
+val,2024,250-200,West,0,jet,MOD+,CHOP,False,8
+val,2024,250-200,West,0,jet,MOD+,none,False,18
+val,2024,250-200,West,0,jet,NEG/SMOOTH,none,False,6
+val,2024,250-200,West,0,jet,outside (LGT/UNK),CHOP,False,7
+val,2024,250-200,West,0,other,MOD+,CHOP,False,2
+val,2024,250-200,West,0,other,MOD+,none,False,1
+val,2024,250-200,West,6,jet,MOD+,CHOP,False,2
+val,2024,250-200,West,6,jet,MOD+,none,False,5
+val,2024,250-200,West,6,jet,outside (LGT/UNK),none,False,1
+val,2024,250-200,West,12,jet,MOD+,CHOP,False,2
+val,2024,250-200,West,12,jet,MOD+,none,False,1
+val,2024,250-200,West,12,jet,outside (LGT/UNK),CHOP,False,2
+val,2024,250-200,West,12,other,MOD+,none,False,1
+val,2024,250-200,West,18,jet,MOD+,CAT,False,1
+val,2024,250-200,West,18,jet,MOD+,CHOP,False,7
+val,2024,250-200,West,18,jet,MOD+,none,False,17
+val,2024,250-200,West,18,jet,NEG/SMOOTH,none,False,7
+val,2024,250-200,West,18,jet,outside (LGT/UNK),CHOP,False,5
+val,2024,250-200,West,18,jet,outside (LGT/UNK),none,False,2
+val,2024,250-200,West,18,other,MOD+,CHOP,False,1
+val,2024,250-200,West,18,other,MOD+,none,False,3
+val,2024,250-200,West,18,piston,MOD+,none,False,1
+val,2024,300-250,Central-N,0,jet,MOD+,CAT,False,1
+val,2024,300-250,Central-N,0,jet,MOD+,CHOP,False,37
+val,2024,300-250,Central-N,0,jet,MOD+,none,False,26
+val,2024,300-250,Central-N,0,jet,NEG/SMOOTH,CHOP,False,1
+val,2024,300-250,Central-N,0,jet,NEG/SMOOTH,none,False,38
+val,2024,300-250,Central-N,0,jet,outside (LGT/UNK),CAT,False,1
+val,2024,300-250,Central-N,0,jet,outside (LGT/UNK),CHOP,False,56
+val,2024,300-250,Central-N,0,jet,outside (LGT/UNK),none,False,18
+val,2024,300-250,Central-N,0,other,MOD+,CAT,False,1
+val,2024,300-250,Central-N,0,other,MOD+,CHOP,False,2
+val,2024,300-250,Central-N,0,other,MOD+,none,False,1
+val,2024,300-250,Central-N,0,other,NEG/SMOOTH,none,False,6
+val,2024,300-250,Central-N,0,other,outside (LGT/UNK),CHOP,False,2
+val,2024,300-250,Central-N,0,other,outside (LGT/UNK),none,False,1
+val,2024,300-250,Central-N,6,jet,MOD+,CAT,False,1
+val,2024,300-250,Central-N,6,jet,MOD+,CHOP,False,1
+val,2024,300-250,Central-N,6,jet,MOD+,none,False,5
+val,2024,300-250,Central-N,6,jet,NEG/SMOOTH,none,False,1
+val,2024,300-250,Central-N,6,jet,outside (LGT/UNK),CHOP,False,2
+val,2024,300-250,Central-N,6,jet,outside (LGT/UNK),none,False,1
+val,2024,300-250,Central-N,6,other,MOD+,none,False,1
+val,2024,300-250,Central-N,12,jet,MOD+,CHOP,False,17
+val,2024,300-250,Central-N,12,jet,MOD+,none,False,7
+val,2024,300-250,Central-N,12,jet,NEG/SMOOTH,none,False,19
+val,2024,300-250,Central-N,12,jet,outside (LGT/UNK),CHOP,False,31
+val,2024,300-250,Central-N,12,jet,outside (LGT/UNK),none,False,12
+val,2024,300-250,Central-N,12,other,NEG/SMOOTH,none,False,1
+val,2024,300-250,Central-N,12,other,outside (LGT/UNK),none,False,2
+val,2024,300-250,Central-N,12,turboprop,outside (LGT/UNK),CHOP,True,1
+val,2024,300-250,Central-N,18,jet,MOD+,CAT,False,1
+val,2024,300-250,Central-N,18,jet,MOD+,CHOP,False,15
+val,2024,300-250,Central-N,18,jet,MOD+,none,False,16
+val,2024,300-250,Central-N,18,jet,NEG/SMOOTH,none,False,31
+val,2024,300-250,Central-N,18,jet,outside (LGT/UNK),CAT,False,1
+val,2024,300-250,Central-N,18,jet,outside (LGT/UNK),CHOP,False,26
+val,2024,300-250,Central-N,18,jet,outside (LGT/UNK),none,False,10
+val,2024,300-250,Central-N,18,other,MOD+,CHOP,False,2
+val,2024,300-250,Central-N,18,other,NEG/SMOOTH,none,False,2
+val,2024,300-250,Central-N,18,turboprop,NEG/SMOOTH,none,False,1
+val,2024,300-250,Central-S,0,jet,MOD+,CHOP,False,20
+val,2024,300-250,Central-S,0,jet,MOD+,none,False,15
+val,2024,300-250,Central-S,0,jet,NEG/SMOOTH,none,False,2
+val,2024,300-250,Central-S,0,jet,outside (LGT/UNK),CAT,False,2
+val,2024,300-250,Central-S,0,jet,outside (LGT/UNK),CHOP,False,12
+val,2024,300-250,Central-S,0,jet,outside (LGT/UNK),none,False,6
+val,2024,300-250,Central-S,0,other,MOD+,none,False,1
+val,2024,300-250,Central-S,6,jet,MOD+,CHOP,False,1
+val,2024,300-250,Central-S,6,jet,MOD+,none,False,6
+val,2024,300-250,Central-S,6,jet,outside (LGT/UNK),CHOP,False,1
+val,2024,300-250,Central-S,12,jet,MOD+,CHOP,False,12
+val,2024,300-250,Central-S,12,jet,MOD+,none,False,6
+val,2024,300-250,Central-S,12,jet,NEG/SMOOTH,none,False,1
+val,2024,300-250,Central-S,12,jet,outside (LGT/UNK),CHOP,False,3
+val,2024,300-250,Central-S,12,jet,outside (LGT/UNK),none,False,1
+val,2024,300-250,Central-S,12,other,MOD+,none,False,2
+val,2024,300-250,Central-S,12,other,NEG/SMOOTH,none,False,1
+val,2024,300-250,Central-S,18,jet,MOD+,CAT,False,1
+val,2024,300-250,Central-S,18,jet,MOD+,CHOP,False,8
+val,2024,300-250,Central-S,18,jet,MOD+,none,False,9
+val,2024,300-250,Central-S,18,jet,outside (LGT/UNK),CHOP,False,4
+val,2024,300-250,Central-S,18,jet,outside (LGT/UNK),none,False,3
+val,2024,300-250,Central-S,18,other,MOD+,none,False,1
+val,2024,300-250,Central-S,18,turboprop,MOD+,CHOP,False,1
+val,2024,300-250,East-N,0,jet,MOD+,CAT,False,5
+val,2024,300-250,East-N,0,jet,MOD+,CHOP,False,52
+val,2024,300-250,East-N,0,jet,MOD+,none,False,55
+val,2024,300-250,East-N,0,jet,NEG/SMOOTH,none,False,60
+val,2024,300-250,East-N,0,jet,outside (LGT/UNK),CAT,False,1
+val,2024,300-250,East-N,0,jet,outside (LGT/UNK),CHOP,False,79
+val,2024,300-250,East-N,0,jet,outside (LGT/UNK),none,False,26
+val,2024,300-250,East-N,0,other,MOD+,CAT,False,2
+val,2024,300-250,East-N,0,other,MOD+,CHOP,False,6
+val,2024,300-250,East-N,0,other,MOD+,none,False,5
+val,2024,300-250,East-N,0,other,NEG/SMOOTH,none,False,3
+val,2024,300-250,East-N,0,other,outside (LGT/UNK),CHOP,False,5
+val,2024,300-250,East-N,6,jet,MOD+,CHOP,False,4
+val,2024,300-250,East-N,6,jet,MOD+,none,False,5
+val,2024,300-250,East-N,6,jet,NEG/SMOOTH,none,False,8
+val,2024,300-250,East-N,6,jet,outside (LGT/UNK),CHOP,False,4
+val,2024,300-250,East-N,6,jet,outside (LGT/UNK),none,False,3
+val,2024,300-250,East-N,6,other,MOD+,CHOP,False,1
+val,2024,300-250,East-N,6,other,MOD+,none,False,1
+val,2024,300-250,East-N,6,other,NEG/SMOOTH,CHOP,False,1
+val,2024,300-250,East-N,6,other,NEG/SMOOTH,none,False,1
+val,2024,300-250,East-N,12,jet,MOD+,CAT,False,1
+val,2024,300-250,East-N,12,jet,MOD+,CHOP,False,30
+val,2024,300-250,East-N,12,jet,MOD+,OTHER,False,1
+val,2024,300-250,East-N,12,jet,MOD+,none,False,33
+val,2024,300-250,East-N,12,jet,NEG/SMOOTH,CAT,False,1
+val,2024,300-250,East-N,12,jet,NEG/SMOOTH,CHOP,False,1
+val,2024,300-250,East-N,12,jet,NEG/SMOOTH,none,False,31
+val,2024,300-250,East-N,12,jet,outside (LGT/UNK),CAT,False,6
+val,2024,300-250,East-N,12,jet,outside (LGT/UNK),CHOP,False,83
+val,2024,300-250,East-N,12,jet,outside (LGT/UNK),none,False,27
+val,2024,300-250,East-N,12,other,MOD+,CHOP,False,1
+val,2024,300-250,East-N,12,other,MOD+,none,False,1
+val,2024,300-250,East-N,12,other,NEG/SMOOTH,none,False,2
+val,2024,300-250,East-N,12,other,outside (LGT/UNK),CHOP,False,6
+val,2024,300-250,East-N,12,other,outside (LGT/UNK),none,False,1
+val,2024,300-250,East-N,18,jet,MOD+,CAT,False,1
+val,2024,300-250,East-N,18,jet,MOD+,CHOP,False,41
+val,2024,300-250,East-N,18,jet,MOD+,none,False,28
+val,2024,300-250,East-N,18,jet,NEG/SMOOTH,none,False,29
+val,2024,300-250,East-N,18,jet,outside (LGT/UNK),CAT,False,2
+val,2024,300-250,East-N,18,jet,outside (LGT/UNK),CHOP,False,46
+val,2024,300-250,East-N,18,jet,outside (LGT/UNK),none,False,12
+val,2024,300-250,East-N,18,other,MOD+,CHOP,False,3
+val,2024,300-250,East-N,18,other,MOD+,none,False,2
+val,2024,300-250,East-N,18,other,outside (LGT/UNK),CHOP,False,2
+val,2024,300-250,East-N,18,other,outside (LGT/UNK),none,False,2
+val,2024,300-250,East-S,0,jet,MOD+,CAT,False,10
+val,2024,300-250,East-S,0,jet,MOD+,CHOP,False,36
+val,2024,300-250,East-S,0,jet,MOD+,none,False,36
+val,2024,300-250,East-S,0,jet,NEG/SMOOTH,CAT,False,1
+val,2024,300-250,East-S,0,jet,NEG/SMOOTH,CHOP,False,3
+val,2024,300-250,East-S,0,jet,NEG/SMOOTH,none,False,48
+val,2024,300-250,East-S,0,jet,outside (LGT/UNK),CAT,False,1
+val,2024,300-250,East-S,0,jet,outside (LGT/UNK),CHOP,False,85
+val,2024,300-250,East-S,0,jet,outside (LGT/UNK),none,False,15
+val,2024,300-250,East-S,0,other,MOD+,none,False,2
+val,2024,300-250,East-S,0,other,NEG/SMOOTH,none,False,3
+val,2024,300-250,East-S,0,other,outside (LGT/UNK),CHOP,False,6
+val,2024,300-250,East-S,0,other,outside (LGT/UNK),none,False,2
+val,2024,300-250,East-S,6,jet,MOD+,CHOP,False,4
+val,2024,300-250,East-S,6,jet,MOD+,none,False,1
+val,2024,300-250,East-S,6,jet,NEG/SMOOTH,none,False,2
+val,2024,300-250,East-S,6,jet,outside (LGT/UNK),CHOP,False,2
+val,2024,300-250,East-S,6,jet,outside (LGT/UNK),none,False,2
+val,2024,300-250,East-S,6,other,MOD+,none,False,1
+val,2024,300-250,East-S,6,other,NEG/SMOOTH,none,False,1
+val,2024,300-250,East-S,6,other,outside (LGT/UNK),none,False,1
+val,2024,300-250,East-S,12,jet,MOD+,CAT,False,1
+val,2024,300-250,East-S,12,jet,MOD+,CHOP,False,26
+val,2024,300-250,East-S,12,jet,MOD+,none,False,35
+val,2024,300-250,East-S,12,jet,NEG/SMOOTH,CHOP,False,7
+val,2024,300-250,East-S,12,jet,NEG/SMOOTH,none,False,37
+val,2024,300-250,East-S,12,jet,outside (LGT/UNK),CAT,False,3
+val,2024,300-250,East-S,12,jet,outside (LGT/UNK),CHOP,False,62
+val,2024,300-250,East-S,12,jet,outside (LGT/UNK),none,False,20
+val,2024,300-250,East-S,12,other,NEG/SMOOTH,none,False,2
+val,2024,300-250,East-S,12,other,outside (LGT/UNK),CHOP,False,2
+val,2024,300-250,East-S,12,turboprop,MOD+,CHOP,False,2
+val,2024,300-250,East-S,18,jet,MOD+,CAT,False,1
+val,2024,300-250,East-S,18,jet,MOD+,CHOP,False,18
+val,2024,300-250,East-S,18,jet,MOD+,none,False,19
+val,2024,300-250,East-S,18,jet,NEG/SMOOTH,CHOP,False,2
+val,2024,300-250,East-S,18,jet,NEG/SMOOTH,none,False,40
+val,2024,300-250,East-S,18,jet,outside (LGT/UNK),CAT,False,1
+val,2024,300-250,East-S,18,jet,outside (LGT/UNK),CHOP,False,58
+val,2024,300-250,East-S,18,jet,outside (LGT/UNK),none,False,10
+val,2024,300-250,East-S,18,other,MOD+,none,False,1
+val,2024,300-250,East-S,18,other,NEG/SMOOTH,none,False,2
+val,2024,300-250,East-S,18,other,outside (LGT/UNK),CHOP,False,2
+val,2024,300-250,Mountain,0,jet,MOD+,CAT,False,4
+val,2024,300-250,Mountain,0,jet,MOD+,CHOP,False,21
+val,2024,300-250,Mountain,0,jet,MOD+,none,False,25
+val,2024,300-250,Mountain,0,jet,NEG/SMOOTH,none,False,11
+val,2024,300-250,Mountain,0,jet,outside (LGT/UNK),CHOP,False,16
+val,2024,300-250,Mountain,0,jet,outside (LGT/UNK),none,False,4
+val,2024,300-250,Mountain,0,other,MOD+,CHOP,False,1
+val,2024,300-250,Mountain,0,other,MOD+,none,False,1
+val,2024,300-250,Mountain,0,other,NEG/SMOOTH,none,False,1
+val,2024,300-250,Mountain,0,turboprop,NEG/SMOOTH,none,False,1
+val,2024,300-250,Mountain,6,jet,MOD+,CAT,False,1
+val,2024,300-250,Mountain,6,jet,MOD+,CHOP,False,2
+val,2024,300-250,Mountain,6,jet,MOD+,none,False,2
+val,2024,300-250,Mountain,6,jet,outside (LGT/UNK),CAT,False,1
+val,2024,300-250,Mountain,6,jet,outside (LGT/UNK),none,False,1
+val,2024,300-250,Mountain,12,jet,MOD+,CHOP,False,2
+val,2024,300-250,Mountain,12,jet,MOD+,none,False,2
+val,2024,300-250,Mountain,12,jet,NEG/SMOOTH,none,False,3
+val,2024,300-250,Mountain,12,jet,outside (LGT/UNK),CAT,False,1
+val,2024,300-250,Mountain,12,jet,outside (LGT/UNK),CHOP,False,7
+val,2024,300-250,Mountain,12,other,NEG/SMOOTH,none,False,1
+val,2024,300-250,Mountain,18,jet,MOD+,CAT,False,1
+val,2024,300-250,Mountain,18,jet,MOD+,CHOP,False,11
+val,2024,300-250,Mountain,18,jet,MOD+,none,False,8
+val,2024,300-250,Mountain,18,jet,NEG/SMOOTH,none,False,11
+val,2024,300-250,Mountain,18,jet,NEG/SMOOTH,none,True,1
+val,2024,300-250,Mountain,18,jet,outside (LGT/UNK),CHOP,False,16
+val,2024,300-250,Mountain,18,jet,outside (LGT/UNK),none,False,4
+val,2024,300-250,Mountain,18,other,MOD+,CHOP,False,1
+val,2024,300-250,Mountain,18,other,NEG/SMOOTH,none,False,1
+val,2024,300-250,Mountain,18,other,outside (LGT/UNK),CHOP,False,1
+val,2024,300-250,Mountain,18,turboprop,MOD+,none,False,1
+val,2024,300-250,West,0,jet,MOD+,CAT,False,1
+val,2024,300-250,West,0,jet,MOD+,CHOP,False,2
+val,2024,300-250,West,0,jet,MOD+,none,False,7
+val,2024,300-250,West,0,jet,NEG/SMOOTH,none,False,4
+val,2024,300-250,West,0,jet,outside (LGT/UNK),CHOP,False,1
+val,2024,300-250,West,0,jet,outside (LGT/UNK),none,False,2
+val,2024,300-250,West,6,jet,MOD+,CAT,False,1
+val,2024,300-250,West,6,jet,MOD+,none,False,4
+val,2024,300-250,West,12,jet,outside (LGT/UNK),none,False,1
+val,2024,300-250,West,18,jet,MOD+,CHOP,False,3
+val,2024,300-250,West,18,jet,MOD+,none,False,2
+val,2024,300-250,West,18,jet,NEG/SMOOTH,none,False,2
+val,2024,300-250,West,18,jet,outside (LGT/UNK),CHOP,False,1
+val,2024,300-250,West,18,turboprop,MOD+,none,False,1
+val,2024,400-300,Central-N,0,jet,MOD+,CAT,False,2
+val,2024,400-300,Central-N,0,jet,MOD+,CHOP,False,34
+val,2024,400-300,Central-N,0,jet,MOD+,none,False,28
+val,2024,400-300,Central-N,0,jet,NEG/SMOOTH,CHOP,False,1
+val,2024,400-300,Central-N,0,jet,NEG/SMOOTH,none,False,30
+val,2024,400-300,Central-N,0,jet,outside (LGT/UNK),CAT,False,1
+val,2024,400-300,Central-N,0,jet,outside (LGT/UNK),CHOP,False,47
+val,2024,400-300,Central-N,0,jet,outside (LGT/UNK),none,False,23
+val,2024,400-300,Central-N,0,other,MOD+,CHOP,False,1
+val,2024,400-300,Central-N,0,other,NEG/SMOOTH,none,False,3
+val,2024,400-300,Central-N,0,other,outside (LGT/UNK),CHOP,False,1
+val,2024,400-300,Central-N,0,other,outside (LGT/UNK),none,False,1
+val,2024,400-300,Central-N,0,turboprop,MOD+,CAT,False,1
+val,2024,400-300,Central-N,0,turboprop,MOD+,CHOP,False,1
+val,2024,400-300,Central-N,0,turboprop,MOD+,none,False,1
+val,2024,400-300,Central-N,0,turboprop,NEG/SMOOTH,none,False,5
+val,2024,400-300,Central-N,0,turboprop,outside (LGT/UNK),CHOP,False,3
+val,2024,400-300,Central-N,0,turboprop,outside (LGT/UNK),none,False,3
+val,2024,400-300,Central-N,6,jet,MOD+,none,False,4
+val,2024,400-300,Central-N,6,jet,NEG/SMOOTH,none,False,1
+val,2024,400-300,Central-N,6,jet,outside (LGT/UNK),CHOP,False,1
+val,2024,400-300,Central-N,6,jet,outside (LGT/UNK),none,False,1
+val,2024,400-300,Central-N,6,other,MOD+,none,False,1
+val,2024,400-300,Central-N,12,jet,MOD+,CAT,False,1
+val,2024,400-300,Central-N,12,jet,MOD+,CHOP,False,13
+val,2024,400-300,Central-N,12,jet,MOD+,none,False,12
+val,2024,400-300,Central-N,12,jet,NEG/SMOOTH,none,False,20
+val,2024,400-300,Central-N,12,jet,outside (LGT/UNK),CHOP,False,34
+val,2024,400-300,Central-N,12,jet,outside (LGT/UNK),none,False,10
+val,2024,400-300,Central-N,12,other,MOD+,CHOP,False,1
+val,2024,400-300,Central-N,12,other,MOD+,none,False,2
+val,2024,400-300,Central-N,12,other,NEG/SMOOTH,none,False,1
+val,2024,400-300,Central-N,12,other,outside (LGT/UNK),CHOP,False,1
+val,2024,400-300,Central-N,12,turboprop,NEG/SMOOTH,none,False,3
+val,2024,400-300,Central-N,12,turboprop,outside (LGT/UNK),CHOP,False,1
+val,2024,400-300,Central-N,18,jet,MOD+,CHOP,False,18
+val,2024,400-300,Central-N,18,jet,MOD+,none,False,13
+val,2024,400-300,Central-N,18,jet,NEG/SMOOTH,none,False,16
+val,2024,400-300,Central-N,18,jet,outside (LGT/UNK),CHOP,False,20
+val,2024,400-300,Central-N,18,jet,outside (LGT/UNK),none,False,11
+val,2024,400-300,Central-N,18,other,outside (LGT/UNK),CHOP,False,2
+val,2024,400-300,Central-N,18,turboprop,MOD+,CHOP,False,4
+val,2024,400-300,Central-N,18,turboprop,MOD+,none,False,3
+val,2024,400-300,Central-N,18,turboprop,NEG/SMOOTH,none,False,2
+val,2024,400-300,Central-N,18,turboprop,outside (LGT/UNK),CHOP,False,1
+val,2024,400-300,Central-S,0,jet,MOD+,CAT,False,6
+val,2024,400-300,Central-S,0,jet,MOD+,CHOP,False,43
+val,2024,400-300,Central-S,0,jet,MOD+,none,False,33
+val,2024,400-300,Central-S,0,jet,NEG/SMOOTH,CHOP,False,1
+val,2024,400-300,Central-S,0,jet,NEG/SMOOTH,none,False,3
+val,2024,400-300,Central-S,0,jet,outside (LGT/UNK),CHOP,False,9
+val,2024,400-300,Central-S,0,jet,outside (LGT/UNK),none,False,10
+val,2024,400-300,Central-S,0,other,MOD+,CHOP,False,1
+val,2024,400-300,Central-S,0,other,outside (LGT/UNK),CAT,False,1
+val,2024,400-300,Central-S,6,jet,MOD+,CHOP,False,1
+val,2024,400-300,Central-S,6,jet,MOD+,none,False,4
+val,2024,400-300,Central-S,12,jet,MOD+,CHOP,False,16
+val,2024,400-300,Central-S,12,jet,MOD+,none,False,16
+val,2024,400-300,Central-S,12,jet,NEG/SMOOTH,none,False,1
+val,2024,400-300,Central-S,12,jet,outside (LGT/UNK),CHOP,False,7
+val,2024,400-300,Central-S,12,jet,outside (LGT/UNK),none,False,4
+val,2024,400-300,Central-S,12,other,MOD+,CHOP,False,1
+val,2024,400-300,Central-S,12,other,MOD+,none,False,1
+val,2024,400-300,Central-S,12,turboprop,outside (LGT/UNK),CHOP,False,1
+val,2024,400-300,Central-S,18,jet,MOD+,CAT,False,2
+val,2024,400-300,Central-S,18,jet,MOD+,CHOP,False,20
+val,2024,400-300,Central-S,18,jet,MOD+,none,False,9
+val,2024,400-300,Central-S,18,jet,NEG/SMOOTH,none,False,2
+val,2024,400-300,Central-S,18,jet,outside (LGT/UNK),CAT,False,1
+val,2024,400-300,Central-S,18,jet,outside (LGT/UNK),CHOP,False,4
+val,2024,400-300,Central-S,18,jet,outside (LGT/UNK),none,False,4
+val,2024,400-300,Central-S,18,other,MOD+,CHOP,False,2
+val,2024,400-300,Central-S,18,other,MOD+,none,False,3
+val,2024,400-300,Central-S,18,other,NEG/SMOOTH,none,False,1
+val,2024,400-300,Central-S,18,turboprop,outside (LGT/UNK),CHOP,False,1
+val,2024,400-300,East-N,0,jet,MOD+,CAT,False,2
+val,2024,400-300,East-N,0,jet,MOD+,CHOP,False,105
+val,2024,400-300,East-N,0,jet,MOD+,none,False,104
+val,2024,400-300,East-N,0,jet,NEG/SMOOTH,CHOP,False,2
+val,2024,400-300,East-N,0,jet,NEG/SMOOTH,none,False,68
+val,2024,400-300,East-N,0,jet,outside (LGT/UNK),CAT,False,2
+val,2024,400-300,East-N,0,jet,outside (LGT/UNK),CHOP,False,127
+val,2024,400-300,East-N,0,jet,outside (LGT/UNK),none,False,34
+val,2024,400-300,East-N,0,other,MOD+,CAT,False,1
+val,2024,400-300,East-N,0,other,MOD+,CHOP,False,10
+val,2024,400-300,East-N,0,other,MOD+,none,False,4
+val,2024,400-300,East-N,0,other,NEG/SMOOTH,none,False,6
+val,2024,400-300,East-N,0,other,outside (LGT/UNK),CHOP,False,4
+val,2024,400-300,East-N,0,other,outside (LGT/UNK),none,False,5
+val,2024,400-300,East-N,0,turboprop,MOD+,CHOP,False,1
+val,2024,400-300,East-N,0,turboprop,MOD+,none,False,2
+val,2024,400-300,East-N,0,turboprop,NEG/SMOOTH,none,False,6
+val,2024,400-300,East-N,0,turboprop,outside (LGT/UNK),CHOP,False,6
+val,2024,400-300,East-N,6,jet,MOD+,CHOP,False,7
+val,2024,400-300,East-N,6,jet,MOD+,none,False,7
+val,2024,400-300,East-N,6,jet,NEG/SMOOTH,none,False,5
+val,2024,400-300,East-N,6,jet,outside (LGT/UNK),CHOP,False,10
+val,2024,400-300,East-N,6,jet,outside (LGT/UNK),none,False,2
+val,2024,400-300,East-N,6,other,MOD+,CHOP,False,1
+val,2024,400-300,East-N,6,other,MOD+,none,False,4
+val,2024,400-300,East-N,6,other,NEG/SMOOTH,CHOP,False,1
+val,2024,400-300,East-N,6,other,NEG/SMOOTH,none,False,3
+val,2024,400-300,East-N,6,other,outside (LGT/UNK),CHOP,False,2
+val,2024,400-300,East-N,6,other,outside (LGT/UNK),none,False,1
+val,2024,400-300,East-N,12,jet,MOD+,CAT,False,7
+val,2024,400-300,East-N,12,jet,MOD+,CHOP,False,91
+val,2024,400-300,East-N,12,jet,MOD+,none,False,52
+val,2024,400-300,East-N,12,jet,NEG/SMOOTH,CHOP,False,1
+val,2024,400-300,East-N,12,jet,NEG/SMOOTH,none,False,55
+val,2024,400-300,East-N,12,jet,outside (LGT/UNK),CAT,False,8
+val,2024,400-300,East-N,12,jet,outside (LGT/UNK),CHOP,False,104
+val,2024,400-300,East-N,12,jet,outside (LGT/UNK),none,False,42
+val,2024,400-300,East-N,12,other,MOD+,CHOP,False,6
+val,2024,400-300,East-N,12,other,MOD+,none,False,2
+val,2024,400-300,East-N,12,other,NEG/SMOOTH,none,False,1
+val,2024,400-300,East-N,12,other,outside (LGT/UNK),CAT,False,1
+val,2024,400-300,East-N,12,other,outside (LGT/UNK),CHOP,False,6
+val,2024,400-300,East-N,12,other,outside (LGT/UNK),none,False,2
+val,2024,400-300,East-N,12,turboprop,MOD+,none,False,1
+val,2024,400-300,East-N,12,turboprop,NEG/SMOOTH,CAT,False,1
+val,2024,400-300,East-N,12,turboprop,NEG/SMOOTH,none,False,4
+val,2024,400-300,East-N,12,turboprop,outside (LGT/UNK),CAT,False,1
+val,2024,400-300,East-N,12,turboprop,outside (LGT/UNK),CHOP,False,1
+val,2024,400-300,East-N,12,turboprop,outside (LGT/UNK),none,False,1
+val,2024,400-300,East-N,18,jet,MOD+,CAT,False,1
+val,2024,400-300,East-N,18,jet,MOD+,CHOP,False,45
+val,2024,400-300,East-N,18,jet,MOD+,none,False,59
+val,2024,400-300,East-N,18,jet,NEG/SMOOTH,none,False,46
+val,2024,400-300,East-N,18,jet,outside (LGT/UNK),CHOP,False,63
+val,2024,400-300,East-N,18,jet,outside (LGT/UNK),none,False,20
+val,2024,400-300,East-N,18,other,MOD+,CHOP,False,1
+val,2024,400-300,East-N,18,other,MOD+,none,False,2
+val,2024,400-300,East-N,18,other,NEG/SMOOTH,none,False,3
+val,2024,400-300,East-N,18,other,outside (LGT/UNK),CAT,False,1
+val,2024,400-300,East-N,18,other,outside (LGT/UNK),CHOP,False,1
+val,2024,400-300,East-N,18,other,outside (LGT/UNK),none,False,1
+val,2024,400-300,East-N,18,turboprop,MOD+,CHOP,False,2
+val,2024,400-300,East-N,18,turboprop,MOD+,none,False,3
+val,2024,400-300,East-N,18,turboprop,NEG/SMOOTH,none,False,7
+val,2024,400-300,East-N,18,turboprop,outside (LGT/UNK),CHOP,False,3
+val,2024,400-300,East-N,18,turboprop,outside (LGT/UNK),none,False,1
+val,2024,400-300,East-S,0,jet,MOD+,CAT,False,3
+val,2024,400-300,East-S,0,jet,MOD+,CHOP,False,75
+val,2024,400-300,East-S,0,jet,MOD+,none,False,66
+val,2024,400-300,East-S,0,jet,NEG/SMOOTH,CHOP,False,3
+val,2024,400-300,East-S,0,jet,NEG/SMOOTH,none,False,82
+val,2024,400-300,East-S,0,jet,NEG/SMOOTH,none,True,1
+val,2024,400-300,East-S,0,jet,outside (LGT/UNK),CAT,False,6
+val,2024,400-300,East-S,0,jet,outside (LGT/UNK),CHOP,False,101
+val,2024,400-300,East-S,0,jet,outside (LGT/UNK),OTHER,False,2
+val,2024,400-300,East-S,0,jet,outside (LGT/UNK),none,False,27
+val,2024,400-300,East-S,0,other,MOD+,CHOP,False,2
+val,2024,400-300,East-S,0,other,MOD+,none,False,2
+val,2024,400-300,East-S,0,other,NEG/SMOOTH,none,False,4
+val,2024,400-300,East-S,0,other,outside (LGT/UNK),CHOP,False,4
+val,2024,400-300,East-S,0,other,outside (LGT/UNK),none,False,1
+val,2024,400-300,East-S,0,turboprop,MOD+,CHOP,False,1
+val,2024,400-300,East-S,0,turboprop,MOD+,none,False,2
+val,2024,400-300,East-S,0,turboprop,NEG/SMOOTH,none,False,6
+val,2024,400-300,East-S,0,turboprop,outside (LGT/UNK),CHOP,False,3
+val,2024,400-300,East-S,6,jet,MOD+,CHOP,False,5
+val,2024,400-300,East-S,6,jet,MOD+,none,False,6
+val,2024,400-300,East-S,6,jet,NEG/SMOOTH,none,False,1
+val,2024,400-300,East-S,6,jet,outside (LGT/UNK),none,False,2
+val,2024,400-300,East-S,12,jet,MOD+,CAT,False,8
+val,2024,400-300,East-S,12,jet,MOD+,CHOP,False,36
+val,2024,400-300,East-S,12,jet,MOD+,none,False,39
+val,2024,400-300,East-S,12,jet,NEG/SMOOTH,CHOP,False,5
+val,2024,400-300,East-S,12,jet,NEG/SMOOTH,none,False,68
+val,2024,400-300,East-S,12,jet,outside (LGT/UNK),CAT,False,4
+val,2024,400-300,East-S,12,jet,outside (LGT/UNK),CHOP,False,82
+val,2024,400-300,East-S,12,jet,outside (LGT/UNK),none,False,38
+val,2024,400-300,East-S,12,other,MOD+,CHOP,False,2
+val,2024,400-300,East-S,12,other,MOD+,none,False,3
+val,2024,400-300,East-S,12,other,NEG/SMOOTH,none,False,4
+val,2024,400-300,East-S,12,other,outside (LGT/UNK),CHOP,False,1
+val,2024,400-300,East-S,12,turboprop,NEG/SMOOTH,CHOP,False,1
+val,2024,400-300,East-S,12,turboprop,NEG/SMOOTH,none,False,6
+val,2024,400-300,East-S,18,jet,MOD+,CAT,False,2
+val,2024,400-300,East-S,18,jet,MOD+,CHOP,False,23
+val,2024,400-300,East-S,18,jet,MOD+,none,False,33
+val,2024,400-300,East-S,18,jet,NEG/SMOOTH,CAT,False,1
+val,2024,400-300,East-S,18,jet,NEG/SMOOTH,CHOP,False,5
+val,2024,400-300,East-S,18,jet,NEG/SMOOTH,none,False,64
+val,2024,400-300,East-S,18,jet,outside (LGT/UNK),CAT,False,2
+val,2024,400-300,East-S,18,jet,outside (LGT/UNK),CHOP,False,55
+val,2024,400-300,East-S,18,jet,outside (LGT/UNK),none,False,14
+val,2024,400-300,East-S,18,other,MOD+,CHOP,False,1
+val,2024,400-300,East-S,18,other,MOD+,none,False,2
+val,2024,400-300,East-S,18,other,NEG/SMOOTH,none,False,2
+val,2024,400-300,East-S,18,other,outside (LGT/UNK),CHOP,False,3
+val,2024,400-300,East-S,18,other,outside (LGT/UNK),none,False,1
+val,2024,400-300,East-S,18,piston,NEG/SMOOTH,none,False,1
+val,2024,400-300,East-S,18,turboprop,MOD+,CHOP,False,2
+val,2024,400-300,East-S,18,turboprop,MOD+,none,False,3
+val,2024,400-300,East-S,18,turboprop,NEG/SMOOTH,CHOP,False,1
+val,2024,400-300,East-S,18,turboprop,NEG/SMOOTH,none,False,7
+val,2024,400-300,East-S,18,turboprop,outside (LGT/UNK),CHOP,False,3
+val,2024,400-300,Mountain,0,jet,MOD+,CAT,False,4
+val,2024,400-300,Mountain,0,jet,MOD+,CHOP,False,33
+val,2024,400-300,Mountain,0,jet,MOD+,none,False,55
+val,2024,400-300,Mountain,0,jet,NEG/SMOOTH,none,False,25
+val,2024,400-300,Mountain,0,jet,outside (LGT/UNK),CAT,False,2
+val,2024,400-300,Mountain,0,jet,outside (LGT/UNK),CHOP,False,23
+val,2024,400-300,Mountain,0,jet,outside (LGT/UNK),none,False,11
+val,2024,400-300,Mountain,0,other,MOD+,CHOP,False,2
+val,2024,400-300,Mountain,0,other,MOD+,none,False,2
+val,2024,400-300,Mountain,0,other,NEG/SMOOTH,none,False,1
+val,2024,400-300,Mountain,0,other,outside (LGT/UNK),CHOP,False,2
+val,2024,400-300,Mountain,0,turboprop,MOD+,CHOP,False,2
+val,2024,400-300,Mountain,0,turboprop,MOD+,none,False,4
+val,2024,400-300,Mountain,0,turboprop,NEG/SMOOTH,none,False,8
+val,2024,400-300,Mountain,0,turboprop,outside (LGT/UNK),CHOP,False,4
+val,2024,400-300,Mountain,0,turboprop,outside (LGT/UNK),none,False,2
+val,2024,400-300,Mountain,6,jet,MOD+,CHOP,False,7
+val,2024,400-300,Mountain,6,jet,MOD+,none,False,2
+val,2024,400-300,Mountain,6,jet,NEG/SMOOTH,none,False,2
+val,2024,400-300,Mountain,6,jet,outside (LGT/UNK),CHOP,False,2
+val,2024,400-300,Mountain,6,other,MOD+,none,False,1
+val,2024,400-300,Mountain,12,jet,MOD+,CAT,False,3
+val,2024,400-300,Mountain,12,jet,MOD+,CHOP,False,5
+val,2024,400-300,Mountain,12,jet,MOD+,none,False,10
+val,2024,400-300,Mountain,12,jet,NEG/SMOOTH,none,False,10
+val,2024,400-300,Mountain,12,jet,outside (LGT/UNK),CHOP,False,2
+val,2024,400-300,Mountain,12,jet,outside (LGT/UNK),none,False,4
+val,2024,400-300,Mountain,12,other,MOD+,none,False,1
+val,2024,400-300,Mountain,12,other,NEG/SMOOTH,none,False,1
+val,2024,400-300,Mountain,12,turboprop,NEG/SMOOTH,none,False,1
+val,2024,400-300,Mountain,18,jet,MOD+,CAT,False,6
+val,2024,400-300,Mountain,18,jet,MOD+,CHOP,False,35
+val,2024,400-300,Mountain,18,jet,MOD+,none,False,28
+val,2024,400-300,Mountain,18,jet,NEG/SMOOTH,none,False,20
+val,2024,400-300,Mountain,18,jet,outside (LGT/UNK),CAT,False,1
+val,2024,400-300,Mountain,18,jet,outside (LGT/UNK),CHOP,False,21
+val,2024,400-300,Mountain,18,jet,outside (LGT/UNK),none,False,8
+val,2024,400-300,Mountain,18,other,MOD+,CHOP,False,1
+val,2024,400-300,Mountain,18,other,MOD+,none,False,2
+val,2024,400-300,Mountain,18,other,outside (LGT/UNK),CHOP,False,1
+val,2024,400-300,Mountain,18,turboprop,MOD+,CHOP,False,3
+val,2024,400-300,Mountain,18,turboprop,MOD+,none,False,2
+val,2024,400-300,Mountain,18,turboprop,NEG/SMOOTH,none,False,5
+val,2024,400-300,Mountain,18,turboprop,outside (LGT/UNK),CHOP,False,2
+val,2024,400-300,West,0,jet,MOD+,CAT,False,4
+val,2024,400-300,West,0,jet,MOD+,CHOP,False,7
+val,2024,400-300,West,0,jet,MOD+,none,False,28
+val,2024,400-300,West,0,jet,outside (LGT/UNK),CHOP,False,3
+val,2024,400-300,West,0,jet,outside (LGT/UNK),none,False,2
+val,2024,400-300,West,0,piston,MOD+,none,False,1
+val,2024,400-300,West,0,turboprop,NEG/SMOOTH,none,False,1
+val,2024,400-300,West,0,turboprop,outside (LGT/UNK),CHOP,False,2
+val,2024,400-300,West,6,jet,MOD+,CAT,False,1
+val,2024,400-300,West,6,jet,MOD+,none,False,7
+val,2024,400-300,West,12,jet,MOD+,none,False,1
+val,2024,400-300,West,12,jet,outside (LGT/UNK),CHOP,False,1
+val,2024,400-300,West,12,other,MOD+,none,False,1
+val,2024,400-300,West,18,jet,MOD+,CHOP,False,1
+val,2024,400-300,West,18,jet,MOD+,none,False,9
+val,2024,400-300,West,18,jet,NEG/SMOOTH,none,False,4
+val,2024,400-300,West,18,jet,outside (LGT/UNK),CAT,False,1
+val,2024,400-300,West,18,jet,outside (LGT/UNK),CHOP,False,1
+val,2024,400-300,West,18,jet,outside (LGT/UNK),none,False,1
+val,2024,400-300,West,18,other,MOD+,CHOP,False,1

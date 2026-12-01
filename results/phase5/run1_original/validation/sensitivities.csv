@@ -1,0 +1,26 @@
+sensitivity,score,auc,n,n_yes
+time tolerance +-30 min,C,0.660698645923365,3675,2340
+time tolerance +-30 min,D1,0.6804628829347931,3675,2340
+time tolerance +-30 min,E0,0.7141624251736611,3675,2340
+time tolerance +-30 min,L1 (frozen),0.7680394698934024,3675,2340
+time tolerance +-60 min,C,0.6645415487800889,7193,4603
+time tolerance +-60 min,D1,0.6871170556049983,7193,4603
+time tolerance +-60 min,E0,0.715862912973493,7193,4603
+time tolerance +-60 min,L1 (frozen),0.7692594304369234,7193,4603
+time tolerance +-120 min,C,0.6649423879940559,14062,9079
+time tolerance +-120 min,D1,0.6871520566113795,14062,9079
+time tolerance +-120 min,E0,0.715958402195618,14062,9079
+time tolerance +-120 min,L1 (frozen),0.7694666215833249,14062,9079
+nearest cell,D1 control TI1,0.6871170556049983,7193,4603
+maximum over 3 x 3 cells,D1 control TI1,0.7099819070490372,7193,4603
+one stored layer higher,D1 control TI1,0.6413742254715533,7193,4603
+nearest cell,ensemble-mean TI1,0.7201345521680086,7193,4603
+maximum over 3 x 3 cells,ensemble-mean TI1,0.7162637762681212,7193,4603
+"one case per aircraft type, hour and cell",C,0.6642058928671192,7108,4534
+"one case per aircraft type, hour and cell",D1,0.6868097348908995,7108,4534
+"one case per aircraft type, hour and cell",DL,0.7323197191966491,7108,4534
+"one case per aircraft type, hour and cell",L1,0.7686587293997968,7108,4534
+jets only,C,0.6680252103919581,6684,4309
+jets only,D1,0.6888359980945634,6684,4309
+jets only,DL,0.7352321579069512,6684,4309
+jets only,L1,0.7698674255841507,6684,4309

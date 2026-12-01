@@ -1,0 +1,166 @@
+# Aviation Weather Risk
+
+[English](README.md) | Español
+
+Probabilidades calibradas de fenómenos meteorológicos peligrosos para la aviación a partir de
+conjuntos multimodelo (ECMWF IFS ENS, ECMWF AIFS ENS, NOAA GEFS), verificadas con dos décadas de
+observaciones METAR mediante referencias walk-forward e intervalos bootstrap por bloques.
+
+<!-- BEGIN key-results -->
+> **Peligro 1 · criterio de viento de configuración de pista en Madrid y Málaga** (resultado principal, declarado de antemano: Brier skill score de E3 frente a una climatología walk-forward, plazos nominales 9-72 h, intervalo bootstrap por bloques al 95 %)
+>
+> - **Málaga (LEMG)** (plazos evaluados 9-72 h): la probabilidad del conjunto combinado IFS ENS + GEFS, con corrección de velocidad walk-forward, supera a la climatología: BSS +0.52 [+0.48, +0.55]; frente a persistencia +0.49 [+0.45, +0.52]. Sin la corrección (combinado en bruto): +0.52 [+0.48, +0.55]; la corrección de velocidad walk-forward no marca una diferencia clara (diferencia pareada de BSS, corregido - bruto, -0.000 [-0.009, +0.007]).
+> - **Madrid-Barajas (LEMD)** (plazos evaluados 9-69 h): la probabilidad del conjunto combinado IFS ENS + GEFS, con corrección de velocidad walk-forward, supera a la climatología: BSS +0.16 [+0.11, +0.21]; frente a persistencia +0.14 [+0.10, +0.19]. Sin la corrección (combinado en bruto): +0.21 [+0.17, +0.27]; la corrección de velocidad walk-forward la empeora (diferencia pareada de BSS, corregido - bruto, -0.057 [-0.091, -0.023]).
+> - 2 011 (LEMD) / 2 011 (LEMG) pasadas reales del conjunto de las 00 UTC, 30 902 (LEMD) / 44 178 (LEMG) pares predicción-observación, sin mirada al futuro (verificado con tests). Comparación multimodelo: informada.
+<!-- END key-results -->
+
+![Resultado principal: habilidad y fiabilidad de P(E3) en Málaga y Madrid](docs/img/phase1_headline.png)
+
+**Ejecútalo:** `~/.venvs/awr/bin/python scripts/phase1_crosswind.py` (un solo comando: verificación,
+figuras, tablas y los números de esta página). Detalles, método y limitaciones (la documentación
+técnica de `docs/` está en inglés):
+[`docs/crosswind.md`](docs/crosswind.md).
+
+> **Proyecto de investigación y divulgación.** No es un servicio de meteorología aeronáutica (ICAO
+> Anexo 3 / Reglamento (UE) 2017/373); no sirve para planificar vuelos ni para uso operativo. Datos
+> de pistas del AIP España, AIRAC AMDT 11/26: no para navegación.
+
+## Estado
+
+<!-- BEGIN status -->
+| Fase | Peligro / contenido | Estado | Resultado principal | Detalles |
+|---|---|---|---|---|
+| 0 | Auditoría de datos, recolector de miembros | hecha | - | [`docs/data_sources.md`](docs/data_sources.md) |
+| 1 | Viento cruzado y criterio de viento de configuración de pista, LEMD/LEMG | hecha | BSS de E3 LEMG +0.52 [+0.48, +0.55] · LEMD +0.16 [+0.11, +0.21] | [`docs/crosswind.md`](docs/crosswind.md) |
+| 2 | Post-procesado (logística, EMOS, red distribucional) | en curso | - | - |
+| 3 | Baja visibilidad y niebla | prevista | - | - |
+| 4 | Engelamiento en vuelo por nivel de vuelo | hecha | AUC 0.807 [0.782, 0.834] (PIREP de EE. UU.; +0.087 frente a la climatología) | [`docs/icing.md`](docs/icing.md) |
+| 5 | Turbulencia en aire claro por nivel de vuelo | hecha | AUC 0.766 [0.747, 0.782] (PIREP de EE. UU.; +0.129 frente a la climatología) | [`docs/turbulence.md`](docs/turbulence.md) |
+| 6 | Estelas de condensación persistentes | prevista | - | - |
+| 7 | Vista integrada a 72 horas por aeropuerto y ruta | prevista | - | - |
+<!-- END status -->
+
+## Qué pronostica la fase 1
+
+Madrid-Barajas y Málaga mantienen una *configuración de pista preferente* mientras el viento
+lo permite; el AIP (AD 2.20) da el límite: 10 kt de viento de cola y/o 20 kt de viento cruzado,
+incluidas las rachas. **E3** es el suceso «se supera ese criterio de viento del AIP», pronosticado como
+una probabilidad para cada hora válida cada 3 horas hasta 72 h vista a partir de las pasadas de las 00 UTC.
+Cada miembro del conjunto da un viento cruzado y un viento de cola en las cabeceras de pista del AIP; la
+probabilidad es la fracción de miembros por encima del límite, combinada entre modelos, con una corrección
+mínima de velocidad walk-forward (declarada de antemano como sistema principal; el post-procesado propiamente
+dicho es la fase 2). Solo se evalúan plazos de <!--v:min_lead-->9<!--/v--> h o más: las 09 UTC son la primera
+hora válida después de que se supone disponible la predicción combinada (07:40 UTC; las pasadas llegan de 6 a
+8 horas después de la hora nominal). El plazo se mide hasta el final de la ventana de verificación de 3 horas,
+así que en el primer plazo ya ha transcurrido parte de la ventana (06:00, 09:00] UTC. Los plazos evaluados
+llegan hasta <!--v:p.LEMD.lead_max-->69<!--/v--> h en Madrid (allí E3 se evalúa solo de 07 a 23 h locales) y
+<!--v:p.LEMG.lead_max-->72<!--/v--> h en Málaga. Dos referencias, ambas construidas solo con el pasado: una
+climatología walk-forward (años anteriores) y la persistencia (anclada en la observación de las 06 UTC); la
+corrección de velocidad usa solo días válidos anteriores. Un TAF solo puede decir PROB30 o PROB40; esto da una
+probabilidad continua para el umbral exacto del AIP.
+
+**Lo que debe llevarse el lector:** en Málaga la probabilidad combinada tiene habilidad hasta las 72 h, con o
+sin la corrección, aunque su intervalo de probabilidad más alto es demasiado confiado (predicción media
+<!--v:rel.LEMG.pool_cor.top_p-->98%<!--/v--> frente a <!--v:rel.LEMG.pool_cor.top_o-->88%<!--/v--> observado,
+corregida). En Madrid el conjunto combinado en bruto tiene habilidad (<!--v:p.LEMD.raw-->+0.21 [+0.17, +0.27]<!--/v-->)
+y la corrección de velocidad walk-forward la empeora (diferencia pareada
+<!--v:p.LEMD.cor_minus_raw-->-0.057 [-0.091, -0.023]<!--/v-->): el resultado principal corregido y preregistrado
+subestima lo que hace allí el conjunto en bruto. GEFS por sí solo no tiene habilidad en Madrid (apenas recoge el
+ciclo diurno de rachas del aeropuerto). Sustituir la corrección de un factor por un post-procesado propiamente
+dicho es justo para lo que sirve la fase 2.
+
+## Qué pronostica la fase 4
+
+<!-- BEGIN phase4 -->
+El engelamiento en vuelo es difícil de ver desde tierra y las cartas actuales (SIGWX, SIGMET, WAFS) son categóricas
+y deterministas. La fase 4 pide, para un nivel de crucero o de espera a uno o dos días vista, una *probabilidad*
+de engelamiento moderado o severo a partir del conjunto NOAA GEFS de 31 miembros (temperatura y humedad a 850-300 hPa
+más los campos de potencial de engelamiento de NCEP, interpolados al nivel de vuelo), con una escalera de modelos
+desde índices físicos hasta una regresión logística ridge, gradient boosting y una red pequeña.
+
+**La verificación es solo de EE. UU.** El único archivo público y plurianual de reportes de piloto (PIREP) cubre los
+EE. UU. contiguos, así que la habilidad se mide allí (PIREP del Iowa Environmental Mesonet, plazos de 24-48 h, 53 pasadas de test, 3 979 reportes: 819 moderados o severos, 3 160 negativos explícitos). El producto de ruta se dibuja para España, pero **no se afirma ninguna habilidad sobre España**.
+
+> **Resultado principal (test de PIREP de EE. UU., 2025-2026):** AUC de la logística del conjunto L1 **0.807 [0.782, 0.834]**; frente a la climatología PIREP walk-forward +0.087 [+0.064, +0.111].
+
+**Salvedades, por orden de importancia:**
+
+- *Éxito parcial según la regla preregistrada.* El conjunto añade +0.011 de AUC sobre el mismo modelo alimentado solo con el miembro de control (intervalo [+0.004, +0.017]), por debajo del margen de 0.02 fijado en el plan.
+- *El test se abrió dos veces* (una fuga en la frontera entrenamiento/validación hallada en la revisión; [`docs/icing.md`](docs/icing.md) sección 11). Los números principales son idénticos bit a bit en ambas pasadas.
+- *El Oeste no supera a la climatología:* L1 - C -0.023 [-0.082, +0.041].
+
+![Resultado principal de la fase 4: ROC en el test de EE. UU. y el producto de ruta en España](docs/img/phase4_headline.png)
+
+Detalles, limitaciones y reproducción: [`docs/icing.md`](docs/icing.md).
+<!-- END phase4 -->
+
+## Qué pronostica la fase 5
+
+<!-- BEGIN phase5 -->
+La turbulencia en aire claro (CAT) se pronostica hoy con cartas deterministas (SIGWX, SIGMET, WAFS). La fase 5 pide, para un nivel de vuelo (de FL240 a unos FL445) a uno o dos días vista, una *probabilidad*
+de turbulencia moderada o peor a partir del conjunto NOAA GEFS de 31 miembros (viento, temperatura y geopotencial a 400-100 hPa y sus derivadas horizontales, convertidos en cizalladura, índices tipo Ellrod y número de Richardson, y una combinación tipo GTG), con la misma escalera de modelos que la fase 4: desde índices sueltos hasta una regresión logística ridge, gradient boosting y una red pequeña.
+
+**La verificación es solo de EE. UU.** Los PIREP del Iowa Environmental Mesonet son el único archivo público y plurianual de reportes de turbulencia, y cubren los EE. UU. contiguos; ahí se mide la habilidad (plazos de 24-48 h, 53 pasadas de test, 14 148 reportes: 8 572 de turbulencia moderada o peor, 5 576 negativos explícitos). El producto de ruta se dibuja para España, pero **no se afirma ninguna habilidad sobre España**.
+
+> **Resultado principal (test de PIREP de EE. UU., 2025-2026):** AUC de la logística del conjunto L1 **0.766 [0.747, 0.782]**; frente a la climatología PIREP walk-forward +0.129 [+0.112, +0.145]; frente al mismo modelo alimentado solo con el miembro de control +0.033 [+0.023, +0.042]. Veredicto de la regla preregistrada: **éxito** (margen sobre la mejor referencia 0.033, por encima de los 0.02 fijados en el plan).
+
+**Salvedades, por orden de importancia:**
+
+- *El test se abrió dos veces* (la revisión halló problemas de protocolo, no numéricos; [`docs/turbulence.md`](docs/turbulence.md) sección 12). La segunda pasada es una pasada corregida, no un conjunto de reserva nuevo: mismas personas y mismo periodo de test, con las correcciones de protocolo en el código. Los resultados principales coinciden hasta el tercer decimal (AUC de L1 0.766 [0.747, 0.783] en la primera pasada, 0.766 [0.747, 0.782] en la segunda; L1 - C +0.129 [+0.113, +0.145] y +0.129 [+0.112, +0.145]).
+- *Contaminación del suceso y de la verdad.* El suceso verificado mezcla turbulencia convectiva y de onda de montaña con CAT, y los reportes casi nunca dicen cuál es: restringido a los reportes tipados CAT el AUC de L1 es 0.801 [0.769, 0.831], y fuera de junio-agosto y sin palabra convectiva 0.761 [0.743, 0.780]. Además, en la primera pasada se leyeron etiquetas del periodo de test antes de congelar las decisiones (caché de etiquetas y 100 reportes de la muestra de comprobación del parser, leídos a mano); no se ajustó ni puntuó nada con ellas, pero se leyeron.
+- *La verdad es sesgada y no hay tasa base.* Los PIREP son subjetivos y siguen al tráfico, y los positivos superan a los negativos por quién reporta, no por la atmósfera: solo se afirma habilidad de ordenación (AUC); las probabilidades están calibradas a la muestra PIREP, no a la atmósfera.
+
+![Resultado principal de la fase 5: ROC en el test de EE. UU. y la sección de ruta en España](docs/img/phase5_headline.png)
+
+Detalles, limitaciones y reproducción: [`docs/turbulence.md`](docs/turbulence.md).
+<!-- END phase5 -->
+
+## Datos
+
+| Fuente | Uso | Licencia |
+|---|---|---|
+| ECMWF IFS ENS, AIFS ENS (datos abiertos, vía el archivo de dynamical.org) | miembros del conjunto, 00 UTC | CC BY 4.0 |
+| NOAA GEFS (vía dynamical.org) | miembros del conjunto, 00 UTC | datos abiertos de NOAA; archivo CC BY 4.0 |
+| Campos de altura de NOAA GEFS (NODD, AWS Open Data) | viento, temperatura, humedad, geopotencial y potencial de engelamiento por nivel de presión, fases 4 y 5 | datos abiertos de NOAA |
+| METAR, Iowa Environmental Mesonet | verdad de verificación, desde 2005 | dominio público (IEM) |
+| PIREP, Iowa Environmental Mesonet | verdad de verificación de engelamiento y turbulencia, solo EE. UU., desde 2023 | dominio público (IEM) |
+| ENAIRE AIP España, AD 2 LEMD/LEMG | rumbos de pista, configuraciones preferentes | véanse las notas de licencia |
+
+Atribución exacta de cada fuente: [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md). La auditoría de datos
+de la fase 0 (qué existe y qué no): [`docs/data_sources.md`](docs/data_sources.md).
+
+## Alcance
+
+| # | Peligro | Dónde | Verdad de verificación |
+|---|---|---|---|
+| 1 | Viento cruzado y criterio de viento de configuración de pista | LEMD, LEMG | METAR |
+| 2 | Baja visibilidad y niebla (LVP, CAT II/III) | LEMD, LEMG | visibilidad METAR y RVR |
+| 3 | Turbulencia en aire claro | en ruta, por nivel de vuelo | PIREP (el archivo público cubre solo EE. UU.) |
+| 4 | Engelamiento en vuelo | en ruta, por nivel de vuelo | PIREP (EE. UU.) |
+| 5 | Estelas de condensación persistentes | en ruta, por nivel de vuelo | radiosondeos / conjuntos de datos satelitales de estelas |
+
+## Cómo ejecutarlo
+
+```bash
+python3.12 -m venv ~/.venvs/awr                                        # entorno fuera del repositorio
+~/.venvs/awr/bin/pip install -r requirements.txt
+~/.venvs/awr/bin/python -m pytest -q                                   # tests unitarios
+~/.venvs/awr/bin/python scripts/phase1_crosswind.py                    # fase 1 de principio a fin
+~/.venvs/awr/bin/python scripts/phase1_crosswind.py --check-manifest   # ¿entradas idénticas a la pasada publicada?
+~/.venvs/awr/bin/python scripts/render_readme.py --check               # ¿números de esta página al día?
+~/.venvs/awr/bin/python scripts/phase4_icing.py --figures              # figuras de la fase 4 a partir de los resultados guardados
+~/.venvs/awr/bin/python scripts/phase5_turbulence.py --figures         # figuras de la fase 5 a partir de los resultados guardados
+```
+
+Las entradas (series puntuales del conjunto y METAR) se leen de `AWR_DATA_DIR`, fuera del
+repositorio; `results/phase1/input_manifest.json` lista cada archivo de entrada con su SHA-256.
+
+## Stack
+
+Python 3.12 · numpy, pandas, scipy, matplotlib · xarray, Zarr e Icechunk (archivos en la
+nube leídos de forma perezosa) · pyarrow · scikit-learn (gradient boosting) y PyTorch, CPU
+(redes pequeñas) en el extra opcional `ml`.
+
+---
+
+Desarrollado con la ayuda de herramientas de IA.
