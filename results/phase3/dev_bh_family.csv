@@ -1,0 +1,374 @@
+set,scope,event,truth,night,issue,experiment,a,b,dm_p,q_bh
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,C,P,0.11343728977989982,0.14691704544410636
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,C+,C,0.7783546912188586,0.8155233141141411
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,C+,P,0.152654808749891,0.1917179921337015
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,P+,C,0.0003084270144120829,0.0005350850063986369
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,P+,P,7.574360699071462e-05,0.00013648485704123939
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L1-local,C,1.2570591201060652e-16,6.336257456750842e-16
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L1-local,P,6.662828855760215e-16,2.7923990597736635e-15
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L1+obs,C,2.824754984205076e-17,1.5964145592552926e-16
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L1+obs,P,2.1294777528479575e-19,1.8911790519340193e-18
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L1c,C,5.842759015617331e-21,1.5566779377323317e-19
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L1c,P,3.6029773749332526e-20,5.147818133901678e-19
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L2,C,1.5028643822477538e-22,1.493031104810632e-20
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L2,P,4.422874484478812e-22,3.2994643654211936e-20
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L3,C,1.4075591136320853e-13,3.671465380313062e-13
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L3,P,3.6057816249537257e-13,8.7905656608349e-13
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L4w,C,2.1442247787523084e-21,1.1425654892494442e-19
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L4w,P,3.399337330361123e-21,1.2074354197060496e-19
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L4m,C,6.6097323913427614e-21,1.6436201213139e-19
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L4m,P,1.6941937248847146e-20,3.284293340988441e-19
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L1-ifs,C,6.58827608967418e-18,3.963591905562047e-17
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L1-ifs,P,1.031721409465116e-16,5.282878895122063e-16
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L1-gefs,C,1.5006647207737718e-12,3.45523420276924e-12
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L1-gefs,P,4.900525962877759e-09,9.5701370898084e-09
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L1,L1-local,0.09096726300002471,0.11947460950355358
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L1+obs,P+,3.235111840426914e-21,1.2074354197060496e-19
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L2,L1c,0.12150858710037059,0.15521473626177476
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L3,L1c,0.0003032783124087081,0.0005286112641516267
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L4w,L1c,0.02030458509618526,0.02993521834338776
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L4m,L1c,0.053906220679225986,0.07392286879908563
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L1c,L1,0.00037908129271330555,0.0006486115696424907
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L1-ifs,L1-gefs,2.261907186625856e-12,5.0824781964544835e-12
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,morning,,L1,C+,6.575523510309554e-20,7.432334149531709e-19
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,C,P,0.11520046967296184,0.14817163857936125
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,C+,C,0.7669249876699198,0.8105718329165622
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,C+,P,0.15759148919510502,0.19725377674420863
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,P+,C,0.0005072192317355778,0.0008560758979066541
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,P+,P,0.00016532235020270402,0.0002922523062825052
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L1-local,C,2.1411032823126138e-13,5.396158947990574e-13
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L1-local,P,4.861248048153743e-13,1.1623368730521448e-12
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L1+obs,C,2.591998755034068e-13,6.445436904184715e-13
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L1+obs,P,1.868666540951418e-14,5.445411091991242e-14
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L1c,C,1.3108124436229717e-15,5.146663594435458e-15
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L1c,P,2.79293147611572e-15,1.0114208161079257e-14
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L2,C,1.6016215451818886e-16,7.860589952011111e-16
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L2,P,2.270369746867218e-16,1.0719593868119901e-15
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L3,C,3.7010879641000946e-11,7.888604632053343e-11
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L3,P,6.431610961051303e-11,1.3553620838825628e-10
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L4w,C,4.0863762411722984e-16,1.8364076360930932e-15
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L4w,P,4.233873099849544e-16,1.857923136757506e-15
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L4m,C,8.859988056306197e-16,3.553522091400227e-15
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L4m,P,1.1961680623943207e-15,4.746496673117889e-15
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L1-ifs,C,6.937260297867379e-14,1.8482843507889517e-13
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L1-ifs,P,2.8032100653698693e-13,6.924485790615637e-13
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L1-gefs,C,5.762003650020575e-11,1.221151909919133e-10
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L1-gefs,P,1.7018204821527335e-08,3.27205690640706e-08
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L1,L1-local,0.17315106895321464,0.2152844957318302
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L1+obs,P+,1.885760979834229e-15,7.17743719875681e-15
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L2,L1c,0.0979243500401028,0.12816064057880122
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L3,L1c,0.0002441120804507714,0.0004274826573152006
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L4w,L1c,0.008021147612574652,0.012624000251014114
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L4m,L1c,0.028949560924641207,0.041531485480350655
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L1c,L1,0.0003578513003715169,0.0006151084563989667
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L1-ifs,L1-gefs,4.491513062178651e-10,9.205133913146356e-10
+devA,devA train-airports v1500 all-year,v1500,y,N1,morning,,L1,C+,5.79172036306356e-15,1.8950102591427263e-14
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,C,P,0.14631570064006466,0.18500256386014957
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,C+,C,0.7378562614298154,0.7885970931613787
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,C+,P,0.2161749361681503,0.26158967082131246
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,P+,C,0.00015321287388315498,0.000273437329944578
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,P+,P,1.2548708165084791e-05,2.328690619689864e-05
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L1-local,C,1.9667358626893083e-16,9.405031753629642e-16
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L1-local,P,3.3918761425252513e-16,1.5619380261258257e-15
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L1+obs,C,5.060253933871771e-17,2.7756981137267214e-16
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L1+obs,P,2.2355359996229158e-20,3.7902496720879436e-19
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L1c,C,1.5353805179918597e-20,3.181649628949798e-19
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L1c,P,2.4764371911847344e-21,1.1546388403898824e-19
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L2,C,1.7610151962404508e-20,3.284293340988441e-19
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L2,P,4.836409531213548e-21,1.3876775039558874e-19
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L3,C,8.155632909969424e-16,3.306577255889777e-15
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L3,P,7.337603523252994e-17,3.909894448819095e-16
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L4w,C,4.369642326872736e-20,5.432921959745102e-19
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L4w,P,3.560801505835535e-21,1.2074354197060496e-19
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L4m,C,2.0233088062880078e-20,3.593781832121081e-19
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L4m,P,1.4831753425483048e-21,9.220406712841961e-20
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L1-ifs,C,1.568624782469148e-18,1.1472491056097887e-17
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L1-ifs,P,2.2541129305958177e-18,1.528698405658618e-17
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L1-gefs,C,1.260091352008361e-14,3.8525743795009726e-14
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L1-gefs,P,1.2036841732061443e-09,2.426887549221037e-09
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L1,L1-local,0.10679026374754909,0.13879013372068227
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L1+obs,P+,2.8249491745177694e-20,4.214824168380512e-19
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L2,L1c,0.2831990891993741,0.33322795038285974
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L3,L1c,0.32101037161996593,0.3706497876276241
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L4w,L1c,0.01300221208687662,0.019795204524101957
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L4m,L1c,0.0065080205401044115,0.01041841914789247
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L1c,L1,0.03174355130460591,0.04484979029021972
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L1-ifs,L1-gefs,2.6727905417290256e-11,5.762721803843506e-11
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,morning,,L1,C+,1.3324668741835769e-19,1.2425253601761853e-18
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,C,P,0.14825638689174792,0.18682308213047963
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,C+,C,0.761195118350609,0.8089053536888238
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,C+,P,0.21290946651574194,0.2586815342357386
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,P+,C,0.0003332549038700376,0.0005754818478866852
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,P+,P,4.9209345177338355e-05,8.953700366413271e-05
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L1-local,C,3.3705229233300207e-13,8.271085857908538e-13
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L1-local,P,4.1697295682907684e-13,1.0099409928392576e-12
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L1+obs,C,4.698416089501775e-13,1.1306510976672013e-12
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L1+obs,P,8.60407540342224e-15,2.71976281820042e-14
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L1c,C,2.1635426255104628e-15,8.070013993154026e-15
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L1c,P,7.794352580979841e-16,3.194828035940089e-15
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L2,C,1.5523972601617623e-15,6.03171018792018e-15
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L2,P,6.948011097398099e-16,2.87956459925499e-15
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L3,C,8.360041528184753e-13,1.9489346812580706e-12
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L3,P,1.882694095387283e-13,4.809896558763401e-13
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L4w,C,2.0728368320615185e-15,7.809779175342894e-15
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L4w,P,4.886610179403184e-16,2.0950639045027445e-15
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L4m,C,1.5942231186766475e-15,6.130363126457624e-15
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L4m,P,3.6548709359991623e-16,1.6625205599118142e-15
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L1-ifs,C,4.9338224355729876e-14,1.3631968655323884e-13
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L1-ifs,P,5.6091470028489135e-14,1.5160955304801774e-13
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L1-gefs,C,4.251087061877391e-12,9.38257676970572e-12
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L1-gefs,P,8.807866845331904e-09,1.7022457685537826e-08
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L1,L1-local,0.24110464978731982,0.2864077527728353
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L1+obs,P+,5.3369204197121856e-15,1.777385104064862e-14
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L2,L1c,0.21670565223535,0.26158967082131246
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L3,L1c,0.3233904217027592,0.37115269936962825
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L4w,L1c,0.0052936533599637695,0.00851091682442451
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L4m,L1c,0.003044169895318025,0.004936849438928796
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L1c,L1,0.017895869439707383,0.026700637204043417
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L1-ifs,L1-gefs,2.1078052849736613e-09,4.204338883931421e-09
+devA,devA train-airports v800 all-year,v800,y,N1,morning,,L1,C+,1.0611571176988225e-14,3.271170288443478e-14
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,C,P,0.06809231369927878,0.092023308006634
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,C+,C,0.8218206427871091,0.8491387804974839
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,C+,P,0.11411668987200803,0.14728555474830102
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,P+,C,9.003105557490913e-05,0.00016144992177615915
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,P+,P,5.4812265903395754e-05,9.924745233964376e-05
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L1-local,C,2.4094288186435695e-15,8.810950483863249e-15
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L1-local,P,2.6007666033845804e-14,7.349135932291276e-14
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L1+obs,C,1.5869853020505393e-16,7.860589952011111e-16
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L1+obs,P,1.775873978727377e-18,1.2498131963496444e-17
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L1c,C,4.114615875946612e-20,5.292247316303746e-19
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L1c,P,6.339297053225541e-20,7.389243127666022e-19
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L2,C,2.674122974998951e-20,4.214824168380512e-19
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L2,P,8.615633663308627e-20,8.685490152470589e-19
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L3,C,4.614526093448682e-16,2.0014165498329748e-15
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L3,P,4.1804132802144977e-16,1.856302563714295e-15
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L4w,C,8.310887325925466e-20,8.67276199795033e-19
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L4w,P,8.370494153517746e-20,8.67276199795033e-19
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L4m,C,3.9549930631794356e-20,5.268615759164033e-19
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L4m,P,3.7263026706526887e-20,5.147818133901678e-19
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L1-ifs,C,1.0290110124813733e-17,6.092398534215115e-17
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L1-ifs,P,9.623505222294043e-17,5.055728799881237e-16
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L1-gefs,C,9.419906111070142e-14,2.491932609524229e-13
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L1-gefs,P,1.8278727725090005e-08,3.478553796662537e-08
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L1,L1-local,0.019350567006620023,0.028641910688370114
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L1+obs,P+,1.092119435013814e-19,1.0720014454214542e-18
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L2,L1c,0.25471502403844315,0.301614933226474
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L3,L1c,0.9684904947415862,0.9710939638134721
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L4w,L1c,0.004521299450522451,0.007300626385475646
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L4m,L1c,0.0015703899725706626,0.0026149797311109694
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L1c,L1,0.010580442116432906,0.01644377045595614
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L1-ifs,L1-gefs,2.962292084338932e-11,6.350200847462194e-11
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,morning,,L1,C+,7.596573898029574e-19,6.159830573837024e-18
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,C,P,0.07000034282067802,0.09426038943001047
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,C+,C,0.8122823913021322,0.8416148109880426
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,C+,P,0.11725617573901236,0.1502974348819643
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,P+,C,0.00021036798734405438,0.0003701285815062843
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,P+,P,0.0001601798132706261,0.0002845098588092549
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L1-local,C,2.6383568536797904e-12,5.8577803953723925e-12
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L1-local,P,1.0217861925048481e-11,2.2419191164959314e-11
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L1+obs,C,1.7465931005601587e-12,3.996805070606989e-12
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L1+obs,P,1.7767393847094764e-13,4.570508899976791e-13
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L1c,C,7.72527897271638e-15,2.4628453477121452e-14
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L1c,P,8.905179988313914e-15,2.7912875089420925e-14
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L2,C,4.192105125656664e-15,1.461199617977958e-14
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L2,P,6.824219291464292e-15,2.194339479065673e-14
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L3,C,7.770531454536515e-13,1.8344355902165317e-12
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L3,P,6.660283305325945e-13,1.5823475623481385e-12
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L4w,C,6.392667150492931e-15,2.073447693159881e-14
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L4w,P,5.686948048967815e-15,1.8771961258982258e-14
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L4m,C,4.269993521705025e-15,1.461199617977958e-14
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L4m,P,3.648111676739278e-15,1.295948243260715e-14
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L1-ifs,C,2.496524570960156e-13,6.2496890266318e-13
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L1-ifs,P,8.138914590373648e-13,1.909317699502749e-12
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L1-gefs,C,2.2513217765734416e-11,4.910777910303472e-11
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L1-gefs,P,9.475309585778834e-08,1.7849951896441942e-07
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L1,L1-local,0.06057257897283834,0.08276033683834688
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L1+obs,P+,3.0221534569606525e-14,8.412412234674056e-14
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L2,L1c,0.18546111761117534,0.2298239098636824
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L3,L1c,0.8713667894563717,0.8904652396362374
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L4w,L1c,0.001856685115059442,0.0030508526339963517
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L4m,L1c,0.00046082706681811937,0.000781311345105266
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L1c,L1,0.0069519274610618225,0.0110343359275577
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L1-ifs,L1-gefs,3.834846899513633e-09,7.52840996588729e-09
+devA,devA train-airports v550 all-year,v550,y,N1,morning,,L1,C+,5.4029799758723865e-14,1.4710303145988323e-13
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,C,P,0.3358955540495482,0.3843222136824585
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,C+,C,0.3907034079125302,0.44430600960784683
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,C+,P,0.5746230997700085,0.6303953418065092
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,P+,C,0.0004204675846109829,0.0007161388541547791
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,P+,P,1.4727896646654199e-05,2.719557153070305e-05
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L1-local,C,1.4003605817326689e-14,4.178675975890284e-14
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L1-local,P,1.7108015414203507e-13,4.431451214929103e-13
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L1+obs,C,2.3093328375007347e-15,8.52852622166113e-15
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L1+obs,P,1.7721370243528737e-17,1.0169340155132645e-16
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L1c,C,5.120566238218031e-19,4.3408436519439214e-18
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L1c,P,3.887330557769397e-18,2.4680830215921614e-17
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L2,C,8.327207188090482e-19,6.360444973272502e-18
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L2,P,1.3778108278424233e-17,8.030053731019124e-17
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L3,C,2.7507147144719026e-14,7.714410439834735e-14
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L3,P,5.0259744217577746e-14,1.378447396555625e-13
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L4w,C,7.88453946617547e-19,6.2573047252839365e-18
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L4w,P,3.903938291526475e-18,2.4680830215921614e-17
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L4m,C,7.361902926677222e-19,6.102199537001342e-18
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L4m,P,3.5773325955709514e-18,2.3409562423648507e-17
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L1-ifs,C,3.333632546446646e-16,1.5543061747807488e-15
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L1-ifs,P,1.299990603313443e-14,3.9104556051283405e-14
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L1-gefs,C,1.140736916397347e-12,2.6428252783615554e-12
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L1-gefs,P,1.4344002547905746e-07,2.6885994725471573e-07
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L1,L1-local,0.4776547716427041,0.5350307201883743
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L1+obs,P+,3.090275384746662e-17,1.7204070425529926e-16
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L2,L1c,0.5793876562044176,0.6315135676483454
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L3,L1c,0.0323678497127057,0.045559275255997074
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L4w,L1c,0.03448092685056137,0.048169983952282364
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L4m,L1c,0.038683015640400845,0.053838674753244456
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L1c,L1,0.002230095552419465,0.003648358074791493
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L1-ifs,L1-gefs,4.937109066196321e-10,1.0063069298859169e-09
+devA,devA train-airports v800 Oct-Mar two-reports,v800,y2,N1,morning,,L1,C+,1.0339146363107525e-16,5.282878895122063e-16
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,C,P,0.2344416627247029,0.2802780134497249
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,C+,C,0.0854983779917318,0.1126886748795617
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,C+,P,0.895610605243506,0.9077792275973579
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,P+,C,3.042764226998228e-05,5.5908919047799954e-05
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,P+,P,4.276298248533962e-05,7.81891787599592e-05
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L1-local,C,2.0987518192042608e-13,5.325404275940063e-13
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L1-local,P,1.2798509616013604e-10,2.637482920869102e-10
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L1+obs,C,1.6011057424242705e-22,1.493031104810632e-20
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L1+obs,P,1.7746556755887814e-18,1.2498131963496444e-17
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L1c,C,1.7334185094846425e-19,1.5769880586287113e-18
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L1c,P,1.2851907561551539e-14,3.897367089803841e-14
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L2,C,4.265209254263329e-19,3.699821050791213e-18
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L2,P,9.123013023559238e-15,2.8357365481563298e-14
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L3,C,2.519414342941981e-14,7.173599617689762e-14
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L3,P,1.029181074371088e-10,2.1446063728514852e-10
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L4w,C,1.3025211714297828e-19,1.2425253601761853e-18
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L4w,P,5.1472056701487e-15,1.7296465900589776e-14
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L4m,C,4.9797383040151443e-20,5.991749636766608e-19
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L4m,P,4.264272541257154e-15,1.461199617977958e-14
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L1-ifs,C,5.100895724518517e-16,2.1620842105061444e-15
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L1-ifs,P,2.303545516041834e-12,5.145044775350922e-12
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L1-gefs,C,5.681501050768514e-14,1.5246042388033494e-13
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L1-gefs,P,2.2946942356900974e-09,4.5527710101723744e-09
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L1,L1-local,0.02414512420191692,0.035043312557645964
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L1+obs,P+,3.523853878308367e-18,2.3409562423648507e-17
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L2,L1c,0.30010094361335393,0.3487154266909066
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L3,L1c,0.011316104290022673,0.017514136515263307
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L4w,L1c,0.06768593868341787,0.09180674592332677
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L4m,L1c,0.07037611953491729,0.094425512901166
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L1c,L1,0.4888589279565486,0.5459412578676427
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L1-ifs,L1-gefs,7.735286808994321e-07,1.442630989877441e-06
+devA,devA train-airports v800 Oct-Mar onset,v800,y,N1,morning,,L1,C+,4.5435293250646855e-18,2.824560730415213e-17
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,evening,,C,P,0.021868048910126642,0.03204660823346942
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,evening,,P+,C,2.5462857817647207e-11,5.5218871895246564e-11
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,evening,,P+,P,2.1901849576407968e-14,6.332860381395482e-14
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,evening,,L1+obs,C,2.803273871185106e-20,4.214824168380512e-19
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,evening,,L1+obs,P,8.741775665338139e-24,3.260682323171126e-21
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N1,evening,,L1+obs,P+,7.41939550951208e-20,8.139513308964724e-19
+devA,devA train-airports v1500 all-year,v1500,y,N1,evening,,C,P,0.02637163537682888,0.038108816323171715
+devA,devA train-airports v1500 all-year,v1500,y,N1,evening,,P+,C,5.112115121349589e-10,1.0363146414474981e-09
+devA,devA train-airports v1500 all-year,v1500,y,N1,evening,,P+,P,2.2037571219670686e-12,4.981826706022525e-12
+devA,devA train-airports v1500 all-year,v1500,y,N1,evening,,L1+obs,C,3.784038719403267e-15,1.3315532474881307e-14
+devA,devA train-airports v1500 all-year,v1500,y,N1,evening,,L1+obs,P,5.4001246484011076e-17,2.9191978171791493e-16
+devA,devA train-airports v1500 all-year,v1500,y,N1,evening,,L1+obs,P+,1.5612195632049145e-14,4.621705532344707e-14
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,evening,,C,P,0.08229188974706676,0.10923443016247653
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,evening,,P+,C,2.666528215169011e-09,5.262513355862652e-09
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,evening,,P+,P,1.8531938224011377e-12,4.214885949729417e-12
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,evening,,L1+obs,C,8.355544334862e-19,6.360444973272502e-18
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,evening,,L1+obs,P,6.685180656073612e-23,1.2467861923577286e-20
+devA,devA train-airports v800 Oct-Mar,v800,y,N1,evening,,L1+obs,P+,4.417307287001603e-21,1.3730463483763317e-19
+devA,devA train-airports v800 all-year,v800,y,N1,evening,,C,P,0.08453458614594467,0.11181347741999065
+devA,devA train-airports v800 all-year,v800,y,N1,evening,,P+,C,1.783864706361624e-08,3.4122130024250554e-08
+devA,devA train-airports v800 all-year,v800,y,N1,evening,,P+,P,7.80585734061315e-11,1.6357217910385982e-10
+devA,devA train-airports v800 all-year,v800,y,N1,evening,,L1+obs,C,2.2270278901944744e-14,6.389856946481069e-14
+devA,devA train-airports v800 all-year,v800,y,N1,evening,,L1+obs,P,1.8480627531196912e-16,8.95230398589149e-16
+devA,devA train-airports v800 all-year,v800,y,N1,evening,,L1+obs,P+,2.9593584259280526e-15,1.0613852816068881e-14
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,evening,,C,P,0.050735427622104215,0.07035061153548279
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,evening,,P+,C,5.767151419465932e-09,1.120389312219163e-08
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,evening,,P+,P,1.1248747387578921e-10,2.3309904308705207e-10
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,evening,,L1+obs,C,6.5612469898685534e-18,3.963591905562047e-17
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,evening,,L1+obs,P,8.648850736456427e-21,2.0162633279364045e-19
+devA,devA train-airports v550 Oct-Mar,v550,y,N1,evening,,L1+obs,P+,1.3438878113109093e-20,2.9486479624645243e-19
+devA,devA train-airports v550 all-year,v550,y,N1,evening,,C,P,0.052686181977361746,0.07251640545223591
+devA,devA train-airports v550 all-year,v550,y,N1,evening,,P+,C,3.810938196966384e-08,7.215634251108941e-08
+devA,devA train-airports v550 all-year,v550,y,N1,evening,,P+,P,1.7087726514551808e-09,3.426732252649368e-09
+devA,devA train-airports v550 all-year,v550,y,N1,evening,,L1+obs,C,1.3470173768634845e-13,3.538292123732956e-13
+devA,devA train-airports v550 all-year,v550,y,N1,evening,,L1+obs,P,4.453248813308223e-15,1.5100561885126974e-14
+devA,devA train-airports v550 all-year,v550,y,N1,evening,,L1+obs,P+,1.678943975545415e-14,4.931071676208188e-14
+devA,devA train-airports v800 Oct-Mar,v800,y,N2,morning,,C,P,0.8064285401253304,0.8378770068711651
+devA,devA train-airports v800 Oct-Mar,v800,y,N2,morning,,C+,C,0.7425783612923107,0.7913763678915197
+devA,devA train-airports v800 Oct-Mar,v800,y,N2,morning,,C+,P,0.9759530444060179,0.9759530444060179
+devA,devA train-airports v800 Oct-Mar,v800,y,N2,morning,,L1,C+,2.245559589667137e-18,1.528698405658618e-17
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N2,morning,,C,P,0.8514414231120468,0.8748971096991557
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N2,morning,,C+,C,0.7836001505132917,0.8164325590543513
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N2,morning,,C+,P,0.7336122111046057,0.7863142377644193
+devA,devA train-airports v1500 Oct-Mar,v1500,y,N2,morning,,L1,C+,8.590589439276483e-19,6.408579721700257e-18
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,C,P,0.8831631327429634,0.8976017670657367
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,C+,C,0.16985226034415157,0.2118892746099282
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,C+,P,0.19741020826689593,0.2438212174952059
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,P+,C,0.5886605162572358,0.6382859667556655
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,P+,P,0.5807215916980764,0.6315135676483454
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,L1+obs,C,0.016732427526697857,0.025166110755880246
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,L1+obs,P,0.021908539140843706,0.03204660823346942
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,L1c,C,0.010486676961182904,0.016366236428959093
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,L1c,P,0.0065590512587459515,0.010455239826975386
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,L2,C,0.010382957437362006,0.016272450101411883
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,L2,P,0.011630161832010497,0.017778894931720964
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,L3,C,0.29876065191218815,0.3482428848851443
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,L3,P,0.2908862506744455,0.34012718339049586
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,L4w,C,0.001104775558971252,0.0018478981322703003
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,L4w,P,0.0009208990462668836,0.0015472763254844486
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,L4m,C,0.0017714853334964739,0.002923734643337101
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,L4m,P,0.0015953038005349892,0.0026446591893313377
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,L1-ifs,C,0.02208553041954373,0.03217930799410083
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,L1-ifs,P,0.029252467146118215,0.04180524998276664
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,L1-gefs,C,0.00783973843510084,0.01239077303513819
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,L1-gefs,P,0.014035033840854484,0.021280762693653345
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,L1+obs,P+,0.01609581257608318,0.024306631946878647
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,L2,L1c,0.06580623493774018,0.08958294026196018
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,L3,L1c,0.018158263732684393,0.026984192718291947
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,L4w,L1c,0.2850005646074564,0.3342931150898781
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,L4m,L1c,0.03365659537725332,0.047195150660584544
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,L1c,L1,0.07793574177413823,0.10382154172054843
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,L1-ifs,L1-gefs,0.9293902669714994,0.9369258637307278
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,morning,,L1,C+,0.011572382107696186,0.017778894931720964
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,C,P,0.20825511680731945,0.2538534593762423
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,C+,C,0.46314632301210645,0.5203421038660111
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,C+,P,0.4934360043098547,0.5494078495748531
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,P+,C,0.22802155332745044,0.274361417390771
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,P+,P,0.10253707100583594,0.13372841778033848
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L1-local,C,0.8813635299069693,0.8976017670657367
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L1-local,P,0.7053290064817676,0.7581778657570585
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L1+obs,C,0.5804367420586558,0.6315135676483454
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L1+obs,P,0.4242942758957078,0.4795811057851485
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L1c,C,0.2301520163611045,0.276034411905762
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L1c,P,0.13937843615356157,0.17683046491591317
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L2,C,0.38535250902126905,0.43956111885300714
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L2,P,0.4954915571157169,0.5500546154885786
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L3,C,0.07277294927161541,0.09729143397244641
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L3,P,0.03155991493030376,0.04475987934982244
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L4w,C,0.2357863722322946,0.2809850378359293
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L4w,P,0.13861958502936608,0.17646793589062645
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L4m,C,0.31753255001378655,0.3678249725314981
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L4m,P,0.20218058364245162,0.24888896930242396
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L1-ifs,C,0.42731988813989485,0.48154174705794794
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L1-ifs,P,0.2717092601190275,0.32072010767214326
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L1-gefs,C,0.05247171072461679,0.07248869666771134
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L1-gefs,P,0.029973174164531952,0.04267173268461991
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L1,L1-local,0.4180272432983211,0.47393362234125763
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L1+obs,P+,0.7822567388899099,0.8164325590543513
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L2,L1c,0.002880427260816647,0.004691700298186067
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L3,L1c,0.8681236310118274,0.889588226284098
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L4w,L1c,0.6493507046940246,0.7000225804938472
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L4m,L1c,0.32195852866313734,0.3706497876276241
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L1c,L1,0.5346953598722155,0.591814152024737
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L1-ifs,L1-gefs,0.20789179624625187,0.2538534593762423
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,morning,,L1,C+,0.20580204876908903,0.2525136979962836
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,evening,,C,P,0.7757641515070228,0.8150986718651254
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,evening,,P+,C,0.7692826510789894,0.8105718329165622
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,evening,,P+,P,0.5646319810668168,0.6212617372800079
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,evening,,L1+obs,C,0.02646161776863666,0.038108816323171715
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,evening,,L1+obs,P,0.011627379075357968,0.017778894931720964
+devB,devB LEMD lvp Oct-Mar,lvp,y,N1,evening,,L1+obs,P+,0.01757765765172307,0.02633118997627593
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,evening,,C,P,0.644651726344083,0.6969712867430231
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,evening,,P+,C,0.7688690432790543,0.8105718329165622
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,evening,,P+,P,0.5490945336858257,0.605953435102997
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,evening,,L1+obs,C,0.9409528769466478,0.9460253991943386
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,evening,,L1+obs,P,0.8419494185366037,0.8675335168899259
+devB,devB LEMD v1500 Oct-Mar,v1500,y,N1,evening,,L1+obs,P+,0.9091418654623392,0.9189970618359147

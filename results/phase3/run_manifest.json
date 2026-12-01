@@ -1,0 +1,392 @@
+{
+ "mode": "final",
+ "utc": "2026-12-01T18:17:01+00:00",
+ "commit": "3f7106cae23ce8d2e760337327e551d58d476b64",
+ "dirty": true,
+ "python": "3.12.13",
+ "numpy": "2.5.5",
+ "pandas": "3.1.1",
+ "sklearn": "1.9.1",
+ "torch": "2.15.0",
+ "protocol_sha256": "f64cd80d10254a618051e5e2532414e0d948637ce3a278d23c5adb09a72a4063",
+ "code_sha256": {
+  "awr/__init__.py": "186c9e8abf03be8cbc8a54a4257507627c1d5643860b6fc8b89c13f2d1961fd5",
+  "awr/config.py": "4d19192e11fc5b0e3a59a0dda23956020c6d271ba220f22dca36268b2f7586ae",
+  "awr/correction.py": "acc59bb5b6577dfe728da93e363caba4d579ce22f1653215f99bac1e18d044e3",
+  "awr/crosswind.py": "8cd1e8774459223a0ccf5f2acaa8e32ab6a563b1832c71c718c3fb5ff1824309",
+  "awr/fog.py": "beb1a0c421d90d60ffdac91fa2d47b671365def8d00ba83a9d5282836c1853d6",
+  "awr/fog_models.py": "29fc6642b4a17cd990f6e32cf1e9283510885ae5ce5fc89e95cade93802ced17",
+  "awr/fog_pipeline.py": "28bff05c63e1fb9de196cfd66e387a23f88ae75f01b18908f59fae7551dbf298",
+  "awr/pipeline.py": "aa38b4fbffef2b637225da187e8ac84a6447367c35e2f48fb8ad01ae0de9203e",
+  "awr/postprocess/__init__.py": "8637359fd963234c843a901f17ab001653e36c8a269a0642199fcaaa36741283",
+  "awr/postprocess/api.py": "fd17f26502761ee1b1b70e84fd21ba1352d3311bfe7aee3d35646780aba1ad8d",
+  "awr/postprocess/coherence.py": "754bc1953db1c4bc8b4fafa3b4d9748d664b6acb491f5604ae11ce548904f6eb",
+  "awr/postprocess/drn.py": "6d6d83a4df4ed93113aefac8b5fd9783babd5060cf484605c33289ac4f9b7ce7",
+  "awr/postprocess/emos.py": "458812a651331d4c55ffc4f35f182213557f7508662f9edec2cea960c6e9d2f0",
+  "awr/postprocess/evaluation.py": "ed83f832c3650283f151e46ff6a652a046a592e7090f657c79c310420fcb5abf",
+  "awr/postprocess/families.py": "cefd2f30a8e4485d759461a35185413ca043d2a660d62fba2d8a443608df6eac",
+  "awr/postprocess/features.py": "977b83fea456adf7060ab249fc97df5237f8f43e981ff218c9e1707cdbf69005",
+  "awr/postprocess/logistic.py": "2abbaa5e0f26d10d60ecace81ffa7cbbcf2cdc8787a278171e372ba2f64422b4",
+  "awr/postprocess/walkforward.py": "3e075390d1332610f1adda8edb8a90c22012e28ae7cf445d2c4258fcca666577",
+  "awr/runways.py": "ec05ac19630348a30fb31d4d8f9098ffb5ce0f5451a610837c4e53e74873b82e",
+  "awr/verify.py": "041248bd6be40a2dde107010985712b3690357be1319ad7c3f14e5b754f723f9",
+  "scripts/phase3_fog.py": "e1410f78fce44e29642cde0f57caa7b675353d068531a8e08a851e2d491dacd3"
+ },
+ "seeds": {
+  "bootstrap": 0,
+  "network": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "hgb": 0
+ },
+ "inputs": {
+  "metar/LEMD.parquet": "17ebb4a7ee5c6c4ebcd33da7fa36633c9dd5da9b743ff49e61e79de28978a400",
+  "metar/LEMG.parquet": "6a055a6cdaffdd20d77d7dd8016b360698014db6dc94e550b39b8189e0f8d00a",
+  "metar/LEDA.parquet": "e0ddee5f4ca2ad2399e0db8778db691c4baa8174a6bfaefaa470e6ac6982ce94",
+  "metar/LEVD.parquet": "435798ed8fcfc538e0dbf08a4c466d0041158876884c1910dc7120b0ac45e2d1",
+  "metar/LEJR.parquet": "c0c88a48323cdf7ff6c8c622644d84cadd197c0a21872f02bd908978c439a591",
+  "metar/LEZG.parquet": "97313a888753fdcf89068704b25d37e9c935b848923ac850ab91c7f8fcf6c23e",
+  "metar/LEZL.parquet": "c80a128ea1d22057d811af70906a83ace3226d8938dcdab813523ef814a08f85",
+  "metar/LEGR.parquet": "e2b2e9e10f572b19f785a581cebed153b19e04ca1192ca254e9a4957227b6501",
+  "ens_fog (combined, sorted, per-file sha256)": {
+   "n_files": 1184,
+   "sha256": "9384ec56609a1f8866e0122615abf639e7c43c7d4355ac5d91bce9d83e0b755b"
+  }
+ },
+ "folds": [
+  {
+   "fold": "S2022",
+   "key": "db510c6b30df128c147bcb9e",
+   "levels": [
+    "C+",
+    "P+",
+    "L1",
+    "L1-local",
+    "L1+obs",
+    "L1c",
+    "L2",
+    "L3",
+    "L4w",
+    "L4m",
+    "L1-ifs",
+    "L1-gefs"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:13:57+00:00",
+   "sha256": "dec3ea9ca995418c611637a7d47665bb16c60ba6ab42671de7213e36ddb905fa",
+   "source_sha256": null
+  },
+  {
+   "fold": "S2023",
+   "key": "3cb2a4c549b9fa9c80141de5",
+   "levels": [
+    "C+",
+    "P+",
+    "L1",
+    "L1-local",
+    "L1+obs",
+    "L1c",
+    "L2",
+    "L3",
+    "L4w",
+    "L4m",
+    "L1-ifs",
+    "L1-gefs"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:14:06+00:00",
+   "sha256": "4797cfb6ef68b73499af95e18723a8fc8b225fc0c71fd0ddecabfc579609b566",
+   "source_sha256": null
+  },
+  {
+   "fold": "S2024",
+   "key": "17d9810a7f5b34d8d15b9337",
+   "levels": [
+    "C+",
+    "P+",
+    "L1",
+    "L1-local",
+    "L1+obs",
+    "L1c",
+    "L2",
+    "L3",
+    "L4w",
+    "L4m",
+    "L1-ifs",
+    "L1-gefs"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:14:39+00:00",
+   "sha256": "d0ab4908adc74bb38bd28befa09d3975bb1c31b486b2ffa6867c88d50a35d944",
+   "source_sha256": null
+  },
+  {
+   "fold": "S2025",
+   "key": "18b3ddae630a4eac4a662799",
+   "levels": [
+    "C+",
+    "P+",
+    "L1",
+    "L1-local",
+    "L1+obs",
+    "L1c",
+    "L2",
+    "L3",
+    "L4w",
+    "L4m",
+    "L1-ifs",
+    "L1-gefs"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:14:44+00:00",
+   "sha256": "7da942fe13752e5f99440610608534fa9dd0800bef6b547d12c5d449c5f607db",
+   "source_sha256": null
+  },
+  {
+   "fold": "S2026",
+   "key": "43fc3bcc454088f50808848b",
+   "levels": [
+    "C+",
+    "P+",
+    "L1",
+    "L1-local",
+    "L1+obs",
+    "L1c",
+    "L2",
+    "L3",
+    "L4w",
+    "L4m",
+    "L1-ifs",
+    "L1-gefs"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:15:48+00:00",
+   "sha256": "1e0e55097dcde266a83779c30da38345deae986b9f66b7c52d545016dfaec1e5",
+   "source_sha256": null
+  },
+  {
+   "fold": "S2022",
+   "key": "cd68998fb4135f21eaede399",
+   "levels": [
+    "X-I4-hgb"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:16:00+00:00",
+   "sha256": "83671325f218b239784cc8d2fa41078dcbd5f9fd6f3037ecd6f1a24c4c7f65b2",
+   "source_sha256": null
+  },
+  {
+   "fold": "S2023",
+   "key": "bb0333eb3f5cefed5e721c65",
+   "levels": [
+    "X-I4-hgb"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:16:06+00:00",
+   "sha256": "dbc72429aa1d72a84cf1f4e7640176e9dcfd21062343c69ab19b3e67f06e04c7",
+   "source_sha256": null
+  },
+  {
+   "fold": "S2024",
+   "key": "a6bde363fc93837cacbe1b43",
+   "levels": [
+    "X-I4-hgb"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:16:22+00:00",
+   "sha256": "6e637f356905ee57933da4c485efd414e83fcf4ba84735327b2118a57d0212da",
+   "source_sha256": null
+  },
+  {
+   "fold": "S2025",
+   "key": "7f3202429cd52be04f8f73aa",
+   "levels": [
+    "X-I4-hgb"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:16:33+00:00",
+   "sha256": "08ef84b62f5f42038f12773930c2ab548cafd7d055e14d39f0a339af1db39c14",
+   "source_sha256": null
+  },
+  {
+   "fold": "S2026",
+   "key": "e5abc07500924a0cbde9669b",
+   "levels": [
+    "X-I4-hgb"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:16:55+00:00",
+   "sha256": "c1e9a76822d1501663432e1fab513ddd58b759028dc23a31065ff9e88f6a84a8",
+   "source_sha256": null
+  },
+  {
+   "fold": "S2022",
+   "key": "30894df6a0d7fa035cfe9ab9",
+   "levels": [
+    "C+",
+    "L1"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:16:56+00:00",
+   "sha256": "49e7a021f9922a16dc224e585a8238df22ce1ea8d0f9accdc6e7e79150eed05b",
+   "source_sha256": null
+  },
+  {
+   "fold": "S2023",
+   "key": "87a301561342c56cbee1b2cb",
+   "levels": [
+    "C+",
+    "L1"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:16:57+00:00",
+   "sha256": "6f4a41515843c49f9ecf814922c508f4a43a1caf660181e4740b6632bb5b908c",
+   "source_sha256": null
+  },
+  {
+   "fold": "S2024",
+   "key": "35b1f97e0af2da2ad1fdd309",
+   "levels": [
+    "C+",
+    "L1"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:16:57+00:00",
+   "sha256": "6c61cf5796498cd2852fb41587edc4dde46e598f78d44dec1dfcd46b0ef0e251",
+   "source_sha256": null
+  },
+  {
+   "fold": "S2025",
+   "key": "f3ccfe64e1428993708bb926",
+   "levels": [
+    "C+",
+    "L1"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:16:58+00:00",
+   "sha256": "68b99372bca8a916055f2a09c7d6eaddd12f9ab7446c8690b4b3c70619d3f94c",
+   "source_sha256": null
+  },
+  {
+   "fold": "S2026",
+   "key": "3dac6591a7b7327fe72cef4d",
+   "levels": [
+    "C+",
+    "L1"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:16:58+00:00",
+   "sha256": "34013b96276b59aec05df388a3913a8ac5de6c85b6c9f6b64999505e94957882",
+   "source_sha256": null
+  }
+ ]
+}

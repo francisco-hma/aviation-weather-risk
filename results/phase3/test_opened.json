@@ -1,0 +1,29 @@
+{
+ "opened_utc": "2026-12-01T18:13:10+00:00",
+ "frozen_sha256": "2c97cf3e8c917b1b855501ad9daa2af6ef49e10e079491b634f1de327c595413",
+ "n_boot": 1000,
+ "code_sha256": {
+  "awr/__init__.py": "186c9e8abf03be8cbc8a54a4257507627c1d5643860b6fc8b89c13f2d1961fd5",
+  "awr/config.py": "4d19192e11fc5b0e3a59a0dda23956020c6d271ba220f22dca36268b2f7586ae",
+  "awr/correction.py": "acc59bb5b6577dfe728da93e363caba4d579ce22f1653215f99bac1e18d044e3",
+  "awr/crosswind.py": "8cd1e8774459223a0ccf5f2acaa8e32ab6a563b1832c71c718c3fb5ff1824309",
+  "awr/fog.py": "beb1a0c421d90d60ffdac91fa2d47b671365def8d00ba83a9d5282836c1853d6",
+  "awr/fog_models.py": "29fc6642b4a17cd990f6e32cf1e9283510885ae5ce5fc89e95cade93802ced17",
+  "awr/fog_pipeline.py": "28bff05c63e1fb9de196cfd66e387a23f88ae75f01b18908f59fae7551dbf298",
+  "awr/pipeline.py": "aa38b4fbffef2b637225da187e8ac84a6447367c35e2f48fb8ad01ae0de9203e",
+  "awr/postprocess/__init__.py": "8637359fd963234c843a901f17ab001653e36c8a269a0642199fcaaa36741283",
+  "awr/postprocess/api.py": "fd17f26502761ee1b1b70e84fd21ba1352d3311bfe7aee3d35646780aba1ad8d",
+  "awr/postprocess/coherence.py": "754bc1953db1c4bc8b4fafa3b4d9748d664b6acb491f5604ae11ce548904f6eb",
+  "awr/postprocess/drn.py": "6d6d83a4df4ed93113aefac8b5fd9783babd5060cf484605c33289ac4f9b7ce7",
+  "awr/postprocess/emos.py": "458812a651331d4c55ffc4f35f182213557f7508662f9edec2cea960c6e9d2f0",
+  "awr/postprocess/evaluation.py": "ed83f832c3650283f151e46ff6a652a046a592e7090f657c79c310420fcb5abf",
+  "awr/postprocess/families.py": "cefd2f30a8e4485d759461a35185413ca043d2a660d62fba2d8a443608df6eac",
+  "awr/postprocess/features.py": "977b83fea456adf7060ab249fc97df5237f8f43e981ff218c9e1707cdbf69005",
+  "awr/postprocess/logistic.py": "2abbaa5e0f26d10d60ecace81ffa7cbbcf2cdc8787a278171e372ba2f64422b4",
+  "awr/postprocess/walkforward.py": "3e075390d1332610f1adda8edb8a90c22012e28ae7cf445d2c4258fcca666577",
+  "awr/runways.py": "ec05ac19630348a30fb31d4d8f9098ffb5ce0f5451a610837c4e53e74873b82e",
+  "awr/verify.py": "041248bd6be40a2dde107010985712b3690357be1319ad7c3f14e5b754f723f9",
+  "scripts/phase3_fog.py": "e1410f78fce44e29642cde0f57caa7b675353d068531a8e08a851e2d491dacd3"
+ },
+ "recoveries": []
+}

@@ -18,7 +18,8 @@ sys.path.insert(0, str(REPO / "scripts"))
 import render_readme as R  # noqa: E402
 
 pytestmark = pytest.mark.skipif(
-    not all((r / "summary.json").is_file() for r in (R.RES, R.RES5, R.RES6)), reason="no phase-1/5/6 results")
+    not all((r / "summary.json").is_file() for r in (R.RES, R.RES3, R.RES5, R.RES6)),
+    reason="no phase-1/3/5/6 results")
 
 READMES = {"en": R.REPO / "README.md", "es": R.README_ES}
 
@@ -52,7 +53,7 @@ def test_both_readmes_share_figures_links_and_regions():
 def test_generated_blocks_carry_the_same_decimals_in_both_languages():
     exp = R.expected(R.load())
     dec = lambda t: re.findall(r"[-+]?\d+\.\d+", t)  # noqa: E731
-    for name in ("key-results", "status", "phase4", "phase5", "phase6"):
+    for name in ("key-results", "status", "phase3", "phase4", "phase5", "phase6"):
         assert dec(exp["en"][1][name]) == dec(exp["es"][1][name]), name
     for key, val in exp["en"][0].items():
         assert dec(val) == dec(exp["es"][0][key]), key
@@ -84,6 +85,16 @@ def test_phase6_status_row_and_block():
         block = exp[lang][1]["phase6"]
         assert "+0.307 [+0.265, +0.347]" in block and "docs/img/phase6_headline.png" in block
         assert "2 753" in block if lang == "es" else "2,753" in block
+
+
+def test_phase3_status_row_and_block():
+    exp = R.expected(R.load())
+    for lang, done in (("en", "done (success at LEMD; no skill at LEMG)"), ("es", "hecha (éxito en LEMD; sin habilidad en LEMG)")):
+        row = [x for x in exp[lang][1]["status"].splitlines() if x.startswith("| 3 |")][0]
+        assert done in row and "BSS +0.169 [+0.081, +0.240]" in row and "docs/fog.md" in row
+        block = exp[lang][1]["phase3"]
+        assert "+0.169 [+0.081, +0.240]" in block and "+0.164 [+0.089, +0.227]" in block
+        assert "+0.200 [+0.081, +0.299]" in block and "docs/img/phase3_headline.png" in block
 
 
 def test_static_number_detector():

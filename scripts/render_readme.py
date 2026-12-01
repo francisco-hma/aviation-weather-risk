@@ -37,6 +37,7 @@ import pandas as pd
 REPO = Path(__file__).resolve().parent.parent
 RES = REPO / "results" / "phase1"
 RES4 = REPO / "results" / "phase4"
+RES3 = REPO / "results" / "phase3"
 RES5 = REPO / "results" / "phase5"
 RES6 = REPO / "results" / "phase6"
 README_ES = REPO / "README.es.md"
@@ -106,6 +107,9 @@ def load() -> dict:
     d["p4"] = {"summary": json.loads((RES4 / "summary.json").read_text()),
                "paired": pd.read_csv(RES4 / "paired_differences.csv"),
                "metrics": pd.read_csv(RES4 / "metrics.csv")}
+    d["p3"] = {"summary": json.loads((RES3 / "summary.json").read_text()),
+               "metrics": pd.read_csv(RES3 / "metrics.csv"),
+               "opened": json.loads((RES3 / "test_opened.json").read_text())}
     d["p5"] = {"summary": json.loads((RES5 / "summary.json").read_text()),
                "paired": pd.read_csv(RES5 / "paired_differences.csv"),
                "metrics": pd.read_csv(RES5 / "metrics.csv"),
@@ -638,18 +642,141 @@ def phase6_block(d: dict, lang: str = "en") -> str:
         "IAGOS humidity and traffic exposure) are not included.\n")
 
 
+def _p3_row(d: dict, scope: str, system: str, experiment: str | None = None) -> pd.Series:
+    m = d["p3"]["metrics"]
+    r = m[(m["scope"] == scope) & (m["system"] == system) & (m["night"] == "N1") & (m["issue"] == "morning")
+          & (m["experiment"].isna() if experiment is None else (m["experiment"] == experiment))]
+    if len(r) != 1:
+        raise KeyError(f"phase 3 metrics row {scope}/{system}/{experiment}: {len(r)} rows")
+    return r.iloc[0]
+
+
+P3_PRIMARY = "PRIMARY LEMD lvp N1 morning Oct-Mar"
+
+
+def _p3_bss(r: pd.Series, ref: str = "C") -> str:
+    return _bss(r[f"bss_{ref}"], r[f"bss_{ref}_lo"], r[f"bss_{ref}_hi"])
+
+
+def p3_headline(d: dict, lang: str = "en") -> str:
+    """Phase 3 headline for the status table: BSS of L1 against climatology, LEMD LVP, October-March."""
+    r = _p3_row(d, P3_PRIMARY, "L1")
+    return (f"LEMD LVP, Oct-Mar nights: L1 BSS {_p3_bss(r)} {VS_CLIM[lang]}" if lang == "en"
+            else f"LVP en LEMD, noches de oct-mar: L1 BSS {_p3_bss(r)} {VS_CLIM[lang]}")
+
+
+def phase3_block(d: dict, lang: str = "en") -> str:
+    """'What phase 3 forecasts' (fog and approximate LVP), every number read from results/phase3."""
+    s = d["p3"]["summary"]
+    pr = s["primary"]
+    l1, ifs, gefs = (_p3_row(d, P3_PRIMARY, x) for x in ("L1", "L1-ifs", "L1-gefs"))
+    pc = _p3_row(d, P3_PRIMARY, "P")
+    deliv = _p3_row(d, P3_PRIMARY, "X-I4-hgb", "delivered")
+    mg_l1 = _p3_row(d, "LEMG lvp all-year", "L1")
+    mg_v800 = _p3_row(d, "LEMG v800 all-year", "L1")
+    tr = _p3_row(d, "train-airports v800 Oct-Mar (labels seen in development)", "X-I4-hgb", "delivered")
+    n, ev, blocks_n = nf(pr["n"], lang), pr["n_events"], int(l1["n_blocks"])
+    both = pr["seasons_L1_beats_C"] == pr["seasons_L1_beats_P"] == pr["seasons"]
+    success = s["verdict"] == "success"
+    n_open = len(d["p3"]["opened"]["recoveries"]) + 1 if isinstance(d["p3"]["opened"], dict) else len(d["p3"]["opened"])
+    verdict_word = {"en": "success" if success else s["verdict"],
+                    "es": "éxito" if success else s["verdict"]}[lang]
+    once = {"en": "once", "es": "una sola vez"}[lang] if n_open == 1 else str(n_open)
+    if lang == "es":
+        return (
+            "La visibilidad baja y el techo bajo activan los Procedimientos de Baja Visibilidad (LVP) en "
+            "Madrid-Barajas: menos movimientos, aproximaciones CAT II/III, combustible extra y alternativos que se "
+            "deciden la tarde anterior. La fase 3 da la probabilidad de que la **noche siguiente (00-12 UTC)** tenga "
+            "LVP aproximado (el criterio del AIP aplicado al METAR: RVR de 700 m o menos, visibilidad por debajo de "
+            "800 m sin RVR, o techo por debajo de 300 ft), emitida a las 07:40 UTC con las pasadas de las 00 UTC de "
+            "IFS ENS y GEFS. Ninguno de los conjuntos globales archivados pronostica visibilidad ni nube baja, así "
+            "que una pequeña capa estadística convierte humedad, viento, estabilidad, nubosidad y techo GEFS cerca "
+            "de la superficie en una probabilidad; como Barajas tiene pocas noches de niebla por invierno, aprende "
+            "también de seis aeropuertos españoles propensos a la niebla y mantiene una capa local de tres "
+            "parámetros para el criterio de Barajas.\n\n"
+            "**La verificación es de Barajas y de Málaga, solo con METAR.** Contra la climatología y la persistencia "
+            f"walk-forward, en las mismas noches de octubre a marzo (temporadas de test 2022-23 a otoño de 2026): "
+            f"{n} noches, {ev} con LVP aproximado, {blocks_n} bloques semanales para el bootstrap.\n\n"
+            "> **Resultado principal (LVP aproximado en Madrid-Barajas, noche siguiente, test 2022-2026):** Brier "
+            f"skill score de la logística conjunta L1 frente a la climatología **{_p3_bss(l1)}**; frente a la "
+            f"persistencia {_p3_bss(l1, 'P')}"
+            + (f"; mejor que ambas en las {pr['seasons']} temporadas" if both else "")
+            + f". Veredicto de la regla preregistrada: **{verdict_word}**. El modelo entregado, elegido en "
+            f"validación (X-I4-hgb), da {_p3_bss(deliv)}.\n\n"
+            "**Salvedades, por orden de importancia:**\n\n"
+            f"- *Málaga no tiene habilidad.* Ningún nivel supera a las referencias en LEMG (LVP, todo el año: L1 "
+            f"{_p3_bss(mg_l1)}); con visibilidad por debajo de 800 m L1 es peor que la climatología "
+            f"({_p3_bss(mg_v800)}). El producto es para Barajas.\n"
+            f"- *Exposición antes del congelado.* El test se abrió {once}, pero se vieron recuentos agregados de las "
+            "temporadas de test mientras se escribía el diseño ([`docs/phase3_protocol.md`](docs/phase3_protocol.md) "
+            "sección 6b): el diseño se fijó antes de ver ninguna habilidad en el test, no sin conocer sus recuentos "
+            "de sucesos.\n"
+            f"- *Pocas noches, intervalos anchos.* Con {ev} noches de LVP el intervalo del resultado principal es de "
+            f"unos ±0.08 en BSS, y el del modelo entregado es más ancho ({_p3_bss(deliv)}). La climatología y la "
+            f"persistencia están empatadas (P frente a C {_p3_bss(pc)}).\n"
+            f"- *GEFS solo es flojo:* L1 solo con GEFS da {_p3_bss(gefs)}, frente a {_p3_bss(ifs)} con IFS solo; "
+            "la información la aporta sobre todo IFS.\n"
+            f"- *La habilidad en el test es menor que en desarrollo.* El modelo entregado puntúa {_p3_bss(tr)} en los "
+            f"seis aeropuertos de entrenamiento (visibilidad por debajo de 800 m; sus etiquetas se vieron en "
+            f"desarrollo) frente a {_p3_bss(deliv)} en el test cerrado de Barajas, y esos aeropuertos comparten "
+            "noches y situaciones sinópticas con Barajas.\n"
+            "- *LVP aproximado:* es el METAR, no la decisión de la torre.\n\n"
+            "![Resultado principal de la fase 3: probabilidad pronosticada y noches de LVP observadas en el invierno "
+            "2023-24 en Madrid](docs/img/phase3_headline.png)\n\n"
+            "Detalles, limitaciones y reproducción: [`docs/fog.md`](docs/fog.md); diseño: "
+            "[`docs/phase3_protocol.md`](docs/phase3_protocol.md).\n")
+    return (
+        "Low visibility and low ceiling trigger the Low Visibility Procedures (LVP) at Madrid-Barajas: fewer "
+        "movements, CAT II/III approaches, extra fuel and alternates decided the evening before. Phase 3 gives the "
+        "probability that the **next night (00-12 UTC)** has approximate LVP (the AIP criterion applied to the "
+        "METAR: RVR of 700 m or less, visibility below 800 m without RVR, or ceiling below 300 ft), issued at 07:40 "
+        "UTC from the 00 UTC IFS ENS and GEFS runs. None of the archived global ensembles forecasts visibility or "
+        "low cloud, so a small statistical layer turns near-surface humidity, wind, stability, cloud and the GEFS "
+        "ceiling into a probability; because Barajas has only a few fog nights per winter, it also learns from six "
+        "fog-prone Spanish airports and keeps a three-parameter local layer for the Barajas criterion.\n\n"
+        "**Verification is Barajas and Málaga, METAR only.** Against walk-forward climatology and persistence on "
+        f"identical nights from October to March (test seasons 2022-23 to autumn 2026): {n} nights, {ev} with "
+        f"approximate LVP, {blocks_n} weekly blocks for the bootstrap.\n\n"
+        "> **Headline (approximate LVP at Madrid-Barajas, next night, test 2022-2026):** Brier skill score of the "
+        f"joint logistic L1 against climatology **{_p3_bss(l1)}**; against persistence {_p3_bss(l1, 'P')}"
+        + (f"; better than both in each of the {pr['seasons']} seasons" if both else "")
+        + f". Verdict by the pre-registered rule: **{verdict_word}**. The delivered model, chosen on validation "
+        f"(X-I4-hgb), gives {_p3_bss(deliv)}.\n\n"
+        "**Caveats, in the order they matter:**\n\n"
+        f"- *Málaga has no skill.* No level beats the references at LEMG (LVP, all year: L1 {_p3_bss(mg_l1)}); for "
+        f"visibility below 800 m L1 is worse than climatology ({_p3_bss(mg_v800)}). The product is for Barajas.\n"
+        f"- *Exposure before the freeze.* The test was opened {once}, but aggregate counts of the test seasons were "
+        "seen while the design was written ([`docs/phase3_protocol.md`](docs/phase3_protocol.md) section 6b): the "
+        "design was fixed before any skill on the test seasons was seen, not without knowledge of their event "
+        "counts.\n"
+        f"- *Few nights, wide intervals.* With {ev} LVP nights the interval of the primary result is about ±0.08 "
+        f"in BSS, and that of the delivered model is wider ({_p3_bss(deliv)}). Climatology and persistence are tied "
+        f"(P against C {_p3_bss(pc)}).\n"
+        f"- *GEFS alone is weak:* L1 on GEFS alone gives {_p3_bss(gefs)}, against {_p3_bss(ifs)} on IFS alone; most "
+        "of the information comes from IFS.\n"
+        f"- *Test skill is lower than development skill.* The delivered model scores {_p3_bss(tr)} on the six "
+        "training airports (visibility below 800 m; their labels were seen in development) against "
+        f"{_p3_bss(deliv)} on the closed Barajas test, and those airports share nights and synoptic situations "
+        "with Barajas.\n"
+        "- *Approximate LVP:* it is the METAR, not the tower's decision.\n\n"
+        "![Phase 3 headline: forecast probability and observed LVP nights, winter 2023-24 at Madrid]"
+        "(docs/img/phase3_headline.png)\n\n"
+        "Details, limitations and reproduction: [`docs/fog.md`](docs/fog.md); design: "
+        "[`docs/phase3_protocol.md`](docs/phase3_protocol.md).\n")
+
+
 STATUS = {
     "en": {"head": "| Phase | Hazard / content | Status | Headline result | Details |\n|---|---|---|---|---|\n",
            "done": "done", "wip": "in progress", "planned": "planned",
            "r0": "Data audit, member collector", "r1": "Crosswind and runway-configuration wind criterion, LEMD/LEMG",
-           "r2": "Post-processing (logistic, EMOS, distributional network)", "r3": "Low visibility and fog",
+           "r2": "Post-processing (logistic, EMOS, distributional network)", "r3": "Low visibility, fog and approximate LVP, LEMD/LEMG", "done3": "done (success at LEMD; no skill at LEMG)",
            "r4": "In-flight icing by flight level", "r5": "Clear-air turbulence by flight level",
            "r6": "Persistent contrails", "done6": "done (step 1: Madrid soundings)", "r7": "Integrated 72-hour view per airport and route", "e3": "E3 BSS"},
     "es": {"head": "| Fase | Peligro / contenido | Estado | Resultado principal | Detalles |\n|---|---|---|---|---|\n",
            "done": "hecha", "wip": "en curso", "planned": "prevista",
            "r0": "Auditoría de datos, recolector de miembros",
            "r1": "Viento cruzado y criterio de viento de configuración de pista, LEMD/LEMG",
-           "r2": "Post-procesado (logística, EMOS, red distribucional)", "r3": "Baja visibilidad y niebla",
+           "r2": "Post-procesado (logística, EMOS, red distribucional)", "r3": "Baja visibilidad, niebla y LVP aproximado, LEMD/LEMG", "done3": "hecha (éxito en LEMD; sin habilidad en LEMG)",
            "r4": "Engelamiento en vuelo por nivel de vuelo", "r5": "Turbulencia en aire claro por nivel de vuelo",
            "r6": "Estelas de condensación persistentes", "done6": "hecha (paso 1: sondeos de Madrid)",
            "r7": "Vista integrada a 72 horas por aeropuerto y ruta", "e3": "BSS de E3"},
@@ -664,7 +791,7 @@ def status_table(d: dict, v: dict, lang: str = "en") -> str:
             + f"| 0 | {t['r0']} | {t['done']} | - | [`docs/data_sources.md`](docs/data_sources.md) |\n"
             f"| 1 | {t['r1']} | {t['done']} | {t['e3']} {head} | [`docs/crosswind.md`](docs/crosswind.md) |\n"
             f"| 2 | {t['r2']} | {t['wip']} | - | - |\n"
-            f"| 3 | {t['r3']} | {t['planned']} | - | - |\n"
+            f"| 3 | {t['r3']} | {t['done3']} | {p3_headline(d, lang)} | [`docs/fog.md`](docs/fog.md) |\n"
             f"| 4 | {t['r4']} | {t['done']} | {p4_headline(d, lang)} | [`docs/icing.md`](docs/icing.md) |\n"
             f"| 5 | {t['r5']} | {t['done']} | {p5_headline(d, lang)} | [`docs/turbulence.md`](docs/turbulence.md) |\n"
             f"| 6 | {t['r6']} | {t['done6']} | {p6_headline(d, lang)} | [`docs/contrails.md`](docs/contrails.md) |\n"
@@ -675,6 +802,7 @@ def blocks(d: dict, v: dict, lang: str = "en") -> dict[str, str]:
     b = {f"table:{k}": t + "\n" for k, t in d["tables"].items()}
     b["key-results"] = key_results(d, v, lang)
     b["status"] = status_table(d, v, lang)
+    b["phase3"] = phase3_block(d, lang)
     b["phase4"] = phase4_block(d, lang)
     b["phase5"] = phase5_block(d, lang)
     b["phase6"] = phase6_block(d, lang)

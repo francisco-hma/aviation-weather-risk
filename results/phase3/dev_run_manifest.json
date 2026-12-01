@@ -1,0 +1,813 @@
+{
+ "mode": "dev",
+ "utc": "2026-12-01T18:09:49+00:00",
+ "commit": "3f7106cae23ce8d2e760337327e551d58d476b64",
+ "dirty": true,
+ "python": "3.12.13",
+ "numpy": "2.5.5",
+ "pandas": "3.1.1",
+ "sklearn": "1.9.1",
+ "torch": "2.15.0",
+ "protocol_sha256": "f64cd80d10254a618051e5e2532414e0d948637ce3a278d23c5adb09a72a4063",
+ "code_sha256": {
+  "awr/__init__.py": "186c9e8abf03be8cbc8a54a4257507627c1d5643860b6fc8b89c13f2d1961fd5",
+  "awr/config.py": "4d19192e11fc5b0e3a59a0dda23956020c6d271ba220f22dca36268b2f7586ae",
+  "awr/correction.py": "acc59bb5b6577dfe728da93e363caba4d579ce22f1653215f99bac1e18d044e3",
+  "awr/crosswind.py": "8cd1e8774459223a0ccf5f2acaa8e32ab6a563b1832c71c718c3fb5ff1824309",
+  "awr/fog.py": "beb1a0c421d90d60ffdac91fa2d47b671365def8d00ba83a9d5282836c1853d6",
+  "awr/fog_models.py": "29fc6642b4a17cd990f6e32cf1e9283510885ae5ce5fc89e95cade93802ced17",
+  "awr/fog_pipeline.py": "28bff05c63e1fb9de196cfd66e387a23f88ae75f01b18908f59fae7551dbf298",
+  "awr/pipeline.py": "aa38b4fbffef2b637225da187e8ac84a6447367c35e2f48fb8ad01ae0de9203e",
+  "awr/postprocess/__init__.py": "8637359fd963234c843a901f17ab001653e36c8a269a0642199fcaaa36741283",
+  "awr/postprocess/api.py": "fd17f26502761ee1b1b70e84fd21ba1352d3311bfe7aee3d35646780aba1ad8d",
+  "awr/postprocess/coherence.py": "754bc1953db1c4bc8b4fafa3b4d9748d664b6acb491f5604ae11ce548904f6eb",
+  "awr/postprocess/drn.py": "6d6d83a4df4ed93113aefac8b5fd9783babd5060cf484605c33289ac4f9b7ce7",
+  "awr/postprocess/emos.py": "458812a651331d4c55ffc4f35f182213557f7508662f9edec2cea960c6e9d2f0",
+  "awr/postprocess/evaluation.py": "ed83f832c3650283f151e46ff6a652a046a592e7090f657c79c310420fcb5abf",
+  "awr/postprocess/families.py": "cefd2f30a8e4485d759461a35185413ca043d2a660d62fba2d8a443608df6eac",
+  "awr/postprocess/features.py": "977b83fea456adf7060ab249fc97df5237f8f43e981ff218c9e1707cdbf69005",
+  "awr/postprocess/logistic.py": "2abbaa5e0f26d10d60ecace81ffa7cbbcf2cdc8787a278171e372ba2f64422b4",
+  "awr/postprocess/walkforward.py": "3e075390d1332610f1adda8edb8a90c22012e28ae7cf445d2c4258fcca666577",
+  "awr/runways.py": "ec05ac19630348a30fb31d4d8f9098ffb5ce0f5451a610837c4e53e74873b82e",
+  "awr/verify.py": "041248bd6be40a2dde107010985712b3690357be1319ad7c3f14e5b754f723f9",
+  "scripts/phase3_fog.py": "e1410f78fce44e29642cde0f57caa7b675353d068531a8e08a851e2d491dacd3"
+ },
+ "seeds": {
+  "bootstrap": 0,
+  "network": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "hgb": 0
+ },
+ "inputs": {
+  "phase3/metar_split/LEMD_open.parquet": "ff2b455f616c8d43be5010d327a2c7d8fc81047efc6303e7b686fb15b3282305",
+  "phase3/metar_split/LEMG_open.parquet": "e1dc16209261f19afcd0f4c7df94d3f8bd983cca3ddef8c7c8106d8b809855ca",
+  "metar/LEDA.parquet": "e0ddee5f4ca2ad2399e0db8778db691c4baa8174a6bfaefaa470e6ac6982ce94",
+  "metar/LEVD.parquet": "435798ed8fcfc538e0dbf08a4c466d0041158876884c1910dc7120b0ac45e2d1",
+  "metar/LEJR.parquet": "c0c88a48323cdf7ff6c8c622644d84cadd197c0a21872f02bd908978c439a591",
+  "metar/LEZG.parquet": "97313a888753fdcf89068704b25d37e9c935b848923ac850ab91c7f8fcf6c23e",
+  "metar/LEZL.parquet": "c80a128ea1d22057d811af70906a83ace3226d8938dcdab813523ef814a08f85",
+  "metar/LEGR.parquet": "e2b2e9e10f572b19f785a581cebed153b19e04ca1192ca254e9a4957227b6501",
+  "metar/LEVT.parquet": "cd91af9f34506681f392526ba9976f209ca0b4f6b273aa3e79b8312239ce0133",
+  "metar/LEPP.parquet": "c715b898358c924c6b136da8c2b0166bb898423029932f1bd308931a77d84c45",
+  "ens_fog (combined, sorted, per-file sha256)": {
+   "n_files": 1120,
+   "sha256": "885df048c2f9d7d7b0ef9115483a89bf6314d2c5195a6cbe14edff52c0606a0e"
+  }
+ },
+ "folds": [
+  {
+   "fold": "A2022",
+   "key": "de3ef79c2b1eda2ec309ffe1",
+   "levels": [
+    "C+",
+    "P+",
+    "L1",
+    "L1-local",
+    "L1+obs",
+    "L1c",
+    "L2",
+    "L3",
+    "L4w",
+    "L4m",
+    "L1-ifs",
+    "L1-gefs"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:06:10+00:00",
+   "sha256": "6ba5acfa4965b63b018f2041e4690b508230e13cf108780f211112cd6703996a",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2023",
+   "key": "84968a5d7db98e0362d6757b",
+   "levels": [
+    "C+",
+    "P+",
+    "L1",
+    "L1-local",
+    "L1+obs",
+    "L1c",
+    "L2",
+    "L3",
+    "L4w",
+    "L4m",
+    "L1-ifs",
+    "L1-gefs"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:06:12+00:00",
+   "sha256": "7537cbb95fefa73ae99eb9ffcbce6788f55bc3c500e6451d13fe68e1749c9eb0",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2024",
+   "key": "e761e284edcd753333c8432b",
+   "levels": [
+    "C+",
+    "P+",
+    "L1",
+    "L1-local",
+    "L1+obs",
+    "L1c",
+    "L2",
+    "L3",
+    "L4w",
+    "L4m",
+    "L1-ifs",
+    "L1-gefs"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:06:26+00:00",
+   "sha256": "191c80bc0f771ace4fc8704884d763ef64c3284bfed6cd5fff5350ba108a8416",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2025",
+   "key": "9bf60ba067239edb23896604",
+   "levels": [
+    "C+",
+    "P+",
+    "L1",
+    "L1-local",
+    "L1+obs",
+    "L1c",
+    "L2",
+    "L3",
+    "L4w",
+    "L4m",
+    "L1-ifs",
+    "L1-gefs"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:06:28+00:00",
+   "sha256": "3af02b757eae23942357873df6dbd2190caae2de7bb957f4b1c5a3cbb7aab5bd",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2026",
+   "key": "7abb9de1ff2e0b44e07f7a95",
+   "levels": [
+    "C+",
+    "P+",
+    "L1",
+    "L1-local",
+    "L1+obs",
+    "L1c",
+    "L2",
+    "L3",
+    "L4w",
+    "L4m",
+    "L1-ifs",
+    "L1-gefs"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:06:48+00:00",
+   "sha256": "4a2b3f3b978e961a8c7c7d44f2562e45de8c2cc600c50ade9e23944997768232",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2022",
+   "key": "b878da50908ae59e5cc7fe66",
+   "levels": [
+    "C+",
+    "L1"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:06:51+00:00",
+   "sha256": "1ada2f1ca46a306ac6abf0c7b14c5782e6270c6ad8cc2574d40b533d286d9023",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2023",
+   "key": "e4bbe90daefbceb4a7041992",
+   "levels": [
+    "C+",
+    "L1"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:06:51+00:00",
+   "sha256": "13974d90239ab6bf05dce8e889735171a7328cb0ac6cab204348e9c5f41e7ab6",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2024",
+   "key": "99e69972bdf7f1673c9478fd",
+   "levels": [
+    "C+",
+    "L1"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:06:52+00:00",
+   "sha256": "c1976244caeaa836a42849fb363873b38a8aee939590816539bafcfcfcfe8062",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2025",
+   "key": "1e22479a2eb0dae0a1ba9675",
+   "levels": [
+    "C+",
+    "L1"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:06:52+00:00",
+   "sha256": "f6b8bdccb1a14fc194461843edf980bee74b9c8c50b6129d9749c3a6bdc92ad4",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2026",
+   "key": "f8beed9dceb34d39406cecdc",
+   "levels": [
+    "C+",
+    "L1"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:06:52+00:00",
+   "sha256": "0a6dc3c78185c05ec250de034ac493f229be0a25712462075f774cfa6d80e4a0",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2022",
+   "key": "20e9033c3d4fcff8873718cc",
+   "levels": [
+    "C+",
+    "L1"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:06:55+00:00",
+   "sha256": "c4ec27ab0eb12860dfeaf05f939658345e8987e086b8f21f13f5b06c501941d0",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2023",
+   "key": "1a27b9685440dc17e6d12754",
+   "levels": [
+    "C+",
+    "L1"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:06:56+00:00",
+   "sha256": "ef6047381e4e10af890b40c2743a2aa6c222c94a27a0a4a4b4d10a0082ff3004",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2024",
+   "key": "09addad58d41d6155188cc52",
+   "levels": [
+    "C+",
+    "L1"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:06:56+00:00",
+   "sha256": "eeaa95d062518dce0c4b292bd3b550a71b2b2071c8b2f101930489d13c626890",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2025",
+   "key": "ba6ca3810f8aab6c0b8f645f",
+   "levels": [
+    "C+",
+    "L1"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:06:56+00:00",
+   "sha256": "44540aad36724ca8f4e3fb0a80ead9036b41a2819d2821c598d501499890310a",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2026",
+   "key": "0d8017f5bdd0ab40c68f8dcc",
+   "levels": [
+    "C+",
+    "L1"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:06:56+00:00",
+   "sha256": "1968687735b5c28c0c3ca4f822b29f1b398fddda51e8f2993efd69f0c3ff7192",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2025post48r1",
+   "key": "22c593bf22f95b068bbe75e8",
+   "levels": [
+    "L1"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:06:57+00:00",
+   "sha256": "38fa8ef45e46f57ae0b51956d290a8972356eef49b3067356db24d9dc9164b09",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2026post48r1",
+   "key": "8048ffc81c94c89da76ea7a2",
+   "levels": [
+    "L1"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:06:57+00:00",
+   "sha256": "999a2227b503d871d6d1d5c6baa616c0ff071a6285d495df498be930869dc27a",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2022",
+   "key": "76a3533a909d914e4cb22f48",
+   "levels": [
+    "L1-gefs"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:06:58+00:00",
+   "sha256": "b173a0fdd77512b3291eec27aaec1971486abd1ea452c7ea36a1888063415f51",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2023",
+   "key": "25cdc639f86887b5c3b6fe3f",
+   "levels": [
+    "L1-gefs"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:06:59+00:00",
+   "sha256": "a92dff675186720319575aa7ab4a50ce44f6c94899bfa04abbd677a300f6ca22",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2024",
+   "key": "e71e7d86d4b0b1a79cfe2655",
+   "levels": [
+    "L1-gefs"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:06:59+00:00",
+   "sha256": "3a8c70c192b0a64f3fce92133a86c162080e9e6d143f52d9885c3e5a6bf07d78",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2025",
+   "key": "179464daf5569b5630fe9ef7",
+   "levels": [
+    "L1-gefs"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:06:59+00:00",
+   "sha256": "1ab9db77f9a46e470fa6927cf945da373e92d2feec92c49ddd5167680b9e7ffe",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2026",
+   "key": "aa8e51940e9061044cc2bd2e",
+   "levels": [
+    "L1-gefs"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:06:59+00:00",
+   "sha256": "d10eb988ba8bce8a30d0ac28dbc20bae381d13f54b018015465c7602904d2d3d",
+   "source_sha256": null
+  },
+  {
+   "fold": "B2020",
+   "key": "3d875bcf4cb74b23b104159c",
+   "levels": [
+    "C+",
+    "P+",
+    "L1",
+    "L1-local",
+    "L1+obs",
+    "L1c",
+    "L2",
+    "L3",
+    "L4w",
+    "L4m",
+    "L1-ifs",
+    "L1-gefs"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:07:30+00:00",
+   "sha256": "ede28cde51045fbfc5e7db8d9397f724e1e51bd2b38d12194ea33b082ea718f6",
+   "source_sha256": null
+  },
+  {
+   "fold": "B2021",
+   "key": "56f36bf98558d23ffaca6d0d",
+   "levels": [
+    "C+",
+    "P+",
+    "L1",
+    "L1-local",
+    "L1+obs",
+    "L1c",
+    "L2",
+    "L3",
+    "L4w",
+    "L4m",
+    "L1-ifs",
+    "L1-gefs"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:07:30+00:00",
+   "sha256": "2bc86063203dac66a97d3626ca5196926a170ea8c3e7a632582127d7bd0074ff",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2022",
+   "key": "c0952c4131906b0b36ff82e7",
+   "levels": [
+    "X-I2+xover",
+    "X-I2+cool",
+    "X-I2+rad",
+    "X-I2+tdd",
+    "X-I2+pw",
+    "X-I3-ifs",
+    "X-I3-gefs",
+    "X-I4"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:07:34+00:00",
+   "sha256": "063cc7a17d8d746553e1400c011f217e069e928b1dbebcc0b2958aabd8709186",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2023",
+   "key": "6955cfe19bc81724c3207fb1",
+   "levels": [
+    "X-I2+xover",
+    "X-I2+cool",
+    "X-I2+rad",
+    "X-I2+tdd",
+    "X-I2+pw",
+    "X-I3-ifs",
+    "X-I3-gefs",
+    "X-I4"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:07:34+00:00",
+   "sha256": "329669de43e783d0baf2f2bbd446a6fe5373af9a3df59e16232cacc5081bab07",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2024",
+   "key": "b5084d410c2c3aa02f985a65",
+   "levels": [
+    "X-I2+xover",
+    "X-I2+cool",
+    "X-I2+rad",
+    "X-I2+tdd",
+    "X-I2+pw",
+    "X-I3-ifs",
+    "X-I3-gefs",
+    "X-I4"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:07:36+00:00",
+   "sha256": "8f81b99eb7096d1d29709e000f12219a53fd68f21e4f6127faef7ed5026f60dc",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2025",
+   "key": "7d2253d23010fb26533afdfb",
+   "levels": [
+    "X-I2+xover",
+    "X-I2+cool",
+    "X-I2+rad",
+    "X-I2+tdd",
+    "X-I2+pw",
+    "X-I3-ifs",
+    "X-I3-gefs",
+    "X-I4"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:07:36+00:00",
+   "sha256": "ea999c2ffcd39f9ab3dbc72a892eed21415244c826d259bfd52f6f28e7edbdbe",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2026",
+   "key": "110380cec40a67a66bf1f410",
+   "levels": [
+    "X-I2+xover",
+    "X-I2+cool",
+    "X-I2+rad",
+    "X-I2+tdd",
+    "X-I2+pw",
+    "X-I3-ifs",
+    "X-I3-gefs",
+    "X-I4"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:07:38+00:00",
+   "sha256": "d7fa48d26b410c1edfd14325518324ab70df653c21a9ff8a5a46d63a51e8c6dc",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2022",
+   "key": "3d64b3575cd8935013cacfa8",
+   "levels": [
+    "X-I2-hgb",
+    "X-I2-mlp",
+    "X-I4-hgb",
+    "X-I4-mlp"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:07:55+00:00",
+   "sha256": "81e100c4ee4fe45ce0a06b1c0183bbf26aee15d9bfb6de0022f1a85440bacec1",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2023",
+   "key": "6404db01f46fe63427231a5e",
+   "levels": [
+    "X-I2-hgb",
+    "X-I2-mlp",
+    "X-I4-hgb",
+    "X-I4-mlp"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:08:02+00:00",
+   "sha256": "b809c06cbf23c7d9ea78f62f5770e7d0ebd5f2da3d9df25ce780776d152208dd",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2024",
+   "key": "ff2a27b690d43718394d3a24",
+   "levels": [
+    "X-I2-hgb",
+    "X-I2-mlp",
+    "X-I4-hgb",
+    "X-I4-mlp"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:08:17+00:00",
+   "sha256": "a1ba990758c49952717cbbdcabcb031babe42fdff9b277d1cdd5aaddd1a15998",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2025",
+   "key": "3b43658eb4984a73afb10d5f",
+   "levels": [
+    "X-I2-hgb",
+    "X-I2-mlp",
+    "X-I4-hgb",
+    "X-I4-mlp"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:08:41+00:00",
+   "sha256": "92fd62c1142308302c36cdab2fa05ab5d88abbae0ebd71d48567d9c16de4286f",
+   "source_sha256": null
+  },
+  {
+   "fold": "A2026",
+   "key": "f6b0f437d4a4601cb08d485e",
+   "levels": [
+    "X-I2-hgb",
+    "X-I2-mlp",
+    "X-I4-hgb",
+    "X-I4-mlp"
+   ],
+   "host": "local",
+   "environment": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "sklearn": "1.9.1",
+    "torch": "2.15.0"
+   },
+   "created_utc": "2026-12-01T18:09:09+00:00",
+   "sha256": "9f0805064d13ee34b9e36bf07de8493c59e9921f5204aff8534160845c1836f7",
+   "source_sha256": null
+  }
+ ]
+}

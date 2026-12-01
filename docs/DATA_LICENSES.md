@@ -26,7 +26,8 @@ redistributed (for a data release) is noted per source.
   > availability, or for any loss or damage arising from their use. **Modified:** the
   > results in this repository are derived from ECMWF IFS ENS and AIFS ENS forecasts
   > (nearest grid point extracted; crosswind, tailwind and event probabilities computed;
-  > wind speeds rescaled by a walk-forward factor). ECMWF IFS ENS and AIFS ENS forecast
+  > wind speeds rescaled by a walk-forward factor; low-visibility and fog probabilities computed
+  > from near-surface fields by a statistical model). ECMWF IFS ENS and AIFS ENS forecast
   > data processed by dynamical.org from ECMWF Open Data.
 
 ## NOAA GEFS
@@ -67,6 +68,8 @@ redistributed (for a data release) is noted per source.
   appreciated." The IEM also provides the data "without any warranty of accuracy".
 - Attribution used: "METAR observations from the Iowa Environmental Mesonet (IEM), Iowa
   State University."
+- Phase 3 also reads the METAR of six more Spanish airports (LEDA, LEVD, LEJR, LEZG, LEZL, LEGR) from the same
+  archive, as training data for the fog model; same terms. Only derived scores and predictions are stored here.
 
 ## PIREP archive, Iowa Environmental Mesonet (IEM)
 

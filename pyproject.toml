@@ -69,4 +69,6 @@ ignore = [
 # n_kept is bound at the first header line before any use (false positive of the flow analysis).
 "awr/sources/igra.py" = ["F821"]
 "scripts/phase1_crosswind.py" = ["F841"]
+# Pinned by SHA-256 in results/phase3/summary.json (frozen before the test was opened): not edited for style.
+"scripts/phase3_fog.py" = ["UP037"]
 "tests/*" = ["F841"]

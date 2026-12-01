@@ -33,7 +33,7 @@ técnica de `docs/` está en inglés):
 | 0 | Auditoría de datos, recolector de miembros | hecha | - | [`docs/data_sources.md`](docs/data_sources.md) |
 | 1 | Viento cruzado y criterio de viento de configuración de pista, LEMD/LEMG | hecha | BSS de E3 LEMG +0.52 [+0.48, +0.55] · LEMD +0.16 [+0.11, +0.21] | [`docs/crosswind.md`](docs/crosswind.md) |
 | 2 | Post-procesado (logística, EMOS, red distribucional) | en curso | - | - |
-| 3 | Baja visibilidad y niebla | prevista | - | - |
+| 3 | Baja visibilidad, niebla y LVP aproximado, LEMD/LEMG | hecha (éxito en LEMD; sin habilidad en LEMG) | LVP en LEMD, noches de oct-mar: L1 BSS +0.169 [+0.081, +0.240] frente a la climatología | [`docs/fog.md`](docs/fog.md) |
 | 4 | Engelamiento en vuelo por nivel de vuelo | hecha | AUC 0.807 [0.782, 0.834] (PIREP de EE. UU.; +0.087 frente a la climatología) | [`docs/icing.md`](docs/icing.md) |
 | 5 | Turbulencia en aire claro por nivel de vuelo | hecha | AUC 0.766 [0.747, 0.782] (PIREP de EE. UU.; +0.129 frente a la climatología) | [`docs/turbulence.md`](docs/turbulence.md) |
 | 6 | Estelas de condensación persistentes | hecha (paso 1: sondeos de Madrid) | L1 frente a la climatología BSS +0.307 [+0.265, +0.347] | [`docs/contrails.md`](docs/contrails.md) |
@@ -68,6 +68,29 @@ y la corrección de velocidad walk-forward la empeora (diferencia pareada
 subestima lo que hace allí el conjunto en bruto. GEFS por sí solo no tiene habilidad en Madrid (apenas recoge el
 ciclo diurno de rachas del aeropuerto). Sustituir la corrección de un factor por un post-procesado propiamente
 dicho es justo para lo que sirve la fase 2.
+
+## Qué pronostica la fase 3
+
+<!-- BEGIN phase3 -->
+La visibilidad baja y el techo bajo activan los Procedimientos de Baja Visibilidad (LVP) en Madrid-Barajas: menos movimientos, aproximaciones CAT II/III, combustible extra y alternativos que se deciden la tarde anterior. La fase 3 da la probabilidad de que la **noche siguiente (00-12 UTC)** tenga LVP aproximado (el criterio del AIP aplicado al METAR: RVR de 700 m o menos, visibilidad por debajo de 800 m sin RVR, o techo por debajo de 300 ft), emitida a las 07:40 UTC con las pasadas de las 00 UTC de IFS ENS y GEFS. Ninguno de los conjuntos globales archivados pronostica visibilidad ni nube baja, así que una pequeña capa estadística convierte humedad, viento, estabilidad, nubosidad y techo GEFS cerca de la superficie en una probabilidad; como Barajas tiene pocas noches de niebla por invierno, aprende también de seis aeropuertos españoles propensos a la niebla y mantiene una capa local de tres parámetros para el criterio de Barajas.
+
+**La verificación es de Barajas y de Málaga, solo con METAR.** Contra la climatología y la persistencia walk-forward, en las mismas noches de octubre a marzo (temporadas de test 2022-23 a otoño de 2026): 790 noches, 53 con LVP aproximado, 117 bloques semanales para el bootstrap.
+
+> **Resultado principal (LVP aproximado en Madrid-Barajas, noche siguiente, test 2022-2026):** Brier skill score de la logística conjunta L1 frente a la climatología **+0.169 [+0.081, +0.240]**; frente a la persistencia +0.164 [+0.089, +0.227]; mejor que ambas en las 5 temporadas. Veredicto de la regla preregistrada: **éxito**. El modelo entregado, elegido en validación (X-I4-hgb), da +0.200 [+0.081, +0.299].
+
+**Salvedades, por orden de importancia:**
+
+- *Málaga no tiene habilidad.* Ningún nivel supera a las referencias en LEMG (LVP, todo el año: L1 +0.003 [-0.006, +0.008]); con visibilidad por debajo de 800 m L1 es peor que la climatología (-0.099 [-0.206, -0.041]). El producto es para Barajas.
+- *Exposición antes del congelado.* El test se abrió una sola vez, pero se vieron recuentos agregados de las temporadas de test mientras se escribía el diseño ([`docs/phase3_protocol.md`](docs/phase3_protocol.md) sección 6b): el diseño se fijó antes de ver ninguna habilidad en el test, no sin conocer sus recuentos de sucesos.
+- *Pocas noches, intervalos anchos.* Con 53 noches de LVP el intervalo del resultado principal es de unos ±0.08 en BSS, y el del modelo entregado es más ancho (+0.200 [+0.081, +0.299]). La climatología y la persistencia están empatadas (P frente a C +0.006 [-0.044, +0.053]).
+- *GEFS solo es flojo:* L1 solo con GEFS da +0.074 [+0.026, +0.113], frente a +0.175 [+0.086, +0.242] con IFS solo; la información la aporta sobre todo IFS.
+- *La habilidad en el test es menor que en desarrollo.* El modelo entregado puntúa +0.335 [+0.298, +0.368] en los seis aeropuertos de entrenamiento (visibilidad por debajo de 800 m; sus etiquetas se vieron en desarrollo) frente a +0.200 [+0.081, +0.299] en el test cerrado de Barajas, y esos aeropuertos comparten noches y situaciones sinópticas con Barajas.
+- *LVP aproximado:* es el METAR, no la decisión de la torre.
+
+![Resultado principal de la fase 3: probabilidad pronosticada y noches de LVP observadas en el invierno 2023-24 en Madrid](docs/img/phase3_headline.png)
+
+Detalles, limitaciones y reproducción: [`docs/fog.md`](docs/fog.md); diseño: [`docs/phase3_protocol.md`](docs/phase3_protocol.md).
+<!-- END phase3 -->
 
 ## Qué pronostica la fase 4
 
@@ -143,7 +166,7 @@ Detalles, limitaciones y reproducción: [`docs/contrails.md`](docs/contrails.md)
 | ECMWF IFS ENS, AIFS ENS (datos abiertos, vía el archivo de dynamical.org) | miembros del conjunto, 00 UTC | CC BY 4.0 |
 | NOAA GEFS (vía dynamical.org) | miembros del conjunto, 00 UTC | datos abiertos de NOAA; archivo CC BY 4.0 |
 | Campos de altura de NOAA GEFS (NODD, AWS Open Data) | viento, temperatura, humedad, geopotencial y potencial de engelamiento por nivel de presión, fases 4 a 6 | datos abiertos de NOAA |
-| METAR, Iowa Environmental Mesonet | verdad de verificación, desde 2005 | dominio público (IEM) |
+| METAR, Iowa Environmental Mesonet | verdad de verificación (LEMD, LEMG) y, en la fase 3, datos de entrenamiento de otros seis aeropuertos españoles; desde 2005 | dominio público (IEM) |
 | PIREP, Iowa Environmental Mesonet | verdad de verificación de engelamiento y turbulencia, solo EE. UU., desde 2023 | dominio público (IEM) |
 | Radiosondeos IGRA v2.2, NOAA NCEI | verdad de verificación de la sobresaturación de hielo, Madrid 08221 (y otras cuatro estaciones solo para entrenar), fase 6 | datos abiertos de NOAA (NCEI) |
 | ENAIRE AIP España, AD 2 LEMD/LEMG | rumbos de pista, configuraciones preferentes | véanse las notas de licencia |
@@ -170,6 +193,7 @@ python3.12 -m venv ~/.venvs/awr                                        # entorno
 ~/.venvs/awr/bin/python scripts/phase1_crosswind.py                    # fase 1 de principio a fin
 ~/.venvs/awr/bin/python scripts/phase1_crosswind.py --check-manifest   # ¿entradas idénticas a la pasada publicada?
 ~/.venvs/awr/bin/python scripts/render_readme.py --check               # ¿números de esta página al día?
+~/.venvs/awr/bin/python scripts/phase3_figures.py --final              # figuras de la fase 3 a partir de los resultados guardados
 ~/.venvs/awr/bin/python scripts/phase4_icing.py --figures              # figuras de la fase 4 a partir de los resultados guardados
 ~/.venvs/awr/bin/python scripts/phase5_turbulence.py --figures         # figuras de la fase 5 a partir de los resultados guardados
 ~/.venvs/awr/bin/python scripts/phase6_contrails.py --figures          # figuras de la fase 6 a partir de los resultados guardados

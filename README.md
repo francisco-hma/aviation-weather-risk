@@ -32,7 +32,7 @@ figures, tables and the numbers on this page). Details, method and limitations:
 | 0 | Data audit, member collector | done | - | [`docs/data_sources.md`](docs/data_sources.md) |
 | 1 | Crosswind and runway-configuration wind criterion, LEMD/LEMG | done | E3 BSS LEMG +0.52 [+0.48, +0.55] · LEMD +0.16 [+0.11, +0.21] | [`docs/crosswind.md`](docs/crosswind.md) |
 | 2 | Post-processing (logistic, EMOS, distributional network) | in progress | - | - |
-| 3 | Low visibility and fog | planned | - | - |
+| 3 | Low visibility, fog and approximate LVP, LEMD/LEMG | done (success at LEMD; no skill at LEMG) | LEMD LVP, Oct-Mar nights: L1 BSS +0.169 [+0.081, +0.240] vs climatology | [`docs/fog.md`](docs/fog.md) |
 | 4 | In-flight icing by flight level | done | AUC 0.807 [0.782, 0.834] (US PIREPs; +0.087 vs climatology) | [`docs/icing.md`](docs/icing.md) |
 | 5 | Clear-air turbulence by flight level | done | AUC 0.766 [0.747, 0.782] (US PIREPs; +0.129 vs climatology) | [`docs/turbulence.md`](docs/turbulence.md) |
 | 6 | Persistent contrails | done (step 1: Madrid soundings) | L1 vs climatology BSS +0.307 [+0.265, +0.347] | [`docs/contrails.md`](docs/contrails.md) |
@@ -65,6 +65,29 @@ worse (paired difference <!--v:p.LEMD.cor_minus_raw-->-0.057 [-0.091, -0.023]<!-
 understates what the raw pool does there. GEFS alone has no skill at Madrid (it barely has
 the airport's diurnal cycle of gusts). Replacing the one-factor correction with proper
 post-processing is exactly what phase 2 is for.
+
+## What phase 3 forecasts
+
+<!-- BEGIN phase3 -->
+Low visibility and low ceiling trigger the Low Visibility Procedures (LVP) at Madrid-Barajas: fewer movements, CAT II/III approaches, extra fuel and alternates decided the evening before. Phase 3 gives the probability that the **next night (00-12 UTC)** has approximate LVP (the AIP criterion applied to the METAR: RVR of 700 m or less, visibility below 800 m without RVR, or ceiling below 300 ft), issued at 07:40 UTC from the 00 UTC IFS ENS and GEFS runs. None of the archived global ensembles forecasts visibility or low cloud, so a small statistical layer turns near-surface humidity, wind, stability, cloud and the GEFS ceiling into a probability; because Barajas has only a few fog nights per winter, it also learns from six fog-prone Spanish airports and keeps a three-parameter local layer for the Barajas criterion.
+
+**Verification is Barajas and Málaga, METAR only.** Against walk-forward climatology and persistence on identical nights from October to March (test seasons 2022-23 to autumn 2026): 790 nights, 53 with approximate LVP, 117 weekly blocks for the bootstrap.
+
+> **Headline (approximate LVP at Madrid-Barajas, next night, test 2022-2026):** Brier skill score of the joint logistic L1 against climatology **+0.169 [+0.081, +0.240]**; against persistence +0.164 [+0.089, +0.227]; better than both in each of the 5 seasons. Verdict by the pre-registered rule: **success**. The delivered model, chosen on validation (X-I4-hgb), gives +0.200 [+0.081, +0.299].
+
+**Caveats, in the order they matter:**
+
+- *Málaga has no skill.* No level beats the references at LEMG (LVP, all year: L1 +0.003 [-0.006, +0.008]); for visibility below 800 m L1 is worse than climatology (-0.099 [-0.206, -0.041]). The product is for Barajas.
+- *Exposure before the freeze.* The test was opened once, but aggregate counts of the test seasons were seen while the design was written ([`docs/phase3_protocol.md`](docs/phase3_protocol.md) section 6b): the design was fixed before any skill on the test seasons was seen, not without knowledge of their event counts.
+- *Few nights, wide intervals.* With 53 LVP nights the interval of the primary result is about ±0.08 in BSS, and that of the delivered model is wider (+0.200 [+0.081, +0.299]). Climatology and persistence are tied (P against C +0.006 [-0.044, +0.053]).
+- *GEFS alone is weak:* L1 on GEFS alone gives +0.074 [+0.026, +0.113], against +0.175 [+0.086, +0.242] on IFS alone; most of the information comes from IFS.
+- *Test skill is lower than development skill.* The delivered model scores +0.335 [+0.298, +0.368] on the six training airports (visibility below 800 m; their labels were seen in development) against +0.200 [+0.081, +0.299] on the closed Barajas test, and those airports share nights and synoptic situations with Barajas.
+- *Approximate LVP:* it is the METAR, not the tower's decision.
+
+![Phase 3 headline: forecast probability and observed LVP nights, winter 2023-24 at Madrid](docs/img/phase3_headline.png)
+
+Details, limitations and reproduction: [`docs/fog.md`](docs/fog.md); design: [`docs/phase3_protocol.md`](docs/phase3_protocol.md).
+<!-- END phase3 -->
 
 ## What phase 4 forecasts
 
@@ -140,7 +163,7 @@ Details, limitations and reproduction: [`docs/contrails.md`](docs/contrails.md).
 | ECMWF IFS ENS, AIFS ENS (open data, via the dynamical.org archive) | ensemble members, 00 UTC | CC BY 4.0 |
 | NOAA GEFS (via dynamical.org) | ensemble members, 00 UTC | NOAA open data; archive CC BY 4.0 |
 | NOAA GEFS upper-air fields (NODD, AWS Open Data) | wind, temperature, humidity, geopotential and icing potential by pressure level, phases 4 to 6 | NOAA open data |
-| METAR, Iowa Environmental Mesonet | verification truth, 2005 onwards | public domain (IEM) |
+| METAR, Iowa Environmental Mesonet | verification truth (LEMD, LEMG) and, in phase 3, training data from six more Spanish airports; 2005 onwards | public domain (IEM) |
 | PIREP, Iowa Environmental Mesonet | icing and turbulence verification truth, US only, 2023 onwards | public domain (IEM) |
 | IGRA v2.2 radiosondes, NOAA NCEI | ice-supersaturation verification truth, Madrid 08221 (and four more stations for training), phase 6 | NOAA open data (NCEI) |
 | ENAIRE AIP España, AD 2 LEMD/LEMG | runway bearings, preferential configurations | see the licence notes |
@@ -167,6 +190,7 @@ python3.12 -m venv ~/.venvs/awr                                        # environ
 ~/.venvs/awr/bin/python scripts/phase1_crosswind.py                    # phase 1 end to end
 ~/.venvs/awr/bin/python scripts/phase1_crosswind.py --check-manifest   # inputs identical to the published run?
 ~/.venvs/awr/bin/python scripts/render_readme.py --check               # numbers on this page up to date?
+~/.venvs/awr/bin/python scripts/phase3_figures.py --final              # phase 3 figures from the saved results
 ~/.venvs/awr/bin/python scripts/phase4_icing.py --figures              # phase 4 figures from the saved results
 ~/.venvs/awr/bin/python scripts/phase5_turbulence.py --figures         # phase 5 figures from the saved results
 ~/.venvs/awr/bin/python scripts/phase6_contrails.py --figures          # phase 6 figures from the saved results
