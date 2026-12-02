@@ -47,7 +47,7 @@ The skill table by hazard, the verdicts of the rules declared in advance, per-ai
 2. **Atmospheric physics combined with statistical and machine-learning models.** Physical diagnostics (runway-end
    crosswind, the Schmidt-Appleman criterion, turbulence indices, icing potential) feed models that are verified
    against the same references.
-3. **Verification with pre-registered protocols.** Models, references and success rules frozen with SHA-256 before
+3. **Verification with protocols frozen before testing.** Models, references and success rules frozen with SHA-256 before
    scoring, custody of the closed test, block-bootstrap intervals, minimum-sample rules and daily forecasts sealed with
    receipts. Reopened tests are declared, not hidden.
 4. **An integrated interactive panel for the five hazards**, and the script that writes every number in these

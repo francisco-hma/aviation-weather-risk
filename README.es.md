@@ -48,7 +48,7 @@ La tabla de habilidad por peligro, los veredictos de las reglas declaradas de an
 2. **Física de la atmósfera combinada con modelos estadísticos y de aprendizaje automático.** Diagnósticos físicos
    (viento cruzado en las cabeceras, el criterio de Schmidt-Appleman, índices de turbulencia, potencial de
    engelamiento) alimentan modelos que se verifican frente a las mismas referencias.
-3. **Verificación con protocolos preregistrados.** Modelos, referencias y reglas de éxito congelados con SHA-256 antes
+3. **Verificación con protocolos congelados antes del test.** Modelos, referencias y reglas de éxito congelados con SHA-256 antes
    de puntuar, custodia del test cerrado, intervalos por bootstrap por bloques, reglas de muestra mínima y
    pronósticos diarios sellados con recibos. Los tests reabiertos se declaran, no se ocultan.
 4. **Un panel interactivo integrado para los cinco peligros**, y el script que escribe desde `results/` cada número de
