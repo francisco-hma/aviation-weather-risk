@@ -407,6 +407,7 @@ def test_test_reader_reads_the_in_place_files_with_the_order_and_their_hash(tmp_
         me.TestReader(None, manifest=man, allowlist=al, data_dir=d)
 
 
+@pytest.mark.data
 def test_real_inputs_resolve_by_name():
     """The real freeze: every input of the test resolves (names and stat only), including the 46 ens_fog months
     of LEZL left in place, and the AIFS files are not an input of any arm."""
