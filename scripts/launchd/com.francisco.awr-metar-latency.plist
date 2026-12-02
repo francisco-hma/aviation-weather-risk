@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TEMPLATE of the phase-8 METAR latency logger (plan T3, awr/metar_latency.py). The coordinator installs it.
+     The paths are markers: substitute them when installing, e.g.
+       sed -e "s|__PYTHON__|$HOME/.venvs/awr/bin/python|g" -e "s|__REPO__|$HOME/portfolio/aviation-weather-risk|g" \
+           -e "s|__DATA_DIR__|$HOME/data/aviation-weather-risk|g" \
+           scripts/launchd/com.francisco.awr-metar-latency.plist > ~/Library/LaunchAgents/com.francisco.awr-metar-latency.plist
+       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.francisco.awr-metar-latency.plist
+     StartInterval 600: one request every 10 minutes (6 an hour, all ids together). Times only, no weather is written.
+     Stop it after G0 of phase 8: launchctl bootout gui/$(id -u)/com.francisco.awr-metar-latency -->
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.francisco.awr-metar-latency</string>
+  <key>ProgramArguments</key><array>
+    <string>__PYTHON__</string>
+    <string>__REPO__/scripts/metar_latency.py</string>
+    <string>--once</string>
+  </array>
+  <key>WorkingDirectory</key><string>__REPO__</string>
+  <key>EnvironmentVariables</key><dict>
+    <key>PATH</key><string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>AWR_DATA_DIR</key><string>__DATA_DIR__</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>StartInterval</key><integer>600</integer>
+  <key>StandardOutPath</key><string>__DATA_DIR__/logs/metar_latency.out</string>
+  <key>StandardErrorPath</key><string>__DATA_DIR__/logs/metar_latency.err</string>
+  <key>LowPriorityIO</key><true/><key>Nice</key><integer>10</integer>
+</dict></plist>
