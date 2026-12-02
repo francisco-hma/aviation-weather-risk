@@ -18,21 +18,7 @@
 **Demo en vivo:** llegará cuando el repositorio se haga público.
 <!-- END demo -->
 
-![El panel de 72 horas: tabla de semáforo de los 12 aeropuertos y las capas en crucero sobre España](docs/img/phase7_panel_summary.png)
-
-Proyecto de investigación independiente que combina física de la atmósfera, predicción meteorológica por conjuntos,
-post-procesado estadístico y aprendizaje automático para estimar peligros meteorológicos para la aviación en 12
-aeropuertos españoles y en el espacio aéreo español. Convierte las predicciones por conjuntos del ECMWF y de NOAA en
-estimaciones de riesgo específicas para la aviación, las verifica con observaciones históricas y las muestra en un
-panel interactivo.
-
-El horizonte de predicción depende del peligro: viento en pista cada 3 horas hasta 72 horas, niebla la noche
-siguiente, engelamiento y turbulencia en aire claro de 24 a 48 horas vista, y condiciones favorables a estelas
-persistentes de 24 a 36 horas vista. Viento, niebla y aire sobresaturado de hielo son probabilidades calibradas;
-engelamiento y turbulencia son puntuaciones de riesgo experimentales (*Experimental sobre España — verificado solo con
-reportes de piloto de EE. UU.*), verificadas solo en cuanto a su capacidad de ordenar los casos.
-
-Proyecto independiente de un estudiante de Ingeniería Aeroespacial.
+![Recorrido por el panel de 72 horas: mapa resumen, la línea de tiempo de 72 horas, la ficha de un aeropuerto, la ruta LEMD a GCLP con su perfil vertical y el rendimiento del modelo](docs/img/panel_tour.es.gif)
 
 ![Resultados principales: error del viento frente al conjunto en bruto, AUC de engelamiento y turbulencia frente a reportes de piloto de EE. UU. y habilidad para las condiciones favorables a estelas persistentes; resultados históricos](docs/img/key_results.es.png)
 
@@ -63,177 +49,53 @@ BSS: Brier skill score frente a la referencia (0 = no mejora a la referencia, 1 
 **Veredictos de las reglas declaradas de antemano.** Viento: el test principal de la fase 1 supera a la climatología en Madrid y en Málaga; en los otros aeropuertos la mejora queda demostrada (Holm). Niebla: éxito en Madrid, sin habilidad en Málaga; mejora demostrada en los otros aeropuertos. Engelamiento: éxito parcial (en el modelo principal el conjunto solo añade +0.011 [+0.004, +0.017] de AUC sobre el miembro de control, por debajo del margen de 0.02 fijado en el plan). Turbulencia: éxito. Estelas: éxito.
 <!-- END key-results -->
 
-### Por aeropuerto
-
-<!-- BEGIN airports-skill -->
-El modelo que muestra hoy el panel, celda a celda, del 2025-01-01 al 2026-11-30. Es descriptivo: se calculó después de abrir el test cerrado y no es un contraste declarado de antemano; la verificación confirmatoria es la ventana prospectiva. Una celda con menos de 5 eventos en el periodo dice «no evaluable».
-
-| Aeropuerto | Viento: BSS frente a la climatología | Viento: menos error que el conjunto en bruto | Niebla (visibilidad < 800 m, noche siguiente): BSS frente a la climatología |
-|---|---|---|---|
-| Madrid-Barajas (LEMD) ¹ | +0.27 [+0.19, +0.34] | 30.0 % [27.3, 32.4] ² | +0.08 [-0.14, +0.26] (10 eventos) |
-| Málaga-Costa del Sol (LEMG) ¹ | +0.35 [+0.30, +0.41] | 16.4 % [13.8, 19.1] ² | +0.00 [-0.11, +0.05] (6 eventos) |
-| Barcelona-El Prat (LEBL) | +0.32 [+0.25, +0.38] | 22.8 % [19.8, 25.5] | -0.00 [-0.01, +0.01] (8 eventos) |
-| Palma de Mallorca (LEPA) | +0.49 [+0.43, +0.54] | 34.0 % [27.4, 40.4] | +0.09 [+0.05, +0.14] (20 eventos) |
-| Alicante-Elche (LEAL) | +0.13 [+0.07, +0.19] | 10.5 % [-2.4, 24.3] | no evaluable (1 evento) |
-| Gran Canaria (GCLP) | +0.15 [-0.04, +0.27] | 25.7 % [-3.6, 49.2] | no evaluable (0 eventos); se muestra la climatología |
-| Tenerife Sur (GCTS) | +0.00 [-0.01, +0.02] | 2.6 % [1.0, 4.4] | no evaluable (1 evento) |
-| Tenerife Norte (GCXO) | +0.09 [-0.05, +0.17] | 89.3 % [83.5, 94.0] ⁴ | +0.14 [+0.10, +0.18] (86 eventos) |
-| Valencia (LEVC) | +0.13 [+0.03, +0.21] | 9.3 % [2.0, 16.1] | no evaluable (3 eventos) |
-| Sevilla (LEZL) | +0.38 [+0.30, +0.45] | -0.8 % [-8.3, 6.2] | sin pronóstico ³ |
-| Bilbao (LEBB) | +0.40 [+0.30, +0.47] | 3.2 % [-0.6, 6.6] | +0.04 [-0.03, +0.09] (18 eventos) |
-| Ibiza (LEIB) | +0.59 [+0.55, +0.62] | 38.0 % [33.9, 41.9] | +0.01 [-0.01, +0.04] (6 eventos) |
-
-¹ LEMD y LEMG no entraron en el test cerrado (solo prospectivos): sus cifras están fuera de la muestra del modelo, pero no a ciegas. ² Del test de la fase 2 (2022-2026). ³ LEZL entrenó el modelo de niebla de la fase 3, así que no tiene pronóstico de niebla propio. ⁴ Tenerife Norte: la cifra refleja sobre todo un conjunto sin corregir muy malo en ese aeropuerto.
-<!-- END airports-skill -->
-
-Los modelos principales preregistrados, las comparaciones de métodos y todas las salvedades, fase a fase:
-[`docs/phases.es.md`](docs/phases.es.md). Los sellos por aeropuerto del test cerrado (en inglés):
-[`docs/airports_results.md`](docs/airports_results.md).
+Resultados por aeropuerto, las veces que se abrió cada test y el registro fase a fase: [`docs/phases.es.md`](docs/phases.es.md#resultados-por-aeropuerto).
 
 ## Aportaciones
 
 1. **Post-procesado específico de aviación.** Los miembros del conjunto se convierten en pronósticos de cada peligro
-   por cabecera de pista, por aeropuerto y por nivel de vuelo, ligados a límites operativos reales: los límites de
-   viento cruzado y de cola del AIP de cada aeropuerto, los procedimientos de baja visibilidad aproximados a partir
-   del METAR y los sucesos por nivel de vuelo a partir de los reportes de piloto. Un modelo estadístico por
-   aeropuerto y peligro (regresión logística, EMOS, gradient boosting o una red neuronal pequeña, elegido en años de
-   validación) aprende de los errores pasados del pronóstico.
+   por cabecera de pista, aeropuerto y nivel de vuelo, ligados a límites operativos reales: los límites de viento
+   cruzado y de cola del AIP de cada aeropuerto, los procedimientos de baja visibilidad aproximados a partir del METAR
+   y los sucesos por nivel de vuelo a partir de los reportes de piloto.
 2. **Física de la atmósfera combinada con modelos estadísticos y de aprendizaje automático.** Diagnósticos físicos
-   (viento cruzado y de cola en las cabeceras, el criterio de Schmidt-Appleman y la humedad sobre hielo, índices de
-   turbulencia en aire claro, potencial de engelamiento) alimentan los modelos estadísticos y de aprendizaje
-   automático, que se verifican frente a las mismas referencias.
+   (viento cruzado en las cabeceras, el criterio de Schmidt-Appleman, índices de turbulencia, potencial de
+   engelamiento) alimentan modelos que se verifican frente a las mismas referencias.
 3. **Verificación con protocolos preregistrados.** Modelos, referencias y reglas de éxito congelados con SHA-256 antes
-   de puntuar (las excepciones se indican por fase en «Cómo se verifica»), custodia del test cerrado, referencias
-   walk-forward, intervalos por bootstrap por bloques, correcciones por comparaciones múltiples, reglas de muestra
-   mínima y pronósticos diarios sellados con recibos. Los tests reabiertos se declaran, no se ocultan.
-4. **Un panel interactivo integrado para los cinco peligros.** El panel de 72 horas (generador, pantallas, sellos) y
-   el script que escribe desde `results/` cada número de estos documentos.
+   de puntuar, custodia del test cerrado, intervalos por bootstrap por bloques, reglas de muestra mínima y
+   pronósticos diarios sellados con recibos. Los tests reabiertos se declaran, no se ocultan.
+4. **Un panel interactivo integrado para los cinco peligros**, y el script que escribe desde `results/` cada número de
+   estos documentos.
 
-**Tomado de otros**
-
-- Pronósticos: ECMWF IFS ENS y AIFS ENS (AIFS solo se probó en la fase 2) y NOAA GEFS, a través del archivo de
-  dynamical.org y de los datos abiertos de NOAA en AWS. El proyecto no ejecuta ningún modelo meteorológico.
-- Observaciones: METAR y PIREP (Iowa Environmental Mesonet), radiosondeos IGRA, IAGOS, ERA5 y ADS-B de
-  OpenSky; pistas del AIP España; capas de mapa y terreno según la sección de datos.
-- Métodos: técnicas publicadas (EMOS, redes distribucionales, regresión logística, gradient boosting, el
-  criterio de Schmidt-Appleman, índices de turbulencia, bootstrap por bloques, correcciones de Holm y de
-  Benjamini-Hochberg), citadas en las referencias. La aportación es combinarlas, adaptarlas a estos peligros y
-  aeropuertos y verificarlas; no se presenta ningún método estadístico nuevo.
-- Software: numpy, pandas, scipy, scikit-learn, PyTorch, xarray, Zarr, Icechunk, MapLibre, GSAP.
-
-## Qué hace
-
-- **Cinco peligros.** Viento cruzado y de cola frente a los límites de cada pista, niebla y baja visibilidad,
-  engelamiento en vuelo y turbulencia en aire claro (ambos *Experimental sobre España — verificado solo con reportes
-  de piloto de EE. UU.*) y condiciones favorables a estelas de condensación persistentes.
-- **Dónde.** 12 aeropuertos españoles para los peligros en superficie; niveles de vuelo sobre la Península,
-  Baleares y Canarias para los peligros en altura.
-- **Con cuánta antelación.** Cada 3 horas hasta 72 horas en viento, la noche siguiente en niebla, de 24 a 48
-  horas en altura.
-- **Qué da.** En viento, niebla y aire sobresaturado de hielo, una probabilidad calibrada, no un sí o un no: las
-  probabilidades pronosticadas coinciden con la frecuencia con la que se observa el suceso. En engelamiento y
-  turbulencia, una puntuación de riesgo experimental: solo se verifica cómo ordena los casos, con reportes de piloto
-  de EE. UU., y nada se verifica sobre España. Las estelas no se pronostican: lo que se da es la probabilidad de aire
-  en el que una estela persistente podría mantenerse.
-- **Cómo se comprueba.** Cada modelo se congeló antes de puntuar sus datos de test; cada cifra de habilidad
-  lleva un intervalo al 95 % y una referencia a la que tiene que batir.
-- **Dónde se ve.** Un panel web estático que se regenera cada día, en inglés y en español.
-
-## Cómo funciona
-
-```mermaid
-flowchart LR
-    A["Miembros del conjunto<br/>ECMWF IFS ENS + NOAA GEFS<br/>pasada de 00 UTC"] --> B["Física<br/>viento cruzado en cabecera,<br/>predictores de niebla,<br/>índices por nivel de vuelo"]
-    B --> C["Post-procesado estadístico<br/>por aeropuerto y peligro"]
-    C --> D["Probabilidades calibradas y<br/>puntuaciones de riesgo experimentales<br/>(horizonte según el peligro, hasta 72 h)"]
-    D --> E["Panel de 72 horas<br/>página web estática"]
-    D --> F["Verificación<br/>frente a climatología, conjunto en bruto,<br/>modelo anterior"]
-    G["Observaciones<br/>METAR, PIREP, radiosondeos, IAGOS"] --> F
-```
-
-1. **Entrada del conjunto.** La pasada de las 00 UTC de cada día de ECMWF IFS ENS y NOAA GEFS, leída en los
-   aeropuertos desde el archivo de dynamical.org; los campos de GEFS por niveles de presión salen de los datos
-   abiertos de NOAA para los peligros en altura. Se conservan todos los miembros: la dispersión es la
-   información.
-2. **Física.** Cada miembro se convierte en aquello de lo que depende el peligro: viento cruzado y de cola en
-   las cabeceras de pista del AIP; humedad, estabilidad y nubosidad cerca del suelo para la niebla;
-   temperatura, humedad y potencial de engelamiento en el nivel de vuelo; cizalladura e índices de turbulencia
-   con el número de Richardson; humedad relativa sobre hielo y criterio de Schmidt-Appleman.
-3. **Post-procesado estadístico.** Un modelo por peligro (regresión logística, EMOS, gradient boosting o una
-   red neuronal pequeña, elegido en años de validación) aprende de los errores pasados del pronóstico y
-   convierte los miembros en una probabilidad (una puntuación de riesgo en engelamiento y turbulencia, cuya
-   calibración es solo a la muestra de reportes de piloto). Nada de un periodo de test se usa para ajustar ni para
-   elegir.
-4. **Panel.** Un proceso diario captura la pasada, sella los pronósticos y escribe una página estática que se
-   abre desde disco.
-
-## Cómo se verifica
-
-<!-- BEGIN verification -->
-- **Qué es y qué no es esta evidencia.** El proyecto se construyó en pocos días, con implementación asistida por IA. Los tests históricos son una verificación retrospectiva, con los modelos fijados antes de cada apertura de sus datos de test; no son un preregistro a ciegas. La única evidencia realmente a ciegas es la ventana prospectiva que empieza el 2026-12-03: sus recibos permiten comprobarlo.
-- **Congelado antes de puntuar.** Cada modelo, su referencia y su regla de éxito se fijaron, con su SHA-256, antes de mirar el periodo de test, salvo en las fases 1 y 2 (tests walk-forward sin reserva sellada ni registro de aperturas). No todos los tests se abrieron una sola vez: cuando una revisión obligó a reabrir uno, se dice, con el motivo y con los resultados de cada apertura (tabla de abajo y [`docs/phases.es.md`](docs/phases.es.md)).
-- **Fuera de muestra.** Madrid y Málaga: test walk-forward por años (2022-2026). Los otros diez aeropuertos: un test cerrado del 2025-01-01 al 2026-11-30, en custodia hasta abrirse una sola vez (2026-12-02).
-- **Referencias que hay que batir.** Climatología walk-forward (construida solo con el pasado), persistencia, el conjunto en bruto y el modelo anterior.
-- **Incertidumbre.** Bootstrap por bloques de 7 días (10 000 remuestreos), con bloques de 14 días como sensibilidad; corrección de Holm en los cuatro titulares del test cerrado.
-- **Muestra mínima.** Una celda por debajo de la muestra mínima declarada sale como «n/r», sin p-valor; en el panel, una celda con menos de 5 eventos dice «no evaluable», no «sin habilidad».
-- **Ventana prospectiva** (en marcha desde el 2026-12-03). Viento: 46 semanas, hasta el 2027-10-20. Niebla: hasta el 2028-03-31, con una sola apertura, no antes del 2028-04-03. Cada pasada diaria se sella con un recibo antes de que exista su observación ([cómo](docs/phases.es.md#fase-7-pasadas-selladas-y-recibos)).
-- **Frente a los predictores.** Se captura cada hora el TAF oficial de los 12 aeropuertos. El protocolo de comparación se fijó antes de comparar nada ([`docs/taf_comparison_protocol.md`](docs/taf_comparison_protocol.md), SHA-256 `24fe1fd3173eee62…`); la comparación se abre en 2027.
-
-| Evaluación | Veces que se abrió el test | Nota |
-|---|---|---|
-| Fase 1: viento, Madrid y Málaga | test walk-forward sin reserva sellada; sin registro de aperturas | Resultado principal declarado de antemano; una errata volvió a puntuar la referencia de persistencia, sin cambiar ningún modelo. |
-| Fase 2: post-procesado del viento | test walk-forward sin reserva sellada; sin registro de aperturas | Protocolo congelado con datos de desarrollo solo GEFS antes de terminar la extracción de IFS. |
-| Fase 3: niebla en Madrid | una vez | Mientras se escribía el diseño se vieron recuentos agregados de sucesos de las temporadas de test (no la habilidad). |
-| Fase 4: engelamiento | dos veces | La revisión halló una fuga en la frontera entrenamiento/validación; los números principales son idénticos en las dos pasadas. |
-| Fase 5: turbulencia en aire claro | dos veces | La revisión halló problemas de protocolo; el resultado principal coincide hasta el tercer decimal. |
-| Fase 6, paso 1: estelas (sondeos) | dos veces, más una re-puntuación de la persistencia | La revisión halló defectos de protocolo; el resultado principal coincide hasta el tercer decimal. |
-| Fase 6, paso 2: estelas (IAGOS) | tres veces, más dos re-puntuaciones solo de tablas | La primera pasada no es válida (un error de fuga); el modelo del paso 1 siguió congelado. |
-| Fase 7: test cerrado de los diez aeropuertos | una vez | Un intento anterior se anuló antes del sellado, sin leer ninguna etiqueta. |
-| Ventana prospectiva | todavía no se ha abierto | Pasadas selladas a diario; se abre al cerrar la ventana. |
-<!-- END verification -->
-
-Documentos de diseño (en inglés): [`docs/airports_protocol.md`](docs/airports_protocol.md) (test cerrado) y el
-protocolo de cada fase, enlazado desde [`docs/phases.es.md`](docs/phases.es.md).
-
-## El panel
-
-<!-- BEGIN panel-short -->
-Una página web estática que se regenera cada día tras capturar el pronóstico y se abre desde disco, sin servidor. Muestra los 12 aeropuertos y los peligros en altura sobre España para las próximas 72 horas, en inglés o en español. Cada pronóstico lleva un sello que dice qué mostró su propio test (por ejemplo «demostrado» o «no evaluable»).
-
-| Pantalla | Qué muestra |
-|---|---|
-| **Resumen** | Tabla de semáforo de los aeropuertos para hoy, mañana y pasado, y un mapa de España con las capas en crucero (arriba de esta página). |
-| **Aeropuerto** | Probabilidad por hora, las pistas del AIP sobre la ortofoto PNOA con el viento en vivo, y el sello. |
-| **En ruta** | Engelamiento, turbulencia o estelas por nivel de vuelo. |
-| **Ruta** | Corte vertical entre dos aeropuertos, con el terreno, y lo que encuentra el avión en cada fase del vuelo. |
-| **Histórico** | Pronósticos pasados frente a lo que dijo el METAR. |
-| **Marcador** | Marcador de la ventana prospectiva (provisional). |
-| **Rendimiento del modelo** | Habilidad, calibración y todo el protocolo. |
-
-![Pantalla Aeropuerto: viento en LEBL, pistas del AIP sobre la ortofoto PNOA](docs/img/phase7_panel_airport_lebl.png)
-
-![Pantalla Ruta: de LEMD a GCLP, corte vertical con su terreno](docs/img/phase7_panel_route_lemd_gclp.png)
-
-![Pantalla En ruta: turbulencia en FL300](docs/img/phase7_panel_enroute_turbulence.png)
-
-Los colores son umbrales de presentación sin autoridad operativa: verde por debajo del 10 %, ámbar del 10 al 40 %, rojo desde el 40 %.
-
-Se genera con `scripts/phase7_panel.py daily` (también `build`, `check`, `zip`). De dónde sale cada número, qué se muestra por defecto y las licencias: [`docs/panel.md`](docs/panel.md) (en inglés).
-<!-- END panel-short -->
+**Tomado de otros.** Los pronósticos de conjunto de ECMWF y NOAA, las observaciones (METAR, PIREP, radiosondeos,
+IAGOS, ERA5, OpenSky, AIP España) y los métodos publicados (EMOS, regresión logística, gradient boosting,
+Schmidt-Appleman, bootstrap por bloques, Holm). El proyecto no ejecuta ningún modelo meteorológico ni presenta un
+método estadístico nuevo: la aportación es combinarlos, adaptarlos a estos peligros y aeropuertos y verificarlos.
+Las fuentes y sus licencias están más abajo; la atribución completa, en [`docs/phases.es.md`](docs/phases.es.md#tomado-de-otros).
 
 ## Limitaciones
 
 <!-- BEGIN limitations -->
-- **Engelamiento y turbulencia solo se verifican en los EE. UU. contiguos**, con reportes de piloto (3 979 y 14 148 reportes). Los mapas sobre España usan los mismos modelos sin habilidad verificada allí. Los PIREP son subjetivos y siguen al tráfico: solo se afirma habilidad de ordenación (AUC).
-- **No todo es una probabilidad calibrada.** Engelamiento y turbulencia son puntuaciones de riesgo experimentales (solo AUC, solo PIREP de EE. UU.); las estelas son condiciones favorables a la persistencia (aire sobresaturado de hielo), no estelas pronosticadas.
+- **Engelamiento y turbulencia solo se verifican en los EE. UU. contiguos**, con reportes de piloto (3 979 y 14 148 reportes).
+- **No todo es una probabilidad calibrada.** Engelamiento y turbulencia son puntuaciones de riesgo experimentales (solo AUC, solo PIREP de EE.
 - **Cifras descriptivas.** La tabla por aeropuerto y la comparación con el conjunto en bruto se calcularon después de abrir el test cerrado, o sobre el test walk-forward de la fase 2 sin reserva sellada: son resultados descriptivos retrospectivos, no confirmatorios; la verificación confirmatoria es la ventana prospectiva.
-- **Estelas: la verdad es la humedad, no las estelas.** Una estación de radiosondeo (Madrid) y 1 063 tramos IAGOS. El GEFS en bruto es peor que la climatología (BSS -0.164 [-0.209, -0.115]): toda la habilidad sale de la calibración. La exposición del tráfico de la fase 6 es modelada, no observada.
-- **La niebla es rara.** El test de Madrid tuvo 53 noches con LVP en 790; en los aeropuertos nuevos solo 2 de 9 son reportables; 4 de las 23 celdas del panel dicen «no evaluable», entre ellas Gran Canaria (GCLP), con 0 noches de niebla en 698, que muestra la climatología. Málaga no tiene habilidad en niebla (BSS +0.003 [-0.006, +0.008]).
-- **Viento en Canarias.** El método de la fase 1 falla con el alisio (BSS frente a la climatología: GCLP -1.70, GCXO -2.69). El modelo final lo hace mucho mejor (tabla de arriba), pero su mejora sobre la climatología no está demostrada en GCLP y GCXO.
-- **Tests reabiertos.** Los de engelamiento, turbulencia y estelas se reabrieron tras revisiones (tabla de «Cómo se verifica»): son pasadas corregidas, no conjuntos de reserva nuevos.
-- **Viento dependiente de la ráfaga IFS.** El archivo IFS ENS no tiene ráfaga en las pasadas del 2024-04-01 al 2024-11-12; esos casos no entran.
-- **Límites del panel.** En altura solo cubre de 24 a 48 h; el viento en altura empieza en FL240; el marcador es provisional, no confirmatorio.
+- **La niebla es rara.** El test de Madrid tuvo 53 noches con LVP en 790; en los aeropuertos nuevos solo 2 de 9 son reportables; 4 de las 23 celdas del panel dicen «no evaluable», entre ellas Gran Canaria (GCLP), con 0 noches de niebla en 698, que muestra la climatología.
+- **Viento en Canarias.** El método de la fase 1 falla con el alisio (BSS frente a la climatología: GCLP -1.70, GCXO -2.69).
+
+Todas las limitaciones, con sus cifras: [`docs/phases.es.md`](docs/phases.es.md#limitaciones-completas).
 <!-- END limitations -->
+
+## Cómo se verifica
+
+<!-- BEGIN verification-short -->
+- **Qué es y qué no es esta evidencia.** El proyecto se construyó en pocos días, con implementación asistida por IA. Los tests históricos son una verificación retrospectiva, con los modelos fijados antes de cada apertura de sus datos de test; no son un preregistro a ciegas. La única evidencia realmente a ciegas es la ventana prospectiva que empieza el 2026-12-03: sus recibos permiten comprobarlo.
+- **Congelado antes de puntuar.** Cada modelo, su referencia y su regla de éxito se fijaron, con su SHA-256, antes de mirar el periodo de test, salvo en las fases 1 y 2. Los tests reabiertos se declaran, con su motivo.
+- **Fuera de muestra, frente a referencias.** Madrid y Málaga: test walk-forward por años (2022-2026). Los otros diez aeropuertos: un test cerrado del 2025-01-01 al 2026-11-30, abierto una sola vez. Referencias: climatología walk-forward, persistencia, conjunto en bruto y modelo anterior.
+- **Incertidumbre.** Bootstrap por bloques de 7 días, corrección de Holm en los titulares del test cerrado; por debajo de la muestra mínima declarada, «n/r», sin p-valor.
+- **Ventana prospectiva** (desde el 2026-12-03). Viento hasta el 2027-10-20; niebla hasta el 2028-03-31. Cada pasada diaria se sella con un recibo antes de que exista su observación.
+- **Frente a los predictores.** Se captura cada hora el TAF oficial de los 12 aeropuertos; el protocolo de comparación se fijó antes de comparar nada.
+
+El diseño completo y las veces que se abrió cada test: [`docs/phases.es.md`](docs/phases.es.md#cómo-se-verifica).
+<!-- END verification-short -->
 
 ## Cómo ejecutarlo
 
@@ -243,22 +105,13 @@ python3.12 -m venv ~/.venvs/awr                                        # entorno
 ~/.venvs/awr/bin/python -m pytest -q                                   # tests unitarios
 ~/.venvs/awr/bin/python scripts/render_readme.py --check               # ¿números y figura de resultados al día?
 ~/.venvs/awr/bin/python scripts/phase7_panel.py daily                  # el panel de 72 horas de hoy (también: build, check, zip)
-~/.venvs/awr/bin/python scripts/phase1_crosswind.py                    # fase 1 de principio a fin
+~/.venvs/awr/bin/python scripts/render_panel_tour.py                   # la animación de arriba de esta página (necesita Chrome y ffmpeg)
 ~/.venvs/awr/bin/python scripts/phase1_crosswind.py --check-manifest   # ¿entradas idénticas a la pasada publicada?
-~/.venvs/awr/bin/python scripts/phase3_figures.py --final              # figuras de la fase 3 a partir de los resultados guardados
-~/.venvs/awr/bin/python scripts/phase4_icing.py --figures              # figuras de la fase 4 a partir de los resultados guardados
-~/.venvs/awr/bin/python scripts/phase5_turbulence.py --figures         # figuras de la fase 5 a partir de los resultados guardados
-~/.venvs/awr/bin/python scripts/phase6_contrails.py --figures          # figuras de la fase 6 a partir de los resultados guardados
-~/.venvs/awr/bin/python scripts/phase6_iagos.py rescore --note "..."   # tablas del paso 2 de la fase 6 desde entradas guardadas (la apertura está cerrada)
 ```
 
-Las entradas (series puntuales del conjunto, METAR y el resto de observaciones) se leen de `AWR_DATA_DIR`,
-fuera del repositorio; `results/phase1/input_manifest.json` lista cada archivo de entrada de la fase 1 con su
-SHA-256.
-
-**Stack:** Python 3.12 · numpy, pandas, scipy, matplotlib · xarray, Zarr e Icechunk (archivos en la nube
-leídos de forma perezosa) · pyarrow · scikit-learn y PyTorch en CPU (extra opcional `ml`) · MapLibre y GSAP en
-el panel.
+Las entradas (series puntuales del conjunto, METAR y el resto de observaciones) se leen de `AWR_DATA_DIR`, fuera del
+repositorio. El comando de cada fase, el stack y la estructura del repositorio:
+[`docs/phases.es.md`](docs/phases.es.md#reproducir-cada-fase).
 
 ## Datos y licencias
 
@@ -288,42 +141,27 @@ el panel.
 Atribución exacta de cada fuente: [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md). Qué existe y qué no
 (auditoría de la fase 0): [`docs/data_sources.md`](docs/data_sources.md).
 
-## Estructura del repositorio
-
-| Ruta | Contenido |
-|---|---|
-| `awr/` | Biblioteca: acceso a datos, física, post-procesado, verificación, custodia y recibos |
-| `awr/panel/` | El panel de 72 horas: generador del sitio, pantallas, sellos |
-| `scripts/` | Un punto de entrada por fase; `render_readme.py` escribe cada número de estos documentos |
-| `results/` | Archivos de resultados publicados (CSV, JSON) por fase: la fuente de cada cifra |
-| `docs/` | Método, resultados y limitaciones por peligro; protocolos; licencias de datos (en inglés) |
-| `tests/` | Tests unitarios (pytest) y tests del panel |
-
 ## Hoja de ruta
 
 <!-- BEGIN roadmap -->
-- **En marcha: ventana prospectiva** (viento hasta el 2027-10-20, niebla hasta el 2028-03-31). Decide si el modelo final pasa a ser el modelo servido en todos los aeropuertos.
-- **En marcha: captura del TAF oficial**, para compararlo con el modelo a partir de 2027.
+- **En marcha:** la ventana prospectiva (viento hasta el 2027-10-20, niebla hasta el 2028-03-31), que decide si el modelo final pasa a ser el servido en todos los aeropuertos, y la captura del TAF oficial, para compararlo con el modelo a partir de 2027.
 - **Prevista: fase 8**, nowcasting de 0 a 6 horas, para viento y niebla, de hora en hora de +1 a +6 h y actualizado cada 30 minutos, a partir de METAR y satélite (radar si resulta viable).
 <!-- END roadmap -->
 
-## Historia del proyecto
+## Sobre el autor
 
-El proyecto se construyó por fases, cada una con un protocolo congelado antes de su test:
+Proyecto independiente de un estudiante de Ingeniería Aeroespacial de la Universidad Politécnica de Madrid (UPM). La
+UPM no lo dirige, no lo financia ni lo respalda.
 
-| Fase | Contenido |
-|---|---|
-| 0 | Auditoría de datos y recolector de miembros |
-| 1 | Criterio de viento de configuración de pista en Madrid y Málaga |
-| 2 | Post-procesado del viento (EMOS, regresión logística, red distribucional) |
-| 3 | Niebla y procedimientos de baja visibilidad en Madrid y Málaga |
-| 4 | Engelamiento en vuelo por nivel de vuelo |
-| 5 | Turbulencia en aire claro por nivel de vuelo |
-| 6 | Estelas persistentes: radiosondeos, humedad medida por aviones, exposición modelada del tráfico |
-| 7 | Diez aeropuertos más (test cerrado), el panel de 72 horas, ventana prospectiva, captura del TAF |
+Intereses de investigación: ingeniería computacional, aviación, modelización atmosférica, aprendizaje automático y
+predicción probabilística.
 
-El registro completo de cada fase (resultados principales, comparaciones de métodos, reaperturas y
-salvedades) está en [`docs/phases.es.md`](docs/phases.es.md).
+El diseño, las decisiones y el criterio científico son del autor. La implementación se hizo con ayuda de herramientas
+de IA (Claude), con revisión de OpenAI Codex.
+
+<!-- BEGIN contact -->
+**Contacto:** [GitHub](https://github.com/francisco-hma) · [LinkedIn](https://www.linkedin.com/in/francisco-heras-mart%C3%ADnez-amo-4069b93b8)
+<!-- END contact -->
 
 ## Referencias
 
@@ -360,21 +198,6 @@ salvedades) está en [`docs/phases.es.md`](docs/phases.es.md).
 <!-- END references -->
 
 </details>
-
-## Sobre el autor
-
-Proyecto independiente de un estudiante de Ingeniería Aeroespacial de la Universidad Politécnica de Madrid (UPM). La
-UPM no lo dirige, no lo financia ni lo respalda.
-
-Intereses de investigación: ingeniería computacional, aviación, modelización atmosférica, aprendizaje automático y
-predicción probabilística.
-
-El diseño, las decisiones y el criterio científico son del autor. La implementación se hizo con ayuda de herramientas
-de IA (Claude), con revisión de OpenAI Codex.
-
-<!-- BEGIN contact -->
-**Contacto:** [GitHub](https://github.com/francisco-hma) · [LinkedIn](https://www.linkedin.com/in/francisco-heras-mart%C3%ADnez-amo-4069b93b8)
-<!-- END contact -->
 
 ---
 

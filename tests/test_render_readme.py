@@ -56,7 +56,7 @@ def test_both_languages_share_figures_links_and_regions(pair):
     assert [m[1] for m in R.BLOCK_RE.findall(en)] == [m[1] for m in R.BLOCK_RE.findall(es)]
     assert [m[1] for m in R.INLINE_RE.findall(en)] == [m[1] for m in R.INLINE_RE.findall(es)]
     link = re.compile(r"\]\(([^)#]+)\)")
-    norm = lambda t: [x.replace(".es.md", ".md").replace(".es.png", ".png") for x in link.findall(t)  # noqa: E731
+    norm = lambda t: [x.replace(".es.md", ".md").replace(".es.png", ".png").replace(".es.gif", ".gif") for x in link.findall(t)  # noqa: E731
                       if Path(x).name not in SWITCH_TARGETS]
     assert norm(en) == norm(es)
     # same figures (decimals only; integers inside counts differ in the thousands separator)
@@ -69,8 +69,8 @@ def test_both_languages_share_figures_links_and_regions(pair):
 def test_generated_blocks_carry_the_same_decimals_in_both_languages():
     exp = R.expected(R.load())
     dec = lambda t: re.findall(r"[-+]?\d+\.\d+", t)  # noqa: E731
-    for name in ("key-results", "airports-skill", "verification", "panel-short", "limitations", "roadmap", "references",
-                 "phase1", "status", "phase2", "phase3", "phase4", "phase5", "phase6", "airports", "panel"):
+    for name in ("key-results", "airports-skill", "verification", "verification-short", "panel-short", "limitations",
+                 "limitations-full", "roadmap", "references", "phase1", "status", "phase2", "phase3", "phase4", "phase5", "phase6", "airports", "panel"):
         assert dec(exp["en"][1][name]) == dec(exp["es"][1][name]), name
     for key, val in exp["en"][0].items():
         assert dec(val) == dec(exp["es"][0][key]), key
@@ -84,26 +84,62 @@ def test_language_switch_lines():
 
 
 def test_readme_layout_and_footer():
-    """The overview order: badges, pitch, hero image, demo line, key-results figure and key results before any method;
-    research contributions right after the key results; the author section last, before the closing line."""
-    for path, footer, heads, fig, author in (
+    """The front page, in order: title and badges, the three-line opener, the demo line, the animated tour and the key-results
+    figure, Key results, Research contributions, Limitations, How it is verified, Run it, Data and licences, Roadmap, About the
+    author, References and the closing line. Everything else (by airport, test openings, how it works, the panel, the layout)
+    is in docs/phases*.md."""
+    for path, footer, heads, tour, fig in (
             (READMES["en"], "Developed with the assistance of AI tools.",
-             ["Key results", "Research contributions", "What it does", "How it works", "How it is verified", "The panel",
-              "Limitations"], "docs/img/key_results.png", "About the author"),
+             ["Key results", "Research contributions", "Limitations", "How it is verified", "Run it", "Data and licences",
+              "Roadmap", "About the author", "References"], "docs/img/panel_tour.gif", "docs/img/key_results.png"),
             (READMES["es"], "Desarrollado con la ayuda de herramientas de IA.",
-             ["Resultados principales", "Aportaciones", "Qué hace", "Cómo funciona", "Cómo se verifica", "El panel",
-              "Limitaciones"], "docs/img/key_results.es.png", "Sobre el autor")):
+             ["Resultados principales", "Aportaciones", "Limitaciones", "Cómo se verifica", "Cómo ejecutarlo", "Datos y licencias",
+              "Hoja de ruta", "Sobre el autor", "Referencias"], "docs/img/panel_tour.es.gif", "docs/img/key_results.es.png")):
         text = path.read_text()
         assert text.rstrip().splitlines()[-1] == footer
         h2 = [x[3:] for x in text.splitlines() if x.startswith("## ")]
-        assert h2[:len(heads)] == heads, h2
-        assert h2[-1] == author, h2
+        assert h2 == heads, h2
         assert text.rstrip().splitlines()[-2] == "" and text.rstrip().splitlines()[-3] == "---"
         top = text.split("\n## ")[0]
-        assert "docs/img/phase7_panel_summary.png" in top and "<!-- BEGIN demo -->" in top and "<!-- BEGIN badges -->" in top
-        assert top.index("<!-- END demo -->") < top.index(fig), "the key-results figure follows the demo line"
-        assert "```mermaid" in text and "docs/phases" in text
-        assert "What is original here" not in text and "Qué es aportación propia" not in text
+        assert "<!-- BEGIN demo -->" in top and "<!-- BEGIN badges -->" in top
+        assert top.index("<!-- END demo -->") < top.index(tour) < top.index(fig), "demo line, then the tour, then the key-results figure"
+        assert "docs/img/phase7_panel_summary.png" not in text  # the tour replaces the static summary image
+        assert "```mermaid" not in text and "What is original here" not in text and "Qué es aportación propia" not in text
+        # the sections that left the front page are linked, not lost
+        assert "docs/phases" in text and ("#how-it-is-verified" in text or "#cómo-se-verifica" in text)
+        # the short sections are short: the folded ones (data, references) are the only long blocks
+        short = R.strip_generated(text)
+        assert len(short.split()) < 900, (path.name, len(short.split()))
+    for path, heads in ((R.PHASES, ["What it does", "How it works", "Results by airport", "How it is verified", "Limitations in full",
+                                    "The panel", "What comes from others", "Repository layout", "Reproduce each phase"]),
+                        (R.PHASES_ES, ["Qué hace", "Cómo funciona", "Resultados por aeropuerto", "Cómo se verifica", "Limitaciones completas",
+                                       "El panel", "Tomado de otros", "Estructura del repositorio", "Reproducir cada fase"])):
+        text = path.read_text()
+        h2 = [x[3:] for x in text.splitlines() if x.startswith("## ")]
+        assert all(h in h2 for h in heads), (path.name, [h for h in heads if h not in h2])
+        assert "```mermaid" in text, path.name
+        for block in ("airports-skill", "verification", "limitations-full", "panel-short"):
+            assert f"<!-- BEGIN {block} -->" in text, (path.name, block)
+
+
+def test_front_page_is_about_half_as_long_and_the_tour_gif_is_within_budget():
+    """The README front page is short (the long tables and sections live in docs/phases*.md) and carries the panel tour."""
+    from PIL import Image
+
+    for path, limit in ((READMES["en"], 3200), (READMES["es"], 3500)):  # the old front page had 4,953 and 5,603 words
+        assert len(path.read_text().split()) <= limit, path.name
+    for name in ("panel_tour.gif", "panel_tour.es.gif"):
+        gif = R.REPO / "docs" / "img" / name
+        assert gif.is_file() and gif.stat().st_size <= 8_000_000, name
+        with Image.open(gif) as im:
+            assert im.size[0] <= 1200 and im.n_frames >= 100, (name, im.size, im.n_frames)
+            total = 0
+            for k in range(im.n_frames):
+                im.seek(k)
+                total += im.info.get("duration", 0)
+        assert 12_000 <= total <= 25_000, (name, total)  # a 15-20 s tour
+        assert f"docs/img/{name}" in READMES["es" if ".es." in name else "en"].read_text()
+    assert (R.REPO / "scripts" / "render_panel_tour.py").is_file()
 
 
 def test_opener_is_plain_and_its_number_comes_from_the_results():
@@ -118,27 +154,32 @@ def test_opener_is_plain_and_its_number_comes_from_the_results():
         for jargon in ("BSS", "AUC", "EMOS", "Brier", "CI"):
             assert jargon not in blk, jargon
     assert R.EXPERIMENTAL["en"].lower() in en.lower() and R.EXPERIMENTAL["es"].lower() in es.lower()
-    # the opener sits right under the badges, before the demo line and the hero image
+    # the opener sits right under the badges, before the demo line and the panel tour
     for path in READMES.values():
         text = path.read_text()
-        assert text.index("<!-- END badges -->") < text.index("<!-- BEGIN opener -->") < text.index("<!-- BEGIN demo -->") < text.index("phase7_panel_summary.png")
+        assert text.index("<!-- END badges -->") < text.index("<!-- BEGIN opener -->") < text.index("<!-- BEGIN demo -->") < text.index("panel_tour")
 
 
 def test_honest_framing_experimental_label_and_one_line_receipts():
     exp = R.expected(R.load())
     for lang, needles in (("en", ("built in a few days, with AI-assisted implementation", "not a blind pre-registration", "only truly blind evidence", "its receipts make that checkable")),
                           ("es", ("se construyó en pocos días, con implementación asistida por IA", "no son un preregistro a ciegas", "única evidencia realmente a ciegas", "sus recibos permiten comprobarlo"))):
-        ver = exp[lang][1]["verification"]
-        for n in needles:
-            assert n in ver, (lang, n)
-        assert "RFC 3161" not in ver  # the stamps are in docs/phases*.md, one line of receipts here
-        assert sum(1 for line in ver.splitlines() if "recibo" in line.lower() or "receipt" in line.lower()) == 2  # the framing line and the one receipts line
+        for name in ("verification", "verification-short"):  # the README's six lines and the full design in docs/phases*.md
+            ver = exp[lang][1][name]
+            for n in needles:
+                assert n in ver, (lang, name, n)
+            assert "RFC 3161" not in ver  # the stamps are in docs/phases*.md, one line of receipts here
+            assert sum(1 for line in ver.splitlines() if "recibo" in line.lower() or "receipt" in line.lower()) == 2  # the framing line and the one receipts line
+        short = exp[lang][1]["verification-short"]
+        assert len([ln for ln in short.splitlines() if ln.startswith("- ")]) == 6 and "Not every test" not in short  # five or six lines and a link
+        assert exp[lang][1]["limitations"].count("\n- ") == 4  # five bullets; the full list is in limitations-full
+        assert exp[lang][1]["limitations-full"].count("\n- ") == 8  # nine bullets
         k = exp[lang][1]["key-results"]
         assert k.count(R.EXPERIMENTAL[lang]) == 4, lang  # highlights (icing, turbulence) and the two table rows
     for path, needle in ((R.PHASES, "RFC 3161"), (R.PHASES_ES, "RFC 3161")):
         assert needle in path.read_text() and "awr/receipts.py" in path.read_text()
-    for path in READMES.values():
-        assert R.EXPERIMENTAL[R.lang_of(path)] in " ".join(R.strip_generated(path.read_text()).split()), path.name  # What it does / intro, next to icing and turbulence
+    for path in (R.PHASES, R.PHASES_ES):
+        assert R.EXPERIMENTAL[R.lang_of(path)] in " ".join(R.strip_generated(path.read_text()).split()), path.name  # «What it does», next to icing and turbulence
 
 
 def test_overview_blocks_carry_final_models_and_openings():

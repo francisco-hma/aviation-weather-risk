@@ -2,9 +2,9 @@
 
 English | [Español](phases.es.md)
 
-The [README](../README.md) gives the final model of each hazard. This page keeps the full record that the README
-used to carry: the primary result declared in advance for each phase, the method comparisons, the reopenings
-and every caveat, in the order the work was done. Every figure is written by `scripts/render_readme.py` from
+The [README](../README.md) gives the final model of each hazard. This page keeps the full record: the results by airport, the
+design of the verification with the times each test was opened, every limitation, and then, in the order the work was done, the
+primary result declared in advance for each phase, the method comparisons, the reopenings and every caveat. Every figure is written by `scripts/render_readme.py` from
 `results/`; the detailed method of each hazard is in the document linked at the end of its section.
 
 ## What each output is
@@ -18,8 +18,8 @@ and every caveat, in the order the work was done. Every figure is written by `sc
 | Persistent contrails | Calibrated probability of ice-supersaturated air: *conditions favourable to persistent contrails*, not a contrail forecast | Brier skill against radiosonde and airliner humidity; no contrail is observed or verified; the traffic exposure is modelled |
 
 Freezing and test openings differ by phase: phases 1 and 2 are walk-forward tests with no sealed holdout and no
-opening registry, and the later phases were opened once, twice or three times; the table «How it is verified» of the
-[README](../README.md) gives the count and the reason for each evaluation. The per-airport comparison with the raw
+opening registry, and the later phases were opened once, twice or three times; the table under «How it is verified»
+below gives the count and the reason for each evaluation. The per-airport comparison with the raw
 ensemble (Phase 7) is descriptive and retrospective, not a confirmatory result.
 
 ## Status by phase
@@ -36,6 +36,166 @@ ensemble (Phase 7) is descriptive and retrospective, not a confirmatory result.
 | 6 | Persistent contrails | done (steps 1-3) | Step 1: L1 vs climatology BSS +0.307 [+0.265, +0.347] (Madrid soundings); step 2: frozen L1 vs climatology BSS +0.475 [+0.376, +0.552] (IAGOS), L1 - ERA5 -0.068 [-0.113, -0.030] | [`docs/contrails.md`](contrails.md) |
 | 7 | Integrated 72-hour view per airport and route | in progress (closed test done; 72-hour panel built; prospective window running) | Closed 2025+ test, mean BSS(B) - BSS(A0): wind +0.63 [+0.35, +1.30] (8 of 10) · fog +0.114 [+0.063, +0.182] (2 of 9) | [`docs/airports_results.md`](airports_results.md) · [`docs/panel.md`](panel.md) |
 <!-- END status -->
+
+## What it does
+
+- **Five hazards.** Crosswind and tailwind against each runway's limits, fog and low visibility, in-flight
+  icing and clear-air turbulence (both *Experimental over Spain — verified only with US pilot reports*) and
+  conditions favourable to persistent contrails.
+- **Where.** 12 Spanish airports for the surface hazards; flight levels over the Iberian Peninsula, the
+  Balearic Islands and the Canary Islands for the hazards aloft.
+- **How far ahead.** Every 3 hours up to 72 hours for wind, the next night for fog, 24 to 48 hours aloft.
+- **What it gives.** For wind, fog and ice-supersaturated air, a calibrated probability, not a yes or no: forecast
+  probabilities match how often the event is observed. For icing and turbulence, an experimental risk score: only
+  how well it ranks cases is verified, against US pilot reports, and nothing is verified over Spain. Contrails are
+  not forecast: the output is the probability of air in which persistent contrails could last.
+- **How it is checked.** Each model was frozen before its test data were scored; each skill figure has a
+  95 % interval and a reference it has to beat.
+- **Where to see it.** A static web panel, rebuilt every day, in English and Spanish.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A["Ensemble members<br/>ECMWF IFS ENS + NOAA GEFS<br/>00 UTC run"] --> B["Physics<br/>runway-end crosswind,<br/>fog predictors,<br/>flight-level indices"]
+    B --> C["Statistical post-processing<br/>per airport and hazard"]
+    C --> D["Calibrated probabilities and<br/>experimental risk scores<br/>(horizon per hazard, up to 72 h)"]
+    D --> E["72-hour panel<br/>static web page"]
+    D --> F["Verification<br/>vs climatology, raw ensemble,<br/>previous model"]
+    G["Observations<br/>METAR, PIREP, radiosondes, IAGOS"] --> F
+```
+
+1. **Ensemble input.** Each day's 00 UTC run of ECMWF IFS ENS and NOAA GEFS, read at the airports from the
+   dynamical.org archive; GEFS pressure-level fields from NOAA's open-data bucket for the hazards aloft. Every
+   member is kept: the spread is the information.
+2. **Physics.** Each member is turned into what the hazard depends on: crosswind and tailwind on the AIP runway
+   ends; near-surface humidity, stability and cloud for fog; temperature, humidity and icing potential at flight
+   level; shear and Richardson-number turbulence indices; relative humidity over ice and the Schmidt-Appleman criterion.
+3. **Statistical post-processing.** A model per hazard (logistic regression, EMOS, gradient boosting or a small
+   neural network, chosen on validation years) learns from past forecast errors and turns the members into a
+   probability (a risk score for icing and turbulence, whose calibration is only to the pilot-report sample).
+   Nothing from a test period is used to fit or to choose.
+4. **Panel.** A daily job captures the run, seals the forecasts and writes a static page that opens from disk.
+
+## Results by airport
+
+<!-- BEGIN airports-skill -->
+The model the panel shows today, cell by cell, 2025-01-01 to 2026-11-30. Descriptive: computed after the closed test was opened, not a contrast declared in advance; the confirmatory check is the prospective window. A cell with fewer than 5 events in the period reads «not evaluable».
+
+| Airport | Wind: BSS vs climatology | Wind: less error than the raw ensemble | Fog (visibility < 800 m, next night): BSS vs climatology |
+|---|---|---|---|
+| Madrid-Barajas (LEMD) ¹ | +0.27 [+0.19, +0.34] | 30.0 % [27.3, 32.4] ² | +0.08 [-0.14, +0.26] (10 events) |
+| Málaga-Costa del Sol (LEMG) ¹ | +0.35 [+0.30, +0.41] | 16.4 % [13.8, 19.1] ² | +0.00 [-0.11, +0.05] (6 events) |
+| Barcelona-El Prat (LEBL) | +0.32 [+0.25, +0.38] | 22.8 % [19.8, 25.5] | -0.00 [-0.01, +0.01] (8 events) |
+| Palma de Mallorca (LEPA) | +0.49 [+0.43, +0.54] | 34.0 % [27.4, 40.4] | +0.09 [+0.05, +0.14] (20 events) |
+| Alicante-Elche (LEAL) | +0.13 [+0.07, +0.19] | 10.5 % [-2.4, 24.3] | not evaluable (1 event) |
+| Gran Canaria (GCLP) | +0.15 [-0.04, +0.27] | 25.7 % [-3.6, 49.2] | not evaluable (0 events); climatology shown |
+| Tenerife Sur (GCTS) | +0.00 [-0.01, +0.02] | 2.6 % [1.0, 4.4] | not evaluable (1 event) |
+| Tenerife Norte (GCXO) | +0.09 [-0.05, +0.17] | 89.3 % [83.5, 94.0] ⁴ | +0.14 [+0.10, +0.18] (86 events) |
+| Valencia (LEVC) | +0.13 [+0.03, +0.21] | 9.3 % [2.0, 16.1] | not evaluable (3 events) |
+| Sevilla (LEZL) | +0.38 [+0.30, +0.45] | -0.8 % [-8.3, 6.2] | not forecast ³ |
+| Bilbao (LEBB) | +0.40 [+0.30, +0.47] | 3.2 % [-0.6, 6.6] | +0.04 [-0.03, +0.09] (18 events) |
+| Ibiza (LEIB) | +0.59 [+0.55, +0.62] | 38.0 % [33.9, 41.9] | +0.01 [-0.01, +0.04] (6 events) |
+
+¹ LEMD and LEMG were not in the closed test (prospective only): their figures are out of sample for the model but not blind. ² From the phase-2 test (2022-2026). ³ LEZL trained the phase-3 fog model, so it has no fog forecast of its own. ⁴ Tenerife Norte: the figure mainly reflects a very poor uncorrected ensemble at that airport.
+<!-- END airports-skill -->
+
+## How it is verified
+
+<!-- BEGIN verification -->
+- **What this evidence is, and is not.** The project was built in a few days, with AI-assisted implementation. The historical tests are retrospective verification, with the models fixed before each opening of their test data; they are not a blind pre-registration. The only truly blind evidence is the prospective window that starts on 2026-12-03: its receipts make that checkable.
+- **Frozen before scoring.** Each model, its reference and its success rule were fixed, with their SHA-256, before the test period was looked at, except in phases 1 and 2 (walk-forward tests with no sealed holdout and no opening registry). Not every test was opened only once: where a review forced a reopening, this is stated with the reason and the result of each opening (table below and [`docs/phases.md`](phases.md)).
+- **Out of sample.** Madrid and Málaga: walk-forward test by year (2022-2026). The other ten airports: a closed test from 2025-01-01 to 2026-11-30, held in custody and opened once (2026-12-02).
+- **References to beat.** Walk-forward climatology (built from the past only), persistence, the raw ensemble and the previous model.
+- **Uncertainty.** 7-day block bootstrap (10,000 resamples), with 14-day blocks as a sensitivity; Holm correction on the four headlines of the closed test.
+- **Minimum sample.** A cell below the declared minimum sample is reported as «n/r», with no p-value; on the panel, a cell with fewer than 5 events reads «not evaluable», not «no skill».
+- **Prospective window** (running since 2026-12-03). Wind: 46 weeks, to 2027-10-20. Fog: to 2028-03-31, opened once, not before 2028-04-03. Each daily pass is sealed with a receipt before its observation exists ([how](phases.md#phase-7-sealed-passes-and-receipts)).
+- **Against forecasters.** The official TAF of the 12 airports is captured every hour. The comparison protocol was fixed before any comparison ([`docs/taf_comparison_protocol.md`](taf_comparison_protocol.md), SHA-256 `24fe1fd3173eee62…`); the comparison opens in 2027.
+
+| Evaluation | Times the test was opened | Note |
+|---|---|---|
+| Phase 1: wind, Madrid and Málaga | walk-forward test with no sealed holdout; no opening registry | Primary result declared in advance; an erratum later re-scored the persistence reference, with no model changed. |
+| Phase 2: wind post-processing | walk-forward test with no sealed holdout; no opening registry | Protocol frozen on GEFS-only development data before the IFS extraction finished. |
+| Phase 3: fog at Madrid | once | Aggregate event counts of the test seasons (not skill) were seen while the design was written. |
+| Phase 4: icing | twice | Review found a train/validation boundary leak; the primary numbers are identical in both runs. |
+| Phase 5: clear-air turbulence | twice | Review found protocol problems; the headline agrees to the third decimal. |
+| Phase 6 step 1: contrails (soundings) | twice, plus one re-score of persistence | Review found protocol defects; the primary result agrees to the third decimal. |
+| Phase 6 step 2: contrails (IAGOS) | three times, plus two tables-only re-scores | Run 1 is invalid (a leakage bug); the step-1 model stayed frozen. |
+| Phase 7: closed test of the ten airports | once | One earlier attempt was annulled before the seal, with no label read. |
+| Prospective window | not opened yet | Passes sealed daily; opened when the window closes. |
+<!-- END verification -->
+
+Design documents: [`airports_protocol.md`](airports_protocol.md) (closed test) and the protocol of each phase, linked
+from its section below.
+
+## Limitations in full
+
+<!-- BEGIN limitations-full -->
+- **Icing and turbulence are verified only over the contiguous US**, with pilot reports (3,979 and 14,148 reports). The maps over Spain use the same models with no verified skill there. PIREPs are subjective and follow traffic: only ranking skill (AUC) is claimed.
+- **Not every output is a calibrated probability.** Icing and turbulence are experimental risk scores (AUC only, US PIREPs only); contrails are conditions favourable to persistence (ice-supersaturated air), not forecast contrails.
+- **Descriptive figures.** The per-airport table and the comparison with the raw ensemble were computed after the closed test was opened, or on the phase-2 walk-forward test with no sealed holdout: they are descriptive retrospective results, not confirmatory ones; the prospective window is.
+- **Contrails: the truth is humidity, not contrails.** One radiosonde station (Madrid) and 1,063 IAGOS segments. The raw GEFS is worse than climatology (BSS -0.164 [-0.209, -0.115]): all the skill comes from calibration. The traffic exposure of phase 6 is modelled, not observed.
+- **Fog is rare.** Madrid's test had 53 nights with LVP in 790; at the new airports only 2 of 9 are reportable; 4 of the 23 panel cells read «not evaluable», among them Gran Canaria (GCLP), with 0 fog nights in 698, which shows climatology. Málaga has no fog skill (BSS +0.003 [-0.006, +0.008]).
+- **Canary Islands wind.** The phase-1 method fails under the trade wind (BSS vs climatology: GCLP -1.70, GCXO -2.69). The final model does much better (table above), but its gain over climatology is not demonstrated at GCLP and GCXO.
+- **Reopened tests.** The icing, turbulence and contrail tests were reopened after reviews (table under «How it is verified»): the reruns are corrected runs, not fresh holdouts.
+- **Wind depends on the IFS gust.** The IFS ENS archive has no gust for runs 2024-04-01 to 2024-11-12; those cases are left out.
+- **Panel limits.** Aloft it covers 24 to 48 h only; wind aloft starts at FL240; the scoreboard is provisional, not confirmatory.
+<!-- END limitations-full -->
+
+## The panel
+
+<!-- BEGIN panel-short -->
+A static web page, rebuilt every day after the forecast capture and opened from disk with no server. It shows the 12 airports and the hazards aloft over Spain for the next 72 hours, in English or Spanish. Each forecast carries a seal that says what its own test showed (for example «demonstrated» or «not evaluable»).
+
+| Screen | What it shows |
+|---|---|
+| **Summary** | Traffic-light table of the airports for today, tomorrow and the day after, and a map of Spain with the cruise layers (the animation at the top of the README). |
+| **Airport** | Probability by hour, the AIP runways on the PNOA orthophoto with live wind, and the seal. |
+| **En route** | Icing, turbulence or contrails by flight level. |
+| **Route** | Vertical section between two airports, with the terrain, and what the aircraft meets in each phase of flight. |
+| **History** | Past forecasts against what the METAR reported. |
+| **Scoreboard** | Running score of the prospective window (provisional). |
+| **Model performance** | Skill, calibration and the whole protocol. |
+<!-- END panel-short -->
+
+The screenshots, the colours and the build command are under «Phase 7: the 72-hour panel» below.
+
+## What comes from others
+
+- Forecasts: ECMWF IFS ENS and AIFS ENS (AIFS only tested in phase 2), NOAA GEFS, through the dynamical.org
+  archive and NOAA open data on AWS. The project runs no weather model.
+- Observations: METAR and PIREP (Iowa Environmental Mesonet), IGRA radiosondes, IAGOS, ERA5, OpenSky ADS-B;
+  runways from AIP España; map layers and terrain as listed under Data.
+- Methods: published techniques (EMOS, distributional networks, logistic regression, gradient boosting, the
+  Schmidt-Appleman criterion, turbulence indices, block bootstrap, Holm and Benjamini-Hochberg corrections),
+  cited under References. The contribution is their combination, their adaptation to these hazards and
+  airports, and the verification; no new statistical method is claimed.
+- Software: numpy, pandas, scipy, scikit-learn, PyTorch, xarray, Zarr, Icechunk, MapLibre, GSAP.
+
+## Repository layout
+
+| Path | Content |
+|---|---|
+| `awr/` | Library: data access, physics, post-processing, verification, custody and receipts |
+| `awr/panel/` | The 72-hour panel: site generator, screens, seals |
+| `scripts/` | One entry point per phase; `render_readme.py` writes every number in these documents |
+| `results/` | Published result files (CSV, JSON) by phase: the source of every figure |
+| `docs/` | Method, results and limitations per hazard; protocols; data licences |
+| `tests/` | Unit tests (pytest) and panel tests |
+
+## Reproduce each phase
+
+```bash
+~/.venvs/awr/bin/python scripts/phase1_crosswind.py                    # phase 1 end to end
+~/.venvs/awr/bin/python scripts/phase3_figures.py --final              # phase 3 figures from the saved results
+~/.venvs/awr/bin/python scripts/phase4_icing.py --figures              # phase 4 figures from the saved results
+~/.venvs/awr/bin/python scripts/phase5_turbulence.py --figures         # phase 5 figures from the saved results
+~/.venvs/awr/bin/python scripts/phase6_contrails.py --figures          # phase 6 figures from the saved results
+~/.venvs/awr/bin/python scripts/phase6_iagos.py rescore --note "..."   # phase 6 step 2 tables from saved inputs (the opening is closed)
+```
+
+**Stack:** Python 3.12 · numpy, pandas, scipy, matplotlib · xarray, Zarr and Icechunk (cloud archives read
+lazily) · pyarrow · scikit-learn and PyTorch on CPU (optional `ml` extra) · MapLibre and GSAP in the panel.
 
 ## Phase 1: the runway-configuration wind criterion at Madrid and Málaga
 
@@ -279,7 +439,7 @@ retrieved a week after the first push, every manifest also carries an RFC 3161 t
 earlier passes without a recoverable receipt are marked as reconstructed. The code is `awr/receipts.py`.
 
 The historical tests are retrospective verification with the models fixed before each opening of their test data
-(table «How it is verified» of the [README](../README.md)); the sealed passes are the only evidence that is blind by
+(table under «How it is verified» above); the sealed passes are the only evidence that is blind by
 construction.
 
 ## Phase 7: official TAF capture (amendment E-7)

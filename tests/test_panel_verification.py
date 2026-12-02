@@ -276,6 +276,11 @@ def test_readme_blocks_are_extracted_by_their_marks_and_cleaned(payload):
     for lang, names in (("en", ("README.md", "docs/phases.md")), ("es", ("README.es.md", "docs/phases.es.md"))):
         raw = ver.readme_blocks("\n".join((REPO / n).read_text() for n in names))
         assert set(ver.README_BLOCKS) | {"airports"} <= set(raw)
+        # the front page keeps only the key results; the phase blocks and the phase-7 limitations live in docs/phases*.md
+        front = set(ver.readme_blocks((REPO / names[0]).read_text()))
+        history = set(ver.readme_blocks((REPO / names[1]).read_text()))
+        assert "key-results" in front and not ({"status", "phase2", "phase3", "phase4", "phase5", "phase6", "airports"} & front)
+        assert {"status", "phase2", "phase3", "phase4", "phase5", "phase6", "airports"} <= history
         for b in ver.README_BLOCKS:
             got = ver.for_lang(block(payload, f"readme-{b}"), lang)["text"]
             assert got == ver._clean_md(raw[b])

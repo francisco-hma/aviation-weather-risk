@@ -2037,8 +2037,62 @@ def overview_airports(d: dict, lang: str = "en") -> str:
     return intro + head + "\n".join(rows) + "\n\n" + notes
 
 
+def _verification_facts(d: dict) -> dict:
+    from awr import prospective_common as pc
+
+    b = d["p7"]["summary"]["bootstrap"]
+    perf = d["p7"]["panel"]["perf"]["cells"]
+    a, z = next(c["period"] for c in perf.values() if c.get("source") == "descriptive_post_test").split(" to ")
+    day0 = pd.Timestamp(json.loads((RES7 / "prospective_windows.json").read_text())["wind"]["day0"])
+    years = d["p2"]["summary"]["configs_run"][d["p2"]["post"]["primary_config"]]
+    return {"block": b["block_days"], "a": a, "z": z, "day0": day0.date().isoformat(),
+            "wind_end": (day0 + pd.Timedelta(days=pc.WINDOW_DAYS - 1)).date().isoformat(),
+            "fog_end": pc.FOG_WINDOW_END.date().isoformat(), "y0": years[0], "y1": years[-1]}
+
+
+def overview_verification_short(d: dict, lang: str = "en") -> str:
+    """README «How it is verified»: six lines and a link; the full design and the opening table are in docs/phases.md."""
+    f = _verification_facts(d)
+    link = f"docs/phases{'.es' if lang == 'es' else ''}.md"
+    if lang == "es":
+        return (
+            "- **Qué es y qué no es esta evidencia.** El proyecto se construyó en pocos días, con implementación asistida por "
+            "IA. Los tests históricos son una verificación retrospectiva, con los modelos fijados antes de cada apertura de "
+            "sus datos de test; no son un preregistro a ciegas. La única evidencia realmente a ciegas es la ventana "
+            f"prospectiva que empieza el {f['day0']}: sus recibos permiten comprobarlo.\n"
+            "- **Congelado antes de puntuar.** Cada modelo, su referencia y su regla de éxito se fijaron, con su SHA-256, "
+            "antes de mirar el periodo de test, salvo en las fases 1 y 2. Los tests reabiertos se declaran, con su motivo.\n"
+            f"- **Fuera de muestra, frente a referencias.** Madrid y Málaga: test walk-forward por años ({f['y0']}-{f['y1']}). "
+            f"Los otros diez aeropuertos: un test cerrado del {f['a']} al {f['z']}, abierto una sola vez. Referencias: "
+            "climatología walk-forward, persistencia, conjunto en bruto y modelo anterior.\n"
+            f"- **Incertidumbre.** Bootstrap por bloques de {f['block']} días, corrección de Holm en los titulares del test "
+            "cerrado; por debajo de la muestra mínima declarada, «n/r», sin p-valor.\n"
+            f"- **Ventana prospectiva** (desde el {f['day0']}). Viento hasta el {f['wind_end']}; niebla hasta el "
+            f"{f['fog_end']}. Cada pasada diaria se sella con un recibo antes de que exista su observación.\n"
+            "- **Frente a los predictores.** Se captura cada hora el TAF oficial de los 12 aeropuertos; el protocolo de "
+            "comparación se fijó antes de comparar nada.\n\n"
+            f"El diseño completo y las veces que se abrió cada test: [`{link}`]({link}#cómo-se-verifica).\n")
+    return (
+        "- **What this evidence is, and is not.** The project was built in a few days, with AI-assisted implementation. The "
+        "historical tests are retrospective verification, with the models fixed before each opening of their test data; they "
+        "are not a blind pre-registration. The only truly blind evidence is the prospective window that starts on "
+        f"{f['day0']}: its receipts make that checkable.\n"
+        "- **Frozen before scoring.** Each model, its reference and its success rule were fixed, with their SHA-256, before "
+        "the test period was looked at, except in phases 1 and 2. Reopened tests are declared, with the reason.\n"
+        f"- **Out of sample, against references.** Madrid and Málaga: walk-forward test by year ({f['y0']}-{f['y1']}). The "
+        f"other ten airports: a closed test from {f['a']} to {f['z']}, opened once. References: walk-forward climatology, "
+        "persistence, the raw ensemble and the previous model.\n"
+        f"- **Uncertainty.** {f['block']}-day block bootstrap, Holm correction on the headlines of the closed test; below the "
+        "declared minimum sample a cell is «n/r», with no p-value.\n"
+        f"- **Prospective window** (since {f['day0']}). Wind to {f['wind_end']}; fog to {f['fog_end']}. Each daily pass is "
+        "sealed with a receipt before its observation exists.\n"
+        "- **Against forecasters.** The official TAF of the 12 airports is captured every hour; the comparison protocol was "
+        "fixed before any comparison.\n\n"
+        f"The full design and the times each test was opened: [`{link}`]({link}#how-it-is-verified).\n")
+
+
 def overview_verification(d: dict, lang: str = "en") -> str:
-    """README «How it is verified»: the design, with the counts and dates read from the results."""
+    """docs/phases.md «How it is verified»: the design, with the counts and dates read from the results."""
     import hashlib
 
     from awr import prospective_common as pc  # the window lengths and the hard floors are read from the code
@@ -2312,7 +2366,7 @@ OVERVIEW_PANEL = {
                   "evaluable»)."),
         "head": "| Screen | What it shows |\n|---|---|\n",
         "rows": (("Summary", "Traffic-light table of the airports for today, tomorrow and the day after, and a map of Spain "
-                  "with the cruise layers (top of this page)."),
+                  "with the cruise layers (the animation at the top of the README)."),
                  ("Airport", "Probability by hour, the AIP runways on the PNOA orthophoto with live wind, and the seal."),
                  ("En route", "Icing, turbulence or contrails by flight level."),
                  ("Route", "Vertical section between two airports, with the terrain, and what the aircraft meets in each "
@@ -2320,13 +2374,6 @@ OVERVIEW_PANEL = {
                  ("History", "Past forecasts against what the METAR reported."),
                  ("Scoreboard", "Running score of the prospective window (provisional)."),
                  ("Model performance", "Skill, calibration and the whole protocol.")),
-        "alts": ("Airport screen: LEBL wind, AIP runways on the PNOA orthophoto (Spanish interface)",
-                 "Route screen: LEMD to GCLP, vertical section with its terrain (Spanish interface)",
-                 "En route screen: turbulence at FL300 (Spanish interface)"),
-        "colors": ("Colours are presentation thresholds with no operational authority: green below {g} %, amber {g} to "
-                   "{r} %, red from {r} %."),
-        "run": ("Build it with `scripts/phase7_panel.py daily` (also `build`, `check`, `zip`). Where each number comes from, "
-                "the defaults and the licences: [`docs/panel.md`](docs/panel.md)."),
     },
     "es": {
         "intro": ("Una página web estática que se regenera cada día tras capturar el pronóstico y se abre desde disco, sin "
@@ -2335,7 +2382,7 @@ OVERVIEW_PANEL = {
                   "«demostrado» o «no evaluable»)."),
         "head": "| Pantalla | Qué muestra |\n|---|---|\n",
         "rows": (("Resumen", "Tabla de semáforo de los aeropuertos para hoy, mañana y pasado, y un mapa de España con las "
-                  "capas en crucero (arriba de esta página)."),
+                  "capas en crucero (la animación de arriba del README)."),
                  ("Aeropuerto", "Probabilidad por hora, las pistas del AIP sobre la ortofoto PNOA con el viento en vivo, y "
                   "el sello."),
                  ("En ruta", "Engelamiento, turbulencia o estelas por nivel de vuelo."),
@@ -2344,32 +2391,40 @@ OVERVIEW_PANEL = {
                  ("Histórico", "Pronósticos pasados frente a lo que dijo el METAR."),
                  ("Marcador", "Marcador de la ventana prospectiva (provisional)."),
                  ("Rendimiento del modelo", "Habilidad, calibración y todo el protocolo.")),
-        "alts": ("Pantalla Aeropuerto: viento en LEBL, pistas del AIP sobre la ortofoto PNOA",
-                 "Pantalla Ruta: de LEMD a GCLP, corte vertical con su terreno",
-                 "Pantalla En ruta: turbulencia en FL300"),
-        "colors": ("Los colores son umbrales de presentación sin autoridad operativa: verde por debajo del {g} %, ámbar del "
-                   "{g} al {r} %, rojo desde el {r} %."),
-        "run": ("Se genera con `scripts/phase7_panel.py daily` (también `build`, `check`, `zip`). De dónde sale cada número, "
-                "qué se muestra por defecto y las licencias: [`docs/panel.md`](docs/panel.md) (en inglés)."),
     },
 }
 
 
 def overview_panel(d: dict, lang: str = "en") -> str:
-    """README «The panel»: the screens, three screenshots (the summary is the hero image), colours and how to build it."""
-    from awr.panel import palette
-
+    """docs/phases.md «The panel»: what each screen shows. The screenshots, colours and build command are in «Phase 7: the
+    72-hour panel» below; the summary screen is the animation at the top of the README."""
     t = OVERVIEW_PANEL[lang]
     n = len({c["scope"] for c in d["p7"]["panel"]["cells"]["cells"]})
     rows = "".join(f"| **{a}** | {b} |\n" for a, b in t["rows"])
-    imgs = "\n\n".join(f"![{alt}](docs/img/{name}.png)" for alt, name in zip(t["alts"], PANEL_IMAGES[1:]))
-    green, red = round(palette.GREEN_BELOW * 100), round(palette.RED_FROM * 100)
-    return (t["intro"].format(n=n) + "\n\n" + t["head"] + rows + "\n" + imgs + "\n\n" + t["colors"].format(g=green, r=red)
-            + "\n\n" + t["run"] + "\n")
+    return t["intro"].format(n=n) + "\n\n" + t["head"] + rows
 
 
-def overview_limitations(d: dict, lang: str = "en") -> str:
-    """README «Limitations»: what the results do not show, with the figures that make each point."""
+def overview_limitations(d: dict, lang: str = "en", short: bool = False) -> str:
+    """«Limitations»: what the results do not show, with the figures that make each point. ``short`` (the README): the
+    first sentence of five of the bullets, in the same order; the full list lives in docs/phases.md."""
+    full = _limitations_full(d, lang)
+    if not short:
+        return full
+    bullets = full.split("\n- ")
+    bullets[0] = bullets[0][2:]  # the leading "- "
+    keep = (0, 1, 2, 4, 5)  # US-only aloft, not all calibrated, descriptive figures, fog is rare, Canary wind
+    out = []
+    for i in keep:
+        b = bullets[i].strip()
+        title_end = b.index("**", 2) + 2  # the first sentence ends at the first full stop after the bold title
+        m = re.search(r"\.(?=\s|$)", b[title_end:])
+        out.append("- " + (b if m is None else b[:title_end + m.end()]))
+    more = ("Todas las limitaciones, con sus cifras: [`docs/phases.es.md`](docs/phases.es.md#limitaciones-completas)."
+            if lang == "es" else "Every limitation, with its figures: [`docs/phases.md`](docs/phases.md#limitations-in-full).")
+    return "\n".join(out) + "\n\n" + more + "\n"
+
+
+def _limitations_full(d: dict, lang: str = "en") -> str:
     es = lang == "es"
     s4, s5 = d["p4"]["summary"], d["p5"]["summary"]
     i_n = nf(int(_iagos_row(d, "primary: all years", "L1")["n"]), lang)
@@ -2454,13 +2509,13 @@ def overview_roadmap(d: dict, lang: str = "en") -> str:
     wind_end = (day0 + pd.Timedelta(days=pc.WINDOW_DAYS - 1)).date().isoformat()
     fog_end = pc.FOG_WINDOW_END.date().isoformat()
     if lang == "es":
-        return (f"- **En marcha: ventana prospectiva** (viento hasta el {wind_end}, niebla hasta el {fog_end}). Decide si el "
-                "modelo final pasa a ser el modelo servido en todos los aeropuertos.\n"
-                "- **En marcha: captura del TAF oficial**, para compararlo con el modelo a partir de 2027.\n"
+        return (f"- **En marcha:** la ventana prospectiva (viento hasta el {wind_end}, niebla hasta el {fog_end}), que decide si "
+                "el modelo final pasa a ser el servido en todos los aeropuertos, y la captura del TAF oficial, para "
+                "compararlo con el modelo a partir de 2027.\n"
                 f"- **Prevista: fase 8**, {NEXT_TXT['es'].split(': ', 1)[1].strip()}\n")
-    return (f"- **Running: prospective window** (wind to {wind_end}, fog to {fog_end}). It decides whether the final model "
-            "becomes the served model at every airport.\n"
-            "- **Running: official TAF capture**, for the comparison with the model from 2027.\n"
+    return (f"- **Running:** the prospective window (wind to {wind_end}, fog to {fog_end}), which decides whether the final "
+            "model becomes the served model at every airport, and the official TAF capture, for the comparison with the "
+            "model from 2027.\n"
             f"- **Planned: phase 8**, {NEXT_TXT['en'].split(': ', 1)[1].strip()}\n")
 
 
@@ -2470,9 +2525,12 @@ def blocks(d: dict, v: dict, lang: str = "en") -> dict[str, str]:
     b["key-results"] = overview_results(d, lang)
     b["airports-skill"] = overview_airports(d, lang)
     b["opener"] = overview_opener(d, lang)
+    b["verification-short"] = overview_verification_short(d, lang)
+    b["limitations"] = overview_limitations(d, lang, short=True)
+    # docs/phases.md: the long versions and the sections that left the README front page
     b["verification"] = overview_verification(d, lang)
     b["panel-short"] = overview_panel(d, lang)
-    b["limitations"] = overview_limitations(d, lang)
+    b["limitations-full"] = overview_limitations(d, lang)
     b["roadmap"] = overview_roadmap(d, lang)
     b["demo"] = overview_demo(lang)
     b["badges"] = overview_badges(d, lang)
