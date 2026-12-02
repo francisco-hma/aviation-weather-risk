@@ -1,0 +1,718 @@
+{
+ "fog": {
+  "GCLP": {
+   "2023": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_GCLP_2023_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "fdb503f5f3d73ffa84fc9c2708719bebf193949344f679ddfc1be2e110efc647"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_GCLP_2023_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "71be48e0d1291e807c4893fc5bf9764b87d83cfb12afbf92e45dd61e2de6c13d"
+    }
+   },
+   "2024": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_GCLP_2024_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "f6716bae9c23b5a21d2fc36aba16c5a9ebec322a1329249d1971bddb12d8d0da"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_GCLP_2024_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "29ff338c9dcc3f56870dd572a7996a7d8a0eef3c96643c8123f52179d5f77f16"
+    }
+   },
+   "2025": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_GCLP_2025_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "3826af08e8b8c0227c8b3002a69c2258a54e8662c84322b4d86ce1b0416dee78"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_GCLP_2025_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "fbe224864c473cace9bc98606f7d55b5dc5db4507c93a30311da1f06fd422757"
+    },
+    "P_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_GCLP_2025_P_v1500.parquet",
+     "rows": 38,
+     "table_sha256": "01c40c94a03b988c700dcd00e0a57bd4d90387b3e4f45a414c7853f0c0e0da63"
+    },
+    "P_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_GCLP_2025_P_v800.parquet",
+     "rows": 30,
+     "table_sha256": "dd54509f324776a725f45033e2e61b31dba9016e71954954326f1948bcd989de"
+    }
+   }
+  },
+  "GCTS": {
+   "2023": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_GCTS_2023_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "90c1dbaf88a87d4cc8819624a8aefb4cfdbc5dba8447fe7e48b62f03c1d1cfc4"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_GCTS_2023_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "45b815f19ed73fb669f5b6169f92004380937247c39df6b65adb88e3264fa9fa"
+    }
+   },
+   "2024": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_GCTS_2024_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "d5f2a6b0aa76e292137a3ec48a5d736c00d21b9eb2e52b59701369b7f03d0bad"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_GCTS_2024_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "660964e59a4d9f88d50aa7803926aee27d2cb26ff8ef4aa5d2a2485c2824706e"
+    }
+   },
+   "2025": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_GCTS_2025_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "856cce4cf7614400b8bfb57cb2546fe39bf6d683739c4237dc12b271eb7e606e"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_GCTS_2025_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "6fa05e23daa2884f4b7daf9378e7cacc6ba875526e06d7b775cacfc0485ad070"
+    },
+    "P_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_GCTS_2025_P_v1500.parquet",
+     "rows": 30,
+     "table_sha256": "47f180677b36762c71f92b96d5a660e16b5f51c7a678b0aa9795fd62daf0fd3a"
+    },
+    "P_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_GCTS_2025_P_v800.parquet",
+     "rows": 24,
+     "table_sha256": "582efbb29352ddc86a262bbe64a60c97073d2be35c1105c20b6435b317e8fc6c"
+    }
+   }
+  },
+  "GCXO": {
+   "2023": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_GCXO_2023_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "ca8cb75f325ac473cda4c611ee1255f50ffb45ba4922c166a3f9f59d8ef062c1"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_GCXO_2023_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "a5fca90a7fdedc6079088cdc23b6f0e4cfd9ceabcabad1d9608d11b6e0a5b25b"
+    }
+   },
+   "2024": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_GCXO_2024_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "3e78a81220a38acfe5f89249fc04faa40fa2f8ca702daaf32c849215c68e8071"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_GCXO_2024_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "0805863d168bff95b55d2f53b57cedeccb5c4d87305c14c42920dc516caee8be"
+    }
+   },
+   "2025": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_GCXO_2025_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "647728f0a9e5198fc03715dff14005e30e8b70ac3c17a8e11be6cdc516491be8"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_GCXO_2025_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "1ae10e66c3595df483b409049727572efb98a635a630ec8bcb70445ecf500ea0"
+    },
+    "P_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_GCXO_2025_P_v1500.parquet",
+     "rows": 48,
+     "table_sha256": "67ece5be804b82730bef58db18b8d67d0571f7597334bb81e8ea4eb28ab2e5c1"
+    },
+    "P_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_GCXO_2025_P_v800.parquet",
+     "rows": 48,
+     "table_sha256": "7d36fddd593514d9dca6650b96b958ed8d432462ab71b7e0963c646f074e831f"
+    }
+   }
+  },
+  "LEAL": {
+   "2023": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEAL_2023_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "a8583b2c3e81a9493c7f49324cba6373118f72a45b385179508fc08c8a7c51b6"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEAL_2023_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "a847398073ae615f3c9aeb6f739be7131b08f341ab37b3ae4e5c55e9224210a0"
+    }
+   },
+   "2024": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEAL_2024_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "d292f415f20bdd2e358f6cb02aad0d0987743c5d116310654a93368e44ecb1b2"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEAL_2024_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "d25b5d010cd470809b8c9715c75a497d49cf9b0d930482e4ccaf769f3356e614"
+    }
+   },
+   "2025": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEAL_2025_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "9b8d680f3c945401746f4ec039445a70cba1564c66647c34e7a5660c6fe7ad6b"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEAL_2025_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "641e12ea88c7423f4cb4abf75ffc09cabb5896f2b28cded66d22b67ae3ab0a48"
+    },
+    "P_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEAL_2025_P_v1500.parquet",
+     "rows": 47,
+     "table_sha256": "6550d9707218f2892658e327151b1d7c43db946b470b6504bd0856797c2c0d4a"
+    },
+    "P_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEAL_2025_P_v800.parquet",
+     "rows": 45,
+     "table_sha256": "432d2751083a49b90d9c5cdf1b13453cc167ae245babc3db7c938e43c56a4718"
+    }
+   }
+  },
+  "LEBB": {
+   "2023": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEBB_2023_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "70d2e58bcca358a041fcb16b69674806d174589790144f19cfa7fc28cb3636de"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEBB_2023_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "760567dc297b24d3441ddbf7d9fc5ded9acc5e896d96b9356c11319e97bd5f1c"
+    }
+   },
+   "2024": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEBB_2024_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "341398df9d3bcb3defa8d10ba0dcb99b0688a4f29312b166c077acb5372d4348"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEBB_2024_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "d53fc8804a932d4275dbaa1584d00036a7d95bbef9cebbf5da5ca84aaf875df5"
+    }
+   },
+   "2025": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEBB_2025_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "fa2586da2a3a4de04b12f3c5005c845e76393580e6a8afee9049d13a8fa43c16"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEBB_2025_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "f4a832498eff03606e089571d03a0e1cfb443639001d476a6aa2c428224226c4"
+    },
+    "P_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEBB_2025_P_v1500.parquet",
+     "rows": 48,
+     "table_sha256": "c58abdbcd1ae7ecd7d7e60926884f30fca51364a292bf5a953e3ad92b7bfa283"
+    },
+    "P_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEBB_2025_P_v800.parquet",
+     "rows": 48,
+     "table_sha256": "38ef4fa8c908cc5233b905a85ddfacf4bdb61287231453e6f7d04fcd0ef4ef39"
+    }
+   }
+  },
+  "LEBL": {
+   "2023": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEBL_2023_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "97f65a9a6ddb6026baa418cb2ed709f1c20c0afd9354930572a461d429f31939"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEBL_2023_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "4de65ca0aea3306cabe2aa0bbeb736fcfb9716c6ba14286cf92ce4ca971edf59"
+    }
+   },
+   "2024": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEBL_2024_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "4f532628b69977781bd2c28399f7db533b9b327874730ef803150c0b22fc523f"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEBL_2024_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "2670f79ef055ffe3bf7529af8fdf261023900c540a105e929aa8d261af1930be"
+    }
+   },
+   "2025": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEBL_2025_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "90c137a775c259f6d2ea688c6fdecd6e998a8de51d42a2b1f98a9da54ee5a1bb"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEBL_2025_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "e8e67e8d08dbbcd703b63be54e477aabad4f758d7bf8a2bf62a90e7a28c18fc1"
+    },
+    "P_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEBL_2025_P_v1500.parquet",
+     "rows": 46,
+     "table_sha256": "a60e79c2c769d8eca5c347cde086a76d12983dd35793fa55d716394f24333771"
+    },
+    "P_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEBL_2025_P_v800.parquet",
+     "rows": 42,
+     "table_sha256": "cbbeb70fba5dfeb8f6ee9eae383c29dc12f17f4594c268e9ca05b3fa7e206a66"
+    }
+   }
+  },
+  "LEIB": {
+   "2023": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEIB_2023_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "d0a0c442ba80e17e2981d679a005e05c6d7f79d3363dbdfb18c6a1b0fb69abd8"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEIB_2023_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "795de828f80ad05c1afbcddfea38d0a3c3bab825c452f1544cd46dcc340f5b27"
+    }
+   },
+   "2024": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEIB_2024_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "919aefa62e47557cb131bd0661281ad589a0425bbbaf76c66e642cd6d5796a89"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEIB_2024_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "86d77e5e8b05dc6abca77c60249d7c706feeecd77f891ce517ea27141a9f8016"
+    }
+   },
+   "2025": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEIB_2025_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "6a8b2e3d6b7d817f4fac4b0ef8949630fa9215e20cb1facab95686516c9b5d19"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEIB_2025_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "57c3fe5ba68a0c12de43771f317c4a612f0355fc7a6d1a43b63c0b5650d040bd"
+    },
+    "P_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEIB_2025_P_v1500.parquet",
+     "rows": 40,
+     "table_sha256": "785f6945111ce8663f98499de2f73a6a0cc39c3ce1a2aaa4743bbd6000894016"
+    },
+    "P_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEIB_2025_P_v800.parquet",
+     "rows": 38,
+     "table_sha256": "d2a3e8ebd06885e2561dd91d71b5ccd3fee66e7a267aef27f3d6c856b6b13faf"
+    }
+   }
+  },
+  "LEPA": {
+   "2023": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEPA_2023_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "1dd66b1b31c4ba68e36f3493a1e77147600c6c78950857e4386ffab5a0b99429"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEPA_2023_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "6b7dd00e8a2a1bb6fa8788f6c606835ed4d5e2eca2e3ec2aa1c1fe9c36a338c3"
+    }
+   },
+   "2024": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEPA_2024_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "80ff73e106e118acc6e20a0a3b6f34e9db586824e959028b32d873b9a352bb2c"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEPA_2024_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "2f26b951f513ad7f236306bdce0df3d6e9461e42352f2795b6b93a73fa94e421"
+    }
+   },
+   "2025": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEPA_2025_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "8f45515dbe158df36a0d850cd2699405ed8472077a3c08c3123adc84d0cf20ed"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEPA_2025_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "89539f7421ecb4f977fb209edd000ba982c068e21595877c6481ec7c970f6b4e"
+    },
+    "P_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEPA_2025_P_v1500.parquet",
+     "rows": 48,
+     "table_sha256": "20e48b800572255af3d29b5f535856e6e3bf5d68f6e871a03ab880f3bd4874c7"
+    },
+    "P_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEPA_2025_P_v800.parquet",
+     "rows": 48,
+     "table_sha256": "f48fcdff6b75259d3434faf600bc06b29727223cc5bdf1307107b5c18ec58561"
+    }
+   }
+  },
+  "LEVC": {
+   "2023": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEVC_2023_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "7e76cf00faaec22fb12aa4e4aa7222ae6f439b7a188fed6eb6e742b8c34074ee"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEVC_2023_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "4a317eda93021f97a8a8ee819427fa72b0e25b26ed151a7ddd3887f35c333bd4"
+    }
+   },
+   "2024": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEVC_2024_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "f8343337b82b77a087688188921817cf4956a5212a4841a305758323e0abc809"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEVC_2024_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "669d9b94e54e7a207f77234db7f18dacc1439265857f3ff139036abc19df38c6"
+    }
+   },
+   "2025": {
+    "C_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEVC_2025_C_v1500.parquet",
+     "rows": 12,
+     "table_sha256": "174db951beabd11ff1997748cc9bb4e4b464ec4837349641398a521b987e5095"
+    },
+    "C_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEVC_2025_C_v800.parquet",
+     "rows": 12,
+     "table_sha256": "5d017051803a1002ad15d977559c2c5b042001d7033f745c961b870a53768ae4"
+    },
+    "P_v1500": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEVC_2025_P_v1500.parquet",
+     "rows": 42,
+     "table_sha256": "cb9578f21de3dbc3508fab5bae4fd8dfe49353a3ea5016656e1046cb17977dd3"
+    },
+    "P_v800": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/fog_LEVC_2025_P_v800.parquet",
+     "rows": 40,
+     "table_sha256": "b40e215fae5c77b44f3df1843b7e7e6debfe54ffc825474ef9c92cdca33a9aab"
+    }
+   }
+  }
+ },
+ "wind": {
+  "GCLP": {
+   "2023": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_GCLP_2023_C.parquet",
+     "rows": 192,
+     "table_sha256": "aed817752601051ad1cefafb989113223d8565556377e5c297e913a2898209f1"
+    }
+   },
+   "2024": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_GCLP_2024_C.parquet",
+     "rows": 192,
+     "table_sha256": "117252d303fe69457bb6f93856c3e919fc59af9a59dfc6ccd86ed8573af670c5"
+    }
+   },
+   "2025": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_GCLP_2025_C.parquet",
+     "rows": 192,
+     "table_sha256": "9ab3005045d537296b103e4fb5ecab95d6bcb88e69e4eaf7a1a61964a7a94075"
+    },
+    "P": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_GCLP_2025_P.parquet",
+     "rows": 1342,
+     "table_sha256": "74bdf51bdfcfeb2bb453f6eb5a3ded365bdf3c9bbf7af2b4bc486eccba40ddd6"
+    }
+   }
+  },
+  "GCTS": {
+   "2023": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_GCTS_2023_C.parquet",
+     "rows": 192,
+     "table_sha256": "eab01d4399d5639b57bc22b07964859b681f528dde84a13265a6d892d25a7fef"
+    }
+   },
+   "2024": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_GCTS_2024_C.parquet",
+     "rows": 192,
+     "table_sha256": "6a11d6f704b13524ca65a642c82334635fbd780c7e4b4fd7f0c5ecddb5b92260"
+    }
+   },
+   "2025": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_GCTS_2025_C.parquet",
+     "rows": 192,
+     "table_sha256": "85ba6ff70d24c3a1072b0ed83d9bd4d989641023ddc9f228f43f4421996b9a14"
+    },
+    "P": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_GCTS_2025_P.parquet",
+     "rows": 1320,
+     "table_sha256": "012886419b3fb07158ca21109a420fe431fbfb7fa285b402d13600efd686b1ad"
+    }
+   }
+  },
+  "GCXO": {
+   "2023": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_GCXO_2023_C.parquet",
+     "rows": 192,
+     "table_sha256": "a5006252f0ebb9f03f95ee3c3bbe97605b3a422503dee1ebd779d8464dac117d"
+    }
+   },
+   "2024": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_GCXO_2024_C.parquet",
+     "rows": 192,
+     "table_sha256": "c9d26c2953e63f5dbce4fa05a3c06b52fc136975230ce665cef0960e96425e4a"
+    }
+   },
+   "2025": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_GCXO_2025_C.parquet",
+     "rows": 192,
+     "table_sha256": "0c4d77ca2b23701280824653eb5988c53cc11d44a2d61e7e08f26ba9cb29ebfe"
+    },
+    "P": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_GCXO_2025_P.parquet",
+     "rows": 1430,
+     "table_sha256": "65614f25c5dc06b11f4a33a486837a36a02550051eac29f80f738bcdcf45e21b"
+    }
+   }
+  },
+  "LEAL": {
+   "2023": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEAL_2023_C.parquet",
+     "rows": 192,
+     "table_sha256": "bd2ef56ee9f83911469b844426b241396dc5d23fe7332cf7645e62d0b17be3e0"
+    }
+   },
+   "2024": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEAL_2024_C.parquet",
+     "rows": 192,
+     "table_sha256": "30d07b6b67e94efa4e2740aba623be0158671dc2bcc7db81d6d372060f2ec187"
+    }
+   },
+   "2025": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEAL_2025_C.parquet",
+     "rows": 192,
+     "table_sha256": "f6dbc80b53a6945efc3732302cd10556d08065ad66377c46f25dfcadab43fc37"
+    },
+    "P": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEAL_2025_P.parquet",
+     "rows": 1364,
+     "table_sha256": "7912565e822b3ca99814282e0b19425ace988723dfb34576b4968c34f4f6367b"
+    }
+   }
+  },
+  "LEBB": {
+   "2023": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEBB_2023_C.parquet",
+     "rows": 192,
+     "table_sha256": "8bb7eadc4210d94cb908403f4dba1bb7ba5e2de00bab068ca577a61c52b3e581"
+    }
+   },
+   "2024": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEBB_2024_C.parquet",
+     "rows": 192,
+     "table_sha256": "6b35e8400700fb23abb3f6e7673284e5489f0b7e7a38674597bb531ab4523b95"
+    }
+   },
+   "2025": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEBB_2025_C.parquet",
+     "rows": 192,
+     "table_sha256": "472cbf8028003b2ab664aa101f5b4c8af7330b8af06e20a8689bc48212374a71"
+    },
+    "P": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEBB_2025_P.parquet",
+     "rows": 1496,
+     "table_sha256": "1212dfa22db29454cc1dd6e5ec951d9ce56b854f0de110d7259a96181fca5e9d"
+    }
+   }
+  },
+  "LEBL": {
+   "2023": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEBL_2023_C.parquet",
+     "rows": 290,
+     "table_sha256": "9e307b02d2739607a7aa388d07acd766fe035873d00347a68c507bcc914604aa"
+    }
+   },
+   "2024": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEBL_2024_C.parquet",
+     "rows": 290,
+     "table_sha256": "691f2cbf192ebe4dee86636a4b4064f634e68e595465b841801a2bc4c79f4ff5"
+    }
+   },
+   "2025": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEBL_2025_C.parquet",
+     "rows": 290,
+     "table_sha256": "19acea2ff3f8d1d23ca8846e65bb2f06c7a977e5d667c36712840bb8970099a9"
+    },
+    "P": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEBL_2025_P.parquet",
+     "rows": 2182,
+     "table_sha256": "a39218ce8c66f75608ee46204af291ef6e5f621d1edc9b6f45ffacbf70542974"
+    }
+   }
+  },
+  "LEIB": {
+   "2023": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEIB_2023_C.parquet",
+     "rows": 384,
+     "table_sha256": "b0e7068bce829756199f1062f981944f1ea130715ccda1be18fc7cfbe9014b5e"
+    }
+   },
+   "2024": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEIB_2024_C.parquet",
+     "rows": 384,
+     "table_sha256": "191b33d556bea5cfb34d10459505b579d5dbcfb59d685d790d00dc1a4c999bd2"
+    }
+   },
+   "2025": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEIB_2025_C.parquet",
+     "rows": 384,
+     "table_sha256": "5eceb5c84c1d5ddf7c5eb24325fdc5d11214fd2c332ce7cdcf07203c1cdb91e4"
+    },
+    "P": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEIB_2025_P.parquet",
+     "rows": 3102,
+     "table_sha256": "ce8d63562b8dc87064674e284f1b774b173f40fdba1c6af484e58f110c8acbee"
+    }
+   }
+  },
+  "LEPA": {
+   "2023": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEPA_2023_C.parquet",
+     "rows": 288,
+     "table_sha256": "4814e3c467387d534b6c45798f396ec621da924ffde2f3a81f815ad9c1f5c851"
+    }
+   },
+   "2024": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEPA_2024_C.parquet",
+     "rows": 288,
+     "table_sha256": "c7e2f138e90ecc8c47bc20fe6c6f0c9f142afed4bdc9a32cf5dd68662da6c943"
+    }
+   },
+   "2025": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEPA_2025_C.parquet",
+     "rows": 288,
+     "table_sha256": "f36c186bc09887b75242e2698c83b5582c941226c35d5ad6677e5f6fa62c4717"
+    },
+    "P": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEPA_2025_P.parquet",
+     "rows": 2288,
+     "table_sha256": "e080e37cc0fcae21d75fa19d9098e377516ba023169ec56c61d1f7ce72c2c72d"
+    }
+   }
+  },
+  "LEVC": {
+   "2023": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEVC_2023_C.parquet",
+     "rows": 192,
+     "table_sha256": "19b4a16347afd5c2c587b15f0a267f9a8d148d01ec239b400208bcecc2bdd0df"
+    }
+   },
+   "2024": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEVC_2024_C.parquet",
+     "rows": 192,
+     "table_sha256": "a3523cc6ad73028d9cf0cb85e71e7e98ae59b65421d7b8d852440ac4a4d7057c"
+    }
+   },
+   "2025": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEVC_2025_C.parquet",
+     "rows": 192,
+     "table_sha256": "a67b8bc006e0d9905844a8d30f80f576c0c8fa7af6aa2ec680561914d07cd19a"
+    },
+    "P": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEVC_2025_P.parquet",
+     "rows": 1386,
+     "table_sha256": "be6da764825eaba5dcf375f3bfe73d32b7b1a36eb2d37c49e7fd57ebbb630d76"
+    }
+   }
+  },
+  "LEZL": {
+   "2023": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEZL_2023_C.parquet",
+     "rows": 192,
+     "table_sha256": "caab8d6faaee1dd1b475c217185463421444f79a72e9e766a6379551d1e80c93"
+    }
+   },
+   "2024": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEZL_2024_C.parquet",
+     "rows": 192,
+     "table_sha256": "029353277aac3b3277afe57386492ea0737f162319b55964e9aa43ceff1d66fd"
+    }
+   },
+   "2025": {
+    "C": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEZL_2025_C.parquet",
+     "rows": 192,
+     "table_sha256": "7e928da4b84ea47fe8bbbf8168fb54f472de1b76a6ca84a9618c41850d066db9"
+    },
+    "P": {
+     "file": "$AWR_DATA_DIR/phase7/m4/refs/wind_LEZL_2025_P.parquet",
+     "rows": 1386,
+     "table_sha256": "e1d289d0f2ff5f597d608adeab10b0d0c8b03d85dbf675051909bc98274a8307"
+    }
+   }
+  }
+ }
+}

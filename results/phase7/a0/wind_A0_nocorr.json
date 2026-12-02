@@ -1,0 +1,529 @@
+{
+ "adapter": {
+  "airports": {
+   "GCLP": {
+    "effective": "comun_20_10",
+    "events": {
+     "comun_15_10": {
+      "bearings": [
+       21.43,
+       201.43,
+       21.42,
+       201.43
+      ],
+      "event_id": "comun_15_10",
+      "icao": "GCLP",
+      "inclusive": false,
+      "kind": "common",
+      "local_window": null,
+      "tw_limit": 10.0,
+      "tz": "Europe/Madrid",
+      "use_mean_speed": false,
+      "xw_limit": 15.0
+     },
+     "comun_20_10": {
+      "bearings": [
+       21.43,
+       201.43,
+       21.42,
+       201.43
+      ],
+      "event_id": "comun_20_10",
+      "icao": "GCLP",
+      "inclusive": false,
+      "kind": "common",
+      "local_window": null,
+      "tw_limit": 10.0,
+      "tz": "Europe/Madrid",
+      "use_mean_speed": false,
+      "xw_limit": 20.0
+     }
+    }
+   },
+   "GCTS": {
+    "effective": "comun_20_10",
+    "events": {
+     "comun_15_10": {
+      "bearings": [
+       68.57,
+       248.59
+      ],
+      "event_id": "comun_15_10",
+      "icao": "GCTS",
+      "inclusive": false,
+      "kind": "common",
+      "local_window": null,
+      "tw_limit": 10.0,
+      "tz": "Europe/Madrid",
+      "use_mean_speed": false,
+      "xw_limit": 15.0
+     },
+     "comun_20_10": {
+      "bearings": [
+       68.57,
+       248.59
+      ],
+      "event_id": "comun_20_10",
+      "icao": "GCTS",
+      "inclusive": false,
+      "kind": "common",
+      "local_window": null,
+      "tw_limit": 10.0,
+      "tz": "Europe/Madrid",
+      "use_mean_speed": false,
+      "xw_limit": 20.0
+     }
+    }
+   },
+   "GCXO": {
+    "effective": "comun_20_10",
+    "events": {
+     "comun_15_10": {
+      "bearings": [
+       110.57,
+       290.59
+      ],
+      "event_id": "comun_15_10",
+      "icao": "GCXO",
+      "inclusive": false,
+      "kind": "common",
+      "local_window": null,
+      "tw_limit": 10.0,
+      "tz": "Europe/Madrid",
+      "use_mean_speed": false,
+      "xw_limit": 15.0
+     },
+     "comun_20_10": {
+      "bearings": [
+       110.57,
+       290.59
+      ],
+      "event_id": "comun_20_10",
+      "icao": "GCXO",
+      "inclusive": false,
+      "kind": "common",
+      "local_window": null,
+      "tw_limit": 10.0,
+      "tz": "Europe/Madrid",
+      "use_mean_speed": false,
+      "xw_limit": 20.0
+     }
+    }
+   },
+   "LEAL": {
+    "effective": "comun_20_10",
+    "events": {
+     "comun_15_10": {
+      "bearings": [
+       100.04,
+       280.06
+      ],
+      "event_id": "comun_15_10",
+      "icao": "LEAL",
+      "inclusive": false,
+      "kind": "common",
+      "local_window": null,
+      "tw_limit": 10.0,
+      "tz": "Europe/Madrid",
+      "use_mean_speed": false,
+      "xw_limit": 15.0
+     },
+     "comun_20_10": {
+      "bearings": [
+       100.04,
+       280.06
+      ],
+      "event_id": "comun_20_10",
+      "icao": "LEAL",
+      "inclusive": false,
+      "kind": "common",
+      "local_window": null,
+      "tw_limit": 10.0,
+      "tz": "Europe/Madrid",
+      "use_mean_speed": false,
+      "xw_limit": 20.0
+     }
+    }
+   },
+   "LEBB": {
+    "effective": "comun_20_10",
+    "events": {
+     "comun_15_10": {
+      "bearings": [
+       96.64,
+       276.66,
+       116.64,
+       296.66
+      ],
+      "event_id": "comun_15_10",
+      "icao": "LEBB",
+      "inclusive": false,
+      "kind": "common",
+      "local_window": null,
+      "tw_limit": 10.0,
+      "tz": "Europe/Madrid",
+      "use_mean_speed": false,
+      "xw_limit": 15.0
+     },
+     "comun_20_10": {
+      "bearings": [
+       96.64,
+       276.66,
+       116.64,
+       296.66
+      ],
+      "event_id": "comun_20_10",
+      "icao": "LEBB",
+      "inclusive": false,
+      "kind": "common",
+      "local_window": null,
+      "tw_limit": 10.0,
+      "tz": "Europe/Madrid",
+      "use_mean_speed": false,
+      "xw_limit": 20.0
+     }
+    }
+   },
+   "LEBL": {
+    "effective": "aip_lebl_dia",
+    "events": {
+     "aip_lebl_dia": {
+      "bearings": [
+       245.59,
+       245.59
+      ],
+      "event_id": "aip_lebl_dia",
+      "icao": "LEBL",
+      "inclusive": false,
+      "kind": "aip",
+      "local_window": [
+       7,
+       23
+      ],
+      "tw_limit": 10.0,
+      "tz": "Europe/Madrid",
+      "use_mean_speed": false,
+      "xw_limit": 20.0
+     },
+     "aip_lebl_noche": {
+      "bearings": [
+       18.98,
+       65.57
+      ],
+      "event_id": "aip_lebl_noche",
+      "icao": "LEBL",
+      "inclusive": false,
+      "kind": "aip",
+      "local_window": [
+       23,
+       7
+      ],
+      "tw_limit": 10.0,
+      "tz": "Europe/Madrid",
+      "use_mean_speed": false,
+      "xw_limit": 20.0
+     },
+     "comun_15_10": {
+      "bearings": [
+       18.98,
+       65.57,
+       245.59,
+       65.57,
+       245.59
+      ],
+      "event_id": "comun_15_10",
+      "icao": "LEBL",
+      "inclusive": false,
+      "kind": "common",
+      "local_window": null,
+      "tw_limit": 10.0,
+      "tz": "Europe/Madrid",
+      "use_mean_speed": false,
+      "xw_limit": 15.0
+     },
+     "comun_20_10": {
+      "bearings": [
+       18.98,
+       65.57,
+       245.59,
+       65.57,
+       245.59
+      ],
+      "event_id": "comun_20_10",
+      "icao": "LEBL",
+      "inclusive": false,
+      "kind": "common",
+      "local_window": null,
+      "tw_limit": 10.0,
+      "tz": "Europe/Madrid",
+      "use_mean_speed": false,
+      "xw_limit": 20.0
+     }
+    }
+   },
+   "LEIB": {
+    "effective": "aip_leib_cola",
+    "events": {
+     "aip_leib_cola": {
+      "bearings": [
+       242.1
+      ],
+      "event_id": "aip_leib_cola",
+      "icao": "LEIB",
+      "inclusive": false,
+      "kind": "aip",
+      "local_window": null,
+      "tw_limit": 5.0,
+      "tz": "Europe/Madrid",
+      "use_mean_speed": false,
+      "xw_limit": null
+     },
+     "aip_leib_cola_medio": {
+      "bearings": [
+       242.1
+      ],
+      "event_id": "aip_leib_cola_medio",
+      "icao": "LEIB",
+      "inclusive": false,
+      "kind": "aip",
+      "local_window": null,
+      "tw_limit": 5.0,
+      "tz": "Europe/Madrid",
+      "use_mean_speed": true,
+      "xw_limit": null
+     },
+     "comun_15_10": {
+      "bearings": [
+       62.09,
+       242.1
+      ],
+      "event_id": "comun_15_10",
+      "icao": "LEIB",
+      "inclusive": false,
+      "kind": "common",
+      "local_window": null,
+      "tw_limit": 10.0,
+      "tz": "Europe/Madrid",
+      "use_mean_speed": false,
+      "xw_limit": 15.0
+     },
+     "comun_20_10": {
+      "bearings": [
+       62.09,
+       242.1
+      ],
+      "event_id": "comun_20_10",
+      "icao": "LEIB",
+      "inclusive": false,
+      "kind": "common",
+      "local_window": null,
+      "tw_limit": 10.0,
+      "tz": "Europe/Madrid",
+      "use_mean_speed": false,
+      "xw_limit": 20.0
+     }
+    }
+   },
+   "LEPA": {
+    "effective": "aip_lepa_cola",
+    "events": {
+     "aip_lepa_cola": {
+      "bearings": [
+       238.6,
+       238.58
+      ],
+      "event_id": "aip_lepa_cola",
+      "icao": "LEPA",
+      "inclusive": false,
+      "kind": "aip",
+      "local_window": null,
+      "tw_limit": 10.0,
+      "tz": "Europe/Madrid",
+      "use_mean_speed": false,
+      "xw_limit": null
+     },
+     "comun_15_10": {
+      "bearings": [
+       58.56,
+       238.58,
+       58.58,
+       238.6
+      ],
+      "event_id": "comun_15_10",
+      "icao": "LEPA",
+      "inclusive": false,
+      "kind": "common",
+      "local_window": null,
+      "tw_limit": 10.0,
+      "tz": "Europe/Madrid",
+      "use_mean_speed": false,
+      "xw_limit": 15.0
+     },
+     "comun_20_10": {
+      "bearings": [
+       58.56,
+       238.58,
+       58.58,
+       238.6
+      ],
+      "event_id": "comun_20_10",
+      "icao": "LEPA",
+      "inclusive": false,
+      "kind": "common",
+      "local_window": null,
+      "tw_limit": 10.0,
+      "tz": "Europe/Madrid",
+      "use_mean_speed": false,
+      "xw_limit": 20.0
+     }
+    }
+   },
+   "LEVC": {
+    "effective": "comun_20_10",
+    "events": {
+     "comun_15_10": {
+      "bearings": [
+       116.16,
+       296.18
+      ],
+      "event_id": "comun_15_10",
+      "icao": "LEVC",
+      "inclusive": false,
+      "kind": "common",
+      "local_window": null,
+      "tw_limit": 10.0,
+      "tz": "Europe/Madrid",
+      "use_mean_speed": false,
+      "xw_limit": 15.0
+     },
+     "comun_20_10": {
+      "bearings": [
+       116.16,
+       296.18
+      ],
+      "event_id": "comun_20_10",
+      "icao": "LEVC",
+      "inclusive": false,
+      "kind": "common",
+      "local_window": null,
+      "tw_limit": 10.0,
+      "tz": "Europe/Madrid",
+      "use_mean_speed": false,
+      "xw_limit": 20.0
+     }
+    }
+   },
+   "LEZL": {
+    "effective": "comun_20_10",
+    "events": {
+     "comun_15_10": {
+      "bearings": [
+       89.74,
+       269.77
+      ],
+      "event_id": "comun_15_10",
+      "icao": "LEZL",
+      "inclusive": false,
+      "kind": "common",
+      "local_window": null,
+      "tw_limit": 10.0,
+      "tz": "Europe/Madrid",
+      "use_mean_speed": false,
+      "xw_limit": 15.0
+     },
+     "comun_20_10": {
+      "bearings": [
+       89.74,
+       269.77
+      ],
+      "event_id": "comun_20_10",
+      "icao": "LEZL",
+      "inclusive": false,
+      "kind": "common",
+      "local_window": null,
+      "tw_limit": 10.0,
+      "tz": "Europe/Madrid",
+      "use_mean_speed": false,
+      "xw_limit": 20.0
+     }
+    }
+   }
+  },
+  "e4_event_assignment_sha256": "714a7343a2078c1601fc4f4774527ae28a0965b9b6e5d22de6b2610499b919b9",
+  "functions_sha256": "04d24ebede664d7412b7a393d18ee2fa26daf6f8bf62b5c1cc9592604a2d666e",
+  "module": "awr/crosswind_spain.py",
+  "runways_json_sha256": "38eafc3f9dc0de6f853332ed25065a673e43f553ca873331d8a3578ecbb5f6dc"
+ },
+ "arm": "A0",
+ "artifact_version": 1,
+ "frozen_code_sha256": {
+  "awr/correction.py": "acc59bb5b6577dfe728da93e363caba4d579ce22f1653215f99bac1e18d044e3",
+  "awr/crosswind.py": "8cd1e8774459223a0ccf5f2acaa8e32ab6a563b1832c71c718c3fb5ff1824309",
+  "awr/fog.py": "beb1a0c421d90d60ffdac91fa2d47b671365def8d00ba83a9d5282836c1853d6",
+  "awr/fog_models.py": "29fc6642b4a17cd990f6e32cf1e9283510885ae5ce5fc89e95cade93802ced17",
+  "awr/pipeline.py": "aa38b4fbffef2b637225da187e8ac84a6447367c35e2f48fb8ad01ae0de9203e",
+  "awr/runways.py": "ec05ac19630348a30fb31d4d8f9098ffb5ce0f5451a610837c4e53e74873b82e",
+  "awr/verify.py": "041248bd6be40a2dde107010985712b3690357be1319ad7c3f14e5b754f723f9"
+ },
+ "inference_sha256": "b9c1b3c2d8cbadf5d288636bb853c2ca1456cb4c71f738002ab435bc312d3114",
+ "label": "procedimiento congelado sin correcci\u00f3n (sensibilidad)",
+ "name": "wind_A0_nocorr",
+ "pooling": "IFS ENS + GEFS, every member weighs the same; a case needs both models",
+ "procedure": {
+  "clip": [
+   0.5,
+   2.0
+  ],
+  "factor_per": "model x airport x lead block (0-24, 24-48, 48-72 h)",
+  "frozen_sites": [
+   "LEMD",
+   "LEMG"
+  ],
+  "latency_h": {
+   "aifs": 7.666666666666667,
+   "gefs": 6.0,
+   "ifs": 7.666666666666667
+  },
+  "leads_h": [
+   9,
+   12,
+   15,
+   18,
+   21,
+   24,
+   27,
+   30,
+   33,
+   36,
+   39,
+   42,
+   45,
+   48,
+   51,
+   54,
+   57,
+   60,
+   63,
+   66,
+   69,
+   72
+  ],
+  "min_days": 20,
+  "models": [
+   "ifs",
+   "gefs"
+  ],
+  "pairs": "valid time in [D - 90 d, D) for the issue day D at 00 UTC; obs speed = report within 10 min, obs gust = window max with >= 4 reports",
+  "speed_correction": false,
+  "window_days": 90
+ },
+ "recipe": {
+  "results/phase3/frozen_choices.json": "2c97cf3e8c917b1b855501ad9daa2af6ef49e10e079491b634f1de327c595413",
+  "scripts/phase1_crosswind.py": "9c6da4b4f981bc9bee23a03d39da1142b19623f1c02947bfae64021e36121f3c"
+ },
+ "reproduction_reference": "results/phase1 (LEMD, LEMG), pool_raw / pool_cor of E1_20, E2_20, E3; per-case probabilities against $AWR_DATA_DIR/phase1/verif_<site>.parquet",
+ "risk": "wind",
+ "state_updated": null,
+ "variant": "raw",
+ "weights": null
+}

@@ -1,0 +1,2959 @@
+{
+ "contrasts": [
+  {
+   "comparator": "C",
+   "family": "principal",
+   "hazard": "wind",
+   "icao": null,
+   "id": "principal.wind.transfer",
+   "model": "A0",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_bss",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "principal",
+   "hazard": "wind",
+   "icao": null,
+   "id": "principal.wind.improvement",
+   "model": "B",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_dbss",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "principal",
+   "hazard": "fog",
+   "icao": null,
+   "id": "principal.fog.transfer",
+   "model": "A0",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_bss",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "principal",
+   "hazard": "fog",
+   "icao": null,
+   "id": "principal.fog.improvement",
+   "model": "B",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_dbss",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "LEBL",
+   "id": "seal.wind.LEBL.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "LEBL",
+   "id": "seal.wind.LEBL.B-C",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "LEBL",
+   "id": "seal.wind.LEBL.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "LEPA",
+   "id": "seal.wind.LEPA.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "LEPA",
+   "id": "seal.wind.LEPA.B-C",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "LEPA",
+   "id": "seal.wind.LEPA.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "LEAL",
+   "id": "seal.wind.LEAL.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "LEAL",
+   "id": "seal.wind.LEAL.B-C",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "LEAL",
+   "id": "seal.wind.LEAL.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "GCLP",
+   "id": "seal.wind.GCLP.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "GCLP",
+   "id": "seal.wind.GCLP.B-C",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "GCLP",
+   "id": "seal.wind.GCLP.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "GCTS",
+   "id": "seal.wind.GCTS.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "GCTS",
+   "id": "seal.wind.GCTS.B-C",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "GCTS",
+   "id": "seal.wind.GCTS.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "GCXO",
+   "id": "seal.wind.GCXO.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "GCXO",
+   "id": "seal.wind.GCXO.B-C",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "GCXO",
+   "id": "seal.wind.GCXO.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "LEVC",
+   "id": "seal.wind.LEVC.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "LEVC",
+   "id": "seal.wind.LEVC.B-C",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "LEVC",
+   "id": "seal.wind.LEVC.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "LEZL",
+   "id": "seal.wind.LEZL.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "LEZL",
+   "id": "seal.wind.LEZL.B-C",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "LEZL",
+   "id": "seal.wind.LEZL.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "LEBB",
+   "id": "seal.wind.LEBB.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "LEBB",
+   "id": "seal.wind.LEBB.B-C",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "LEBB",
+   "id": "seal.wind.LEBB.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "LEIB",
+   "id": "seal.wind.LEIB.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "LEIB",
+   "id": "seal.wind.LEIB.B-C",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "seals_wind",
+   "hazard": "wind",
+   "icao": "LEIB",
+   "id": "seal.wind.LEIB.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "LEBL",
+   "id": "seal.fog.LEBL.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "LEBL",
+   "id": "seal.fog.LEBL.B-C",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "LEBL",
+   "id": "seal.fog.LEBL.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "LEPA",
+   "id": "seal.fog.LEPA.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "LEPA",
+   "id": "seal.fog.LEPA.B-C",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "LEPA",
+   "id": "seal.fog.LEPA.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "LEAL",
+   "id": "seal.fog.LEAL.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "LEAL",
+   "id": "seal.fog.LEAL.B-C",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "LEAL",
+   "id": "seal.fog.LEAL.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "GCLP",
+   "id": "seal.fog.GCLP.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "GCLP",
+   "id": "seal.fog.GCLP.B-C",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "GCLP",
+   "id": "seal.fog.GCLP.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "GCTS",
+   "id": "seal.fog.GCTS.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "GCTS",
+   "id": "seal.fog.GCTS.B-C",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "GCTS",
+   "id": "seal.fog.GCTS.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "GCXO",
+   "id": "seal.fog.GCXO.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "GCXO",
+   "id": "seal.fog.GCXO.B-C",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "GCXO",
+   "id": "seal.fog.GCXO.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "LEVC",
+   "id": "seal.fog.LEVC.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "LEVC",
+   "id": "seal.fog.LEVC.B-C",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "LEVC",
+   "id": "seal.fog.LEVC.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "LEBB",
+   "id": "seal.fog.LEBB.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "LEBB",
+   "id": "seal.fog.LEBB.B-C",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "LEBB",
+   "id": "seal.fog.LEBB.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "LEIB",
+   "id": "seal.fog.LEIB.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "LEIB",
+   "id": "seal.fog.LEIB.B-C",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "seals_fog",
+   "hazard": "fog",
+   "icao": "LEIB",
+   "id": "seal.fog.LEIB.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_wind",
+   "hazard": "wind",
+   "icao": "LEBL",
+   "id": "filter.wind.LEBL.L",
+   "model": "L",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_wind",
+   "hazard": "wind",
+   "icao": "LEBL",
+   "id": "filter.wind.LEBL.S",
+   "model": "S",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_wind",
+   "hazard": "wind",
+   "icao": "LEPA",
+   "id": "filter.wind.LEPA.L",
+   "model": "L",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_wind",
+   "hazard": "wind",
+   "icao": "LEPA",
+   "id": "filter.wind.LEPA.S",
+   "model": "S",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_wind",
+   "hazard": "wind",
+   "icao": "LEAL",
+   "id": "filter.wind.LEAL.L",
+   "model": "L",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_wind",
+   "hazard": "wind",
+   "icao": "LEAL",
+   "id": "filter.wind.LEAL.S",
+   "model": "S",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_wind",
+   "hazard": "wind",
+   "icao": "GCLP",
+   "id": "filter.wind.GCLP.L",
+   "model": "L",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_wind",
+   "hazard": "wind",
+   "icao": "GCLP",
+   "id": "filter.wind.GCLP.S",
+   "model": "S",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_wind",
+   "hazard": "wind",
+   "icao": "GCTS",
+   "id": "filter.wind.GCTS.L",
+   "model": "L",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_wind",
+   "hazard": "wind",
+   "icao": "GCTS",
+   "id": "filter.wind.GCTS.S",
+   "model": "S",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_wind",
+   "hazard": "wind",
+   "icao": "GCXO",
+   "id": "filter.wind.GCXO.L",
+   "model": "L",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_wind",
+   "hazard": "wind",
+   "icao": "GCXO",
+   "id": "filter.wind.GCXO.S",
+   "model": "S",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_wind",
+   "hazard": "wind",
+   "icao": "LEVC",
+   "id": "filter.wind.LEVC.L",
+   "model": "L",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_wind",
+   "hazard": "wind",
+   "icao": "LEVC",
+   "id": "filter.wind.LEVC.S",
+   "model": "S",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_wind",
+   "hazard": "wind",
+   "icao": "LEZL",
+   "id": "filter.wind.LEZL.L",
+   "model": "L",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_wind",
+   "hazard": "wind",
+   "icao": "LEZL",
+   "id": "filter.wind.LEZL.S",
+   "model": "S",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_wind",
+   "hazard": "wind",
+   "icao": "LEBB",
+   "id": "filter.wind.LEBB.L",
+   "model": "L",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_wind",
+   "hazard": "wind",
+   "icao": "LEBB",
+   "id": "filter.wind.LEBB.S",
+   "model": "S",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_wind",
+   "hazard": "wind",
+   "icao": "LEIB",
+   "id": "filter.wind.LEIB.L",
+   "model": "L",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_wind",
+   "hazard": "wind",
+   "icao": "LEIB",
+   "id": "filter.wind.LEIB.S",
+   "model": "S",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_fog",
+   "hazard": "fog",
+   "icao": "LEBL",
+   "id": "filter.fog.LEBL.L",
+   "model": "L",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_fog",
+   "hazard": "fog",
+   "icao": "LEBL",
+   "id": "filter.fog.LEBL.S",
+   "model": "S",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_fog",
+   "hazard": "fog",
+   "icao": "LEPA",
+   "id": "filter.fog.LEPA.L",
+   "model": "L",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_fog",
+   "hazard": "fog",
+   "icao": "LEPA",
+   "id": "filter.fog.LEPA.S",
+   "model": "S",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_fog",
+   "hazard": "fog",
+   "icao": "LEAL",
+   "id": "filter.fog.LEAL.L",
+   "model": "L",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_fog",
+   "hazard": "fog",
+   "icao": "LEAL",
+   "id": "filter.fog.LEAL.S",
+   "model": "S",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_fog",
+   "hazard": "fog",
+   "icao": "GCLP",
+   "id": "filter.fog.GCLP.L",
+   "model": "L",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_fog",
+   "hazard": "fog",
+   "icao": "GCLP",
+   "id": "filter.fog.GCLP.S",
+   "model": "S",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_fog",
+   "hazard": "fog",
+   "icao": "GCTS",
+   "id": "filter.fog.GCTS.L",
+   "model": "L",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_fog",
+   "hazard": "fog",
+   "icao": "GCTS",
+   "id": "filter.fog.GCTS.S",
+   "model": "S",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_fog",
+   "hazard": "fog",
+   "icao": "GCXO",
+   "id": "filter.fog.GCXO.L",
+   "model": "L",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_fog",
+   "hazard": "fog",
+   "icao": "GCXO",
+   "id": "filter.fog.GCXO.S",
+   "model": "S",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_fog",
+   "hazard": "fog",
+   "icao": "LEVC",
+   "id": "filter.fog.LEVC.L",
+   "model": "L",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_fog",
+   "hazard": "fog",
+   "icao": "LEVC",
+   "id": "filter.fog.LEVC.S",
+   "model": "S",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_fog",
+   "hazard": "fog",
+   "icao": "LEBB",
+   "id": "filter.fog.LEBB.L",
+   "model": "L",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_fog",
+   "hazard": "fog",
+   "icao": "LEBB",
+   "id": "filter.fog.LEBB.S",
+   "model": "S",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_fog",
+   "hazard": "fog",
+   "icao": "LEIB",
+   "id": "filter.fog.LEIB.L",
+   "model": "L",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "G",
+   "family": "filter_fog",
+   "hazard": "fog",
+   "icao": "LEIB",
+   "id": "filter.fog.LEIB.S",
+   "model": "S",
+   "note": "2023-2024 validation cases; development filter, not an inference",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": "LEBL",
+   "id": "S1.wind.LEBL.A0-P",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": "LEBL",
+   "id": "S1.wind.LEBL.B-P",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": "LEPA",
+   "id": "S1.wind.LEPA.A0-P",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": "LEPA",
+   "id": "S1.wind.LEPA.B-P",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": "LEAL",
+   "id": "S1.wind.LEAL.A0-P",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": "LEAL",
+   "id": "S1.wind.LEAL.B-P",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": "GCLP",
+   "id": "S1.wind.GCLP.A0-P",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": "GCLP",
+   "id": "S1.wind.GCLP.B-P",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": "GCTS",
+   "id": "S1.wind.GCTS.A0-P",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": "GCTS",
+   "id": "S1.wind.GCTS.B-P",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": "GCXO",
+   "id": "S1.wind.GCXO.A0-P",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": "GCXO",
+   "id": "S1.wind.GCXO.B-P",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": "LEVC",
+   "id": "S1.wind.LEVC.A0-P",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": "LEVC",
+   "id": "S1.wind.LEVC.B-P",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": "LEZL",
+   "id": "S1.wind.LEZL.A0-P",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": "LEZL",
+   "id": "S1.wind.LEZL.B-P",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": "LEBB",
+   "id": "S1.wind.LEBB.A0-P",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": "LEBB",
+   "id": "S1.wind.LEBB.B-P",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": "LEIB",
+   "id": "S1.wind.LEIB.A0-P",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": "LEIB",
+   "id": "S1.wind.LEIB.B-P",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": "LEBL",
+   "id": "S1.fog.LEBL.A0-P",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": "LEBL",
+   "id": "S1.fog.LEBL.B-P",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": "LEPA",
+   "id": "S1.fog.LEPA.A0-P",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": "LEPA",
+   "id": "S1.fog.LEPA.B-P",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": "LEAL",
+   "id": "S1.fog.LEAL.A0-P",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": "LEAL",
+   "id": "S1.fog.LEAL.B-P",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": "GCLP",
+   "id": "S1.fog.GCLP.A0-P",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": "GCLP",
+   "id": "S1.fog.GCLP.B-P",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": "GCTS",
+   "id": "S1.fog.GCTS.A0-P",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": "GCTS",
+   "id": "S1.fog.GCTS.B-P",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": "GCXO",
+   "id": "S1.fog.GCXO.A0-P",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": "GCXO",
+   "id": "S1.fog.GCXO.B-P",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": "LEVC",
+   "id": "S1.fog.LEVC.A0-P",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": "LEVC",
+   "id": "S1.fog.LEVC.B-P",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": "LEBB",
+   "id": "S1.fog.LEBB.A0-P",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": "LEBB",
+   "id": "S1.fog.LEBB.B-P",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": "LEIB",
+   "id": "S1.fog.LEIB.A0-P",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "P",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": "LEIB",
+   "id": "S1.fog.LEIB.B-P",
+   "model": "B",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": null,
+   "id": "S2.fog.A1-A0",
+   "model": "A1",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_dbss",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "A1",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": null,
+   "id": "S2.fog.B-A1",
+   "model": "B",
+   "note": "p = 1 if B is N1 (= A1)",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_dbss",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": null,
+   "id": "S3.wind.STAR-A0",
+   "model": "STAR",
+   "note": "p = 1 if B is the star",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_dbss",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": null,
+   "id": "S3.fog.STAR-A0",
+   "model": "STAR",
+   "note": "p = 1 if B is the star",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_dbss",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": null,
+   "id": "S4.wind.A0nocorr-C",
+   "model": "A0_nocorr",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_bss",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "A0_nocorr",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": null,
+   "id": "S4.wind.B-A0nocorr",
+   "model": "B",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_dbss",
+   "subset": {
+    "event": "main"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": null,
+   "id": "S4.fog.XI4hgb-C",
+   "model": "XI4hgb",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_bss",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "XI4hgb",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": null,
+   "id": "S4.fog.B-XI4hgb",
+   "model": "B",
+   "note": "does not decide what is served (8.5)",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_dbss",
+   "subset": {
+    "event": "V800",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": null,
+   "id": "S5.wind.common_20_10.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_bss",
+   "subset": {
+    "event": "common_20_10"
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": null,
+   "id": "S5.wind.common_20_10.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_dbss",
+   "subset": {
+    "event": "common_20_10"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": null,
+   "id": "S5.wind.common_15_10.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_bss",
+   "subset": {
+    "event": "common_15_10"
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": null,
+   "id": "S5.wind.common_15_10.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_dbss",
+   "subset": {
+    "event": "common_15_10"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": null,
+   "id": "S6.wind.lead09_24.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_bss",
+   "subset": {
+    "event": "main",
+    "lead_h": [
+     6,
+     24
+    ]
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": null,
+   "id": "S6.wind.lead09_24.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_dbss",
+   "subset": {
+    "event": "main",
+    "lead_h": [
+     6,
+     24
+    ]
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": null,
+   "id": "S6.wind.lead24_48.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_bss",
+   "subset": {
+    "event": "main",
+    "lead_h": [
+     24,
+     48
+    ]
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": null,
+   "id": "S6.wind.lead24_48.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_dbss",
+   "subset": {
+    "event": "main",
+    "lead_h": [
+     24,
+     48
+    ]
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": null,
+   "id": "S6.wind.lead48_72.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_bss",
+   "subset": {
+    "event": "main",
+    "lead_h": [
+     48,
+     72
+    ]
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": null,
+   "id": "S6.wind.lead48_72.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_dbss",
+   "subset": {
+    "event": "main",
+    "lead_h": [
+     48,
+     72
+    ]
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": null,
+   "id": "S6.fog.night2.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_bss",
+   "subset": {
+    "event": "V800",
+    "night": 2
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": null,
+   "id": "S6.fog.night2.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_dbss",
+   "subset": {
+    "event": "V800",
+    "night": 2
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": null,
+   "id": "S7.wind.before_2026-05-12.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_bss",
+   "subset": {
+    "event": "main",
+    "init_before": "2026-05-12"
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": null,
+   "id": "S7.wind.before_2026-05-12.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_dbss",
+   "subset": {
+    "event": "main",
+    "init_before": "2026-05-12"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": null,
+   "id": "S7.wind.from_2026-05-12.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_bss",
+   "subset": {
+    "event": "main",
+    "init_from": "2026-05-12"
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": null,
+   "id": "S7.wind.from_2026-05-12.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_dbss",
+   "subset": {
+    "event": "main",
+    "init_from": "2026-05-12"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": null,
+   "id": "S7.fog.before_2026-05-12.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_bss",
+   "subset": {
+    "event": "V800",
+    "init_before": "2026-05-12",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": null,
+   "id": "S7.fog.before_2026-05-12.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_dbss",
+   "subset": {
+    "event": "V800",
+    "init_before": "2026-05-12",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": null,
+   "id": "S7.fog.from_2026-05-12.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_bss",
+   "subset": {
+    "event": "V800",
+    "init_from": "2026-05-12",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": null,
+   "id": "S7.fog.from_2026-05-12.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_dbss",
+   "subset": {
+    "event": "V800",
+    "init_from": "2026-05-12",
+    "night": 1
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": null,
+   "id": "S8.fog.V1500_oct_mar.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_bss",
+   "subset": {
+    "event": "V1500",
+    "months": [
+     10,
+     11,
+     12,
+     1,
+     2,
+     3
+    ],
+    "night": 1
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": null,
+   "id": "S8.fog.V1500_oct_mar.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_dbss",
+   "subset": {
+    "event": "V1500",
+    "months": [
+     10,
+     11,
+     12,
+     1,
+     2,
+     3
+    ],
+    "night": 1
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": null,
+   "id": "S8.fog.V800_oct_mar.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_bss",
+   "subset": {
+    "event": "V800",
+    "months": [
+     10,
+     11,
+     12,
+     1,
+     2,
+     3
+    ],
+    "night": 1
+   }
+  },
+  {
+   "comparator": "A0",
+   "family": "secondary",
+   "hazard": "fog",
+   "icao": null,
+   "id": "S8.fog.V800_oct_mar.B-A0",
+   "model": "B",
+   "note": "",
+   "ref": "C",
+   "scope": "mean",
+   "sign": "positive",
+   "statistic": "mean_dbss",
+   "subset": {
+    "event": "V800",
+    "months": [
+     10,
+     11,
+     12,
+     1,
+     2,
+     3
+    ],
+    "night": 1
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": "LEBL",
+   "id": "S8.wind.LEBL.night.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "night"
+   }
+  },
+  {
+   "comparator": "C",
+   "family": "secondary",
+   "hazard": "wind",
+   "icao": "LEIB",
+   "id": "S8.wind.LEIB.nogust.A0-C",
+   "model": "A0",
+   "note": "",
+   "ref": null,
+   "scope": "airport",
+   "sign": "negative",
+   "statistic": "brier_diff",
+   "subset": {
+    "event": "nogust"
+   }
+  }
+ ],
+ "default_subset": {
+  "fog": {
+   "event": "V800",
+   "night": 1
+  },
+  "wind": {
+   "event": "main"
+  }
+ },
+ "descriptive_only": "anything not listed: by hour, by season and LEZL in fog (no p-value)",
+ "families": {
+  "filter_fog": {
+   "level": 0.05,
+   "method": "bh",
+   "n_boot": 10000,
+   "section": "6.2",
+   "size": 18
+  },
+  "filter_wind": {
+   "level": 0.05,
+   "method": "bh",
+   "n_boot": 10000,
+   "section": "6.2",
+   "size": 20
+  },
+  "principal": {
+   "level": 0.05,
+   "method": "holm",
+   "section": "8.3",
+   "size": 4
+  },
+  "seals_fog": {
+   "level": 0.05,
+   "method": "holm",
+   "section": "8.3",
+   "size": 27
+  },
+  "seals_wind": {
+   "level": 0.05,
+   "method": "holm",
+   "section": "8.3",
+   "size": 30
+  },
+  "secondary": {
+   "level": 0.05,
+   "method": "bh",
+   "section": "8.3",
+   "size": 72
+  }
+ },
+ "fog_airports": [
+  "LEBL",
+  "LEPA",
+  "LEAL",
+  "GCLP",
+  "GCTS",
+  "GCXO",
+  "LEVC",
+  "LEBB",
+  "LEIB"
+ ],
+ "plan": "mejoras-dirigidas-plan-v4, sections 6.2 and 8.3",
+ "version": 1,
+ "wind_airports": [
+  "LEBL",
+  "LEPA",
+  "LEAL",
+  "GCLP",
+  "GCTS",
+  "GCXO",
+  "LEVC",
+  "LEZL",
+  "LEBB",
+  "LEIB"
+ ]
+}

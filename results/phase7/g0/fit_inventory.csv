@@ -1,0 +1,37 @@
+candidato,aprendiz,rejilla,semillas,evaluaciones,entrenamientos
+V1,logística ridge (DeviationDesign),GRIDS['logit'] 9 valores de l2 x 3 rejillas,1,27,27
+V2,logística ridge (DeviationDesign),GRIDS['logit'] 9 valores de l2 x 3 rejillas,1,27,27
+V3,logística ridge (DeviationDesign),GRIDS['logit'] 9 valores de l2 x 3 rejillas,1,27,27
+V4,logística ridge (DeviationDesign),GRIDS['logit'] 9 valores de l2 x 3 rejillas,1,27,27
+V5,HistGradientBoostingClassifier,GRIDS['hgb'] 8 configuraciones x 3 rejillas,1,24,24
+V6,"FogNet, una cabeza binaria",GRIDS['mlp'] 9 configuraciones x 3 rejillas,5,27,135
+V8,media a partes iguales de los dos mejores de V1 y V6,sin rejilla,0,0,0
+N1,"etapas logísticas (V1500, V800, V550)",GRIDS['logit'] 9 valores de l2 x 3 rejillas,1,27,81
+N2,"etapas logísticas (V1500, V800, V550)",GRIDS['logit'] 9 valores de l2 x 3 rejillas,1,27,81
+N3,"etapas logísticas (V1500, V800, V550)",GRIDS['logit'] 9 valores de l2 x 3 rejillas,1,27,81
+N4,"etapas logísticas (V1500, V800, V550)",GRIDS['logit'] 9 valores de l2 x 3 rejillas,1,27,81
+N5,etapas de boosting,GRIDS['hgb'] 8 configuraciones x 3 rejillas,1,24,72
+N6,"FogNet, tres cabezas",GRIDS['mlp'] 9 configuraciones x 3 rejillas,5,27,135
+N7,media a partes iguales de los dos mejores de N1 y N6,sin rejilla,0,0,0
+V1[ajuste_final],reajuste 2020-2024 con la configuración elegida,una configuración,1,0,1
+V2[ajuste_final],reajuste 2020-2024 con la configuración elegida,una configuración,1,0,1
+V3[ajuste_final],reajuste 2020-2024 con la configuración elegida,una configuración,1,0,1
+V4[ajuste_final],reajuste 2020-2024 con la configuración elegida,una configuración,1,0,1
+V5[ajuste_final],reajuste 2020-2024 con la configuración elegida,una configuración,1,0,1
+V6[ajuste_final],reajuste 2020-2024 con la configuración elegida,una configuración,5,0,5
+N1[ajuste_final],reajuste 2020-2024 con la configuración elegida,una configuración,1,0,3
+N2[ajuste_final],reajuste 2020-2024 con la configuración elegida,una configuración,1,0,3
+N3[ajuste_final],reajuste 2020-2024 con la configuración elegida,una configuración,1,0,3
+N4[ajuste_final],reajuste 2020-2024 con la configuración elegida,una configuración,1,0,3
+N5[ajuste_final],reajuste 2020-2024 con la configuración elegida,una configuración,1,0,3
+N6[ajuste_final],reajuste 2020-2024 con la configuración elegida,una configuración,5,0,5
+I1,logística ridge,"l2 en {1e-4, 1e-3, 1e-2, 1e-1} (4) x 3 orígenes",1,12,12
+I2,logística ridge (DeviationDesign por región),"l2 en {1e-4, 1e-3, 1e-2, 1e-1} (4) x 3 orígenes",1,12,12
+U1,logística ridge,"l2 en {1e-4, 1e-3, 1e-2, 1e-1} (4) x 3 orígenes",1,12,12
+U2,logística ridge,"l2 en {1e-4, 1e-3, 1e-2, 1e-1} (4) x 3 orígenes",1,12,12
+U3,logística ridge,"l2 en {1e-4, 1e-3, 1e-2, 1e-1} (4) x 3 orígenes",1,12,12
+E1,logística ridge,"l2 en {1e-4, 1e-3, 1e-2, 1e-1} (4) x 3 orígenes",1,12,12
+I3,HistGradientBoostingClassifier,GRIDS['hgb'] 8 configuraciones x 3 orígenes,1,24,24
+E2,HistGradientBoostingClassifier,GRIDS['hgb'] 8 configuraciones x 3 orígenes,1,24,24
+I4,red por miembros (phi 16 -> media y máximo -> rho 16),"weight_decay en {1e-3, 1e-2} (2) x 3 orígenes",5,6,30
+I6,media a partes iguales de A1 y los dos mejores de I1 e I4,sin rejilla,0,0,0

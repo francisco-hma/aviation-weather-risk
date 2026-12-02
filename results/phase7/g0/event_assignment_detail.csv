@@ -1,0 +1,11 @@
+icao,escalón,evento,horas_con,horas_sin,semanas_con,semanas_sin,pasa
+LEBL,aip,aip_lebl_dia,1162,6055,178,11,True
+LEPA,aip,aip_lepa_cola,1074,9431,140,49,True
+LEAL,20_10,comun_20_10,106,10398,56,133,True
+GCLP,20_10,comun_20_10,61,10444,41,148,True
+GCTS,20_10,comun_20_10,74,10431,52,137,True
+GCXO,20_10,comun_20_10,107,10395,57,132,True
+LEVC,20_10,comun_20_10,207,10298,68,121,True
+LEZL,20_10,comun_20_10,114,10388,44,145,True
+LEBB,20_10,comun_20_10,654,9838,108,81,True
+LEIB,aip,aip_leib_cola,3350,7153,181,8,True

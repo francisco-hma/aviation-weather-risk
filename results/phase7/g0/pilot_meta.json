@@ -1,0 +1,13 @@
+{
+ "started": "2026-12-01T22:02:52.153645+00:00",
+ "python": "3.13.18",
+ "cpus": 4,
+ "workers": 12,
+ "smoke": false,
+ "surrogate_sha": "77c1608ca0c08c7707c1c15fbf0e5ad541459d7e3970921b26aa6ff3371b45c2",
+ "n_points": 1070115,
+ "selection_rule": "day 15 of every odd month (01, 03, ..., 11) of 2023 and 2024, 00 UTC; no label looked at",
+ "batches": "a,b,c",
+ "free_gb_start": 20.940546048,
+ "startup_s": 10.400523948669434
+}

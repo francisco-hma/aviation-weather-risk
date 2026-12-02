@@ -1,0 +1,1517 @@
+{
+ "generated": "2026-12-01T19:51:52Z",
+ "description": "Runway ends (true bearings) and runway-use rules of the phase-7 airports, from ENAIRE AIP España AD 2. LEMD and LEMG are in awr/runways.py (frozen). Bearings are degrees TRUE (GEO).",
+ "aip_edition": {
+  "effective": "26-NOV-26",
+  "airac": "AIRAC 11/26",
+  "amdt": "AMDT 413/26",
+  "as_printed_on": "https://aip.enaire.es/AIP/AIP-en.html"
+ },
+ "source_snapshots": "/Users/franciscoherasmartinez-amo/data/aviation-weather-risk/phase7/sources/aip (saved HTML pages; sha256 per page below)",
+ "not_defined_marker": "no definido en AIP",
+ "airports": {
+  "LEBL": {
+   "aip_page": "https://aip.enaire.es/AIP/contenido_AIP/AD/AD2/LEBL/LE_AD_2_LEBL_en.html",
+   "aip_page_wef": "WEF 26-NOV-26",
+   "aip_page_sha256": "e518834af2878dcc533b64c199c0f6636d13d36f2c717b985350402a8facf289",
+   "arp_aip": "411749N 0020442E. See AD 2-LEBL ADC.",
+   "ad_2_12": {
+    "item": "AD 2.12 Runway physical characteristics",
+    "columns": [
+     "RWY",
+     "Direction",
+     "DIM (m)",
+     "THR PSN",
+     "THR ELEV TDZ ELEV",
+     "SWY (m)",
+     "CWY (m)",
+     "Strip (m)",
+     "OFZ",
+     "RESA (m)",
+     "RWY/SWY SFC PCN"
+    ],
+    "ends": [
+     {
+      "designator": "02",
+      "true_bearing_deg": 18.98,
+      "mag_bearing_deg": 18,
+      "length_m": 2528,
+      "width_m": 45,
+      "thr_psn_raw": "411715.93N 0020505.38E",
+      "lat": 41.287758,
+      "lon": 2.084828,
+      "thr_elev_m": 2.0,
+      "tdz_elev_m": 3.3,
+      "thr_displaced_m": null,
+      "remark_refs": [],
+      "remarks": [],
+      "raw_row": [
+       "02",
+       "018.98°GEO 018°MAG",
+       "2528 x 45",
+       "411715.93N 0020505.38E",
+       "THR: 2.0 m / 7 ft TDZ: 3.3 m / 11 ft",
+       "No",
+       "72 x 150",
+       "2648 x 280 (4)",
+       "Yes",
+       "240 x 150 (4)",
+       "Asphaltic concrete PCN 91/F/A/W/T. SWY: No"
+      ]
+     },
+     {
+      "designator": "20",
+      "true_bearing_deg": 198.99,
+      "mag_bearing_deg": 198,
+      "length_m": 2528,
+      "width_m": 45,
+      "thr_psn_raw": "411833.46N 0020540.75E",
+      "lat": 41.309294,
+      "lon": 2.094653,
+      "thr_elev_m": 3.6,
+      "tdz_elev_m": null,
+      "thr_displaced_m": null,
+      "remark_refs": [
+       1
+      ],
+      "remarks": [
+       "Not available for landing."
+      ],
+      "raw_row": [
+       "20 (1)",
+       "198.99°GEO 198°MAG",
+       "2528 x 45",
+       "411833.46N 0020540.75E",
+       "THR: 3.6 m / 12 ft TDZ: NO",
+       "No",
+       "60 x 150",
+       "2648 x 280 (4)",
+       "No",
+       "240 x 150 (5)",
+       "Asphaltic concrete PCN 91/F/A/W/T. SWY: No"
+      ]
+     },
+     {
+      "designator": "06L",
+      "true_bearing_deg": 65.57,
+      "mag_bearing_deg": 64,
+      "length_m": 3352,
+      "width_m": 60,
+      "thr_psn_raw": "411741.44N 0020419.00E",
+      "lat": 41.294844,
+      "lon": 2.071944,
+      "thr_elev_m": 2.5,
+      "tdz_elev_m": 3.5,
+      "thr_displaced_m": 430,
+      "remark_refs": [
+       2
+      ],
+      "remarks": [
+       "THR RWY 06L displaced 430 m."
+      ],
+      "raw_row": [
+       "06L (2)",
+       "065.57°GEO 064°MAG",
+       "3352 x 60",
+       "411741.44N 0020419.00E",
+       "THR: 2.5 m / 8 ft TDZ: 3.5 m / 11 ft",
+       "No",
+       "60 x 150",
+       "3472 x 280 (4)",
+       "Yes",
+       "240 x 150 (5)",
+       "Asphaltic concrete PCN 97/F/A/W/T. SWY: No"
+      ]
+     },
+     {
+      "designator": "24R",
+      "true_bearing_deg": 245.59,
+      "mag_bearing_deg": 244,
+      "length_m": 3352,
+      "width_m": 60,
+      "thr_psn_raw": "411820.61N 0020613.40E",
+      "lat": 41.305725,
+      "lon": 2.103722,
+      "thr_elev_m": 2.9,
+      "tdz_elev_m": 2.9,
+      "thr_displaced_m": null,
+      "remark_refs": [
+       3
+      ],
+      "remarks": [
+       "End RWY 24R coordinates: 411735.68N 0020402.19E."
+      ],
+      "raw_row": [
+       "24R (3)",
+       "245.59°GEO 244°MAG",
+       "3352 x 60",
+       "411820.61N 0020613.40E",
+       "THR: 2.9 m / 10 ft TDZ: 2.9 m / 10 ft",
+       "No",
+       "60 x 150",
+       "3472 x 280 (4)",
+       "Yes",
+       "240 x 150 (5)",
+       "Asphaltic concrete PCN 97/F/A/W/T. SWY: No"
+      ]
+     },
+     {
+      "designator": "06R",
+      "true_bearing_deg": 65.57,
+      "mag_bearing_deg": 64,
+      "length_m": 2660,
+      "width_m": 60,
+      "thr_psn_raw": "411656.32N 0020427.63E",
+      "lat": 41.282311,
+      "lon": 2.074342,
+      "thr_elev_m": 2.4,
+      "tdz_elev_m": 3.3,
+      "thr_displaced_m": null,
+      "remark_refs": [],
+      "remarks": [],
+      "raw_row": [
+       "06R",
+       "065.57ºGEO 064ºMAG",
+       "2660 x 60",
+       "411656.32N 0020427.63E",
+       "THR: 2.4 m / 8 ft TDZ: 3.3 m / 11 ft",
+       "No",
+       "60 x 150",
+       "2780 x 280 (4)",
+       "Yes",
+       "125 x 150 (4)",
+       "Asphaltic concrete PCN 129/F/A/W/T. SWY: No"
+      ]
+     },
+     {
+      "designator": "24L",
+      "true_bearing_deg": 245.59,
+      "mag_bearing_deg": 244,
+      "length_m": 2660,
+      "width_m": 60,
+      "thr_psn_raw": "411731.99N 0020611.78E",
+      "lat": 41.292219,
+      "lon": 2.103272,
+      "thr_elev_m": 2.4,
+      "tdz_elev_m": 3.3,
+      "thr_displaced_m": null,
+      "remark_refs": [],
+      "remarks": [],
+      "raw_row": [
+       "24L",
+       "245.59°GEO 244°MAG",
+       "2660 x 60",
+       "411731.99N 0020611.78E",
+       "THR: 2.4 m / 8 ft TDZ: 3.3 m / 11 ft",
+       "No",
+       "60 x 150",
+       "2780 x 280 (4)",
+       "Yes",
+       "125 x 150 (4)",
+       "Asphaltic concrete PCN 129/F/A/W/T. SWY: No"
+      ]
+     }
+    ],
+    "remarks_raw": "Remarks: (1) Not available for landing. (2) THR RWY 06L displaced 430 m. (3) End RWY 24R coordinates: 411735.68N 0020402.19E. (4) Grass soil. (5) Asphaltic concrete and grass soil."
+   },
+   "ad_2_20_runway_use": {
+    "item": "AD 2.20 Local aerodrome regulations (runway-use subsection)",
+    "subsection": "PREFERENTIAL CONFIGURATIONS",
+    "kind": "configuration_with_wind_limits",
+    "preferential_configurations": [
+     {
+      "name": "daytime 0700-2300 LT, West parallel (preferential)",
+      "arrivals": [
+       "24R"
+      ],
+      "departures": [
+       "24L",
+       "24R"
+      ]
+     },
+     {
+      "name": "daytime 0700-2300 LT, East parallel (not preferential)",
+      "arrivals": [
+       "06L"
+      ],
+      "departures": [
+       "06R",
+       "06L"
+      ]
+     },
+     {
+      "name": "night 2300-0700 LT, North intersecting (preferential)",
+      "arrivals": [
+       "02"
+      ],
+      "departures": [
+       "06R"
+      ]
+     },
+     {
+      "name": "night 2300-0700 LT, West single runway (not preferential)",
+      "arrivals": [
+       "24L"
+      ],
+      "departures": [
+       "24L"
+      ]
+     }
+    ],
+    "wind_limits_kt": {
+     "tailwind_max": 10,
+     "crosswind_max": 20,
+     "includes_gusts": true,
+     "change_may_be_considered_from_tailwind_kt": 7
+    },
+    "conditions_or_exceptions": "not applicable if braking action less than good, ceiling < 500 ft, visibility < 1.9 km, notified or forecast wind gradient or storms, or traffic/operational/safety reasons",
+    "aip_quote": [
+     "ATC will maintain the preferential configurations described below for wind components, including gusts, of up to 10 kt tailwind and/or 20 kt crosswind, and changing may be considered from a tailwind of 7 kt.",
+     "Preferential: West configuration parallel runways",
+     "Preferential: North configuration intersecting runways (4)"
+    ],
+    "aip_subsection_text": [
+     "Except when any of the following conditions are present or expected:",
+     "Runway, wet or dry, with braking action less than good.",
+     "Cloud ceiling below 500 ft over aerodrome elevation.",
+     "Visibility lower than 1.9 km (1 NM).",
+     "Notified or forecast wind gradient or storms on approach or departure.",
+     "Traffic conditions, operational needs, safety situations or the other meteorological conditions preclude it.",
+     "ATC will maintain the preferential configurations described below for wind components, including gusts, of up to 10 kt tailwind and/or 20 kt crosswind, and changing may be considered from a tailwind of 7 kt.",
+     "Daytime configuration between 0700 and 2300 LT (1):",
+     "Preferential: West configuration parallel runways",
+     "Arrivals: 24R",
+     "Departures: 24L and 24R (2)",
+     "No preferential: East configuration parallel runways",
+     "Arrivals: 06L",
+     "Departures: 06R and 06L (3)",
+     "Night time configuration between 2300 and 0700 LT:",
+     "Preferential: North configuration intersecting runways (4)",
+     "Arrivals: 02",
+     "Departures: 06R (5)",
+     "No preferential: West configuration single runway",
+     "Arrivals: 24L (5)",
+     "Departures: 24L (5)",
+     "(1) Whenever the traffic demand and the weather and operational conditions so permit, the preferential night time configuration may be extended (north configuration intersecting runways) beyond 0700 LT or to advance it before 2300 LT.",
+     "(2) The use of RWY 24R is restricted to those aircraft which can justify that they need more runway length than the available length for RWY 24L, except for ambulance flights with a STS/MEDEVAC flight plan, rescue, State flights or flights servicing Autonomous Communities and other Local Authorities whenever they provide non-commercial public services and request this from ATC, it being mandatory to carry out SID RNAV1 DNP (Non-preferential take-off) departure procedure.",
+     "The justification shall contain information about the performance of the aircraft, and state explicitly whether the operation via RWY 06R/24L was not possible for reasons of performance and/or safety. The justification must be sent to Operations at the Airport and Environmental Care and Information Services at the email addresses bcnoperaciones@aena.es and saimbcn@aena.es within a period of 7 calendar days from the date of operation, except for ambulance flights with a STS/MEDEVAC flight plan, rescue and State flights or flights servicing Autonomous Communities and other Local Authorities whenever they provide non-commercial public services that are exempted from this justification.",
+     "(3) The use of RWY 06L for take-off is restricted to those aircraft which can justify that they need more runway length than the available length for RWY 06R, except for ambulance flights with a STS/MEDEVAC flight plan, rescue, State flights or flights servicing Autonomous Communities and other Local Authorities whenever they provide non-commercial public services previous request this from ATC, it being mandatory to carry out a SID RNAV1 DNP (Non-preferential take-off) departure procedure.",
+     "The justification shall contain information about the performance of the aircraft, and state explicitly whether the operation via RWY 06R/24L was not possible for reasons of performance and/or safety. The justification must be sent to Operations at the Airport and Environmental Care and Information Services at the email addresses bcnoperaciones@aena.es and saimbcn@aena.es within a period of 7 calendar days from the date of operation, except for ambulance flights with a STS/MEDEVAC flight plan, rescue and State flights or flights servicing Autonomous Communities and other Local Authorities whenever they provide non-commercial public services that are exempted from this justification.",
+     "(4) Should the RWY 02 cannot be used for arrivals, the west configuration will be used. Only, as a last resort, east configuration will be used with arrivals by RWY 06L.",
+     "(5) The use of the RWY 24R or 06L to land or take-off, during night time, for aircraft so need it, is described in paragraph 5 of item 21. Noise abatement procedures.",
+     "ATIS messages shall provide information about the runway configuration in use."
+    ]
+   }
+  },
+  "LEPA": {
+   "aip_page": "https://aip.enaire.es/AIP/contenido_AIP/AD/AD2/LEPA_LESJ/LE_AD_2_LEPA_LESJ_en.html",
+   "aip_page_wef": "WEF 26-NOV-26",
+   "aip_page_sha256": "120328b308f9257388dfbb61e7af2e5fd6ff3892493cee0fb14fd3e1158a9314",
+   "arp_aip": "393306N 0024420E. See AD 2-LEPA/LESJ ADC.",
+   "ad_2_12": {
+    "item": "AD 2.12 Runway physical characteristics",
+    "columns": [
+     "RWY",
+     "Direction",
+     "DIM (m)",
+     "THR PSN",
+     "THR ELEV TDZ ELEV",
+     "SWY (m)",
+     "CWY (m)",
+     "Strip (m)",
+     "OFZ",
+     "RESA (m)",
+     "RWY/SWY SFC PCN"
+    ],
+    "ends": [
+     {
+      "designator": "06L",
+      "true_bearing_deg": 58.56,
+      "mag_bearing_deg": 57,
+      "length_m": 3270,
+      "width_m": 45,
+      "thr_psn_raw": "393249.75N 0024238.65E",
+      "lat": 39.547153,
+      "lon": 2.710736,
+      "thr_elev_m": 4.6,
+      "tdz_elev_m": 4.6,
+      "thr_displaced_m": null,
+      "remark_refs": [
+       1
+      ],
+      "remarks": [
+       "RWY 06L end coordinates: 393345.02N 0024435.52E."
+      ],
+      "raw_row": [
+       "06L (1)",
+       "058.56°GEO 057°MAG",
+       "3270 x 45",
+       "393249.75N 0024238.65E",
+       "THR: 4.6 m / 15 ft TDZ: 4.6 m / 15 ft",
+       "No",
+       "60 x 150",
+       "3390 x 300 (6)",
+       "No",
+       "240 x 150 (6)",
+       "RWY: ASPH PCN 80/F/A/W/T SWY: No"
+      ]
+     },
+     {
+      "designator": "24R",
+      "true_bearing_deg": 238.58,
+      "mag_bearing_deg": 237,
+      "length_m": 3270,
+      "width_m": 45,
+      "thr_psn_raw": "393343.85N 0024433.03E",
+      "lat": 39.562181,
+      "lon": 2.742508,
+      "thr_elev_m": 2.5,
+      "tdz_elev_m": 2.5,
+      "thr_displaced_m": 70,
+      "remark_refs": [
+       2
+      ],
+      "remarks": [
+       "THR RWY 24R displaced 70 m."
+      ],
+      "raw_row": [
+       "24R (2)",
+       "238.58°GEO 237°MAG",
+       "3270 x 45",
+       "393343.85N 0024433.03E",
+       "THR: 2.5 m / 8 ft TDZ: 2.5 m / 8 ft",
+       "No",
+       "60 x 150",
+       "3390 x 300 (6)",
+       "No",
+       "240 x 150 (6)",
+       "RWY: ASPH PCN 80/F/A/W/T SWY: No"
+      ]
+     },
+     {
+      "designator": "06R",
+      "true_bearing_deg": 58.58,
+      "mag_bearing_deg": 57,
+      "length_m": 3000,
+      "width_m": 45,
+      "thr_psn_raw": "393235.47N 00024408.94E",
+      "lat": 39.543186,
+      "lon": 2.735817,
+      "thr_elev_m": 8.0,
+      "tdz_elev_m": null,
+      "thr_displaced_m": 410,
+      "remark_refs": [
+       3
+      ],
+      "remarks": [
+       "THR RWY 06R displaced 410 m."
+      ],
+      "raw_row": [
+       "06R (3)",
+       "058.58°GEO 057°MAG",
+       "3000 x 45",
+       "393235.47N 00024408.94E",
+       "THR: 8 m / 25 ft TDZ: No",
+       "No",
+       "60 x 150",
+       "3120 x 300 (6)",
+       "No",
+       "240 x 150 (6)",
+       "RWY: ASPH PCN 82/F/A/W/T SWY: No"
+      ]
+     },
+     {
+      "designator": "24L",
+      "true_bearing_deg": 238.6,
+      "mag_bearing_deg": 237,
+      "length_m": 3000,
+      "width_m": 45,
+      "thr_psn_raw": "393319.24N 0024541.52E",
+      "lat": 39.555344,
+      "lon": 2.761533,
+      "thr_elev_m": 2.4,
+      "tdz_elev_m": 2.4,
+      "thr_displaced_m": null,
+      "remark_refs": [
+       4
+      ],
+      "remarks": [
+       "RWY 24L end coordinates: 393228.51N 0024354.25E."
+      ],
+      "raw_row": [
+       "24L (4)",
+       "238.60°GEO 237°MAG",
+       "3000 x 45 (5)",
+       "393319.24N 0024541.52E",
+       "THR: 2.4 m / 8 ft TDZ: 2.4 m / 8 ft",
+       "No",
+       "No",
+       "3120 x 300 (6)",
+       "Yes",
+       "240 x 150 (6)",
+       "RWY: ASPH PCN 82/F/A/W/T SWY: No"
+      ]
+     }
+    ],
+    "remarks_raw": "Remarks: (1) RWY 06L end coordinates: 393345.02N 0024435.52E. (2) THR RWY 24R displaced 70 m. (3) THR RWY 06R displaced 410 m. (4) RWY 24L end coordinates: 393228.51N 0024354.25E. (5) RWY 24L: Last 410 m of runway paved and suitable for aircraft to stop in case of an abandoned take-off. (6) Grass soil."
+   },
+   "ad_2_20_runway_use": {
+    "item": "AD 2.20 Local aerodrome regulations (runway-use subsection)",
+    "subsection": "USE OF RUNWAYS",
+    "kind": "preferential_rwy_with_tailwind_limit",
+    "preferential_configurations": [
+     {
+      "name": "West (preferential)",
+      "arrivals": [
+       "24L"
+      ],
+      "departures": [
+       "24R"
+      ]
+     },
+     {
+      "name": "East",
+      "arrivals": [
+       "06L"
+      ],
+      "departures": [
+       "06R"
+      ]
+     }
+    ],
+    "wind_limits_kt": {
+     "tailwind_max": 10,
+     "crosswind_max": "no definido en AIP",
+     "includes_gusts": true,
+     "change_may_be_considered_from_tailwind_kt": 7
+    },
+    "conditions_or_exceptions": "preferential only if runway dry or wet with braking action good",
+    "aip_quote": [
+     "West configuration will be preferential, whenever the tailwind component, including gusts, does not exceed 10 kt and the runway is dry, or wet with braking action good; the change of configuration may be considered from a tailwind of 7 kt.",
+     "Arrivals: RWY 24L",
+     "Departures: RWY 24R"
+    ],
+    "aip_subsection_text": [
+     "West configuration:",
+     "West configuration will be preferential, whenever the tailwind component, including gusts, does not exceed 10 kt and the runway is dry, or wet with braking action good; the change of configuration may be considered from a tailwind of 7 kt.",
+     "Arrivals: RWY 24L",
+     "Departures: RWY 24R",
+     "To accelerate arriving traffic the RWY 24R could be used on ATC’s initiative request.",
+     "East configuration:",
+     "Arrivals: RWY 06L",
+     "Departures: RWY 06R",
+     "To accelerate departing traffic, the RWY 06L could be used on ATC’s initiative request.",
+     "Pilots asking for the use of a different runway of the one for the configuration in use will assume the possible delays.",
+     "ARRIVALS",
+     "To minimize the runway occupancy time and the possibility of \"go-around\", pilots are reminded:",
+     "Whenever the conditions of the runway so allow, they should use the following or earlier RET, unless otherwise instructed by ATC. Otherwise, they must notify ATC in the first communication with TWR:",
+     "NOTE: On RWY 06L, the THR-RET distance for N2 is 2130 m.",
+     "To vacate runway expeditiously at the fastest speed commensurate with safety.",
+     "To adjust taxi speed after touchdown when it is evident that the aircraft will miss the planned RET, avoiding low speeds on the runway.",
+     "To vacate the runway completely before halting. Should they not be able to contact GMC, after leaving the runway free, hold until they establish that communication.",
+     "DEPARTURES",
+     "Pilots should be ready for departure when reaching the runway-holding position.",
+     "On receipt of line-up clearance pilots should ensure that they are able to taxi and line-up on the runway as soon as the preceding aircraft has commenced either its Take-Off roll or Landing run.",
+     "Pilots who require additional separations (due to wake turbulence or other reason), shall notify ATC as soon as possible and before crossing the runway-holding position.",
+     "Pilots should be able to commence the Take-Off roll immediately when Take Off Clearance is issued.",
+     "Pilots unable to comply with this requirement shall notify ATC as soon as possible and await instructions. When appropriate, ATC could cancel the clearance and instruct the aircraft to vacate runway.",
+     "Any runway access road whose stop bar stays on due to technical failure will be disconnected. In the event of traffic on such a road, exceptional instructions may be given to cross the road using double confirmation.",
+     "Pilots who request or accept to take off from intersection shall inform ATC accordingly on initial contact with GMC.",
+     "Relating to the wake turbulence category, all aircraft are classified depending on their Maximum Take-Off Weight (MTOW) as follows:",
+     "HEAVY: 136000 kg (MTOW) or more.",
+     "MEDIUM: Less than 136000 kg (MTOW) and more than 7000 kg (MTOW).",
+     "LIGHT: Equal or less than 7000 kg (MTOW).",
+     "Wake Turbulence Minimum Separation will be applied to all departing aircraft according to the following table:",
+     "NOTE 1: Due to its unusual Wake Turbulence characteristics, B757 is categorized as HEAVY when followed by a MEDIUM or LIGHT aircraft, but as MEDIUM when it follows a HEAVY aircraft.",
+     "NOTE 2: The standard Minimum Separation by time will be increased in 1 extra minute when an aircraft departs from an intersection following a full-length departure having a higher wake turbulence category.",
+     "NOTE 3: The standard Minimum Separation by distance will be applied in a way that, once airborne, aircraft shall comply with their specified Minimum Separation.",
+     "Aircraft unable to accept the minimum wake turbulence separation shall advise ATC as soon as possible on transfer to DEP frequency but before line-up clearance is issued. Pilots accepting line-up clearance without declaring the need for additional wake turbulence separation will be assumed to have accepted the standard Wake Turbulence Minimum Separation."
+    ]
+   }
+  },
+  "LEAL": {
+   "aip_page": "https://aip.enaire.es/AIP/contenido_AIP/AD/AD2/LEAL/LE_AD_2_LEAL_en.html",
+   "aip_page_wef": "WEF 01-OCT-26",
+   "aip_page_sha256": "b5cca9c99652c9fe4f501bb2b7966a861d4a71b2cb1dd37aadcc3db6efdf156b",
+   "arp_aip": "381656N 0003329W. See AD 2-LEAL ADC.",
+   "ad_2_12": {
+    "item": "AD 2.12 Runway physical characteristics",
+    "columns": [
+     "RWY",
+     "Direction",
+     "DIM (m)",
+     "THR PSN",
+     "THR ELEV TDZ ELEV",
+     "SWY (m)",
+     "CWY (m)",
+     "Strip (m)",
+     "OFZ",
+     "RESA (m)",
+     "RWY/SWY SFC PCN"
+    ],
+    "ends": [
+     {
+      "designator": "10",
+      "true_bearing_deg": 100.04,
+      "mag_bearing_deg": 100,
+      "length_m": 3000,
+      "width_m": 45,
+      "thr_psn_raw": "381704.29N 0003429.96W",
+      "lat": 38.284525,
+      "lon": -0.574989,
+      "thr_elev_m": 43.2,
+      "tdz_elev_m": 43.2,
+      "thr_displaced_m": null,
+      "remark_refs": [],
+      "remarks": [],
+      "raw_row": [
+       "10",
+       "100.04° GEO 100° MAG",
+       "3000 x 45",
+       "381704.29N 0003429.96W",
+       "THR: 43.2 m / 142 ft TDZ: 43.2 m / 142 ft",
+       "No.",
+       "60 x 150 (1)",
+       "3120 x 280 (1)",
+       "Yes.",
+       "240 x 150 (2)",
+       "RWY: ASPH (4) SWY: No"
+      ]
+     },
+     {
+      "designator": "28",
+      "true_bearing_deg": 280.06,
+      "mag_bearing_deg": 280,
+      "length_m": 3000,
+      "width_m": 45,
+      "thr_psn_raw": "381647.32N 0003228.42W",
+      "lat": 38.279811,
+      "lon": -0.541228,
+      "thr_elev_m": 13.2,
+      "tdz_elev_m": null,
+      "thr_displaced_m": null,
+      "remark_refs": [],
+      "remarks": [],
+      "raw_row": [
+       "28",
+       "280.06° GEO 280° MAG",
+       "3000 x 45",
+       "381647.32N 0003228.42W",
+       "THR: 13.2 m / 43 ft TDZ: No.",
+       "No.",
+       "60 x 150 (3)",
+       "3120 x 280 (2)",
+       "No",
+       "240 x 150 (2)",
+       "RWY: ASPH (4) SWY: No"
+      ]
+     }
+    ],
+    "remarks_raw": "Remarks: (1) Asphalt. (2) Grass. (3) First 50 m of asphalt and last 10 m of grass. (4) From 0 m to 289 m from THR 10: PCN 51/F/A/W/T; From 289 m to 2411 m from THR 10: PCN 85/F/A/W/T; From 2411 m to 3000 m from THR 10: PCN 68/F/B/W/T."
+   },
+   "ad_2_20_runway_use": {
+    "item": "AD 2.20 Local aerodrome regulations (runway-use subsection)",
+    "subsection": "no definido en AIP",
+    "kind": "none",
+    "preferential_configurations": "no definido en AIP",
+    "wind_limits_kt": {
+     "tailwind_max": "no definido en AIP",
+     "crosswind_max": "no definido en AIP",
+     "includes_gusts": "no definido en AIP"
+    },
+    "conditions_or_exceptions": "no definido en AIP",
+    "aip_quote": [],
+    "aip_subsection_text": "no definido en AIP"
+   }
+  },
+  "GCLP": {
+   "aip_page": "https://aip.enaire.es/AIP/contenido_AIP/AD/AD2/GCLP/LE_AD_2_GCLP_en.html",
+   "aip_page_wef": "WEF 01-OCT-26",
+   "aip_page_sha256": "d823b2a47f01dc0e3a2f154cdfd5bd2457940b35ee751b61395306de9ddf337c",
+   "arp_aip": "275555N 0152312W. See AD 2-GCLP ADC.",
+   "ad_2_12": {
+    "item": "AD 2.12 Runway physical characteristics",
+    "columns": [
+     "RWY",
+     "Orientation Direction",
+     "DIM (m)",
+     "THR PSN",
+     "THR ELEV TDZ ELEV",
+     "SWY (m)",
+     "CWY (m)",
+     "Strip (m)",
+     "OFZ",
+     "RESA (m)",
+     "RWY/SWY SFC PCN"
+    ],
+    "ends": [
+     {
+      "designator": "03L",
+      "true_bearing_deg": 21.43,
+      "mag_bearing_deg": 25,
+      "length_m": 3100,
+      "width_m": 45,
+      "thr_psn_raw": "275507.94N 0152332.42W",
+      "lat": 27.918872,
+      "lon": -15.392339,
+      "thr_elev_m": 23.6,
+      "tdz_elev_m": 23.6,
+      "thr_displaced_m": null,
+      "remark_refs": [
+       1
+      ],
+      "remarks": [
+       "Runway designators do not correspond to the magnetic orientations. Works to change the designators are pending implementation by the airport."
+      ],
+      "raw_row": [
+       "03L (1)",
+       "021.43°GEO 025°MAG",
+       "3100 x 45",
+       "275507.94N 0152332.42W",
+       "THR: 23.6 m / 77 ft TDZ: 23.6 m / 77 ft",
+       "No",
+       "No",
+       "3220 x 280",
+       "No",
+       "140 x 150",
+       "ASPH CONC (2) SWY: No"
+      ]
+     },
+     {
+      "designator": "21R",
+      "true_bearing_deg": 201.43,
+      "mag_bearing_deg": 205,
+      "length_m": 3100,
+      "width_m": 45,
+      "thr_psn_raw": "275641.70N 0152250.98W",
+      "lat": 27.944917,
+      "lon": -15.380828,
+      "thr_elev_m": 9.9,
+      "tdz_elev_m": null,
+      "thr_displaced_m": null,
+      "remark_refs": [
+       1
+      ],
+      "remarks": [
+       "Runway designators do not correspond to the magnetic orientations. Works to change the designators are pending implementation by the airport."
+      ],
+      "raw_row": [
+       "21R (1)",
+       "201.43°GEO 205°MAG",
+       "3100 x 45",
+       "275641.70N 0152250.98W",
+       "THR: 9.9 m / 32 ft TDZ: INFO NO AVBL",
+       "No",
+       "60 x 150",
+       "3220 x 280",
+       "No",
+       "140 x 150",
+       "ASPH CONC (2) SWY: No"
+      ]
+     },
+     {
+      "designator": "03R",
+      "true_bearing_deg": 21.42,
+      "mag_bearing_deg": 25,
+      "length_m": 3099,
+      "width_m": 45,
+      "thr_psn_raw": "275505.48N 0152325.25W",
+      "lat": 27.918189,
+      "lon": -15.390347,
+      "thr_elev_m": 21.0,
+      "tdz_elev_m": null,
+      "thr_displaced_m": null,
+      "remark_refs": [
+       1,
+       3
+      ],
+      "remarks": [
+       "Runway designators do not correspond to the magnetic orientations. Works to change the designators are pending implementation by the airport."
+      ],
+      "raw_row": [
+       "03R (1) (3)",
+       "021.42°GEO 025°MAG",
+       "3099 x 45",
+       "275505.48N 0152325.25W",
+       "THR: 21 m / 69 ft TDZ: No",
+       "No",
+       "No",
+       "3219 x 280",
+       "No",
+       "140 x 120",
+       "ASPH CONC (4) SWY: No"
+      ]
+     },
+     {
+      "designator": "21L",
+      "true_bearing_deg": 201.43,
+      "mag_bearing_deg": 205,
+      "length_m": 3099,
+      "width_m": 45,
+      "thr_psn_raw": "275639.21N 0152243.84W",
+      "lat": 27.944225,
+      "lon": -15.378844,
+      "thr_elev_m": 8.0,
+      "tdz_elev_m": null,
+      "thr_displaced_m": null,
+      "remark_refs": [
+       1,
+       3
+      ],
+      "remarks": [
+       "Runway designators do not correspond to the magnetic orientations. Works to change the designators are pending implementation by the airport."
+      ],
+      "raw_row": [
+       "21L (1) (3)",
+       "201.43°GEO 205°MAG",
+       "3099 x 45",
+       "275639.21N 0152243.84W",
+       "THR: 8 m / 26 ft TDZ: No",
+       "No",
+       "60 x 150",
+       "3219 x 280",
+       "No",
+       "140 x 150",
+       "ASPH CONC (4) SWY: No"
+      ]
+     }
+    ],
+    "remarks_raw": "Remarks: (1) Runway designators do not correspond to the magnetic orientations. Works to change the designators are pending implementation by the airport. (2) RWY 03L/21R From THR 03L: 0 - 320 m PCN 100/F/D/W/T. 320 - 1360 m PCN 94/F/A/W/T. 1360 - 3100 m PCN 129/F/A/W/T. (3) Exemption from the regulatory requirement concerning the separation between the taxiway centre line and the runway centre line (175m): the distance between TWY R13 and TWY R18 at RWY 03R/21L is 123 m. (4) RWY 03R/21L From THR 03R: 0 - 310 m PCN 118/F/D/W/T. 310 - 2800 m PCN 141/F/A/W/T. 2800 - 3099 m PCN 97/R/B/W/T."
+   },
+   "ad_2_20_runway_use": {
+    "item": "AD 2.20 Local aerodrome regulations (runway-use subsection)",
+    "subsection": "PREFERENTIAL RUNWAYS",
+    "kind": "preferential_configuration_no_wind_limit",
+    "preferential_configurations": [
+     {
+      "name": "North (preferential)",
+      "arrivals": [
+       "03L"
+      ],
+      "departures": [
+       "03R"
+      ]
+     },
+     {
+      "name": "South",
+      "arrivals": [
+       "21R"
+      ],
+      "departures": [
+       "21L"
+      ]
+     }
+    ],
+    "wind_limits_kt": {
+     "tailwind_max": "no definido en AIP",
+     "crosswind_max": "no definido en AIP",
+     "includes_gusts": "no definido en AIP"
+    },
+    "conditions_or_exceptions": "no definido en AIP",
+    "aip_quote": [
+     "North configuration shall be preferential.",
+     "Arrivals: RWY 03L",
+     "Departures: RWY 03R",
+     "Arrivals: RWY 21R",
+     "Departures: RWY 21L"
+    ],
+    "aip_subsection_text": [
+     "North configuration shall be preferential. Other than with ATC clearance, operations shall be carried out on the basis of the following allocation:",
+     "North configuration:",
+     "Arrivals: RWY 03L",
+     "Departures: RWY 03R",
+     "South configuration:",
+     "Arrivals: RWY 21R",
+     "Departures: RWY 21L",
+     "The described use of runways involves a possible invasion of the ILS critical area, so signal fluctuations may be observed on final approach.",
+     "Pilots asking for the use of a runway different from the one described, must do so on requesting start-up and shall be responsible for the possible delays."
+    ]
+   }
+  },
+  "GCTS": {
+   "aip_page": "https://aip.enaire.es/AIP/contenido_AIP/AD/AD2/GCTS/LE_AD_2_GCTS_en.html",
+   "aip_page_wef": "WEF 29-OCT-26",
+   "aip_page_sha256": "7a22dd5a96d60ff76ac30fd679d394b6357fbcfb1b307d782558dc8db789c270",
+   "arp_aip": "280240N 0163421W. See AD 2-GCTS ADC.",
+   "ad_2_12": {
+    "item": "AD 2.12 Runway physical characteristics",
+    "columns": [
+     "RWY",
+     "Direction",
+     "DIM (m)",
+     "THR PSN",
+     "THR ELEV TDZ ELEV",
+     "SWY (m)",
+     "CWY (m)",
+     "Strip (m)",
+     "OFZ",
+     "RESA (m)",
+     "RWY/SWY SFC PCN"
+    ],
+    "ends": [
+     {
+      "designator": "07",
+      "true_bearing_deg": 68.57,
+      "mag_bearing_deg": 72,
+      "length_m": 3200,
+      "width_m": 45,
+      "thr_psn_raw": "280221.14N 0163515.50W",
+      "lat": 28.039206,
+      "lon": -16.587639,
+      "thr_elev_m": 57.2,
+      "tdz_elev_m": 57.2,
+      "thr_displaced_m": null,
+      "remark_refs": [],
+      "remarks": [],
+      "raw_row": [
+       "07",
+       "068.57° GEO 072° MAG",
+       "3200 x 45",
+       "280221.14N 0163515.50W",
+       "THR: 57.2 m / 188 ft TDZ: 57.2 m / 188 ft",
+       "No",
+       "60 x 150",
+       "3320 x 300",
+       "No",
+       "240 x 150",
+       "RWY: ASPH PCN 94/F/A/W/T (1) SWY: No"
+      ]
+     },
+     {
+      "designator": "25",
+      "true_bearing_deg": 248.59,
+      "mag_bearing_deg": 252,
+      "length_m": 3200,
+      "width_m": 45,
+      "thr_psn_raw": "280259.10N 0163326.43W",
+      "lat": 28.04975,
+      "lon": -16.557342,
+      "thr_elev_m": 63.7,
+      "tdz_elev_m": 63.7,
+      "thr_displaced_m": null,
+      "remark_refs": [],
+      "remarks": [],
+      "raw_row": [
+       "25",
+       "248.59° GEO 252° MAG",
+       "3200 x 45",
+       "280259.10N 0163326.43W",
+       "THR: 63.7 m / 209 ft TDZ: 63.7 m / 209 ft",
+       "No",
+       "60 x 150",
+       "3320 x 300",
+       "No",
+       "227 x 137",
+       "RWY: ASPH PCN 94/F/A/W/T (2) SWY: No"
+      ]
+     }
+    ],
+    "remarks_raw": "Remarks: (1) First 242 m RWY 07 PCN 142/F/A/W/T. (2) First 190 m RWY 25 PCN 142/F/A/W/T."
+   },
+   "ad_2_20_runway_use": {
+    "item": "AD 2.20 Local aerodrome regulations (runway-use subsection)",
+    "subsection": "no definido en AIP",
+    "kind": "none",
+    "preferential_configurations": "no definido en AIP",
+    "wind_limits_kt": {
+     "tailwind_max": "no definido en AIP",
+     "crosswind_max": "no definido en AIP",
+     "includes_gusts": "no definido en AIP"
+    },
+    "conditions_or_exceptions": "no definido en AIP",
+    "aip_quote": [],
+    "aip_subsection_text": "no definido en AIP"
+   }
+  },
+  "GCXO": {
+   "aip_page": "https://aip.enaire.es/AIP/contenido_AIP/AD/AD2/GCXO/LE_AD_2_GCXO_en.html",
+   "aip_page_wef": "WEF 29-OCT-26",
+   "aip_page_sha256": "0a587e1ad6836f09c684a4624b09d80372daf47c771f6b45f7a04d6ae841bfb8",
+   "arp_aip": "282858N 0162030W. See AD 2-GCXO ADC.",
+   "ad_2_12": {
+    "item": "AD 2.12 Runway physical characteristics",
+    "columns": [
+     "RWY",
+     "OrientaciónDirection",
+     "DIM (m)",
+     "THR PSN",
+     "THR ELEV TDZ ELEV",
+     "SWY (m)",
+     "CWY (m)",
+     "Franja (m)Strip (m)",
+     "OFZ",
+     "RESA (m)",
+     "RWY/SWY SFCPCN"
+    ],
+    "ends": [
+     {
+      "designator": "12",
+      "true_bearing_deg": 110.57,
+      "mag_bearing_deg": 114,
+      "length_m": 3171,
+      "width_m": 45,
+      "thr_psn_raw": "282915.92N 0162124.87W",
+      "lat": 28.487756,
+      "lon": -16.356908,
+      "thr_elev_m": 628.6,
+      "tdz_elev_m": 633.0,
+      "thr_displaced_m": null,
+      "remark_refs": [],
+      "remarks": [],
+      "raw_row": [
+       "12",
+       "110.57° GEO114° MAG",
+       "3171 x 45",
+       "282915.92N0162124.87W",
+       "THR: 628.6 m / 2062 ftTDZ: 633.0 m / 2077 ft",
+       "No",
+       "193 x 150",
+       "3291 x 150 (2)",
+       "No",
+       "133 x 150 (2)",
+       "RWY: ASPH PCN 44/F/B/W/TSWY: No"
+      ]
+     },
+     {
+      "designator": "30",
+      "true_bearing_deg": 290.59,
+      "mag_bearing_deg": 294,
+      "length_m": 3171,
+      "width_m": 45,
+      "thr_psn_raw": "282839.71N 0161935.71W",
+      "lat": 28.477697,
+      "lon": -16.326586,
+      "thr_elev_m": 611.6,
+      "tdz_elev_m": 618.8,
+      "thr_displaced_m": null,
+      "remark_refs": [],
+      "remarks": [],
+      "raw_row": [
+       "30",
+       "290.59° GEO294° MAG",
+       "3171 x 45",
+       "282839.71N0161935.71W",
+       "THR: 611.6 m / 2007 ftTDZ: 618.8 m / 2030 ft",
+       "No",
+       "No",
+       "3291 x 150 (2)",
+       "Sí // Yes",
+       "90 x 90 (2)",
+       "RWY: ASPH PCN 44/F/B/W/TSWY: No"
+      ]
+     }
+    ],
+    "remarks_raw": "Remarks: (1) Runway designators do not correspond to the magnetic orientations. Works to change the designators are pending implementation by the airport. 2) Grass soil."
+   },
+   "ad_2_20_runway_use": {
+    "item": "AD 2.20 Local aerodrome regulations (runway-use subsection)",
+    "subsection": "no definido en AIP",
+    "kind": "none",
+    "preferential_configurations": "no definido en AIP",
+    "wind_limits_kt": {
+     "tailwind_max": "no definido en AIP",
+     "crosswind_max": "no definido en AIP",
+     "includes_gusts": "no definido en AIP"
+    },
+    "conditions_or_exceptions": "no definido en AIP",
+    "aip_quote": [],
+    "aip_subsection_text": "no definido en AIP"
+   }
+  },
+  "LEVC": {
+   "aip_page": "https://aip.enaire.es/AIP/contenido_AIP/AD/AD2/LEVC/LE_AD_2_LEVC_en.html",
+   "aip_page_wef": "WEF 29-OCT-26",
+   "aip_page_sha256": "05626b630e4498fa45fecbc4d0eb5e110b5e45f9e54805689c92e86214540c43",
+   "arp_aip": "392922N 0002854W. See AD 2-LEVC ADC.",
+   "ad_2_12": {
+    "item": "AD 2.12 Runway physical characteristics",
+    "columns": [
+     "RWY",
+     "Direction",
+     "DIM (m)",
+     "THR PSN",
+     "THR ELEV TDZ ELEV",
+     "SWY (m)",
+     "CWY (m)",
+     "Strip (m)",
+     "OFZ",
+     "RESA (m)",
+     "RWY/SWY SFC PCN"
+    ],
+    "ends": [
+     {
+      "designator": "12",
+      "true_bearing_deg": 116.16,
+      "mag_bearing_deg": 116,
+      "length_m": 3215,
+      "width_m": 45,
+      "thr_psn_raw": "392946.8700N 0003000.4100W",
+      "lat": 39.496353,
+      "lon": -0.500114,
+      "thr_elev_m": 73.0,
+      "tdz_elev_m": 73.0,
+      "thr_displaced_m": null,
+      "remark_refs": [
+       2
+      ],
+      "remarks": [
+       "End RWY 12 coordinates: 392900.90N 0002759.70W"
+      ],
+      "raw_row": [
+       "12 (2)",
+       "116.16°GEO 116°MAG",
+       "3215 x 45",
+       "392946.8700N 0003000.4100W",
+       "THR: 73.0 m/240 ft TDZ: 73.0 m/240 ft",
+       "No",
+       "No",
+       "3335 x 280",
+       "Yes",
+       "240 x 150",
+       "RWY: ASPH PCN 119/F/A/W/T PCN 84/F/A/W/T (3) PCN 134/F/A/W/T (4) SWY: No"
+      ]
+     },
+     {
+      "designator": "30",
+      "true_bearing_deg": 296.18,
+      "mag_bearing_deg": 296,
+      "length_m": 3215,
+      "width_m": 45,
+      "thr_psn_raw": "392905.1900N 0002810.9600W",
+      "lat": 39.484775,
+      "lon": -0.469711,
+      "thr_elev_m": 53.3,
+      "tdz_elev_m": 59.3,
+      "thr_displaced_m": 300,
+      "remark_refs": [
+       1
+      ],
+      "remarks": [
+       "THR 30 displaced 300 m."
+      ],
+      "raw_row": [
+       "30 (1)",
+       "296.18°GEO 296°MAG",
+       "3215 x 45",
+       "392905.1900N 0002810.9600W",
+       "THR: 53.3 m/175 ft TDZ: 59.3 m/195 ft",
+       "No",
+       "No",
+       "3335 x 280",
+       "Yes",
+       "240 x 150",
+       "RWY: ASPH PCN 119/F/A/W/T PCN 84/F/A/W/T (3) PCN 134/F/A/W/T (4) SWY: No"
+      ]
+     }
+    ],
+    "remarks_raw": "Remarks: (1) THR 30 displaced 300 m. (2) End RWY 12 coordinates: 392900.90N 0002759.70W (3) Touchdown zone RWY 12 (4) Touchdown zone RWY 30"
+   },
+   "ad_2_20_runway_use": {
+    "item": "AD 2.20 Local aerodrome regulations (runway-use subsection)",
+    "subsection": "no definido en AIP",
+    "kind": "none",
+    "preferential_configurations": "no definido en AIP",
+    "wind_limits_kt": {
+     "tailwind_max": "no definido en AIP",
+     "crosswind_max": "no definido en AIP",
+     "includes_gusts": "no definido en AIP"
+    },
+    "conditions_or_exceptions": "no definido en AIP",
+    "aip_quote": [],
+    "aip_subsection_text": "no definido en AIP"
+   }
+  },
+  "LEZL": {
+   "aip_page": "https://aip.enaire.es/AIP/contenido_AIP/AD/AD2/LEZL/LE_AD_2_LEZL_en.html",
+   "aip_page_wef": "no impreso en la página (edición del índice AIP: ver aip_edition)",
+   "aip_page_sha256": "8735314fdc3e1ade174de86eba467ec0c3de11e67e96a8a5aec7ac11d7e1e7b5",
+   "arp_aip": "372505N 0055356W. See AD 2-LEZL ADC.",
+   "ad_2_12": {
+    "item": "AD 2.12 Runway physical characteristics",
+    "columns": [
+     "RWY",
+     "Direction",
+     "DIM (m)",
+     "THR PSN",
+     "THR ELEV TDZ ELEV",
+     "SWY (m)",
+     "CWY (m)",
+     "Strip (m)",
+     "OFZ",
+     "RESA (m)",
+     "RWY/SWY SFC PCN"
+    ],
+    "ends": [
+     {
+      "designator": "09",
+      "true_bearing_deg": 89.74,
+      "mag_bearing_deg": 91,
+      "length_m": 3364,
+      "width_m": 45,
+      "thr_psn_raw": "372504.37N 0055443.47W",
+      "lat": 37.417881,
+      "lon": -5.912075,
+      "thr_elev_m": 25.2,
+      "tdz_elev_m": 25.9,
+      "thr_displaced_m": null,
+      "remark_refs": [
+       1
+      ],
+      "remarks": [
+       "End RWY 09 coordinates: 372504.83N 0055226.75W."
+      ],
+      "raw_row": [
+       "09 (1)",
+       "089.74° GEO 091° MAG",
+       "3364 x 45",
+       "372504.37N 0055443.47W",
+       "THR: 25.2 m / 83 ft TDZ: 25.9 m / 85 ft",
+       "No",
+       "60 x 150",
+       "3484 x 280 (2)",
+       "No",
+       "90 x 150",
+       "RWY: ASPH PCN 92 F/A/W/T SWY: No"
+      ]
+     },
+     {
+      "designator": "27",
+      "true_bearing_deg": 269.77,
+      "mag_bearing_deg": 271,
+      "length_m": 3364,
+      "width_m": 45,
+      "thr_psn_raw": "372504.83N 0055226.75W",
+      "lat": 37.418008,
+      "lon": -5.874097,
+      "thr_elev_m": 33.8,
+      "tdz_elev_m": 33.8,
+      "thr_displaced_m": null,
+      "remark_refs": [
+       3
+      ],
+      "remarks": [
+       "End RWY 27 coordinates: 372504.37N 0055443.47W."
+      ],
+      "raw_row": [
+       "27 (3)",
+       "269.77° GEO 271° MAG",
+       "3364 x 45",
+       "372504.83N 0055226.75W",
+       "THR: 33.8 m / 111 ft TDZ: 33.8 m / 111 ft",
+       "No",
+       "60 x 150 (4)",
+       "3484 x 280 (2)",
+       "No",
+       "240 x 150",
+       "RWY: ASPH PCN 92 F/A/W/T SWY: No"
+      ]
+     }
+    ],
+    "remarks_raw": "Remarks: (1) End RWY 09 coordinates: 372504.83N 0055226.75W. (2) Unpaved. (3) End RWY 27 coordinates: 372504.37N 0055443.47W. (4) 50 m blast resistant area."
+   },
+   "ad_2_20_runway_use": {
+    "item": "AD 2.20 Local aerodrome regulations (runway-use subsection)",
+    "subsection": "no definido en AIP",
+    "kind": "none",
+    "preferential_configurations": "no definido en AIP",
+    "wind_limits_kt": {
+     "tailwind_max": "no definido en AIP",
+     "crosswind_max": "no definido en AIP",
+     "includes_gusts": "no definido en AIP"
+    },
+    "conditions_or_exceptions": "no definido en AIP",
+    "aip_quote": [],
+    "aip_subsection_text": "no definido en AIP"
+   }
+  },
+  "LEBB": {
+   "aip_page": "https://aip.enaire.es/AIP/contenido_AIP/AD/AD2/LEBB/LE_AD_2_LEBB_en.html",
+   "aip_page_wef": "WEF 29-OCT-26",
+   "aip_page_sha256": "9702e49359a0ac0b608cb5b0cf90de025423e13b50fdae25e6b8487a4cda816b",
+   "arp_aip": "431804N 0025438W. See AD 2-LEBB ADC.",
+   "ad_2_12": {
+    "item": "AD 2.12 Runway physical characteristics",
+    "columns": [
+     "RWY",
+     "Direction",
+     "DIM (m)",
+     "THR PSN",
+     "THR ELEV TDZ ELEV",
+     "SWY (m)",
+     "CWY (m)",
+     "Strip (m)",
+     "OFZ",
+     "RESA (m)",
+     "RWY/SWY SFC PCN"
+    ],
+    "ends": [
+     {
+      "designator": "10",
+      "true_bearing_deg": 96.64,
+      "mag_bearing_deg": 96,
+      "length_m": 1910,
+      "width_m": 45,
+      "thr_psn_raw": "431811.73N 0025609.30W",
+      "lat": 43.303258,
+      "lon": -2.935917,
+      "thr_elev_m": 35.5,
+      "tdz_elev_m": null,
+      "thr_displaced_m": null,
+      "remark_refs": [
+       1,
+       2
+      ],
+      "remarks": [
+       "The last 715 m are not usable for taking-off due to obstacle clearance.",
+       "End RWY 10 coordinates: 431804.56N 0025445.12W."
+      ],
+      "raw_row": [
+       "10 (1) (2)",
+       "096.64°GEO 096°MAG",
+       "1910 x 45",
+       "431811.73N 0025609.30W",
+       "THR: 35.5 m/116 ft TDZ: No",
+       "No",
+       "No",
+       "2030 x 150 (9)",
+       "No",
+       "240 x 150",
+       "RWY: ASPH PCN 91/F/A/W/T SWY: No"
+      ]
+     },
+     {
+      "designator": "28",
+      "true_bearing_deg": 276.66,
+      "mag_bearing_deg": 276,
+      "length_m": 1910,
+      "width_m": 45,
+      "thr_psn_raw": "431806.65N 0025509.59W",
+      "lat": 43.301847,
+      "lon": -2.919331,
+      "thr_elev_m": 35.8,
+      "tdz_elev_m": null,
+      "thr_displaced_m": 555,
+      "remark_refs": [
+       3,
+       4,
+       5
+      ],
+      "remarks": [
+       "The last 90 m are not usable for taking-off and landing.",
+       "End RWY 28 coordinates: 431811.73N 0025609.30W.",
+       "THR RWY 28 displaced 555 m."
+      ],
+      "raw_row": [
+       "28 (3) (4) (5)",
+       "276.66°GEO 276°MAG",
+       "1910 x 45",
+       "431806.65N 0025509.59W",
+       "THR: 35.8 m/118 ft TDZ: No",
+       "No",
+       "145 x 150",
+       "2030 x 150 (9)",
+       "No",
+       "90 x 90",
+       "RWY: ASPH PCN 91/F/A/W/T SWY: No"
+      ]
+     },
+     {
+      "designator": "12",
+      "true_bearing_deg": 116.64,
+      "mag_bearing_deg": 116,
+      "length_m": 2540,
+      "width_m": 45,
+      "thr_psn_raw": "431822.87N 0025529.75W",
+      "lat": 43.306353,
+      "lon": -2.924931,
+      "thr_elev_m": 36.4,
+      "tdz_elev_m": 38.7,
+      "thr_displaced_m": null,
+      "remark_refs": [
+       6
+      ],
+      "remarks": [
+       "End RWY 12 coordinates: 431745.93N 0025349.00W."
+      ],
+      "raw_row": [
+       "12 (6)",
+       "116.64°GEO 116°MAG",
+       "2540 x 45",
+       "431822.87N 0025529.75W",
+       "THR: 36.4 m/119 ft TDZ: 38.7 m/127 ft",
+       "No",
+       "110 x 150",
+       "2660 x 300 (9)",
+       "Yes",
+       "90 x 90",
+       "RWY: ASPH (10) SWY: No"
+      ]
+     },
+     {
+      "designator": "30",
+      "true_bearing_deg": 296.66,
+      "mag_bearing_deg": 296,
+      "length_m": 2600,
+      "width_m": 45,
+      "thr_psn_raw": "431751.75N 0025404.86W",
+      "lat": 43.297708,
+      "lon": -2.90135,
+      "thr_elev_m": 39.1,
+      "tdz_elev_m": 41.6,
+      "thr_displaced_m": 460,
+      "remark_refs": [
+       7,
+       8
+      ],
+      "remarks": [
+       "THR RWY 30 displaced 460 m.",
+       "End RWY 30 coordinates: 431822.85N 0025529.78W."
+      ],
+      "raw_row": [
+       "30 (7) (8)",
+       "296.66°GEO 296°MAG",
+       "2600 x 45",
+       "431751.75N 0025404.86W",
+       "THR: 39.1 m/128 ft TDZ: 41.6 m/136 ft",
+       "No",
+       "100 x 150",
+       "2660 x 300 (9)",
+       "Yes",
+       "240 x 150",
+       "RWY: ASPH (10) SWY: No"
+      ]
+     }
+    ],
+    "remarks_raw": "Remarks: (1) The last 715 m are not usable for taking-off due to obstacle clearance. (2) End RWY 10 coordinates: 431804.56N 0025445.12W. (3) The last 90 m are not usable for taking-off and landing. (4) End RWY 28 coordinates: 431811.73N 0025609.30W. (5) THR RWY 28 displaced 555 m. (6) End RWY 12 coordinates: 431745.93N 0025349.00W. (7) THR RWY 30 displaced 460 m. (8) End RWY 30 coordinates: 431822.85N 0025529.78W. (9) Grass terrain. (10) First 140 m from THR 12: PCN 76/R/A/W/T; from 140 m up to 740 m PCN 123/F/A/W/T; from 740 m up to 2440 m: PCN 112/F/B/W/T; last 160 m: PCN 145/F/A/W/T."
+   },
+   "ad_2_20_runway_use": {
+    "item": "AD 2.20 Local aerodrome regulations (runway-use subsection)",
+    "subsection": "VISUAL OPERATIONS (VFR)",
+    "kind": "none",
+    "preferential_configurations": "no definido en AIP",
+    "wind_limits_kt": {
+     "tailwind_max": "no definido en AIP",
+     "crosswind_max": "no definido en AIP",
+     "includes_gusts": "no definido en AIP"
+    },
+    "conditions_or_exceptions": "only a VFR preference (RWY 10/28); no IFR preferential configuration and no wind limit in the AIP",
+    "aip_quote": [
+     "RWY 10/28 will be used preferentially for VFR operations."
+    ],
+    "aip_subsection_text": [
+     "RWY 10/28 will be used preferentially for VFR operations."
+    ]
+   }
+  },
+  "LEIB": {
+   "aip_page": "https://aip.enaire.es/AIP/contenido_AIP/AD/AD2/LEIB/LE_AD_2_LEIB_en.html",
+   "aip_page_wef": "WEF 26-NOV-26",
+   "aip_page_sha256": "acfcf30bd9594a6180b7f0ee4678adc0c0bea8d0920832a07ce0f868a3fc426b",
+   "arp_aip": "385222N 0012223E. See AD 2-LEIB ADC.",
+   "ad_2_12": {
+    "item": "AD 2.12 Runway physical characteristics",
+    "columns": [
+     "RWY",
+     "Direction",
+     "DIM (m)",
+     "THR PSN",
+     "THR ELEV TDZ ELEV",
+     "SWY (m)",
+     "CWY (m)",
+     "Strip (m)",
+     "OFZ",
+     "RESA (m)",
+     "RWY/SWY SFC PCN"
+    ],
+    "ends": [
+     {
+      "designator": "06",
+      "true_bearing_deg": 62.09,
+      "mag_bearing_deg": 61,
+      "length_m": 2799,
+      "width_m": 45,
+      "thr_psn_raw": "385201.02N 0012131.96E",
+      "lat": 38.86695,
+      "lon": 1.358878,
+      "thr_elev_m": 4.6,
+      "tdz_elev_m": 5.9,
+      "thr_displaced_m": null,
+      "remark_refs": [],
+      "remarks": [],
+      "raw_row": [
+       "06",
+       "062.09°GEO 061°MAG",
+       "2799 x 45",
+       "385201.02N 0012131.96E",
+       "THR: 4.6 m/15 ft TDZ: 5.9 m/19 ft",
+       "No",
+       "60 x 150",
+       "2919 x 295 (3)",
+       "No",
+       "240 x 150",
+       "RWY: ASPH PCN 130/F/A/W/T. PCN 84/R/A/W/T. (1) SWY: No"
+      ]
+     },
+     {
+      "designator": "24",
+      "true_bearing_deg": 242.1,
+      "mag_bearing_deg": 241,
+      "length_m": 2799,
+      "width_m": 45,
+      "thr_psn_raw": "385243.51N 0012314.59E",
+      "lat": 38.878753,
+      "lon": 1.387386,
+      "thr_elev_m": 5.5,
+      "tdz_elev_m": 6.9,
+      "thr_displaced_m": null,
+      "remark_refs": [],
+      "remarks": [],
+      "raw_row": [
+       "24",
+       "242.10°GEO 241°MAG",
+       "2799 x 45",
+       "385243.51N 0012314.59E",
+       "THR: 5.5 m/18 ft TDZ: 6.9 m/23 ft",
+       "No",
+       "60 x 150",
+       "2919 x 295 (3)",
+       "No",
+       "240 x 150",
+       "RWY: ASPH PCN 130/F/A/W/T. PCN 84/R/A/W/T. (2) SWY: No"
+      ]
+     }
+    ],
+    "remarks_raw": "Remarks: (1) First 104 m RWY 06 hydraulic concrete. (2) First 104 m RWY 24 hydraulic concrete. (3) Exemption from the runway strip width requirement: Runway strip 295 m wide instead of 300 m. RWY 06 right side: strip 145 m. Last 193 m RWY 06 right side: strip decreases to 138 m (see AD-2 LEIB ADC)."
+   },
+   "ad_2_20_runway_use": {
+    "item": "AD 2.20 Local aerodrome regulations (runway-use subsection)",
+    "subsection": "USE OF RUNWAY",
+    "kind": "preferential_rwy_with_tailwind_limit",
+    "preferential_configurations": [
+     {
+      "name": "RWY 24 preferential (environmental reasons)",
+      "arrivals": [
+       "24"
+      ],
+      "departures": [
+       "24"
+      ]
+     }
+    ],
+    "wind_limits_kt": {
+     "tailwind_max": 5,
+     "crosswind_max": "no definido en AIP",
+     "includes_gusts": "no definido en AIP"
+    },
+    "conditions_or_exceptions": "preferential only if runway dry or wet with braking action good; the AIP does not say whether gusts count",
+    "aip_quote": [
+     "RWY 24, because of environmental reasons, will be preferential whenever the tailwind component does not exceed 5 kt and the runway surface is dry or wet with braking action good."
+    ],
+    "aip_subsection_text": [
+     "RWY 24, because of environmental reasons, will be preferential whenever the tailwind component does not exceed 5 kt and the runway surface is dry or wet with braking action good.",
+     "Night visual operations are cleared."
+    ]
+   }
+  }
+ }
+}

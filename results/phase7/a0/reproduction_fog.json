@@ -1,0 +1,42 @@
+{
+ "chosen_params": {
+  "l2": 0.001
+ },
+ "fold": "S2024",
+ "fold_cache": {
+  "files": 3,
+  "has_fitted_models": false,
+  "info_keys": [
+   "fold",
+   "oof",
+   "params",
+   "val_loss",
+   "val_pred",
+   "weights"
+  ]
+ },
+ "inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+ "ok": true,
+ "rows": {
+  "LEMD": {
+   "match": true,
+   "max_abs_diff": 1.3877787807814457e-17,
+   "max_abs_diff_lvp": 1.3877787807814457e-17,
+   "max_abs_diff_v1500": 0.0,
+   "max_abs_diff_v550": 0.0,
+   "max_abs_diff_v800": 0.0,
+   "n": 365,
+   "same_rows": true
+  },
+  "LEMG": {
+   "match": true,
+   "max_abs_diff": 6.938893903907228e-18,
+   "max_abs_diff_lvp": 6.938893903907228e-18,
+   "max_abs_diff_v1500": 0.0,
+   "max_abs_diff_v550": 0.0,
+   "max_abs_diff_v800": 0.0,
+   "n": 365,
+   "same_rows": true
+  }
+ }
+}

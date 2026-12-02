@@ -31,6 +31,14 @@ and 2 LVP nights). 28-day blocks (sensitivity): BSS vs C +0.169 [+0.090, +0.232]
 -0.0104 [-0.0173, -0.0045], L1 - P -0.0100 [-0.0163, -0.0044]. C and P are tied (C - P +0.0004
 [-0.0025, +0.0035]).
 
+**Which system the panel serves.** The panel serves **L1**: it is the level with the verdict of the
+declared rule, it is the simplest of the candidates (eight predictors, one joint ridge logistic), and on the
+primary scope its interval is narrower than that of the delivered system (BSS vs C [+0.081, +0.240], width
+0.159, against [+0.081, +0.299], width 0.218 for X-I4-hgb; vs P [+0.089, +0.227] against [+0.094, +0.276];
+`results/phase3/metrics.csv`). **X-I4-hgb remains published as the delivered system** (the validation
+minimum of section 7; its BSS vs C is +0.200, a secondary result without a verdict of its own); nothing in
+the phase-3 numbers or in its choice is changed by what the panel serves.
+
 ## 2. Problem
 
 Low visibility and low ceiling trigger the Low Visibility Procedures (LVP) at Barajas: fewer

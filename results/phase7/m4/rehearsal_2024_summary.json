@@ -1,0 +1,90 @@
+{
+ "frozen_sha256": "5e732cfd1070a6a57cf51a4c7023a1011b5e385bb6747ab519aaf24c7a397f7f",
+ "which": "main",
+ "predictions_sha256": "3e94603a02feefe29de25b1dac722dbe4521bbbd3dc4acb150d36e3b01b54321",
+ "labels_sha256": "d46ba484802abc19cfa345aed884ce4256dda2be5b6e8059b617d5d2b2bb0b7d",
+ "n_cases": {
+  "wind": 248709,
+  "fog": 6564
+ },
+ "reportable": {
+  "wind": "7 de 10",
+  "fog": "1 de 9"
+ },
+ "principal": {
+  "principal.wind.transfer": "demostrado",
+  "principal.wind.improvement": "demostrado",
+  "principal.fog.transfer": "no demostrado",
+  "principal.fog.improvement": "demostrado"
+ },
+ "served": {
+  "fog": {
+   "A0": 8,
+   "B": 1
+  },
+  "wind": {
+   "A0": 9,
+   "B": 1
+  }
+ },
+ "bootstrap": {
+  "n_boot": 10000,
+  "n_boot_se": 2000,
+  "seed": 20261201,
+  "block_days": 7,
+  "block_days_sensitivity": 14,
+  "test_anchor": "2025-01-01T00:00:00+00:00",
+  "validation_anchor": "2023-01-01T00:00:00+00:00",
+  "ci": 0.95,
+  "power": 0.8,
+  "prospective_blocks": 46
+ },
+ "e1_sensitivity": {
+  "frozen_sha256": "5e732cfd1070a6a57cf51a4c7023a1011b5e385bb6747ab519aaf24c7a397f7f",
+  "which": "kaggle_gefs",
+  "predictions_sha256": "3e94603a02feefe29de25b1dac722dbe4521bbbd3dc4acb150d36e3b01b54321",
+  "labels_sha256": "d46ba484802abc19cfa345aed884ce4256dda2be5b6e8059b617d5d2b2bb0b7d",
+  "n_cases": {
+   "wind": 248709,
+   "fog": 6564
+  },
+  "reportable": {
+   "wind": "7 de 10",
+   "fog": "1 de 9"
+  },
+  "principal": {
+   "principal.wind.transfer": "demostrado",
+   "principal.wind.improvement": "demostrado",
+   "principal.fog.transfer": "no demostrado",
+   "principal.fog.improvement": "demostrado"
+  },
+  "served": {
+   "fog": {
+    "A0": 8,
+    "B": 1
+   },
+   "wind": {
+    "A0": 9,
+    "B": 1
+   }
+  },
+  "bootstrap": {
+   "n_boot": 10000,
+   "n_boot_se": 2000,
+   "seed": 20261201,
+   "block_days": 7,
+   "block_days_sensitivity": 14,
+   "test_anchor": "2025-01-01T00:00:00+00:00",
+   "validation_anchor": "2023-01-01T00:00:00+00:00",
+   "ci": 0.95,
+   "power": 0.8,
+   "prospective_blocks": 46
+  }
+ },
+ "e1": {
+  "n_files": 2,
+  "n_unmatched": 0,
+  "sensitivity_required": true,
+  "table_sha256": "6e4c8af0bce3cfa5e36115ca026044b8f726f5b24f3243ca622c568eff162b11"
+ }
+}

@@ -1,0 +1,103 @@
+{
+ "inference_sha256": {
+  "wind_A0": "645cc437a9b2a70d919c42ab7b084dd32616a4a2996f1c1b2920f42cc235f9d8",
+  "wind_A0_nocorr": "b9c1b3c2d8cbadf5d288636bb853c2ca1456cb4c71f738002ab435bc312d3114"
+ },
+ "ok": true,
+ "sites": {
+  "LEMD": {
+   "cases": 53997,
+   "max_abs_diff_vs_script_assemble": 0.0,
+   "scores": [
+    {
+     "bs": 0.02491616276907205,
+     "event": "E2_20",
+     "match": true,
+     "n": 44186,
+     "n_events": 1453,
+     "published_bs": 0.024916,
+     "system": "pool_raw"
+    },
+    {
+     "bs": 0.02969205699135715,
+     "event": "E2_20",
+     "match": true,
+     "n": 44186,
+     "n_events": 1453,
+     "published_bs": 0.029692,
+     "system": "pool_cor"
+    },
+    {
+     "bs": 0.11304200290677316,
+     "event": "E3",
+     "match": true,
+     "n": 30902,
+     "n_events": 6123,
+     "published_bs": 0.11304,
+     "system": "pool_raw"
+    },
+    {
+     "bs": 0.12127996332055616,
+     "event": "E3",
+     "match": true,
+     "n": 30902,
+     "n_events": 6123,
+     "published_bs": 0.12128,
+     "system": "pool_cor"
+    }
+   ],
+   "verif_parquet": {
+    "bit_identical": true,
+    "columns": 48,
+    "differing": []
+   }
+  },
+  "LEMG": {
+   "cases": 53997,
+   "max_abs_diff_vs_script_assemble": 0.0,
+   "scores": [
+    {
+     "bs": 0.004000193608631395,
+     "event": "E2_20",
+     "match": true,
+     "n": 44178,
+     "n_events": 240,
+     "published_bs": 0.0040002,
+     "system": "pool_raw"
+    },
+    {
+     "bs": 0.0038223666795586483,
+     "event": "E2_20",
+     "match": true,
+     "n": 44178,
+     "n_events": 240,
+     "published_bs": 0.0038224,
+     "system": "pool_cor"
+    },
+    {
+     "bs": 0.06934266570565256,
+     "event": "E3",
+     "match": true,
+     "n": 44178,
+     "n_events": 7829,
+     "published_bs": 0.069343,
+     "system": "pool_raw"
+    },
+    {
+     "bs": 0.06939059320052626,
+     "event": "E3",
+     "match": true,
+     "n": 44178,
+     "n_events": 7829,
+     "published_bs": 0.069391,
+     "system": "pool_cor"
+    }
+   ],
+   "verif_parquet": {
+    "bit_identical": true,
+    "columns": 48,
+    "differing": []
+   }
+  }
+ }
+}

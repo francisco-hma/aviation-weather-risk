@@ -1,0 +1,11 @@
+icao,tipo_aip,evento_efectivo,escalón,horas_con,horas_sin,semanas_con,semanas_sin
+LEBL,A,aip_lebl_dia,aip,1162,6055,178,11
+LEPA,A_cola,aip_lepa_cola,aip,1074,9431,140,49
+LEAL,B,comun_20_10,20_10,106,10398,56,133
+GCLP,B,comun_20_10,20_10,61,10444,41,148
+GCTS,B,comun_20_10,20_10,74,10431,52,137
+GCXO,B,comun_20_10,20_10,107,10395,57,132
+LEVC,B,comun_20_10,20_10,207,10298,68,121
+LEZL,B,comun_20_10,20_10,114,10388,44,145
+LEBB,B,comun_20_10,20_10,654,9838,108,81
+LEIB,A_cola,aip_leib_cola,aip,3350,7153,181,8

@@ -1,0 +1,242 @@
+{
+ "schema": "g0_pilot_report/1",
+ "deliverable": "E6",
+ "plan": "mejoras-dirigidas-plan-v4 sections 9.3, 12.2, 12.3",
+ "generated": "2026-12-01T22:50:37.067948+00:00",
+ "inits": [
+  "2023-01-15",
+  "2023-03-15",
+  "2023-05-15",
+  "2023-07-15",
+  "2023-09-15",
+  "2023-11-15",
+  "2024-01-15",
+  "2024-03-15",
+  "2024-05-15",
+  "2024-07-15",
+  "2024-09-15",
+  "2024-11-15"
+ ],
+ "selection_rule": "day 15 of every odd month (01, 03, ..., 11) of 2023 and 2024, 00 UTC; no label looked at",
+ "projection_rule": "maximum observed x 1.2 per pass; total = per pass x passes",
+ "environment": {
+  "python": "3.13.18",
+  "cpus": 4,
+  "workers": 12,
+  "started": "2026-12-01T22:02:52.153645+00:00",
+  "startup_s": 10.400523948669434
+ },
+ "batches": {
+  "a_densificacion": {
+   "passes": 12,
+   "passes_ok": 12,
+   "errors": [],
+   "time_s": {
+    "min": 98.25997543334961,
+    "median": 100.8131799697876,
+    "max": 103.05830216407776
+   },
+   "peak_disk_mb": {
+    "min": 43.981959,
+    "median": 76.8225415,
+    "max": 114.339717
+   },
+   "transit_mb": {
+    "min": 1359.358195,
+    "median": 1380.0573669999999,
+    "max": 1442.102257
+   },
+   "stored_mb": {
+    "min": 28.383324,
+    "median": 41.49296,
+    "max": 57.912396
+   },
+   "requests": {
+    "min": 3565.0,
+    "median": 3565.0,
+    "max": 3565.0
+   },
+   "coverage": {
+    "member_leads_present_min": 155,
+    "member_leads_expected": 155,
+    "fields_present_min": 8525,
+    "fields_expected": 8525,
+    "members_complete_min": 31,
+    "passes_with_gaps": [],
+    "leads_present_all_passes": [
+     24,
+     30,
+     36,
+     42,
+     48
+    ]
+   },
+   "projection": {
+    "per_pass_s": 123.6699625968933,
+    "per_pass_min": 2.061166043281555,
+    "n_passes_planned": 186,
+    "total_plate_h": 6.38961473417282
+   }
+  },
+  "b_viento_bajo_y_orografia": {
+   "passes": 12,
+   "passes_ok": 12,
+   "errors": [],
+   "time_s": {
+    "min": 9.522026062011719,
+    "median": 9.793317079544067,
+    "max": 10.101610898971558
+   },
+   "peak_disk_mb": {
+    "min": 3.3288,
+    "median": 5.027094999999999,
+    "max": 6.28514
+   },
+   "transit_mb": {
+    "min": 159.809331,
+    "median": 165.8694855,
+    "max": 167.982192
+   },
+   "stored_mb": {
+    "min": 3.3288,
+    "median": 5.027094999999999,
+    "max": 6.28514
+   },
+   "requests": {
+    "min": 467.0,
+    "median": 467.0,
+    "max": 467.0
+   },
+   "coverage": {
+    "member_leads_present_min": 155,
+    "member_leads_expected": 155,
+    "fields_present_min": 620,
+    "fields_expected": 620,
+    "members_complete_min": 31,
+    "passes_with_gaps": [],
+    "leads_present_all_passes": [
+     24,
+     30,
+     36,
+     42,
+     48
+    ]
+   },
+   "projection": {
+    "per_pass_s": 12.121933078765869,
+    "per_pass_min": 0.20203221797943113,
+    "n_passes_planned": 110,
+    "total_plate_h": 0.3703923996289571
+   }
+  },
+  "c_malla_sellada": {
+   "passes": 12,
+   "passes_ok": 12,
+   "errors": [],
+   "time_s": {
+    "min": 112.34202146530151,
+    "median": 114.83277690410614,
+    "max": 116.37714767456055
+   },
+   "peak_disk_mb": {
+    "min": 1.930822,
+    "median": 2.0358885,
+    "max": 2.136801
+   },
+   "transit_mb": {
+    "min": 1359.358195,
+    "median": 1380.0573669999999,
+    "max": 1442.102257
+   },
+   "stored_mb": {
+    "min": 1.930822,
+    "median": 2.0358885,
+    "max": 2.136801
+   },
+   "requests": {
+    "min": 3565.0,
+    "median": 3565.0,
+    "max": 3565.0
+   },
+   "coverage": {
+    "member_leads_present_min": 155,
+    "member_leads_expected": 155,
+    "fields_present_min": 8525,
+    "fields_expected": 8525,
+    "members_complete_min": 31,
+    "passes_with_gaps": [],
+    "leads_present_all_passes": [
+     24,
+     30,
+     36,
+     42,
+     48
+    ]
+   },
+   "projection": {
+    "per_pass_s": 139.65257720947264,
+    "per_pass_min": 2.3275429534912107,
+    "n_passes_planned": 1,
+    "total_plate_h": 0.038792382558186844
+   }
+  }
+ },
+ "branches": {
+  "dense": {
+   "rule": "batch a total (projection x 186 passes) <= 135 plate-hours (equivalent to <= 43.5 min per pass)",
+   "total_plate_h": 6.38961473417282,
+   "per_pass_min": 2.061166043281555,
+   "branch": "densa"
+  },
+  "i3_u3": {
+   "rule": "batch b total (x 110 passes), plus batch a if the branch is dense, <= 135 plate-hours",
+   "b_total_plate_h": 0.3703923996289571,
+   "b_plus_a_plate_h": 6.7600071338017775,
+   "branch": "i3_u3_siguen"
+  },
+  "grid": {
+   "rule": "all three: (1) projection <= 60 min per pass; (2) receipt (availability + startup + projection) <= init + 20 h; (3) output <= 50 MB per pass",
+   "conditions": {
+    "per_pass_min": 2.3275429534912107,
+    "per_pass_min_ok": true,
+    "receipt_h": 6.041681416988372,
+    "receipt_h_ok": true,
+    "output_mb": 2.136801,
+    "output_mb_ok": true
+   },
+   "branch": "malla_confirmatoria"
+  }
+ },
+ "sensitivity_i3_u3_if_b_runs_on_all_dense_passes": {
+  "rule": "batch b total (x 296 passes), plus batch a if the branch is dense, <= 135 plate-hours",
+  "b_total_plate_h": 0.9966922753651937,
+  "b_plus_a_plate_h": 7.3863070095380134,
+  "branch": "i3_u3_siguen"
+ },
+ "grid_receipt_inputs": {
+  "gefs_latency_h": 6.0,
+  "source": "plan 2.2 / awr.turbulence.GEFS_LATENCY_H (assumed 6 h); measured with S3 Last-Modified HEAD requests on f048 (gec00, gep15, gep30; pgrb2a and b) of the 00 UTC runs of 2026-11-24..30: 4.0 to 4.28 h after init",
+  "measured_max_h": 4.28,
+  "startup_s": 10.400523948669434
+ },
+ "deviations_and_assumptions": [
+  "Batch c uses surrogate models of the shape of A0p, C and of the candidates (A0p, C tables and candidate fits do not exist yet): same columns and same output, random weights, never fitted on a label.",
+  "Candidate with the dearest features whose input exists = I4 (per-member network) plus the I1 3 x 3 fractions and the West deviation (I2 shape); turbulence: L1, the eight U1 indices and C.",
+  "Batch b is measured as its own fetch (idx files included), so it is an upper bound of the increment on an already extracted pass; its planned passes are 57 development + 53 test = 110 (assumption; the test passes' PIREP cells cannot be read before the opening).",
+  "The 186 densification passes of plan 12.3 are taken as given; the extraction schedule used (every 4 days over 2023-2024) has 183.",
+  "Receipt condition uses the plan's assumed 6 h GEFS availability; the measured f048 latency (4.0-4.3 h) is recorded and gives the same branch.",
+  "Peak disk is the peak size of the pass directory (parts, merge and output); raw GEFS fields are never written to disk.",
+  "frozen_choices.json is not written by this deliverable (it does not exist yet); E6 holds the rule outcomes to be copied there."
+ ],
+ "surrogate": {
+  "used_for": "batch c: A0p, C and the I4 / I1 / I2 / U1 candidates",
+  "reason": "A0p, C tables and candidate fits do not exist yet (M2 / M5 pending)",
+  "same_shape": "same columns (icing.L1_COLS, turbulence.L1_COLS, 12 per-member inputs, 16 U1 columns) and same output (init_time, lead_h, level_hpa, lat, lon, arm, p float32)",
+  "sha256": "77c1608ca0c08c7707c1c15fbf0e5ad541459d7e3970921b26aa6ff3371b45c2"
+ },
+ "assumptions": {
+  "n_dense_passes": 186,
+  "n_batch_b_passes": 110,
+  "hist_budget_plate_h": 135.0
+ }
+}
