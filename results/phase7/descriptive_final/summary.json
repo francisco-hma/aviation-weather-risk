@@ -1,0 +1,108 @@
+{
+ "cells": [
+  "GCLP|fog",
+  "GCLP|wind",
+  "GCTS|fog",
+  "GCTS|wind",
+  "GCXO|fog",
+  "GCXO|wind",
+  "LEAL|fog",
+  "LEAL|wind",
+  "LEBB|fog",
+  "LEBB|wind",
+  "LEBL|fog",
+  "LEBL|wind",
+  "LEIB|fog",
+  "LEIB|wind",
+  "LEMD|wind",
+  "LEMG|fog",
+  "LEMG|wind",
+  "LEPA|fog",
+  "LEPA|wind",
+  "LEVC|fog",
+  "LEVC|wind",
+  "LEZL|wind"
+ ],
+ "kind": "descriptive_post_test",
+ "labels_rows": 159792,
+ "lemd_lemg": true,
+ "lemd_lemg_notes": {
+  "fog_LEMD": "not computed: the E-6 script does not evaluate LEMD fog (the frozen B predicts V800 only and LEMD was judged on LVP there)",
+  "fog_LEMG": {
+   "cases_B": 699,
+   "cases_current": 699,
+   "cases_dropped_nan": 0,
+   "cases_merged": 699,
+   "label_disagreements_vs_phase3": 0,
+   "label_nan_only_in_one": 0
+  },
+  "wind_LEMD": {
+   "cases_B": 10623,
+   "cases_current": 15329,
+   "cases_dropped_nan": 2,
+   "cases_merged": 10588,
+   "label_disagreements_vs_phase2": 0,
+   "label_nan_only_in_one": 0
+  },
+  "wind_LEMG": {
+   "cases_B": 15378,
+   "cases_current": 15329,
+   "cases_dropped_nan": 8,
+   "cases_merged": 15329,
+   "label_disagreements_vs_phase2": 0,
+   "label_nan_only_in_one": 0
+  }
+ },
+ "period": "2025-01-01 to 2026-11-30",
+ "predictions_sha256": "6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2",
+ "recipe": {
+  "block_days": 7,
+  "block_days_sensitivity": 14,
+  "ci": 0.95,
+  "n_boot": 10000,
+  "n_boot_se": 2000,
+  "power": 0.8,
+  "prospective_blocks": 46,
+  "seed": 20261201,
+  "test_anchor": "2025-01-01T00:00:00+00:00",
+  "validation_anchor": "2023-01-01T00:00:00+00:00"
+ },
+ "shown_arms": {
+  "GCLP|fog": "C",
+  "GCLP|wind": "B",
+  "GCTS|fog": "B",
+  "GCTS|wind": "B",
+  "GCXO|fog": "B",
+  "GCXO|wind": "B",
+  "LEAL|fog": "B",
+  "LEAL|wind": "B",
+  "LEBB|fog": "B",
+  "LEBB|wind": "B",
+  "LEBL|fog": "B",
+  "LEBL|wind": "B",
+  "LEIB|fog": "B",
+  "LEIB|wind": "B",
+  "LEMD|wind": "B",
+  "LEMG|fog": "B",
+  "LEMG|wind": "B",
+  "LEPA|fog": "B",
+  "LEPA|wind": "B",
+  "LEVC|fog": "B",
+  "LEVC|wind": "B",
+  "LEZL|wind": "B"
+ },
+ "windows": {
+  "27-48": [
+   27,
+   48
+  ],
+  "51-72": [
+   51,
+   72
+  ],
+  "9-24": [
+   9,
+   24
+  ]
+ }
+}

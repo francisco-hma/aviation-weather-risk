@@ -1,0 +1,3 @@
+risk,icao,event,current,period,n_cases,n_events,n_blocks,brier_B,brier_current,brier_C,dbrier_B_minus_current,dbrier_ci_lo,dbrier_ci_hi,bss_B_vs_C,bss_ci_lo,bss_ci_hi,n_boot,decision
+fog,LEMD,V800 N1 morning,L1 (phase 3),2025-01-01 to 2026-11-30,699,10,101,0.0124193,0.0125947,0.0135489,-0.000175357,-0.000970235,0.000559676,0.0833721,-0.13924,0.258711,10000,todo sigue igual
+fog,LEMG,V800 N1 morning,L1 (phase 3),2025-01-01 to 2026-11-30,699,6,101,0.00860665,0.00925484,0.0086379,-0.000648191,-0.00130753,-0.000148462,0.00361792,-0.105555,0.0548496,10000,B por defecto

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TEMPLATE of the hourly TAF capture's launchd agent (amendment E-7). The coordinator installs it; nothing here is loaded.
+     The paths are markers: substitute them when installing, e.g.
+       sed -e "s|__PYTHON__|$HOME/.venvs/awr/bin/python|g" -e "s|__REPO__|$HOME/portfolio/aviation-weather-risk|g" \
+           -e "s|__DATA_DIR__|$HOME/data/aviation-weather-risk|g" \
+           scripts/launchd/com.francisco.awr-taf.plist > ~/Library/LaunchAgents/com.francisco.awr-taf.plist
+       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.francisco.awr-taf.plist
+     __PYTHON__ is the venv's interpreter, __REPO__ the repository, __DATA_DIR__ the value of AWR_DATA_DIR
+     (the logs folder must exist: mkdir -p __DATA_DIR__/logs). SSL_CERT_FILE is set by awr/__init__.py (certifi).
+     StartInterval 3600: ONE request per hour. The script is idempotent (an hour already captured, or already registered
+     as lost, does nothing) and an hour with no run is registered as lost by the next run, never filled in afterwards. -->
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.francisco.awr-taf</string>
+  <key>ProgramArguments</key><array>
+    <string>__PYTHON__</string>
+    <string>__REPO__/scripts/taf_capture.py</string>
+    <string>--once</string>
+  </array>
+  <key>WorkingDirectory</key><string>__REPO__</string>
+  <key>EnvironmentVariables</key><dict>
+    <key>PATH</key><string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>AWR_DATA_DIR</key><string>__DATA_DIR__</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>StartInterval</key><integer>3600</integer>
+  <key>StandardOutPath</key><string>__DATA_DIR__/logs/taf.out</string>
+  <key>StandardErrorPath</key><string>__DATA_DIR__/logs/taf.err</string>
+  <key>LowPriorityIO</key><true/><key>Nice</key><integer>10</integer>
+</dict></plist>

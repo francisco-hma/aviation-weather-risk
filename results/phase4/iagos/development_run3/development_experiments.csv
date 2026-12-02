@@ -1,0 +1,14 @@
+level,setting,val_logloss,val_auc,val_auc_mean,stage,label
+R1,l2=0.0001,0.11369230739198755,0.9115629984051037,,development (single partition),retrospective
+R1,l2=0.001,0.11252695445665087,0.9140749601275917,,development (single partition),retrospective
+R1,l2=0.01,0.11267601650731372,0.9230063795853269,,development (single partition),retrospective
+R1,l2=0.1,0.12471385178234792,0.9244417862838915,,development (single partition),retrospective
+R1,l2=1,0.15938061224020836,0.9240829346092504,,development (single partition),retrospective
+R2,"{'max_depth': 2, 'min_samples_leaf': 20} n_iter=129",0.1105929127590628,0.9277312599681021,,development (single partition),retrospective
+R2,"{'max_depth': 2, 'min_samples_leaf': 50} n_iter=104",0.11128549293871891,0.9253787878787879,,development (single partition),retrospective
+R2,"{'max_depth': 3, 'min_samples_leaf': 20} n_iter=117",0.1085702639419421,0.9312599681020733,,development (single partition),retrospective
+R2,"{'max_depth': 3, 'min_samples_leaf': 50} n_iter=116",0.10862448388338211,0.9327153110047847,,development (single partition),retrospective
+R3,"hidden=(16,) best_epochs=[91, 118, 97, 90, 72]",0.11291307685210264,0.9202551834130781,,development (single partition),retrospective
+R3,"hidden=(32, 16) best_epochs=[29, 32, 31, 40, 26]",0.11190106083782901,0.9247607655502392,,development (single partition),retrospective
+R4,"nested weights [0.2, 0.8, 0.0] vs mean",,0.9085497835497836,0.9033189033189033,development (single partition),retrospective
+R4,"nested weights [0.2, 0.8, 0.0] vs mean",,0.9373915558126085,0.9353672643146327,development (single partition),retrospective

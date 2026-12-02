@@ -2,7 +2,7 @@
 
 Per init: every (lead, member) is a task -- read its fields by byte range, derive the primitives at the
 requested cells, drop the grids.  At most ``workers`` member-leads are in memory (55 float32 global
-fields, about 57 MB, for ``icing_cat``).  Output (zstd parquet) under ``DATA_DIR/upper/{job}/``::
+fields, about 57 MB, for ``icing_cat``).  Output (zstd parquet) under ``DATA_DIR/upper/{job}/`` (or ``{job_dir}``)::
 
     {table}/{YYYY-MM}.parquet       one file per table and month of init (final)
     _parts/{YYYYMMDDHH[_rN]}/{table}.parquet + _SUCCESS   finished attempts not yet merged
@@ -113,7 +113,9 @@ class CellPlan:
 
 
 def plan_cells(job: Job, init: datetime, fixed: pd.DataFrame | None = None, dynamic: pd.DataFrame | None = None,
-               tol_h: float = 2.0, radius: int = 0, source: Source = GEFS) -> CellPlan:
+               tol_h: float = 2.0, radius: int = 0, source: Source = GEFS, box: dict | None = None) -> CellPlan:
+    """Cells per lead and table.  ``box`` replaces the Iberian box of ``contrails``; an empty ``fixed`` frame
+    means no station / route points (box only).  ``icing_iagos`` uses dynamic points only."""
     by_lead: dict[int, dict[str, np.ndarray]] = {}
     for lead in job.leads_h:
         if job.name == "contrails":
@@ -121,8 +123,14 @@ def plan_cells(job: Job, init: datetime, fixed: pd.DataFrame | None = None, dyna
                 raise ValueError("contrails needs fixed points")
             by_lead[lead] = {
                 "contrail_points": fixed[["ilat", "ilon"]].drop_duplicates().to_numpy("int64"),
-                "contrail_box": pts.box_cells(grid_lat=source.lat, grid_lon=source.lon),
+                "contrail_box": pts.box_cells(**({"box": box} if box else {}), grid_lat=source.lat, grid_lon=source.lon),
             }
+        elif job.name == "icing_iagos":
+            if dynamic is None:
+                raise ValueError("icing_iagos needs dynamic points (IAGOS layer centres)")
+            vt = pd.Timestamp(init, tz="UTC") + pd.Timedelta(hours=lead)
+            cells = pts.dynamic_cells(dynamic, vt, tol_h, radius, source.lat, source.lon)
+            by_lead[lead] = {"icing_points": cells, "surface_points": cells}
         elif job.name == "icing_cat":
             if dynamic is None and fixed is None:
                 raise ValueError("icing_cat needs dynamic (PIREP) points and/or fixed (route) points")
@@ -149,18 +157,26 @@ class InitResult:
 
 def _member_task(job: Job, init: datetime, lead: int, member: int, sub: dict[str, np.ndarray],
                  max_gap: int, stats: gefs.FetchStats | None, source: Source):
-    grids = source.fetch(init, member, lead, list(job.fields), max_gap=max_gap, stats=stats)
+    wanted = list(job.fields) + (list(job.control_fields) if member == 0 else [])
+    grids = source.fetch(init, member, lead, wanted, max_gap=max_gap, stats=stats)
     lat, lon = source.lat, source.lon
     it = pd.Timestamp(init, tz="UTC")
     out: dict[str, object] = {}
-    if job.name == "icing_cat":
+    if job.name == "icing_iagos":
+        c = sub["icing_points"]
+        if len(c):
+            out["icing_points"] = derive.long_frame(derive.icing_values(grids, c), c, ICING_LEVELS, lat, lon, it, lead, member)
+            if member == 0:
+                out["surface_points"] = derive.surface_frame(grids, sub["surface_points"], lat, lon, it, lead)
+    elif job.name == "icing_cat":
         c = sub["icing_points"]
         if len(c):
             out["icing_points"] = derive.long_frame(derive.icing_values(grids, c), c, ICING_LEVELS, lat, lon, it, lead, member)
             out["cat_points"] = derive.long_frame(derive.cat_values(grids, c, lat, lon), c, CAT_LEVELS, lat, lon, it, lead, member)
     else:
         c = sub["contrail_points"]
-        out["contrail_points"] = derive.long_frame(derive.contrail_values(grids, c), c, CONTRAIL_LEVELS, lat, lon, it, lead, member)
+        if len(c):
+            out["contrail_points"] = derive.long_frame(derive.contrail_values(grids, c), c, CONTRAIL_LEVELS, lat, lon, it, lead, member)
         b = sub["contrail_box"]
         vals = derive.contrail_values(grids, b)
         out["_box_tq"] = (vals["t"], vals["q"])
@@ -256,11 +272,11 @@ def read_manifest(root: Path, month: str) -> dict[str, dict]:
     return json.loads(p.read_text())["inits"] if p.is_file() else {}
 
 
-def _write_manifest(root: Path, month: str, inits: dict[str, dict]) -> None:
+def _write_manifest(root: Path, month: str, inits: dict[str, dict], schema_version: str = SCHEMA_VERSION) -> None:
     p = _manifest_path(root, month)
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps({"schema_version": SCHEMA_VERSION, "inits": dict(sorted(inits.items()))}, indent=1))
+    tmp.write_text(json.dumps({"schema_version": schema_version, "inits": dict(sorted(inits.items()))}, indent=1))
     tmp.replace(p)
 
 
@@ -271,7 +287,7 @@ def write_part(job: Job, init: datetime, res: InitResult, root: Path, extra_meta
         if df is None:
             continue
         validate(df, t)
-        _write_parquet(df, d / f"{t}.parquet", {"schema_version": SCHEMA_VERSION, "job": job.name,
+        _write_parquet(df, d / f"{t}.parquet", {"schema_version": job.schema_version, "job": job.name,
                                                "inits": [init.isoformat()], **extra_meta})
     (d / "_SUCCESS").write_text(json.dumps({"init": init.isoformat(), "attempt": attempt,
                                             "missing": [list(x) for x in res.missing],
@@ -321,9 +337,9 @@ def merge_month(job: Job, root: Path, month: str, extra_meta: dict) -> None:
         df = df.drop_duplicates(subset=keys, keep="last")
         df = coerce(df, t)
         validate(df, t)
-        _write_parquet(df, p, {"schema_version": SCHEMA_VERSION, "job": job.name,
+        _write_parquet(df, p, {"schema_version": job.schema_version, "job": job.name,
                                "inits": sorted(manifest), **extra_meta})
-    _write_manifest(root, month, manifest)
+    _write_manifest(root, month, manifest, job.schema_version)
     for d in parts:
         shutil.rmtree(d)
     log.info("%s %s: merged %d part(s) into the month files", job.name, month, len(parts))
@@ -335,20 +351,26 @@ MAX_ATTEMPTS = 3  # design choice: a member-lead still missing after 3 runs is a
 
 def run(job_name: str, inits: list[datetime], fixed: pd.DataFrame | None = None, dynamic: pd.DataFrame | None = None,
         tol_h: float = 2.0, radius: int = 0, workers: int = 4, max_gap: int = 0, data_dir: Path = DATA_DIR,
-        min_free_gb: float = MIN_FREE_GB, wait_low_disk_h: float = 0.0, source: Source = GEFS) -> dict:
+        min_free_gb: float = MIN_FREE_GB, wait_low_disk_h: float = 0.0, source: Source = GEFS,
+        job_dir: str | None = None, box: dict | None = None) -> dict:
     """Extract every init of ``inits`` not yet done and retry recorded gaps; returns counters.
 
     Stops on :class:`LowDisk`.  An init with missing member-leads (HTTP 404) is complete for scheduling
     but its gaps are listed in ``_manifest/{month}.json`` and the affected leads are re-extracted on the
     next runs, up to ``MAX_ATTEMPTS`` attempts in total.
+
+    ``job_dir`` writes under ``upper/{job_dir}`` instead of ``upper/{job}`` (targeted runs never mix with the
+    regular schedule); ``box`` replaces the Iberian box of the ``contrails`` job.
     """
     import dataclasses
 
     job = JOBS[job_name]
-    root = job_root(job_name if source.name == "gefs" else f"{job_name}_{source.name}", data_dir)
+    root = job_root(job_dir or (job_name if source.name == "gefs" else f"{job_name}_{source.name}"), data_dir)
     root.mkdir(parents=True, exist_ok=True)
     meta = {"tol_h": tol_h, "radius": radius}
-    if fixed is not None:
+    if box is not None:
+        meta["box"] = dict(box)
+    if fixed is not None and len(fixed):
         fixed.to_csv(root / "points.csv", index=False)
         meta["fixed_points_sha"] = pts.frame_sha(fixed)
     if dynamic is not None:
@@ -373,7 +395,7 @@ def run(job_name: str, inits: list[datetime], fixed: pd.DataFrame | None = None,
             else:
                 run_job, attempt = job, 1
             check_disk(data_dir, min_free_gb, wait_low_disk_h)
-            plan = plan_cells(run_job, it, fixed, dynamic, tol_h, radius, source)
+            plan = plan_cells(run_job, it, fixed, dynamic, tol_h, radius, source, box)
             if not any(len(plan.union(lead)) for lead in run_job.leads_h):
                 # nothing to sample (e.g. no PIREP yet): not marked done, so a later run with more points
                 # extracts it; it does not block the month merge either.

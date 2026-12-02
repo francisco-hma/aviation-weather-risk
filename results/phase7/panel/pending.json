@@ -1,0 +1,160 @@
+{
+ "descriptors": [
+  {
+   "file": "results/phase7/panel/b_wind.json",
+   "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+   "members": {
+    "$AWR_DATA_DIR/phase7/m3/final_wind_V5.pkl": "57f3a7c1bc4417f05d397089bd35b72df914b4c5857f5307bed7b18367a9b16a"
+   },
+   "risk": "wind",
+   "status": "mechanical; identical to the arm B the capture seals (plan v7 contract C0, 3.3)"
+  },
+  {
+   "file": "results/phase7/panel/b_fog.json",
+   "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+   "members": {
+    "$AWR_DATA_DIR/phase7/m3/final_fog_N5.pkl": "d97272ecd54cb61b130cb7694f739704ca50f64bcbc28b230ffa2f1d51ab2889",
+    "$AWR_DATA_DIR/phase7/m3/final_fog_N6.pkl": "188f559489831496154b666b9afb910616f692ce7b24fb878e30ccbe742afbe2"
+   },
+   "risk": "fog",
+   "status": "mechanical; identical to the arm B the capture seals (plan v7 contract C0, 3.3)"
+  }
+ ],
+ "inputs": {
+  "awr/panel/data/posthoc.json": "76f900a560f9c06535bc5d0d86f72b053b9900339b09522390f7d77958fd33fe",
+  "results/phase1/summary.json": "48e279ce9ab43e134dfd34d11077f77cfccea6fa568017969421b6201c5906a2",
+  "results/phase2/scores.csv": "c9015ac0dae31a33572f1b8399fe534a68c5b4dc28837d9c262c45eef853ced0",
+  "results/phase2/sensitivity_coverage.csv": "fe268904525878ed3d0e479f2890a018ca390609bab102b6dde22e4183e7db5f",
+  "results/phase2/summary.json": "bfec35c494ab4daded5803d6bc094f28cbb09c6a2366063507b870e9ed0d09d9",
+  "results/phase3/by_season.csv": "4f879af72cb230737556755719663c391855f8c8c48e5cc17ab3175a2580bf06",
+  "results/phase3/metrics.csv": "dc9e3c0943d658ee5870d8f93a8d3afbb0390f2b0c15cb675214c6c4e2f0cd76",
+  "results/phase3/summary.json": "d7c6bdb87f73f14cce9306a7e6ab73551cce9931e4331d3cbd517ea8ff0bfa7c",
+  "results/phase4/summary.json": "ab0dd02c99024d9400d479d688ba5637ed5fd22fe14e0493d89f47b15ba57b05",
+  "results/phase5/summary.json": "3c666e305569b3b113c9b23958d4a0392d86fcd33896095aee1b995ba4241cd0",
+  "results/phase6/summary.json": "7e1dc099faad75ee6cc7b7c3206fb909bf0dde29130ddd4a8b67820089dac175",
+  "results/phase7/frozen_choices.json": "2aee8be0284e9f90aad6fda4cb3250348e863c1a91363096e2942fb518e47f35",
+  "results/phase7/g0/event_assignment.csv": "714a7343a2078c1601fc4f4774527ae28a0965b9b6e5d22de6b2610499b919b9",
+  "results/phase7/prospective_extra_freeze.json": "651665ae5e099a55c86a6aaea3cb44fb783cba4454a3796d787a7084dd81d6d3",
+  "results/phase7/test/cells.csv": "c1c7957f7b4918cf9c99e670b8500c61005eb53742863976bec353b2ffe7a0d5",
+  "results/phase7/test/contrasts.csv": "0a147c8436dc2dd10b7940ad7c29c4d37e2414fa4debb8e315579ed22f76f7d5",
+  "results/phase7/test/served.csv": "13705d0f4567c6dc306c7b30620b6840040078a45fd8616770c20fa9842a92c0",
+  "results/phase7/test/summary.json": "450196b68908e5be173abb2b40652adc934a753f007dc48d763172c3016ee359",
+  "results/phase7/test_opened.json": "f1a87108b93eb3bac79ff3186654ad863b4e02f99b71ce71f225143a039c2dd1"
+ },
+ "no_cell": [
+  {
+   "cell": "LEZL|fog",
+   "needs": "a decision on how the panel shows a fog training airport (frozen_choices.population.fog.descriptive); no figure is published for it",
+   "reason": "descriptive_training_airport"
+  },
+  {
+   "cell": "canarias|contrails",
+   "closed_phase": 6,
+   "needs": "an artifact with an inference hash for the product the panel paints (plan v7 11.1 D3 and 11.2) and its own evidence; the phase-4/5/6 hash is not the served one (plan v4 section 10)",
+   "phase_summary": "results/phase6/summary.json",
+   "phase_verdict": "success: L1 beats C and P with 95 % intervals and BSS >= 0.05 vs the better reference",
+   "reason": "no_served_artifact"
+  },
+  {
+   "cell": "canarias|icing",
+   "closed_phase": 4,
+   "needs": "an artifact with an inference hash for the product the panel paints (plan v7 11.1 D3 and 11.2) and its own evidence; the phase-4/5/6 hash is not the served one (plan v4 section 10)",
+   "phase_summary": "results/phase4/summary.json",
+   "phase_verdict": "partial success (beats C, not DL or not by the margin)",
+   "reason": "no_served_artifact"
+  },
+  {
+   "cell": "canarias|turbulence",
+   "closed_phase": 5,
+   "needs": "an artifact with an inference hash for the product the panel paints (plan v7 11.1 D3 and 11.2) and its own evidence; the phase-4/5/6 hash is not the served one (plan v4 section 10)",
+   "phase_summary": "results/phase5/summary.json",
+   "phase_verdict": "success",
+   "reason": "no_served_artifact"
+  },
+  {
+   "cell": "iberia_baleares|contrails",
+   "closed_phase": 6,
+   "needs": "an artifact with an inference hash for the product the panel paints (plan v7 11.1 D3 and 11.2) and its own evidence; the phase-4/5/6 hash is not the served one (plan v4 section 10)",
+   "phase_summary": "results/phase6/summary.json",
+   "phase_verdict": "success: L1 beats C and P with 95 % intervals and BSS >= 0.05 vs the better reference",
+   "reason": "no_served_artifact"
+  },
+  {
+   "cell": "iberia_baleares|icing",
+   "closed_phase": 4,
+   "needs": "an artifact with an inference hash for the product the panel paints (plan v7 11.1 D3 and 11.2) and its own evidence; the phase-4/5/6 hash is not the served one (plan v4 section 10)",
+   "phase_summary": "results/phase4/summary.json",
+   "phase_verdict": "partial success (beats C, not DL or not by the margin)",
+   "reason": "no_served_artifact"
+  },
+  {
+   "cell": "iberia_baleares|turbulence",
+   "closed_phase": 5,
+   "needs": "an artifact with an inference hash for the product the panel paints (plan v7 11.1 D3 and 11.2) and its own evidence; the phase-4/5/6 hash is not the served one (plan v4 section 10)",
+   "phase_summary": "results/phase5/summary.json",
+   "phase_verdict": "success",
+   "reason": "no_served_artifact"
+  }
+ ],
+ "no_evidence": [
+  {
+   "cell": "LEMD|fog",
+   "event": "V800_N1",
+   "needs": "evidence rows of the served hash; none exists in the result files",
+   "served_arm": "A0"
+  }
+ ],
+ "phase_register": [
+  {
+   "delivered_level": null,
+   "file": "results/phase1/summary.json",
+   "phase": 1,
+   "sha256": "48e279ce9ab43e134dfd34d11077f77cfccea6fa568017969421b6201c5906a2",
+   "verdict": null
+  },
+  {
+   "delivered_level": null,
+   "file": "results/phase2/summary.json",
+   "phase": 2,
+   "sha256": "bfec35c494ab4daded5803d6bc094f28cbb09c6a2366063507b870e9ed0d09d9",
+   "verdict": null
+  },
+  {
+   "delivered_level": null,
+   "file": "results/phase3/summary.json",
+   "phase": 3,
+   "sha256": "d7c6bdb87f73f14cce9306a7e6ab73551cce9931e4331d3cbd517ea8ff0bfa7c",
+   "verdict": "success"
+  },
+  {
+   "delivered_level": "L2",
+   "file": "results/phase4/summary.json",
+   "phase": 4,
+   "sha256": "ab0dd02c99024d9400d479d688ba5637ed5fd22fe14e0493d89f47b15ba57b05",
+   "verdict": "partial success (beats C, not DL or not by the margin)"
+  },
+  {
+   "delivered_level": "L1",
+   "file": "results/phase5/summary.json",
+   "phase": 5,
+   "sha256": "3c666e305569b3b113c9b23958d4a0392d86fcd33896095aee1b995ba4241cd0",
+   "verdict": "success"
+  },
+  {
+   "delivered_level": "L1",
+   "file": "results/phase6/summary.json",
+   "phase": 6,
+   "sha256": "7e1dc099faad75ee6cc7b7c3206fb909bf0dde29130ddd4a8b67820089dac175",
+   "verdict": "success: L1 beats C and P with 95 % intervals and BSS >= 0.05 vs the better reference"
+  }
+ ],
+ "provider_version": {
+  "source": "dataset ids from awr.sources.dynamical.MODELS; the dataset version is in no local file",
+  "status": "dataset version «unknown» (coordinator, C0): the ids come from awr.sources.dynamical.MODELS; a dynamical.org version, if it exists, replaces it",
+  "value": {
+   "gefs": "noaa-gefs-forecast-35-day@unknown",
+   "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+  }
+ },
+ "schema": 1
+}

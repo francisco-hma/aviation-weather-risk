@@ -36,7 +36,7 @@ figures, tables and the numbers on this page). Details, method and limitations:
 | 4 | In-flight icing by flight level | done | AUC 0.807 [0.782, 0.834] (US PIREPs; +0.087 vs climatology) | [`docs/icing.md`](docs/icing.md) |
 | 5 | Clear-air turbulence by flight level | done | AUC 0.766 [0.747, 0.782] (US PIREPs; +0.129 vs climatology) | [`docs/turbulence.md`](docs/turbulence.md) |
 | 6 | Persistent contrails | done (steps 1-3) | Step 1: L1 vs climatology BSS +0.307 [+0.265, +0.347] (Madrid soundings); step 2: frozen L1 vs climatology BSS +0.475 [+0.376, +0.552] (IAGOS), L1 - ERA5 -0.068 [-0.113, -0.030] | [`docs/contrails.md`](docs/contrails.md) |
-| 7 | Integrated 72-hour view per airport and route | planned | - | - |
+| 7 | Integrated 72-hour view per airport and route | in progress (closed test done; 72-hour panel built; prospective window running) | Closed 2025+ test, mean BSS(B) - BSS(A0): wind +0.63 [+0.35, +1.30] (8 of 10) · fog +0.114 [+0.063, +0.182] (2 of 9) | [`docs/airports_results.md`](docs/airports_results.md) · [`docs/panel.md`](docs/panel.md) |
 <!-- END status -->
 
 ## What phase 1 forecasts
@@ -218,14 +218,60 @@ Readings are the labels declared in advance: «demostrado» (Holm-corrected p of
 
 - *In fog only 2 of 9 airports are reportable* (LEPA, GCXO): the rest do not reach the minimum sample of nights with and without fog.
 - *In wind, A0 does not transfer to the trade-wind Canary Islands.* The mean BSS of A0 against C is dragged down by GCLP -1.70, GCXO -2.69; without them, the descriptive mean of the other 6 is +0.18.
-- *The frozen rule serves A0 at GCLP and GCXO (wind), where A0 is demonstrably worse than climatology.* It is a consequence of the rule, which is not changed after the opening. A **post-hoc** decision (2 Dec 2026, taken after seeing the test): in those cells the panel shows climatology by default, labelled "the previous model has no skill here", with a switch to the new model, labelled "improvement not demonstrated at this airport". The 2027 prospective window decides whether the new model becomes the served one.
+- *The frozen rule serves A0 at GCLP and GCXO (wind), where A0 is demonstrably worse than climatology.* It is a consequence of the rule, which is not changed after the opening. What the panel shows is a separate decision (2 Dec 2026, with the test results known): at every airport the probability shown is always the latest model B's (there is no model selector), and B keeps the seal its own test earned ("improvement not demonstrated at this airport" where B - C is not demonstrated); the comparison with the previous model A0 and with climatology C is reference only, in the «Model performance» screen. Its first version (E-3, post-hoc: climatology by default at these two airports, labelled "the previous model has no skill here", with a switch to the new model, labelled "improvement not demonstrated at this airport") was superseded the same day. The 2027 prospective window decides whether B becomes the served model.
 - B is served at LEPA, LEZL, LEBB (wind) and GCXO (fog); A0 everywhere else.
 
 Full per-airport table, the other limitations (list that is not the top 12, 2026 AIP applied backwards, assumed METAR latency, dependence on the IFS gust, opening attempt annulled before the seal) and deviations: [`docs/airports_results.md`](docs/airports_results.md); design: [`docs/airports_protocol.md`](docs/airports_protocol.md).
 <!-- END airports -->
 
+## What phase 7 adds: the 72-hour panel
+
+<!-- BEGIN panel -->
+A static, interactive page regenerated every day after the prospective capture and opened from disk, with no server: the forecasts of 12 Spanish airports and the hazards aloft over Spain for the next 72 hours. Seven screens: **Summary** (a big map with the cruise layers and a traffic-light table), **Airport** (AIP runways over the PNOA orthophoto, live wind and the seal of the cell), **En route** (icing, turbulence and contrails by flight level), **Route** (vertical section with the terrain, and a strip by phase of flight), **History** (forecast against METAR), **Scoreboard** (provisional) and **Model performance** (skill, calibration and the whole protocol). English by default, Spanish with a switch.
+
+![Summary screen of the panel (Spanish interface)](docs/img/phase7_panel_summary.png)
+
+![Airport screen, LEBL wind, on the PNOA orthophoto (Spanish interface)](docs/img/phase7_panel_airport_lebl.png)
+
+![Route screen, LEMD to GCLP, with the vertical section and its terrain (Spanish interface)](docs/img/phase7_panel_route_lemd_gclp.png)
+
+![En route screen, turbulence at FL300 (Spanish interface)](docs/img/phase7_panel_enroute_turbulence.png)
+
+**What it shows.** The probability is always the final model's, with no model selector (default `latest_model` of `awr/panel/data/posthoc.json`, decision of 2 Dec 2026; the old `m=` and `f=` keys of the page address are ignored). It is the final model in 22 of the 23 cells (12 wind, 11 fog): B in the ten airports added after phase 1, the phase-2 model already served for the wind of LEMD and LEMG, B under E-6 for the fog of LEMG, and V800 on night N1 with B for the fog of LEMD. E-3 (climatology by default at GCLP and GCXO) is superseded. The exception is GCLP (fog), where climatology is shown: the 2025-26 test had 0 fog events there in 698 nights, so no skill can be judged («not evaluable», not skill). Every cell keeps its own seal; seals of the model shown, from `results/phase7/panel/switch.json`:
+
+| Seal | Cells |
+|---|---|
+| demonstrated | 6 |
+| procedure verified | 2 |
+| not demonstrated | 4 |
+| no evidence of its own | 2 |
+| n/r | 8 |
+| climatology | 1 |
+
+Traffic-light colours are presentation thresholds with no operational authority: green below 10 %, amber 10 to 40 %, red from 40 %.
+
+**Model performance.** Descriptive, computed after the 2025+ test was opened (not a contrast of the plan; the confirmatory verification is the 2027 window): skill against climatology, by lead window (9-24, 27-48 and 51-72 h), calibration curves, and, in wind, the comparison with the raw IFS ENS + GEFS ensemble as «X % less error». Comparisons are reference only and never change the probability shown. In wind the final model has less error than the raw ensemble at 11 of 12 airports (95 % interval above zero at 8), from -0.8 % to 89.3 %. A cell with fewer than 5 events in the test reads «not evaluable»: 4 of the 23 wind and fog cells. Fog is not compared with the raw ensemble, which gives no probability of visibility. Sources: `results/phase7/panel/perf_final.json`, `vs_raw.json`, `results/phase7/descriptive_final/` and `results/phase7/descriptive_raw_ens/`.
+
+**Limits.** Altitude covers 24 to 48 h only (L48) because of the download time; wind aloft exists only from FL240; the vertical section is a typical profile along a great circle, not a flight plan (its terrain is the highest ETOPO 2022 cell of each 0.05 degree box); icing and turbulence are verified only in the US and contrails are a modelled exposure; wind in knots is uncorrected members; the scoreboard is provisional, not confirmatory. Not an aeronautical meteorological service.
+
+Where each number comes from, how to run it (`scripts/phase7_panel.py daily/build/check/zip`; `report` writes `<root>/build_report.json`; `scripts/phase7_panel_terrain.py` downloads the terrain) and the licences (PNOA of the IGN, CC BY 4.0; ETOPO 2022 of NOAA NCEI, public domain; OpenFreeMap, OpenMapTiles and OpenStreetMap; Natural Earth; MapLibre; GSAP; Geist): [`docs/panel.md`](docs/panel.md).
+<!-- END panel -->
+
+## Official TAF capture (amendment E-7)
+
+<!-- BEGIN taf -->
+From 2 Dec 2026 the official TAF of the 12 airports is captured every hour from the public API of the NOAA Aviation Weather Center (`awr/taf_capture.py`, `scripts/taf_capture.py`, launchd template `scripts/launchd/com.francisco.awr-taf.plist`), exactly as received, so that the model can later be compared with what forecasters actually issued. The comparison protocol was fixed on 2 Dec 2026, before any comparison: [`docs/taf_comparison_protocol.md`](docs/taf_comparison_protocol.md), SHA-256 `24fe1fd3173eee62be4201858b5218cdd12a415cd4eb02ac2efd875c9dcd1a51`, time-stamped with RFC 3161 (freetsa.org) the same day. The capture runs until 2028-03-31; the comparison opens in 2027 (fog not before 2028-04-03). Nothing has been compared yet.
+<!-- END taf -->
+
+## What comes next
+
+<!-- BEGIN next -->
+Phase 8 is planned, not built: nowcasting from 0 to 6 hours ahead, for wind and fog, hourly from +1 to +6 h and updated every 30 minutes, from METAR and satellite (radar if it proves feasible).
+<!-- END next -->
+
 ## Data
 
+<!-- BEGIN data -->
 | Source | Use | Licence |
 |---|---|---|
 | ECMWF IFS ENS, AIFS ENS (open data, via the dynamical.org archive) | ensemble members, 00 UTC | CC BY 4.0 |
@@ -238,6 +284,10 @@ Full per-airport table, the other limitations (list that is not the top 12, 2026
 | ERA5 hourly data on pressure levels, Copernicus Climate Change Service (C3S) | analysis reference for the IAGOS comparison, phase 6 step 2 | Copernicus licence (free, with attribution) |
 | OpenSky Network, Trino historical state vectors (ADS-B) | aircraft positions for the modelled traffic exposure, phase 6 step 3 | OpenSky terms: research, non-commercial use, citation required; no raw data redistributed |
 | ENAIRE AIP España, AD 2 LEMD/LEMG | runway bearings, preferential configurations | see the licence notes |
+| Panel map layers (online only): PNOA orthophoto (IGN), OpenFreeMap, OpenMapTiles, OpenStreetMap, Natural Earth | background of the airport and map screens of the 72-hour panel | CC BY 4.0 (PNOA); ODbL (OpenStreetMap data); public domain (Natural Earth); attribution shown on every map; see [`docs/panel.md`](docs/panel.md) |
+| ETOPO 2022 Global Relief Model, 60 arc-second grid, NOAA NCEI | terrain under the vertical section of the Route screen of the 72-hour panel | public domain (NOAA NCEI); citation requested; see [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md) |
+| Official TAF, public API of the NOAA Aviation Weather Center | hourly capture for the later comparison with the model (amendment E-7) | public API without a key; few and spaced requests asked; no licence text found; raw responses not redistributed |
+<!-- END data -->
 
 Exact attribution for each source: [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md). The data
 audit of phase 0 (what exists, what does not): [`docs/data_sources.md`](docs/data_sources.md).
@@ -266,6 +316,7 @@ python3.12 -m venv ~/.venvs/awr                                        # environ
 ~/.venvs/awr/bin/python scripts/phase5_turbulence.py --figures         # phase 5 figures from the saved results
 ~/.venvs/awr/bin/python scripts/phase6_contrails.py --figures          # phase 6 figures from the saved results
 ~/.venvs/awr/bin/python scripts/phase6_iagos.py rescore --note "..."     # phase 6 step 2 tables from saved inputs (the opening is closed)
+~/.venvs/awr/bin/python scripts/phase7_panel.py daily                  # phase 7: the 72-hour panel of today (also: build, check, zip)
 ```
 
 Inputs (ensemble point series and METAR) are read from `AWR_DATA_DIR`, outside the

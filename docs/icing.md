@@ -9,6 +9,13 @@ choices of [`frozen_choices_recheck.json`](../results/phase4/frozen_choices_rech
 primary numbers are bit-identical in both runs, the first run is archived in `results/phase4/run1_original/`). **Skill is measured over
 the contiguous US against PIREPs; nothing is verified over Spain.**
 
+> **European addendum (`v0.4.1`): a proxy check, not an icing verification.** The frozen L1 and L2 of this
+> page were applied unchanged to IAGOS airliner ascents and descents near Madrid, Barcelona, Lisbon, Paris
+> and Frankfurt (2023-02..2024-12), with a humidity truth: air saturated over liquid water at -20..0 degC
+> (the "supercooled-saturation proxy"). It measures neither cloud nor ice accretion and is partly circular
+> with a forecast built from GEFS humidity. Method, results and limits: [`icing_europe.md`](icing_europe.md).
+> The product sentence does not change: *skill measured over the US against PIREPs; not verified over Spain.*
+
 ## 1. Primary result (declared in the plan before any test number)
 
 > **AUC of ICE_MOG (moderate or severe icing reported) against explicit NEG reports, 850-400 hPa, CONUS,

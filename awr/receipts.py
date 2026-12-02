@@ -61,6 +61,7 @@ class ReceiptsConfig:
     api_base: str = "https://api.github.com"
     token_env: str = "AWR_RECEIPTS_TOKEN"  # name of the environment variable that holds the API token, if any
     tsa_url: str | None = None  # RFC 3161 server used by the safeguard; nothing is sent until it is called
+    local_path: str | None = None  # local working copy of the receipts repository (``~`` allowed); used by the daily pass
 
     @classmethod
     def load(cls, path: Path | str = CONFIG_PATH) -> ReceiptsConfig:

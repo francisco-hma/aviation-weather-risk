@@ -49,10 +49,15 @@ CELLS_PATH = PANEL_DIR / "cells.json"
 
 FIELD1 = (
     "demostrada (test cerrado)", "demostrada (ventana prospectiva)", "confirmada", "no demostrada",
-    "peor que la climatología", "n/r", "sensibilidad (sin recibo previo)",
+    "peor que la climatología", "n/r", "sensibilidad (sin recibo previo)", "procedimiento verificado",
 )
-FIELD2 = ("demostrada", "no aplica: se sirve el titular")
-CANDIDATE_TESTS = ("demostrada", "no demostrada", "peor")
+FIELD2 = ("demostrada", "no aplica: se sirve el titular", "no aplica: modelo entregado por la fase anterior")
+# "procedimiento verificado" (coordinator, C0): the evidence comes from the test of an earlier phase run with rolling fits of the
+# same procedure, not with the served hash.  It never reads as "demostrada".  Evidence of this kind has kind "procedure_test".
+PROCEDURE_KIND = "procedure_test"
+PROCEDURE_NOTE = "procedimiento verificado en ajustes rodantes, no en este ajuste"
+DELIVERED = "phase_delivery"  # spec["served_by"]: the model delivered by an earlier phase is shown; plan 8.5 does not apply
+CANDIDATE_TESTS = ("demostrada", "no demostrada", "peor", "n/r")  # "n/r": tested, sample below the minimum (coordinator, C0)
 NO_TEST = "sin test: pendiente de la ventana"
 VERDICTS = ("demostrada", "peor", "no demostrada", "n/r")
 KEY_FIELDS = ("inference_sha256", "provider_version", "event", "scope")
@@ -94,6 +99,7 @@ def field1(evs: list[dict]) -> tuple[str, str | None, float | None]:
     closed ``peor`` > ``no demostrada`` > ``n/r`` > sensitivity > no evidence (plan 10)."""
     pros = [e for e in evs if e["kind"] == "prospective" and e.get("sealed")]
     closed = [e for e in evs if e["kind"] == "closed_test"]
+    proc = [e for e in evs if e["kind"] == PROCEDURE_KIND]
     unsealed = [e for e in evs if e["kind"] == "prospective" and not e.get("sealed")]
     v = lambda rows, verdict: [e for e in rows if e["verdict"] == verdict]  # noqa: E731
     if v(pros, "peor"):
@@ -113,6 +119,13 @@ def field1(evs: list[dict]) -> tuple[str, str | None, float | None]:
         return "no demostrada", note, None
     if v(pros + closed, "n/r"):
         return "n/r", None, None
+    if proc:  # only when the served hash has no evidence of its own: the evidence of its procedure, shown as such
+        last = _latest(proc)
+        if last["verdict"] == "demostrada":
+            return "procedimiento verificado", PROCEDURE_NOTE, None
+        if last["verdict"] == "peor":
+            return "peor que la climatología", PROCEDURE_NOTE, last.get("climatology_frequency")
+        return ("n/r" if last["verdict"] == "n/r" else "no demostrada"), PROCEDURE_NOTE, None
     if unsealed:
         return "sensibilidad (sin recibo previo)", None, None
     return "no demostrada", "sin evidencia propia", None
@@ -122,7 +135,7 @@ def _line(e: dict, counts: bool) -> dict:
     _no_figures(str(e.get("link", "")), "evidence link")
     return {
         "key": json.loads(evidence_key(e)),
-        "kind": e["kind"] if e["kind"] == "closed_test" or e.get("sealed") else "prospective_unsealed",
+        "kind": e["kind"] if e["kind"] in ("closed_test", PROCEDURE_KIND) or e.get("sealed") else "prospective_unsealed",
         "contrast": e["contrast"],
         "verdict": e["verdict"],
         "opened": e.get("opened"),
@@ -145,7 +158,10 @@ def build_cell(spec: dict, evidence: list[dict], root: Path = REPO) -> dict:
     direct = [e for e in mine if e["contrast"] == f"{arm}-C" and e["event"] == spec["event"]
               and e["provider_version"] == version]
     value, note, clim = field1(direct)
-    if arm == "B":  # plan 8.5: B is served only with the three conditions
+    delivered = spec.get("served_by") == DELIVERED
+    if delivered:  # the delivered model of an earlier phase (LEMD, LEMG wind): shown with the seal its evidence earns
+        f2 = FIELD2[2]
+    elif arm == "B":  # plan 8.5: B is served only with the three conditions
         if value not in ("demostrada (test cerrado)", "demostrada (ventana prospectiva)", "confirmada"):
             raise ServedRuleError(f"{zone} {risk}: B is served without B - C proven")
         imp = [e for e in mine if e["contrast"] == "B-A0" and e["event"] == spec["event"] and e["provider_version"] == version

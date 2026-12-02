@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TEMPLATE of the panel's launchd agent (phase 7, T13). The coordinator installs it; nothing here is loaded.
+     The paths are markers: substitute them when installing, e.g.
+       sed -e "s|__PYTHON__|$HOME/.venvs/awr/bin/python|g" -e "s|__REPO__|$HOME/portfolio/aviation-weather-risk|g" \
+           -e "s|__DATA_DIR__|$HOME/data/aviation-weather-risk|g" \
+           scripts/launchd/com.francisco.awr-panel.plist > ~/Library/LaunchAgents/com.francisco.awr-panel.plist
+       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.francisco.awr-panel.plist
+     It follows the capture (com.francisco.awr-prospective-pass), which leaves done/latest.json when a pass ends:
+       * WatchPaths: runs the panel as soon as that file changes (the capture is finished);
+       * StartCalendarInterval: the capture's triggers (08:45, 11:00, 14:00, 18:00 Madrid time) plus about 45, 30, 30 and 30
+         minutes, in case the Mac slept or the watch did not fire. Local time; 09:30 = 08:30 UTC in winter.
+     `daily` is idempotent and takes its own lock: a trigger with the capture still running, or with the day already written,
+     does nothing and exits. A day already archived is never rewritten. Nice 10 and low-priority IO, as the collector. -->
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.francisco.awr-panel</string>
+  <key>ProgramArguments</key><array>
+    <string>__PYTHON__</string>
+    <string>__REPO__/scripts/phase7_panel.py</string>
+    <string>daily</string>
+  </array>
+  <key>WorkingDirectory</key><string>__REPO__</string>
+  <key>EnvironmentVariables</key><dict>
+    <key>PATH</key><string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>AWR_DATA_DIR</key><string>__DATA_DIR__</string>
+  </dict>
+  <key>WatchPaths</key><array>
+    <string>__DATA_DIR__/phase7/prospective/done/latest.json</string>
+  </array>
+  <key>StartCalendarInterval</key><array>
+    <dict><key>Hour</key><integer>9</integer><key>Minute</key><integer>30</integer></dict>
+    <dict><key>Hour</key><integer>11</integer><key>Minute</key><integer>30</integer></dict>
+    <dict><key>Hour</key><integer>14</integer><key>Minute</key><integer>30</integer></dict>
+    <dict><key>Hour</key><integer>18</integer><key>Minute</key><integer>30</integer></dict>
+  </array>
+  <key>ThrottleInterval</key><integer>60</integer>
+  <key>StandardOutPath</key><string>__DATA_DIR__/logs/panel.out</string>
+  <key>StandardErrorPath</key><string>__DATA_DIR__/logs/panel.err</string>
+  <key>LowPriorityIO</key><true/><key>Nice</key><integer>10</integer>
+</dict></plist>

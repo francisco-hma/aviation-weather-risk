@@ -1,0 +1,164 @@
+{
+ "commit": "7308ec0",
+ "files": {
+  "awr/__init__.py": {
+   "v0.4.0": "186c9e8abf03be8c",
+   "now": "186c9e8abf03be8c",
+   "same": true,
+   "phase4_file": false
+  },
+  "awr/config.py": {
+   "v0.4.0": "4d19192e11fc5b0e",
+   "now": "4d19192e11fc5b0e",
+   "same": true,
+   "phase4_file": true
+  },
+  "awr/crosswind.py": {
+   "v0.4.0": "8cd1e8774459223a",
+   "now": "8cd1e8774459223a",
+   "same": true,
+   "phase4_file": false
+  },
+  "awr/icing.py": {
+   "v0.4.0": "5d7c1218f9a2aff0",
+   "now": "5d7c1218f9a2aff0",
+   "same": true,
+   "phase4_file": true
+  },
+  "awr/physics/__init__.py": {
+   "v0.4.0": "c36ed7651c350cbe",
+   "now": "c36ed7651c350cbe",
+   "same": true,
+   "phase4_file": false
+  },
+  "awr/physics/icing.py": {
+   "v0.4.0": "ee6d8ad667afb088",
+   "now": "ee6d8ad667afb088",
+   "same": true,
+   "phase4_file": true
+  },
+  "awr/physics/thermo.py": {
+   "v0.4.0": "e7312559c6f7911f",
+   "now": "e7312559c6f7911f",
+   "same": true,
+   "phase4_file": true
+  },
+  "awr/pipeline.py": {
+   "v0.4.0": "aa38b4fbffef2b63",
+   "now": "aa38b4fbffef2b63",
+   "same": true,
+   "phase4_file": false
+  },
+  "awr/postprocess/__init__.py": {
+   "v0.4.0": "8637359fd963234c",
+   "now": "8637359fd963234c",
+   "same": true,
+   "phase4_file": false
+  },
+  "awr/postprocess/api.py": {
+   "v0.4.0": "fd17f26502761ee1",
+   "now": "fd17f26502761ee1",
+   "same": true,
+   "phase4_file": false
+  },
+  "awr/postprocess/coherence.py": {
+   "v0.4.0": "754bc1953db1c4bc",
+   "now": "754bc1953db1c4bc",
+   "same": true,
+   "phase4_file": false
+  },
+  "awr/postprocess/drn.py": {
+   "v0.4.0": "6d6d83a4df4ed931",
+   "now": "6d6d83a4df4ed931",
+   "same": true,
+   "phase4_file": true
+  },
+  "awr/postprocess/emos.py": {
+   "v0.4.0": "458812a651331d4c",
+   "now": "458812a651331d4c",
+   "same": true,
+   "phase4_file": false
+  },
+  "awr/postprocess/families.py": {
+   "v0.4.0": "cefd2f30a8e4485d",
+   "now": "cefd2f30a8e4485d",
+   "same": true,
+   "phase4_file": false
+  },
+  "awr/postprocess/features.py": {
+   "v0.4.0": "977b83fea456adf7",
+   "now": "977b83fea456adf7",
+   "same": true,
+   "phase4_file": false
+  },
+  "awr/postprocess/logistic.py": {
+   "v0.4.0": "2abbaa5e0f26d10d",
+   "now": "2abbaa5e0f26d10d",
+   "same": true,
+   "phase4_file": true
+  },
+  "awr/postprocess/walkforward.py": {
+   "v0.4.0": "3e075390d1332610",
+   "now": "3e075390d1332610",
+   "same": true,
+   "phase4_file": false
+  },
+  "awr/runways.py": {
+   "v0.4.0": "ec05ac19630348a3",
+   "now": "ec05ac19630348a3",
+   "same": true,
+   "phase4_file": false
+  },
+  "awr/sources/__init__.py": {
+   "v0.4.0": "e3b0c44298fc1c14",
+   "now": "e3b0c44298fc1c14",
+   "same": true,
+   "phase4_file": false
+  },
+  "awr/upper/__init__.py": {
+   "v0.4.0": "30d2976b987da560",
+   "now": "30d2976b987da560",
+   "same": true,
+   "phase4_file": false
+  },
+  "awr/upper/gefs.py": {
+   "v0.4.0": "c1c829b295007bb9",
+   "now": "c1c829b295007bb9",
+   "same": true,
+   "phase4_file": true
+  },
+  "awr/upper/iagos_points.py": {
+   "v0.4.0": null,
+   "now": "28c9a936ee50c5e5",
+   "same": false,
+   "phase4_file": false,
+   "note": "new after v0.4.0"
+  },
+  "awr/upper/points.py": {
+   "v0.4.0": "b0367cf096bd0769",
+   "now": "b0367cf096bd0769",
+   "same": true,
+   "phase4_file": true
+  },
+  "awr/upper/schema.py": {
+   "v0.4.0": "6d84b268d740371f",
+   "now": "933b3277b5c97d87",
+   "same": false,
+   "phase4_file": false,
+   "note": "shared file changed after v0.4.0 by another phase (reproduction checked numerically)"
+  },
+  "awr/verify.py": {
+   "v0.4.0": "041248bd6be40a2d",
+   "now": "041248bd6be40a2d",
+   "same": true,
+   "phase4_file": true
+  },
+  "scripts/phase4_icing.py": {
+   "v0.4.0": "795aaadd2bd4e062",
+   "now": "795aaadd2bd4e062",
+   "same": true,
+   "phase4_file": true
+  }
+ },
+ "note": "the phase-4 files (phase4_file = true) used by the reproduction are byte-identical to the v0.4.0 commit; other imported files are listed with their state (new, or a shared file changed by another phase). The hashes d5ccbd619aa3eae8 / b33e62f9c0598461 in results/phase4/frozen_choices_recheck.json were taken at the phase-4 freeze, before the files were formatted and committed; no copy of those versions exists, so the link is functional: the v0.4.0 code refits L1 and L2 to the saved v0.4.0 test predictions within |dp| <= 1e-9 on all 3 979 reports (reproduction.json)."
+}

@@ -1,0 +1,82 @@
+{
+ "cut": "2026-12-02T02:34:18Z",
+ "fog": {
+  "A0": {
+   "inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+   "source": "results/phase7/a0/fog_L1_S2024.json"
+  },
+  "B": {
+   "members": {
+    "$AWR_DATA_DIR/phase7/m3/final_fog_N5.pkl": "d97272ecd54cb61b130cb7694f739704ca50f64bcbc28b230ffa2f1d51ab2889",
+    "$AWR_DATA_DIR/phase7/m3/final_fog_N6.pkl": "188f559489831496154b666b9afb910616f692ce7b24fb878e30ccbe742afbe2"
+   },
+   "what": "the freeze's global B (mean of N5 and N6), applied to LEMD and LEMG"
+  },
+  "C": {
+   "fog_LEMD_C_lvp": {
+    "file": "$AWR_DATA_DIR/phase7/prospective/refs/fog_LEMD_C_lvp.parquet",
+    "rows": 12,
+    "table_sha256": "ac730ec1dc001c3d0f30f9fa1994f5e0b578c0e2b0da253fa4579154782392a2"
+   },
+   "fog_LEMD_C_v800": {
+    "file": "$AWR_DATA_DIR/phase7/prospective/refs/fog_LEMD_C_v800.parquet",
+    "rows": 12,
+    "table_sha256": "288e8538cca18771f7dee162d8a2723d408951d7663a111678a80b7924cdb6f7"
+   },
+   "fog_LEMG_C_lvp": {
+    "file": "$AWR_DATA_DIR/phase7/prospective/refs/fog_LEMG_C_lvp.parquet",
+    "rows": 12,
+    "table_sha256": "798ad6cbcf8c1c214c6b5bb29602351655c0d0be4ad717f1d8a222c2d92804b7"
+   },
+   "fog_LEMG_C_v800": {
+    "file": "$AWR_DATA_DIR/phase7/prospective/refs/fog_LEMG_C_v800.parquet",
+    "rows": 12,
+    "table_sha256": "8b7fcee458295837fd880c58f98d5cf3e071aa48ee12381f5cecc563d82ab1bd"
+   }
+  },
+  "event": "V800 night N1 (LVP: A0 and C only, no B: not sealed)"
+ },
+ "frozen_choices_sha256": "2aee8be0284e9f90aad6fda4cb3250348e863c1a91363096e2942fb518e47f35",
+ "note": "LEMD and LEMG have no B and no reference tables in frozen_choices.json: these artefacts (delivered by phases 1-3, unchanged) are pinned here before day 0. The surface freeze is not modified.",
+ "pinned_utc": "2026-12-02T10:49:56Z",
+ "schema": "phase7-prospective-extra-v1",
+ "sha256": "3e95f2a5584bade81178de271ba67a87a43a305d93b2fa803b2f2160faeca5f3",
+ "sites": [
+  "LEMD",
+  "LEMG"
+ ],
+ "wind": {
+  "A0": {
+   "inference_sha256": "645cc437a9b2a70d919c42ab7b084dd32616a4a2996f1c1b2920f42cc235f9d8",
+   "source": "results/phase7/a0/wind_A0.json (frozen sites LEMD, LEMG)"
+  },
+  "B": {
+   "files": {
+    "default.json": "862c3d46dd4d413671d7979ef24b5d7b517739c08cd1502c1ed0fc012cac64ab",
+    "ifs_gefs/emos.json": "58a245cc27250a0b2fb6d7db068b3ce4a417735a07acb0d51d2a7393705a3c99",
+    "ifs_gefs/logistic.json": "2df8b0e3ad04e4be740314ea4d1e253e354811b4733429b078c1adb1efee700a",
+    "ifs_gefs/meta.json": "1b25553b75e5e7ab4a91b84dc0271abbcd7e64c2fa33c58dd85304a356e29cb5",
+    "ifs_gefs/net_L1c.pt": "b72a96046a9823cbb36d2b75ab1d0372e608d852c71195a6c3308bffe86423ab",
+    "ifs_gefs/net_L2.pt": "69258e0f741d9bf232d0bf514827cb78fcff9e5cb192665ca9f15a5c4b5e3e64"
+   },
+   "inference_sha256": "3dc5699580f0ea4e45a06b43fd36022b403c353f903e841d3339906c468ce7f3",
+   "what": "phase-2 delivered models (L1c at LEMD, L2 at LEMG for E3), config ifs_gefs"
+  },
+  "C": {
+   "wind_LEMD_C": {
+    "file": "$AWR_DATA_DIR/phase7/prospective/refs/wind_LEMD_C.parquet",
+    "rows": 162,
+    "table_sha256": "13294751a6892edab8538a15b3dc603c6e92691d74a8641a8e3e8c1ca6a48998"
+   },
+   "wind_LEMG_C": {
+    "file": "$AWR_DATA_DIR/phase7/prospective/refs/wind_LEMG_C.parquet",
+    "rows": 192,
+    "table_sha256": "c4381f52ec7ed28ee612f2513d67276f7f820611d68bbbeb6d5b76b53b58ac31"
+   }
+  },
+  "events": [
+   "E3",
+   "E2_20"
+  ]
+ }
+}

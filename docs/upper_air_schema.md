@@ -76,6 +76,23 @@ The IFS ENS virtual archive is an optional complement (`awr/upper/ifs.py`, 0.25�
 | `contrails` | J6 (phase 6) | `TMP`, `SPFH`, `RH` at 350/300/250/200/150 hPa (15) | 24, 36 | `contrail_points`, `contrail_box` |
 | `icing_cat` | U1 (phases 4-5) | `TMP`, `RH`, `SPFH` at 850/800/700/600/500/400/300; `ICIP`, `ICSEV` at 800/700/600/500/400/300; `UGRD`, `VGRD`, `HGT` at 400/300/250/200/150/100; `TMP` at 250/200/150/100 (55) | 24, 30, 36, 42, 48 | `icing_points`, `cat_points` |
 
+| `icing_iagos` | phase-4 IAGOS addendum (schema **v3**, additive) | `TMP`, `RH`, `SPFH` at 850/800/700/600/500/400/300 (21); `ICIP`, `ICSEV` at 800/700/600/500/400/300 (12); plus `PRES` at the surface, control member only | 24, 30, 36, 42, 48 (only the leads with a profile layer within ± 3 h) | `icing_points`, `surface_points` |
+
+### Schema v3 addition (`icing_iagos`)
+
+Version 3 only **adds** the job `icing_iagos` and the table `surface_points`; it changes nothing in the
+version 2 jobs, tables or directories (`SCHEMA_VERSION` stays "2" for them; only files of `icing_iagos` carry
+`schema_version` "3" in their parquet metadata and manifests; the two versions are never mixed in one
+directory). Points are the centres of the 50 hPa layers of IAGOS ascent / descent profiles
+(`awr/upper/iagos_points.py`: position, time and pressure only), rounded to GEFS cells, `tol_h` = 3,
+`radius` = 1, one init per day at 00 UTC listed with `--inits` (the days and leads that have a layer). No
+route or station cells. Output `upper/icing_iagos/`; `surface_points` holds the control member's `PRES`
+(`pres`, Pa) at the same cells and leads, to mask levels below the terrain.
+
+Targeted contrail runs of the phase-6 IAGOS step use the version 2 `contrails` job unchanged, with an explicit
+init list (`--inits`), a separate directory (`--job-dir`, e.g. `upper/contrails_iagos_iberia/`) and, for the
+France strip, `--box 44,52,-10,10 --no-fixed` (summaries only: `contrail_box`, no `contrail_points`).
+
 ### Vertical coverage and edge rules (no extrapolation anywhere)
 
 | quantity | stored levels | targets covered by ln-p interpolation | rule outside |
@@ -121,6 +138,8 @@ Keys of the per-member tables: `init_time` (UTC), `lead_h`, `valid_time` (UTC), 
 | `cat_points` | 400, 300, 250, 200, 150, 100 | `u`, `v` m/s; `t` K; `gh` gpm; `dudx`, `dudy`, `dvdx`, `dvdy` s⁻¹; `dtdx`, `dtdy` K/m; `dzdx`, `dzdy` gpm/m |
 | `contrail_points` | 350, 300, 250, 200, 150 | `t` K, `q` kg/kg, `rh` % (GEFS), `rhi`, `rhw` (fractions from `t`, `q`, p with Murphy and Koop 2005) |
 | `contrail_box` | 350, 300, 250, 200, 150 | per cell, over members: `n_members`; `rhi_mean`, `rhi_sd`, `rhi_min`, `rhi_max`, `rhi_q10/25/50/75/90`; `f_rhi_ge090/095/100/105` (fraction of members with RHi ≥ 0.90 ... 1.05); `t_mean`, `t_sd`, `q_mean`; `f_sac_eta30/40` (fraction satisfying Schmidt-Appleman with propulsion efficiency 0.3 / 0.4); `f_pc_eta30/40` (Schmidt-Appleman and RHi ≥ 1 in the same member) |
+
+| `surface_points` (v3) | surface | `pres` Pa: GEFS `PRES:surface` of the control member (no `member`, no `level_hpa`; key: `init_time`, `lead_h`, `ilat`, `ilon`) |
 
 The `contrail_box` table has no `member` column (key: `init_time`, `lead_h`, `level_hpa`, `ilat`, `ilon`).
 

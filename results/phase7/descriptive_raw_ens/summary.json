@@ -1,0 +1,20 @@
+{
+ "cells": 10,
+ "fog": "not compared: no raw visibility probability exists (README)",
+ "kind": "descriptive_post_test",
+ "labels_rows": 153510,
+ "predictions_sha256": "6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2",
+ "raw_reference": "p_A0_nocorr: fraction of the 82 pooled IFS ENS + GEFS members, no correction",
+ "recipe": {
+  "block_days": 7,
+  "block_days_sensitivity": 14,
+  "ci": 0.95,
+  "n_boot": 10000,
+  "n_boot_se": 2000,
+  "power": 0.8,
+  "prospective_blocks": 46,
+  "seed": 20261201,
+  "test_anchor": "2025-01-01T00:00:00+00:00",
+  "validation_anchor": "2023-01-01T00:00:00+00:00"
+ }
+}

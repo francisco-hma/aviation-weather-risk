@@ -1,0 +1,14 @@
+{
+ "fog": {
+  "day0": "2026-12-03T00:00:00Z",
+  "frozen_choices_sha256": "2aee8be0284e9f90aad6fda4cb3250348e863c1a91363096e2942fb518e47f35",
+  "freeze": "2026-12-02T02:34:18Z",
+  "note": "fog of LEMD: own window, day 0 until 2028-03-31, one opening, not before 2028-04-03 (plan 9.1); LEMG and the new airports in that same opening"
+ },
+ "wind": {
+  "day0": "2026-12-03T00:00:00Z",
+  "frozen_choices_sha256": "2aee8be0284e9f90aad6fda4cb3250348e863c1a91363096e2942fb518e47f35",
+  "freeze": "2026-12-02T02:34:18Z",
+  "note": "46 weeks = 322 daily passes from day 0 (2026-12-03 .. 2027-10-20); altitude (icing, turbulence, contrails) is not active: no date yet"
+ }
+}

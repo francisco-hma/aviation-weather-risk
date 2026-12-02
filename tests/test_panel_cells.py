@@ -191,8 +191,9 @@ def test_a_cell_twice_or_missing_inputs_are_refused(tmp_path):
 def test_no_cell_text_in_the_module_is_a_literal_verdict_outside_the_vocabulary():
     # every value the module can put in the two fields is in the closed vocabulary of section 10
     vals = {"demostrada (test cerrado)", "demostrada (ventana prospectiva)", "confirmada", "no demostrada",
-            "peor que la climatología", "n/r", "sensibilidad (sin recibo previo)"}
-    assert set(pcell.FIELD1) == vals and set(pcell.FIELD2) == {"demostrada", "no aplica: se sirve el titular"}
+            "peor que la climatología", "n/r", "sensibilidad (sin recibo previo)", "procedimiento verificado"}
+    assert set(pcell.FIELD1) == vals
+    assert set(pcell.FIELD2) == {"demostrada", "no aplica: se sirve el titular", "no aplica: modelo entregado por la fase anterior"}
 
 
 def test_panel_script_build_and_check(tmp_path, capsys):

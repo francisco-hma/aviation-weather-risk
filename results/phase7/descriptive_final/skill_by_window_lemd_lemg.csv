@@ -1,0 +1,11 @@
+risk,icao,arm,window,source,n_cases,n_events,n_blocks,low_events,bss_vs_c,bss_vs_c_lo,bss_vs_c_hi,bss_vs_raw,bss_vs_raw_lo,bss_vs_raw_hi
+wind,LEMD,B,9-24,descriptive_post_test_e6,3070,752,100,False,0.284137,0.197052,0.360998,,,
+wind,LEMD,B,27-48,descriptive_post_test_e6,3761,782,100,False,0.261531,0.18114,0.333135,,,
+wind,LEMD,B,51-72,descriptive_post_test_e6,3755,782,100,False,0.268432,0.188077,0.341233,,,
+wind,LEMD,B,all,descriptive_post_test_e6,10586,2316,100,False,0.271152,0.192367,0.340428,,,
+wind,LEMG,B,9-24,descriptive_post_test_e6,4185,666,100,False,0.461279,0.405043,0.515371,,,
+wind,LEMG,B,27-48,descriptive_post_test_e6,5572,910,100,False,0.328304,0.269421,0.387335,,,
+wind,LEMG,B,51-72,descriptive_post_test_e6,5564,910,100,False,0.295416,0.238297,0.353741,,,
+wind,LEMG,B,all,descriptive_post_test_e6,15321,2486,100,False,0.351848,0.297915,0.405767,,,
+fog,LEMD,B,all,descriptive_post_test_e6,699,10,101,True,0.0833721,-0.13924,0.258711,,,
+fog,LEMG,B,all,descriptive_post_test_e6,699,6,101,True,0.00361792,-0.105555,0.0548496,,,

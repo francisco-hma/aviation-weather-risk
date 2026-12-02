@@ -1,0 +1,22 @@
+{
+ "arm": "B",
+ "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+ "members": {
+  "$AWR_DATA_DIR/phase7/m3/final_fog_N5.pkl": "d97272ecd54cb61b130cb7694f739704ca50f64bcbc28b230ffa2f1d51ab2889",
+  "$AWR_DATA_DIR/phase7/m3/final_fog_N6.pkl": "188f559489831496154b666b9afb910616f692ce7b24fb878e30ccbe742afbe2"
+ },
+ "risk": "fog",
+ "rule": "mean of the final models, option G or L",
+ "site_l_fits": {},
+ "site_options": {
+  "GCLP": "G",
+  "GCTS": "G",
+  "GCXO": "G",
+  "LEAL": "G",
+  "LEBB": "G",
+  "LEBL": "G",
+  "LEIB": "G",
+  "LEPA": "G",
+  "LEVC": "G"
+ }
+}

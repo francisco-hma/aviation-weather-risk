@@ -37,7 +37,7 @@ técnica de `docs/` está en inglés):
 | 4 | Engelamiento en vuelo por nivel de vuelo | hecha | AUC 0.807 [0.782, 0.834] (PIREP de EE. UU.; +0.087 frente a la climatología) | [`docs/icing.md`](docs/icing.md) |
 | 5 | Turbulencia en aire claro por nivel de vuelo | hecha | AUC 0.766 [0.747, 0.782] (PIREP de EE. UU.; +0.129 frente a la climatología) | [`docs/turbulence.md`](docs/turbulence.md) |
 | 6 | Estelas de condensación persistentes | hecha (pasos 1-3) | Paso 1: L1 frente a la climatología BSS +0.307 [+0.265, +0.347] (sondeos de Madrid); paso 2: L1 congelado frente a la climatología BSS +0.475 [+0.376, +0.552] (IAGOS), L1 - ERA5 -0.068 [-0.113, -0.030] | [`docs/contrails.md`](docs/contrails.md) |
-| 7 | Vista integrada a 72 horas por aeropuerto y ruta | prevista | - | - |
+| 7 | Vista integrada a 72 horas por aeropuerto y ruta | en curso (test cerrado hecho; panel de 72 h construido; ventana prospectiva en marcha) | Test cerrado 2025+, BSS(B) - BSS(A0) medio: viento +0.63 [+0.35, +1.30] (8 de 10) · niebla +0.114 [+0.063, +0.182] (2 de 9) | [`docs/airports_results.md`](docs/airports_results.md) · [`docs/panel.md`](docs/panel.md) |
 <!-- END status -->
 
 ## Qué pronostica la fase 1
@@ -221,14 +221,60 @@ Las lecturas son las etiquetas declaradas de antemano: «demostrado» (p corregi
 
 - *En niebla solo hay 2 de 9 aeropuertos reportables* (LEPA, GCXO): el resto no llega a la muestra mínima de noches con y sin niebla.
 - *En viento A0 no transfiere a las Canarias con alisio.* La media de BSS de A0 frente a C la arrastran GCLP -1.70, GCXO -2.69; sin ellos, la media descriptiva de los otros 6 es +0.18.
-- *La regla congelada sirve A0 en GCLP y GCXO (viento), donde A0 es demostrablemente peor que la climatología.* Es una consecuencia de la regla, que no se cambia tras abrir el test. Decisión **post-hoc** (2-12-2026, tomada después de ver el test): en esas celdas el panel muestra por defecto la climatología, rotulada «el modelo anterior no tiene habilidad aquí», y deja cambiar al modelo nuevo, rotulado «mejora no demostrada en este aeropuerto». La ventana prospectiva de 2027 decide si el nuevo pasa a ser el servido.
+- *La regla congelada sirve A0 en GCLP y GCXO (viento), donde A0 es demostrablemente peor que la climatología.* Es una consecuencia de la regla, que no se cambia tras abrir el test. Lo que enseña el panel es una decisión aparte (2-12-2026, ya conocido el test): en todos los aeropuertos la probabilidad mostrada es siempre la del modelo más reciente B (sin selector de modelo), y B conserva el sello que ganó en su propio test («mejora no demostrada en este aeropuerto» donde B - C no está demostrado); la comparación con el modelo anterior A0 y con la climatología C es solo de referencia, en la pantalla «Rendimiento del modelo». Su primera versión (E-3, post-hoc: climatología por defecto en esos dos aeropuertos, rotulada «el modelo anterior no tiene habilidad aquí», con un interruptor al modelo nuevo, rotulado «mejora no demostrada en este aeropuerto») quedó superada el mismo día. La ventana prospectiva de 2027 decide si B pasa a ser el modelo servido.
 - Se sirve B en LEPA, LEZL, LEBB (viento) y en GCXO (niebla); A0 en el resto.
 
 Tabla completa por aeropuerto, resto de limitaciones (lista que no es el top 12, AIP de 2026 aplicado hacia atrás, latencia de METAR asumida, dependencia de la ráfaga IFS, intento de apertura anulado antes del sellado) y desviaciones: [`docs/airports_results.md`](docs/airports_results.md); diseño: [`docs/airports_protocol.md`](docs/airports_protocol.md).
 <!-- END airports -->
 
+## Qué aporta la fase 7: el panel de 72 horas
+
+<!-- BEGIN panel -->
+Una página estática e interactiva que se regenera cada día tras la captura prospectiva y se abre desde disco, sin servidor: los pronósticos de 12 aeropuertos españoles y los peligros en altura sobre España para las próximas 72 horas. Siete pantallas: **Resumen** (mapa grande con las capas en crucero y una tabla de semáforo), **Aeropuerto** (pistas del AIP sobre la ortofoto PNOA, viento vivo y el sello de la celda), **En ruta** (engelamiento, turbulencia y estelas por nivel de vuelo), **Ruta** (corte vertical con el terreno y tira por fases de vuelo), **Histórico** (pronóstico frente al METAR), **Marcador** (provisional) y **Rendimiento del modelo** (habilidad, calibración y todo el protocolo). Inglés por defecto, español con un interruptor.
+
+![Pantalla Resumen del panel](docs/img/phase7_panel_summary.png)
+
+![Pantalla de aeropuerto, viento en LEBL, sobre la ortofoto PNOA](docs/img/phase7_panel_airport_lebl.png)
+
+![Pantalla Ruta, LEMD a GCLP, con el corte vertical y su terreno](docs/img/phase7_panel_route_lemd_gclp.png)
+
+![Pantalla En ruta, turbulencia en FL300](docs/img/phase7_panel_enroute_turbulence.png)
+
+**Qué muestra.** La probabilidad es siempre la del modelo final, sin selector de modelo (por defecto `latest_model` de `awr/panel/data/posthoc.json`, decisión del 2-12-2026; las claves antiguas `m=` y `f=` de la dirección de la página se ignoran). Es el modelo final en 22 de las 23 celdas (12 de viento, 11 de niebla): B en los diez aeropuertos añadidos tras la fase 1, el modelo de la fase 2 ya servido para el viento de LEMD y LEMG, B bajo E-6 para la niebla de LEMG y V800 en la noche N1 con B para la niebla de LEMD. E-3 (climatología por defecto en GCLP y GCXO) queda superada. La excepción es GCLP (fog), donde se muestra la climatología: el test 2025-26 tuvo 0 eventos de niebla allí en 698 noches, así que no se puede juzgar la habilidad («no evaluable», no habilidad). Cada celda conserva su propio sello; sellos del modelo mostrado, de `results/phase7/panel/switch.json`:
+
+| Sello | Celdas |
+|---|---|
+| demostrado | 6 |
+| procedimiento verificado | 2 |
+| no demostrado | 4 |
+| sin evidencia propia | 2 |
+| n/r | 8 |
+| climatología | 1 |
+
+Los colores del semáforo son umbrales de presentación sin autoridad operativa: verde por debajo del 10 %, ámbar del 10 al 40 %, rojo desde el 40 %.
+
+**Rendimiento del modelo.** Descriptivo, calculado después de abrir el test 2025+ (no es un contraste del plan; la verificación confirmatoria es la ventana de 2027): habilidad frente a la climatología, por ventana de plazo (9-24, 27-48 y 51-72 h), curvas de calibración y, en viento, la comparación con el conjunto IFS ENS + GEFS en bruto como «X % menos error». Las comparaciones son solo de referencia y nunca cambian la probabilidad mostrada. En viento el modelo final tiene menos error que el conjunto en bruto en 11 de 12 aeropuertos (intervalo del 95 % por encima de cero en 8), del -0.8 % al 89.3 %. Una celda con menos de 5 eventos en el test dice «no evaluable»: 4 de las 23 celdas de viento y niebla. La niebla no se compara con el conjunto en bruto, que no da probabilidad de visibilidad. Fuentes: `results/phase7/panel/perf_final.json`, `vs_raw.json`, `results/phase7/descriptive_final/` y `results/phase7/descriptive_raw_ens/`.
+
+**Límites.** La altura solo cubre de 24 a 48 h (L48) por el tiempo de descarga; el viento en altura solo existe desde FL240; el corte vertical es un perfil típico sobre un círculo máximo, no un plan de vuelo (su terreno es la celda más alta de ETOPO 2022 de cada recuadro de 0.05 grados); el engelamiento y la turbulencia están verificados solo en EE. UU. y las estelas son una exposición modelada; el viento en nudos es de miembros sin corregir; el marcador es provisional, no confirmatorio. No es un servicio de meteorología aeronáutica.
+
+De dónde sale cada número, cómo se ejecuta (`scripts/phase7_panel.py daily/build/check/zip`; `report` escribe `<root>/build_report.json`; `scripts/phase7_panel_terrain.py` descarga el terreno) y las licencias (PNOA del IGN, CC BY 4.0; ETOPO 2022 de NOAA NCEI, dominio público; OpenFreeMap, OpenMapTiles y OpenStreetMap; Natural Earth; MapLibre; GSAP; Geist): [`docs/panel.md`](docs/panel.md) (en inglés).
+<!-- END panel -->
+
+## Captura del TAF oficial (enmienda E-7)
+
+<!-- BEGIN taf -->
+Desde el 2-12-2026 se captura cada hora el TAF oficial de los 12 aeropuertos desde la API pública del Aviation Weather Center de NOAA (`awr/taf_capture.py`, `scripts/taf_capture.py`, plantilla de launchd `scripts/launchd/com.francisco.awr-taf.plist`), tal como llega, para poder comparar después el modelo con lo que emitieron los predictores. El protocolo de comparación se fijó el 2-12-2026, antes de cualquier comparación: [`docs/taf_comparison_protocol.md`](docs/taf_comparison_protocol.md) (en inglés), SHA-256 `24fe1fd3173eee62be4201858b5218cdd12a415cd4eb02ac2efd875c9dcd1a51`, con sello de tiempo RFC 3161 (freetsa.org) el mismo día. La captura sigue hasta el 2028-03-31; la comparación se abre en 2027 (la niebla, no antes del 2028-04-03). Todavía no se ha comparado nada.
+<!-- END taf -->
+
+## Lo que viene
+
+<!-- BEGIN next -->
+La fase 8 está planificada, no construida: nowcasting de 0 a 6 horas, para viento y niebla, de hora en hora de +1 a +6 h y actualizado cada 30 minutos, a partir de METAR y satélite (radar si resulta viable).
+<!-- END next -->
+
 ## Datos
 
+<!-- BEGIN data -->
 | Fuente | Uso | Licencia |
 |---|---|---|
 | ECMWF IFS ENS, AIFS ENS (datos abiertos, vía el archivo de dynamical.org) | miembros del conjunto, 00 UTC | CC BY 4.0 |
@@ -241,6 +287,10 @@ Tabla completa por aeropuerto, resto de limitaciones (lista que no es el top 12,
 | Datos horarios ERA5 en niveles de presión, Copernicus Climate Change Service (C3S) | referencia de análisis para la comparación con IAGOS, fase 6 paso 2 | licencia Copernicus (gratuita, con atribución) |
 | OpenSky Network, vectores de estado históricos (ADS-B) vía Trino | posiciones de aeronaves para la exposición modelada del tráfico, fase 6 paso 3 | términos de OpenSky: investigación, uso no comercial, cita obligatoria; no se redistribuyen datos crudos |
 | ENAIRE AIP España, AD 2 LEMD/LEMG | rumbos de pista, configuraciones preferentes | véanse las notas de licencia |
+| Capas de mapa del panel (solo en línea): ortofoto PNOA (IGN), OpenFreeMap, OpenMapTiles, OpenStreetMap, Natural Earth | fondo de las pantallas de aeropuerto y de mapa del panel de 72 horas | CC BY 4.0 (PNOA); ODbL (datos de OpenStreetMap); dominio público (Natural Earth); atribución visible en cada mapa; véase [`docs/panel.md`](docs/panel.md) |
+| ETOPO 2022 Global Relief Model, malla de 60 segundos de arco, NOAA NCEI | terreno bajo el corte vertical de la pantalla Ruta del panel de 72 horas | dominio público (NOAA NCEI); se pide cita; véase [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md) |
+| TAF oficial, API pública del Aviation Weather Center de NOAA | captura horaria para la comparación posterior con el modelo (enmienda E-7) | API pública sin clave; piden pocas peticiones y espaciadas; no se encontró texto de licencia; las respuestas en bruto no se redistribuyen |
+<!-- END data -->
 
 Atribución exacta de cada fuente: [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md). La auditoría de datos
 de la fase 0 (qué existe y qué no): [`docs/data_sources.md`](docs/data_sources.md).
@@ -269,6 +319,7 @@ python3.12 -m venv ~/.venvs/awr                                        # entorno
 ~/.venvs/awr/bin/python scripts/phase5_turbulence.py --figures         # figuras de la fase 5 a partir de los resultados guardados
 ~/.venvs/awr/bin/python scripts/phase6_contrails.py --figures          # figuras de la fase 6 a partir de los resultados guardados
 ~/.venvs/awr/bin/python scripts/phase6_iagos.py rescore --note "..."     # tablas del paso 2 de la fase 6 desde entradas guardadas (la apertura está cerrada)
+~/.venvs/awr/bin/python scripts/phase7_panel.py daily                  # fase 7: el panel de 72 horas de hoy (también: build, check, zip)
 ```
 
 Las entradas (series puntuales del conjunto y METAR) se leen de `AWR_DATA_DIR`, fuera del

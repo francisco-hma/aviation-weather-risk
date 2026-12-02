@@ -22,6 +22,7 @@ from awr.upper.schema import (
     RHI_QUANTILES,
     RHI_THRESHOLDS,
     SAC_ETAS,
+    SURFACE_PRESSURE,
     Field,
 )
 
@@ -76,6 +77,23 @@ def contrail_values(grids: Grids, cells: np.ndarray) -> dict[str, np.ndarray]:
         out["rhi"] = rh_ice_from_q(out["t"], out["q"], p)
         out["rhw"] = rh_liquid_from_q(out["t"], out["q"], p)
     return out
+
+
+def surface_frame(grids: Grids, cells: np.ndarray, lat: np.ndarray, lon: np.ndarray, init: pd.Timestamp,
+                  lead_h: int) -> pd.DataFrame:
+    """Control-member surface pressure (Pa) at ``cells`` (table ``surface_points``, schema v3)."""
+    pres = _at(grids[SURFACE_PRESSURE], cells)
+    df = pd.DataFrame({
+        "init_time": init,
+        "lead_h": np.int16(lead_h),
+        "valid_time": init + pd.Timedelta(hours=lead_h),
+        "ilat": cells[:, 0].astype("int16"),
+        "ilon": cells[:, 1].astype("int16"),
+        "grid_lat": np.asarray(lat)[cells[:, 0]].astype("float32"),
+        "grid_lon": np.asarray(lon)[cells[:, 1]].astype("float32"),
+        "pres": pres.astype("float32"),
+    })
+    return df.loc[df["pres"].notna()].reset_index(drop=True)
 
 
 def long_frame(values: dict[str, np.ndarray], cells: np.ndarray, levels, lat: np.ndarray, lon: np.ndarray,

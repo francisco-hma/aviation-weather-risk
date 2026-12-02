@@ -1,0 +1,22 @@
+{
+ "arm": "B",
+ "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+ "members": {
+  "$AWR_DATA_DIR/phase7/m3/final_wind_V5.pkl": "57f3a7c1bc4417f05d397089bd35b72df914b4c5857f5307bed7b18367a9b16a"
+ },
+ "risk": "wind",
+ "rule": "mean of the final models, option G or L",
+ "site_l_fits": {},
+ "site_options": {
+  "GCLP": "G",
+  "GCTS": "G",
+  "GCXO": "G",
+  "LEAL": "G",
+  "LEBB": "G",
+  "LEBL": "G",
+  "LEIB": "G",
+  "LEPA": "G",
+  "LEVC": "G",
+  "LEZL": "G"
+ }
+}

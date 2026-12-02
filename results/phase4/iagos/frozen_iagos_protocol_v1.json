@@ -1,0 +1,187 @@
+{
+ "frozen_at": "2026-12-01T17:56:26+00:00",
+ "settings": {
+  "tolerance_h": 1.0,
+  "refit_mode": "single",
+  "truth": {
+   "sat_hi": 0.95,
+   "dry_lo": 0.8,
+   "t_window_c": [
+    -20.0,
+    0.0
+   ],
+   "min_valid": 5,
+   "min_sat": 3,
+   "temperature": "air_temp_AC",
+   "layer_hpa": 50
+  },
+  "boxes": {
+   "iberia": [
+    35.0,
+    44.5,
+    -10.0,
+    4.5
+   ],
+   "france": [
+    44.0,
+    52.0,
+    -10.0,
+    10.0
+   ],
+   "canaries": [
+    27.5,
+    35.5,
+    -18.5,
+    -5.0
+   ]
+  },
+  "primary": "AUC of SAT (supercooled-saturation proxy), layers 850-400 hPa in the boxes, 00 UTC GEFS, leads 24-48 h (one per layer), valid 2023-02-01..2024-12-31, +-1 h; L2 frozen (v0.4.0) vs C_EU and P; controls L2 - H and L2 - W in SAT and SAT_dura",
+  "verdict_language": "interval > 0: advantage demonstrated; crosses 0: advantage not demonstrated; < 0: worse",
+  "minimum_sample": {
+   "event_times": 20,
+   "weeks": 30,
+   "yes": 100,
+   "no": 100,
+   "profiles": 50,
+   "class_profiles": 30,
+   "class_weeks": 20
+  },
+  "n_boot": 2000,
+  "blocks": "ISO week of the earliest issue time of each indivisible group (flight, UTC day, run)",
+  "embargo_days": 3,
+  "issue_delay_h": 6,
+  "single_split": {
+   "train": [
+    "2022-04-01 00:00:00+00:00",
+    "2024-05-01 00:00:00+00:00"
+   ],
+   "val": [
+    "2024-05-01 00:00:00+00:00",
+    "2024-09-01 00:00:00+00:00"
+   ],
+   "test": [
+    "2024-09-01 00:00:00+00:00",
+    "2025-01-01 00:00:00+00:00"
+   ]
+  },
+  "rolling_origins": [
+   "2024-03-01 00:00:00+00:00",
+   "2024-05-01 00:00:00+00:00",
+   "2024-07-01 00:00:00+00:00",
+   "2024-09-01 00:00:00+00:00",
+   "2024-11-01 00:00:00+00:00"
+  ],
+  "grids": {
+   "l2": [
+    0.0001,
+    0.001,
+    0.01,
+    0.1,
+    1.0
+   ],
+   "gbm": [
+    {
+     "max_depth": 2,
+     "min_samples_leaf": 20
+    },
+    {
+     "max_depth": 2,
+     "min_samples_leaf": 50
+    },
+    {
+     "max_depth": 3,
+     "min_samples_leaf": 20
+    },
+    {
+     "max_depth": 3,
+     "min_samples_leaf": 50
+    }
+   ],
+   "net": [
+    [
+     16
+    ],
+    [
+     32,
+     16
+    ]
+   ],
+   "gbm_backend": "sklearn_hgb",
+   "combination": "phase-4 rule (nested halves by alternating init, else simple mean)",
+   "delivered": "simplest unless a later level is >= 0.005 higher in validation AUC"
+  },
+  "learning_curve": {
+   "sizes": [
+    0.25,
+    0.5,
+    0.75,
+    1.0
+   ],
+   "reps": 10,
+   "seeds": [
+    20261201,
+    20261202,
+    20261203,
+    20261204,
+    20261205,
+    20261206,
+    20261207,
+    20261208,
+    20261209,
+    20261210
+   ],
+   "margin": 0.005,
+   "decides": "network",
+   "unit": "indivisible group"
+  },
+  "fdr_q": 0.05
+ },
+ "decisions": {
+  "T0 tolerance": "+-1 h kept: the minimum sample is met with +-1 h (inventory.csv, section 3)",
+  "T0 refit": "single partition (descriptive): 178 fit-eligible SAT yes before 2024-03-01 < 200 (inventory.csv)",
+  "T2 thresholds": "0.95 / 0.80 kept as an UNSOURCED design choice: no uncertainty of the IAGOS hygrometer was found for ambient 253-273 K (Neis et al. 2015 give 5 % RHL for sensor temperatures -40..0 degC, i.e. cruise air; Helten et al. 1998, abstract only, +-4 % RH for the older MOZAIC sensor in the middle troposphere); variants 0.90 and 1.00 published next to the primary",
+  "T2 time constant": "layers stay 50 hPa: tau = exp(30 - 0.1033 Tsensor) (Neis et al. 2015, eq. 2) at the stagnation temperature of in-window samples: median 2.9 s, 5th percentile of Tsensor (-1.8 degC) 7.2 s, 1st percentile 10.4 s; all below 32 s",
+  "E3 ERA5": "names confirmed by a test request (2022-04, expver 0001); requests split to <= 6000 fields"
+ },
+ "logit_C_train_mean": -1.1542051342968094,
+ "reproduction": {
+  "n_test_reports": 3979,
+  "n_matched": 3979,
+  "max_abs_dp_L1": 3.3306690738754696e-16,
+  "max_abs_dp_L2": 0.0,
+  "auc_L1": 0.806841,
+  "auc_L2": 0.821312,
+  "auc_L1_summary": 0.806841,
+  "auc_L2_summary": 0.821312,
+  "frozen_choices_sha256": "919bd7bdcfcd5adbced25959d3767ee97625005f45e85e3fb66e760156e17856",
+  "frozen_code_sha": {
+   "icing.py": "d5ccbd619aa3eae8",
+   "phase4_icing.py": "b33e62f9c0598461"
+  },
+  "phase4_code_sha_now": {
+   "icing.py": "5d7c1218f9a2aff0",
+   "phase4_icing.py": "795aaadd2bd4e062"
+  },
+  "libraries": {
+   "python": "3.12.13",
+   "numpy": "2.5.5",
+   "pandas": "3.1.1",
+   "scikit-learn": "1.9.1",
+   "scipy": "1.18.1",
+   "torch": "2.15.0"
+  },
+  "n_dev_rows": 3536,
+  "logit_C_train_mean": -1.1542051342968094,
+  "at": "2026-12-01T17:45:28+00:00",
+  "passed": true
+ },
+ "code_sha": {
+  "icing_iagos.py": "d6e2285acb55026f",
+  "phase4_iagos.py": "331004ad8ca74b40",
+  "era5_points.py": "978c1892e8491b85"
+ },
+ "input_manifest_sha256": "9fbd972b3e608fa09fbc847d1a4c9a1fedb53937ae7289aca8e4713ef7219793",
+ "inventory_sha256": "d7f8f3ecdd3ae52618c776af0a5a69abc6be571a78d3fb98071cc325cf2079f1",
+ "protocol_doc_sha256": "db0d100a0c3934f3f4a30c99ded896a1d6c60184b6f8e8ea24a8ac11c278d95c",
+ "frozen_phase4_choices_sha256": "919bd7bdcfcd5adbced25959d3767ee97625005f45e85e3fb66e760156e17856"
+}

@@ -1,0 +1,16 @@
+{
+ "arm": "B",
+ "files": {
+  "default.json": "862c3d46dd4d413671d7979ef24b5d7b517739c08cd1502c1ed0fc012cac64ab",
+  "ifs_gefs/emos.json": "58a245cc27250a0b2fb6d7db068b3ce4a417735a07acb0d51d2a7393705a3c99",
+  "ifs_gefs/logistic.json": "2df8b0e3ad04e4be740314ea4d1e253e354811b4733429b078c1adb1efee700a",
+  "ifs_gefs/meta.json": "1b25553b75e5e7ab4a91b84dc0271abbcd7e64c2fa33c58dd85304a356e29cb5",
+  "ifs_gefs/net_L1c.pt": "b72a96046a9823cbb36d2b75ab1d0372e608d852c71195a6c3308bffe86423ab",
+  "ifs_gefs/net_L2.pt": "69258e0f741d9bf232d0bf514827cb78fcff9e5cb192665ca9f15a5c4b5e3e64"
+ },
+ "inference_sha256": "3dc5699580f0ea4e45a06b43fd36022b403c353f903e841d3339906c468ce7f3",
+ "sites": [
+  "LEMD",
+  "LEMG"
+ ]
+}

@@ -1,0 +1,67 @@
+{
+ "R1": {
+  "l2": 0.001
+ },
+ "R2": {
+  "max_depth": 3,
+  "min_samples_leaf": 20,
+  "n_iter": 117
+ },
+ "R3": {
+  "hidden": [
+   32,
+   16
+  ],
+  "epochs": 31,
+  "best_epochs_val": [
+   29,
+   32,
+   31,
+   40,
+   26
+  ]
+ },
+ "R4": {
+  "rule": "weights",
+  "weights": [
+   0.2,
+   0.8,
+   0.0
+  ],
+  "nested_wins": [
+   true,
+   true
+  ]
+ },
+ "delivered": {
+  "level": "R2",
+  "val_auc": {
+   "R1": 0.9140749601275917,
+   "R2": 0.9312599681020733,
+   "R3": 0.9223285486443381,
+   "R4": 0.9279106858054227
+  },
+  "rule": "simplest level unless a later one is >= 0.005 higher"
+ },
+ "counts": {
+  "n_train": 4172,
+  "n_train_yes": 222,
+  "n_val": 793,
+  "n_val_yes": 33,
+  "train_groups": 445,
+  "val_weeks": 18
+ },
+ "computed_at": "2026-12-01T17:59:28+00:00",
+ "code_sha": {
+  "icing_iagos.py": "d6e2285acb55026f",
+  "phase4_iagos.py": "331004ad8ca74b40"
+ },
+ "libraries": {
+  "python": "3.13.18",
+  "numpy": "2.1.3",
+  "pandas": "3.1.1",
+  "scikit-learn": "1.9.1",
+  "scipy": "1.16.3",
+  "torch": "2.11.0+cpu"
+ }
+}

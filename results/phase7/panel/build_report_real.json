@@ -1,0 +1,133 @@
+{
+ "budgets": [
+  {
+   "budget": 120.0,
+   "item": "time.stage1",
+   "ok": true,
+   "unit": "s",
+   "value": 0.37
+  },
+  {
+   "budget": 60.0,
+   "item": "time.metar_and_score",
+   "ok": true,
+   "unit": "s",
+   "value": 0.34
+  },
+  {
+   "budget": 2400.0,
+   "item": "time.upper_extraction",
+   "ok": null,
+   "unit": "s",
+   "value": null
+  },
+  {
+   "budget": 30.0,
+   "item": "time.stage2",
+   "ok": null,
+   "unit": "s",
+   "value": null
+  },
+  {
+   "budget": 0.6,
+   "item": "size.own_html_css_js",
+   "ok": true,
+   "unit": "MB",
+   "value": 0.2468
+  },
+  {
+   "budget": 1.5,
+   "item": "size.maplibre",
+   "ok": true,
+   "unit": "MB",
+   "value": 1.1281
+  },
+  {
+   "budget": 1.0,
+   "item": "size.static_data",
+   "ok": true,
+   "unit": "MB",
+   "value": 0.26
+  },
+  {
+   "budget": 0.4,
+   "item": "size.surface_day",
+   "ok": true,
+   "unit": "MB",
+   "value": 0.0632
+  },
+  {
+   "budget": 1.0,
+   "item": "size.upper_day",
+   "ok": null,
+   "unit": "MB",
+   "value": 0.0
+  },
+  {
+   "budget": 3.5,
+   "item": "size.initial_load",
+   "ok": true,
+   "unit": "MB",
+   "value": 1.8954
+  },
+  {
+   "budget": 5.0,
+   "item": "size.zip_one_day",
+   "ok": true,
+   "unit": "MB",
+   "value": 0.597
+  },
+  {
+   "budget": 1000.0,
+   "item": "memory.peak_rss",
+   "ok": true,
+   "unit": "MB",
+   "value": 217.5
+  }
+ ],
+ "command": "daily",
+ "days": [
+  "20261202"
+ ],
+ "deviations": [],
+ "free_gb": 31.0,
+ "generated_at": "2026-12-02T11:29:55Z",
+ "kind": "build_report",
+ "notes": [
+  "the upper-air extraction was not run in this pass: its time and download are those of T7's note, not measured here"
+ ],
+ "peak_rss_mb": 217.5,
+ "run_at": "2026-12-02T11:29:53Z",
+ "schema": 1,
+ "sizes_mb": {
+  "archive_gb": 0.002,
+  "initial_load": 1.8954,
+  "maplibre": 1.1281,
+  "other_vendor": 0.1964,
+  "own_html_css_js": 0.2468,
+  "static_data": 0.26,
+  "surface_day": 0.0632,
+  "upper_day": 0.0,
+  "zip_30_days": 0.597,
+  "zip_one_day": 0.597
+ },
+ "synthetic": false,
+ "times": {
+  "metar_and_score": 0.34,
+  "stage1": 0.37,
+  "stage2": null,
+  "upper_extraction": null
+ },
+ "timings_s": {
+  "inputs": 0.009,
+  "obs": 0.319,
+  "score": 0.02,
+  "seals": 0.024,
+  "site_write": 0.09,
+  "surface": 0.185,
+  "verification": 0.065
+ },
+ "total_seconds": 0.72,
+ "upper": null,
+ "within_budget": true
+}

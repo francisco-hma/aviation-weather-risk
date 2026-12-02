@@ -1,0 +1,773 @@
+{
+ "cells": [
+  {
+   "arms": {
+    "A0": "results/phase7/a0/wind_A0.json",
+    "B": "results/phase7/panel/b_phase2_wind.json"
+   },
+   "candidate": null,
+   "event": "E3",
+   "measured": {
+    "caveat": "condicionado a la disponibilidad de ráfaga IFS",
+    "event": "criterio del AIP de la configuración preferente de pistas: cruzado de 20 kt o de cola de 10 kt, rachas incluidas",
+    "range": "plazos de +9 a +72 h",
+    "truth_place": "METAR, LEMD"
+   },
+   "measured_en": {
+    "caveat": "conditional on IFS gust availability",
+    "event": "AIP criterion of the preferential runway configuration: crosswind 20 kt or tailwind 10 kt, gusts included",
+    "range": "leads +9 to +72 h",
+    "truth_place": "METAR, LEMD"
+   },
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "wind",
+   "scope": "LEMD",
+   "served": {
+    "arm": "B",
+    "artifact": "results/phase7/panel/b_phase2_wind.json"
+   },
+   "served_by": "phase_delivery",
+   "zone": "LEMD"
+  },
+  {
+   "arms": {
+    "A0": "results/phase7/a0/fog_L1_S2024.json",
+    "B": "results/phase7/panel/b_fog.json"
+   },
+   "candidate": {
+    "arm": "B",
+    "artifact": "results/phase7/panel/b_fog.json",
+    "test": null
+   },
+   "event": "V800_N1",
+   "measured": {
+    "event": "visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC",
+    "range": "plazos de +9 a +72 h",
+    "truth_place": "METAR, LEMD"
+   },
+   "measured_en": {
+    "event": "visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC",
+    "range": "leads +9 to +72 h",
+    "truth_place": "METAR, LEMD"
+   },
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "fog",
+   "scope": "LEMD",
+   "served": {
+    "arm": "A0",
+    "artifact": "results/phase7/a0/fog_L1_S2024.json"
+   },
+   "zone": "LEMD"
+  },
+  {
+   "arms": {
+    "A0": "results/phase7/a0/wind_A0.json",
+    "B": "results/phase7/panel/b_phase2_wind.json"
+   },
+   "candidate": null,
+   "event": "E3",
+   "measured": {
+    "caveat": "condicionado a la disponibilidad de ráfaga IFS",
+    "event": "criterio del AIP de la configuración preferente de pistas: cruzado de 20 kt o de cola de 10 kt, rachas incluidas",
+    "range": "plazos de +9 a +72 h",
+    "truth_place": "METAR, LEMG"
+   },
+   "measured_en": {
+    "caveat": "conditional on IFS gust availability",
+    "event": "AIP criterion of the preferential runway configuration: crosswind 20 kt or tailwind 10 kt, gusts included",
+    "range": "leads +9 to +72 h",
+    "truth_place": "METAR, LEMG"
+   },
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "wind",
+   "scope": "LEMG",
+   "served": {
+    "arm": "B",
+    "artifact": "results/phase7/panel/b_phase2_wind.json"
+   },
+   "served_by": "phase_delivery",
+   "zone": "LEMG"
+  },
+  {
+   "arms": {
+    "A0": "results/phase7/a0/fog_L1_S2024.json",
+    "B": "results/phase7/panel/b_fog.json"
+   },
+   "candidate": {
+    "arm": "B",
+    "artifact": "results/phase7/panel/b_fog.json",
+    "test": null
+   },
+   "event": "V800_N1",
+   "measured": {
+    "event": "visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC",
+    "range": "plazos de +9 a +72 h",
+    "truth_place": "METAR, LEMG"
+   },
+   "measured_en": {
+    "event": "visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC",
+    "range": "leads +9 to +72 h",
+    "truth_place": "METAR, LEMG"
+   },
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "fog",
+   "scope": "LEMG",
+   "served": {
+    "arm": "A0",
+    "artifact": "results/phase7/a0/fog_L1_S2024.json"
+   },
+   "zone": "LEMG"
+  },
+  {
+   "arms": {
+    "A0": "results/phase7/a0/wind_A0.json",
+    "B": "results/phase7/panel/b_wind.json"
+   },
+   "candidate": {
+    "arm": "B",
+    "artifact": "results/phase7/panel/b_wind.json",
+    "test": "n/r"
+   },
+   "event": "aip_lebl_dia",
+   "measured": {
+    "caveat": "AIP de 2026 aplicado hacia atrás",
+    "event": "criterio de viento del AIP de LEBL, de día",
+    "range": "plazos de +9 a +72 h",
+    "truth_place": "METAR, LEBL"
+   },
+   "measured_en": {
+    "caveat": "2026 AIP applied backwards",
+    "event": "AIP wind criterion of LEBL, daytime",
+    "range": "leads +9 to +72 h",
+    "truth_place": "METAR, LEBL"
+   },
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "wind",
+   "scope": "LEBL",
+   "served": {
+    "arm": "A0",
+    "artifact": "results/phase7/a0/wind_A0.json"
+   },
+   "zone": "LEBL"
+  },
+  {
+   "arms": {
+    "A0": "results/phase7/a0/fog_L1_S2024.json",
+    "B": "results/phase7/panel/b_fog.json"
+   },
+   "candidate": {
+    "arm": "B",
+    "artifact": "results/phase7/panel/b_fog.json",
+    "test": "n/r"
+   },
+   "event": "V800_N1",
+   "measured": {
+    "event": "visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC",
+    "range": "plazos de +9 a +72 h",
+    "truth_place": "METAR, LEBL"
+   },
+   "measured_en": {
+    "event": "visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC",
+    "range": "leads +9 to +72 h",
+    "truth_place": "METAR, LEBL"
+   },
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "fog",
+   "scope": "LEBL",
+   "served": {
+    "arm": "A0",
+    "artifact": "results/phase7/a0/fog_L1_S2024.json"
+   },
+   "zone": "LEBL"
+  },
+  {
+   "arms": {
+    "A0": "results/phase7/a0/wind_A0.json",
+    "B": "results/phase7/panel/b_wind.json"
+   },
+   "candidate": null,
+   "event": "aip_lepa_cola",
+   "measured": {
+    "caveat": "AIP de 2026 aplicado hacia atrás",
+    "event": "viento de cola del AIP de LEPA",
+    "range": "plazos de +9 a +72 h",
+    "truth_place": "METAR, LEPA"
+   },
+   "measured_en": {
+    "caveat": "2026 AIP applied backwards",
+    "event": "AIP tailwind criterion of LEPA",
+    "range": "leads +9 to +72 h",
+    "truth_place": "METAR, LEPA"
+   },
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "wind",
+   "scope": "LEPA",
+   "served": {
+    "arm": "B",
+    "artifact": "results/phase7/panel/b_wind.json"
+   },
+   "zone": "LEPA"
+  },
+  {
+   "arms": {
+    "A0": "results/phase7/a0/fog_L1_S2024.json",
+    "B": "results/phase7/panel/b_fog.json"
+   },
+   "candidate": {
+    "arm": "B",
+    "artifact": "results/phase7/panel/b_fog.json",
+    "test": "demostrada"
+   },
+   "event": "V800_N1",
+   "measured": {
+    "event": "visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC",
+    "range": "plazos de +9 a +72 h",
+    "truth_place": "METAR, LEPA"
+   },
+   "measured_en": {
+    "event": "visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC",
+    "range": "leads +9 to +72 h",
+    "truth_place": "METAR, LEPA"
+   },
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "fog",
+   "scope": "LEPA",
+   "served": {
+    "arm": "A0",
+    "artifact": "results/phase7/a0/fog_L1_S2024.json"
+   },
+   "zone": "LEPA"
+  },
+  {
+   "arms": {
+    "A0": "results/phase7/a0/wind_A0.json",
+    "B": "results/phase7/panel/b_wind.json"
+   },
+   "candidate": {
+    "arm": "B",
+    "artifact": "results/phase7/panel/b_wind.json",
+    "test": "demostrada"
+   },
+   "event": "comun_20_10",
+   "measured": {
+    "event": "viento cruzado de 20 kt o de cola de 10 kt (indicador común)",
+    "range": "plazos de +9 a +72 h",
+    "truth_place": "METAR, LEAL"
+   },
+   "measured_en": {
+    "event": "crosswind of 20 kt or tailwind of 10 kt (common indicator)",
+    "range": "leads +9 to +72 h",
+    "truth_place": "METAR, LEAL"
+   },
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "wind",
+   "scope": "LEAL",
+   "served": {
+    "arm": "A0",
+    "artifact": "results/phase7/a0/wind_A0.json"
+   },
+   "zone": "LEAL"
+  },
+  {
+   "arms": {
+    "A0": "results/phase7/a0/fog_L1_S2024.json",
+    "B": "results/phase7/panel/b_fog.json"
+   },
+   "candidate": {
+    "arm": "B",
+    "artifact": "results/phase7/panel/b_fog.json",
+    "test": "n/r"
+   },
+   "event": "V800_N1",
+   "measured": {
+    "event": "visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC",
+    "range": "plazos de +9 a +72 h",
+    "truth_place": "METAR, LEAL"
+   },
+   "measured_en": {
+    "event": "visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC",
+    "range": "leads +9 to +72 h",
+    "truth_place": "METAR, LEAL"
+   },
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "fog",
+   "scope": "LEAL",
+   "served": {
+    "arm": "A0",
+    "artifact": "results/phase7/a0/fog_L1_S2024.json"
+   },
+   "zone": "LEAL"
+  },
+  {
+   "arms": {
+    "A0": "results/phase7/a0/wind_A0.json",
+    "B": "results/phase7/panel/b_wind.json"
+   },
+   "candidate": {
+    "arm": "B",
+    "artifact": "results/phase7/panel/b_wind.json",
+    "test": "no demostrada"
+   },
+   "event": "comun_20_10",
+   "measured": {
+    "event": "viento cruzado de 20 kt o de cola de 10 kt (indicador común)",
+    "range": "plazos de +9 a +72 h",
+    "truth_place": "METAR, GCLP"
+   },
+   "measured_en": {
+    "event": "crosswind of 20 kt or tailwind of 10 kt (common indicator)",
+    "range": "leads +9 to +72 h",
+    "truth_place": "METAR, GCLP"
+   },
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "wind",
+   "scope": "GCLP",
+   "served": {
+    "arm": "A0",
+    "artifact": "results/phase7/a0/wind_A0.json"
+   },
+   "zone": "GCLP"
+  },
+  {
+   "arms": {
+    "A0": "results/phase7/a0/fog_L1_S2024.json",
+    "B": "results/phase7/panel/b_fog.json"
+   },
+   "candidate": {
+    "arm": "B",
+    "artifact": "results/phase7/panel/b_fog.json",
+    "test": "n/r"
+   },
+   "event": "V800_N1",
+   "measured": {
+    "event": "visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC",
+    "range": "plazos de +9 a +72 h",
+    "truth_place": "METAR, GCLP"
+   },
+   "measured_en": {
+    "event": "visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC",
+    "range": "leads +9 to +72 h",
+    "truth_place": "METAR, GCLP"
+   },
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "fog",
+   "scope": "GCLP",
+   "served": {
+    "arm": "A0",
+    "artifact": "results/phase7/a0/fog_L1_S2024.json"
+   },
+   "zone": "GCLP"
+  },
+  {
+   "arms": {
+    "A0": "results/phase7/a0/wind_A0.json",
+    "B": "results/phase7/panel/b_wind.json"
+   },
+   "candidate": {
+    "arm": "B",
+    "artifact": "results/phase7/panel/b_wind.json",
+    "test": "no demostrada"
+   },
+   "event": "comun_20_10",
+   "measured": {
+    "event": "viento cruzado de 20 kt o de cola de 10 kt (indicador común)",
+    "range": "plazos de +9 a +72 h",
+    "truth_place": "METAR, GCTS"
+   },
+   "measured_en": {
+    "event": "crosswind of 20 kt or tailwind of 10 kt (common indicator)",
+    "range": "leads +9 to +72 h",
+    "truth_place": "METAR, GCTS"
+   },
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "wind",
+   "scope": "GCTS",
+   "served": {
+    "arm": "A0",
+    "artifact": "results/phase7/a0/wind_A0.json"
+   },
+   "zone": "GCTS"
+  },
+  {
+   "arms": {
+    "A0": "results/phase7/a0/fog_L1_S2024.json",
+    "B": "results/phase7/panel/b_fog.json"
+   },
+   "candidate": {
+    "arm": "B",
+    "artifact": "results/phase7/panel/b_fog.json",
+    "test": "n/r"
+   },
+   "event": "V800_N1",
+   "measured": {
+    "event": "visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC",
+    "range": "plazos de +9 a +72 h",
+    "truth_place": "METAR, GCTS"
+   },
+   "measured_en": {
+    "event": "visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC",
+    "range": "leads +9 to +72 h",
+    "truth_place": "METAR, GCTS"
+   },
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "fog",
+   "scope": "GCTS",
+   "served": {
+    "arm": "A0",
+    "artifact": "results/phase7/a0/fog_L1_S2024.json"
+   },
+   "zone": "GCTS"
+  },
+  {
+   "arms": {
+    "A0": "results/phase7/a0/wind_A0.json",
+    "B": "results/phase7/panel/b_wind.json"
+   },
+   "candidate": {
+    "arm": "B",
+    "artifact": "results/phase7/panel/b_wind.json",
+    "test": "no demostrada"
+   },
+   "event": "comun_20_10",
+   "measured": {
+    "event": "viento cruzado de 20 kt o de cola de 10 kt (indicador común)",
+    "range": "plazos de +9 a +72 h",
+    "truth_place": "METAR, GCXO"
+   },
+   "measured_en": {
+    "event": "crosswind of 20 kt or tailwind of 10 kt (common indicator)",
+    "range": "leads +9 to +72 h",
+    "truth_place": "METAR, GCXO"
+   },
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "wind",
+   "scope": "GCXO",
+   "served": {
+    "arm": "A0",
+    "artifact": "results/phase7/a0/wind_A0.json"
+   },
+   "zone": "GCXO"
+  },
+  {
+   "arms": {
+    "A0": "results/phase7/a0/fog_L1_S2024.json",
+    "B": "results/phase7/panel/b_fog.json"
+   },
+   "candidate": null,
+   "event": "V800_N1",
+   "measured": {
+    "event": "visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC",
+    "range": "plazos de +9 a +72 h",
+    "truth_place": "METAR, GCXO"
+   },
+   "measured_en": {
+    "event": "visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC",
+    "range": "leads +9 to +72 h",
+    "truth_place": "METAR, GCXO"
+   },
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "fog",
+   "scope": "GCXO",
+   "served": {
+    "arm": "B",
+    "artifact": "results/phase7/panel/b_fog.json"
+   },
+   "zone": "GCXO"
+  },
+  {
+   "arms": {
+    "A0": "results/phase7/a0/wind_A0.json",
+    "B": "results/phase7/panel/b_wind.json"
+   },
+   "candidate": {
+    "arm": "B",
+    "artifact": "results/phase7/panel/b_wind.json",
+    "test": "no demostrada"
+   },
+   "event": "comun_20_10",
+   "measured": {
+    "event": "viento cruzado de 20 kt o de cola de 10 kt (indicador común)",
+    "range": "plazos de +9 a +72 h",
+    "truth_place": "METAR, LEVC"
+   },
+   "measured_en": {
+    "event": "crosswind of 20 kt or tailwind of 10 kt (common indicator)",
+    "range": "leads +9 to +72 h",
+    "truth_place": "METAR, LEVC"
+   },
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "wind",
+   "scope": "LEVC",
+   "served": {
+    "arm": "A0",
+    "artifact": "results/phase7/a0/wind_A0.json"
+   },
+   "zone": "LEVC"
+  },
+  {
+   "arms": {
+    "A0": "results/phase7/a0/fog_L1_S2024.json",
+    "B": "results/phase7/panel/b_fog.json"
+   },
+   "candidate": {
+    "arm": "B",
+    "artifact": "results/phase7/panel/b_fog.json",
+    "test": "n/r"
+   },
+   "event": "V800_N1",
+   "measured": {
+    "event": "visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC",
+    "range": "plazos de +9 a +72 h",
+    "truth_place": "METAR, LEVC"
+   },
+   "measured_en": {
+    "event": "visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC",
+    "range": "leads +9 to +72 h",
+    "truth_place": "METAR, LEVC"
+   },
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "fog",
+   "scope": "LEVC",
+   "served": {
+    "arm": "A0",
+    "artifact": "results/phase7/a0/fog_L1_S2024.json"
+   },
+   "zone": "LEVC"
+  },
+  {
+   "arms": {
+    "A0": "results/phase7/a0/wind_A0.json",
+    "B": "results/phase7/panel/b_wind.json"
+   },
+   "candidate": null,
+   "event": "comun_20_10",
+   "measured": {
+    "event": "viento cruzado de 20 kt o de cola de 10 kt (indicador común)",
+    "range": "plazos de +9 a +72 h",
+    "truth_place": "METAR, LEZL"
+   },
+   "measured_en": {
+    "event": "crosswind of 20 kt or tailwind of 10 kt (common indicator)",
+    "range": "leads +9 to +72 h",
+    "truth_place": "METAR, LEZL"
+   },
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "wind",
+   "scope": "LEZL",
+   "served": {
+    "arm": "B",
+    "artifact": "results/phase7/panel/b_wind.json"
+   },
+   "zone": "LEZL"
+  },
+  {
+   "arms": {
+    "A0": "results/phase7/a0/wind_A0.json",
+    "B": "results/phase7/panel/b_wind.json"
+   },
+   "candidate": null,
+   "event": "comun_20_10",
+   "measured": {
+    "event": "viento cruzado de 20 kt o de cola de 10 kt (indicador común)",
+    "range": "plazos de +9 a +72 h",
+    "truth_place": "METAR, LEBB"
+   },
+   "measured_en": {
+    "event": "crosswind of 20 kt or tailwind of 10 kt (common indicator)",
+    "range": "leads +9 to +72 h",
+    "truth_place": "METAR, LEBB"
+   },
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "wind",
+   "scope": "LEBB",
+   "served": {
+    "arm": "B",
+    "artifact": "results/phase7/panel/b_wind.json"
+   },
+   "zone": "LEBB"
+  },
+  {
+   "arms": {
+    "A0": "results/phase7/a0/fog_L1_S2024.json",
+    "B": "results/phase7/panel/b_fog.json"
+   },
+   "candidate": {
+    "arm": "B",
+    "artifact": "results/phase7/panel/b_fog.json",
+    "test": "n/r"
+   },
+   "event": "V800_N1",
+   "measured": {
+    "event": "visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC",
+    "range": "plazos de +9 a +72 h",
+    "truth_place": "METAR, LEBB"
+   },
+   "measured_en": {
+    "event": "visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC",
+    "range": "leads +9 to +72 h",
+    "truth_place": "METAR, LEBB"
+   },
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "fog",
+   "scope": "LEBB",
+   "served": {
+    "arm": "A0",
+    "artifact": "results/phase7/a0/fog_L1_S2024.json"
+   },
+   "zone": "LEBB"
+  },
+  {
+   "arms": {
+    "A0": "results/phase7/a0/wind_A0.json",
+    "B": "results/phase7/panel/b_wind.json"
+   },
+   "candidate": {
+    "arm": "B",
+    "artifact": "results/phase7/panel/b_wind.json",
+    "test": "n/r"
+   },
+   "event": "aip_leib_cola",
+   "measured": {
+    "caveat": "AIP de 2026 aplicado hacia atrás",
+    "event": "viento de cola del AIP de LEIB",
+    "range": "plazos de +9 a +72 h",
+    "truth_place": "METAR, LEIB"
+   },
+   "measured_en": {
+    "caveat": "2026 AIP applied backwards",
+    "event": "AIP tailwind criterion of LEIB",
+    "range": "leads +9 to +72 h",
+    "truth_place": "METAR, LEIB"
+   },
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "wind",
+   "scope": "LEIB",
+   "served": {
+    "arm": "A0",
+    "artifact": "results/phase7/a0/wind_A0.json"
+   },
+   "zone": "LEIB"
+  },
+  {
+   "arms": {
+    "A0": "results/phase7/a0/fog_L1_S2024.json",
+    "B": "results/phase7/panel/b_fog.json"
+   },
+   "candidate": {
+    "arm": "B",
+    "artifact": "results/phase7/panel/b_fog.json",
+    "test": "n/r"
+   },
+   "event": "V800_N1",
+   "measured": {
+    "event": "visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC",
+    "range": "plazos de +9 a +72 h",
+    "truth_place": "METAR, LEIB"
+   },
+   "measured_en": {
+    "event": "visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC",
+    "range": "leads +9 to +72 h",
+    "truth_place": "METAR, LEIB"
+   },
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "fog",
+   "scope": "LEIB",
+   "served": {
+    "arm": "A0",
+    "artifact": "results/phase7/a0/fog_L1_S2024.json"
+   },
+   "zone": "LEIB"
+  }
+ ],
+ "generated_from": {
+  "awr/panel/data/posthoc.json": "76f900a560f9c06535bc5d0d86f72b053b9900339b09522390f7d77958fd33fe",
+  "results/phase1/summary.json": "48e279ce9ab43e134dfd34d11077f77cfccea6fa568017969421b6201c5906a2",
+  "results/phase2/scores.csv": "c9015ac0dae31a33572f1b8399fe534a68c5b4dc28837d9c262c45eef853ced0",
+  "results/phase2/sensitivity_coverage.csv": "fe268904525878ed3d0e479f2890a018ca390609bab102b6dde22e4183e7db5f",
+  "results/phase2/summary.json": "bfec35c494ab4daded5803d6bc094f28cbb09c6a2366063507b870e9ed0d09d9",
+  "results/phase3/by_season.csv": "4f879af72cb230737556755719663c391855f8c8c48e5cc17ab3175a2580bf06",
+  "results/phase3/metrics.csv": "dc9e3c0943d658ee5870d8f93a8d3afbb0390f2b0c15cb675214c6c4e2f0cd76",
+  "results/phase3/summary.json": "d7c6bdb87f73f14cce9306a7e6ab73551cce9931e4331d3cbd517ea8ff0bfa7c",
+  "results/phase4/summary.json": "ab0dd02c99024d9400d479d688ba5637ed5fd22fe14e0493d89f47b15ba57b05",
+  "results/phase5/summary.json": "3c666e305569b3b113c9b23958d4a0392d86fcd33896095aee1b995ba4241cd0",
+  "results/phase6/summary.json": "7e1dc099faad75ee6cc7b7c3206fb909bf0dde29130ddd4a8b67820089dac175",
+  "results/phase7/frozen_choices.json": "2aee8be0284e9f90aad6fda4cb3250348e863c1a91363096e2942fb518e47f35",
+  "results/phase7/g0/event_assignment.csv": "714a7343a2078c1601fc4f4774527ae28a0965b9b6e5d22de6b2610499b919b9",
+  "results/phase7/prospective_extra_freeze.json": "651665ae5e099a55c86a6aaea3cb44fb783cba4454a3796d787a7084dd81d6d3",
+  "results/phase7/test/cells.csv": "c1c7957f7b4918cf9c99e670b8500c61005eb53742863976bec353b2ffe7a0d5",
+  "results/phase7/test/contrasts.csv": "0a147c8436dc2dd10b7940ad7c29c4d37e2414fa4debb8e315579ed22f76f7d5",
+  "results/phase7/test/served.csv": "13705d0f4567c6dc306c7b30620b6840040078a45fd8616770c20fa9842a92c0",
+  "results/phase7/test/summary.json": "450196b68908e5be173abb2b40652adc934a753f007dc48d763172c3016ee359",
+  "results/phase7/test_opened.json": "f1a87108b93eb3bac79ff3186654ad863b4e02f99b71ce71f225143a039c2dd1"
+ },
+ "schema": 1
+}

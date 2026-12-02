@@ -1,0 +1,233 @@
+{
+ "version": 2,
+ "frozen_at": "2026-12-01T18:27:56+00:00",
+ "supersedes": {
+  "file": "frozen_iagos_protocol_v1.json",
+  "sha256": "696032c51e4dfdff3e2058238557689c87205ad0d8a37b8d6742db692fe4259d",
+  "version": 1
+ },
+ "reason": "Codex review 1 of G3 was no-go. Version 2 adds the physical development/reserved separation by flight (humidity of reserved flights read only inside --final), an exclusive --final that checks every pin before any label and reserves the opening atomically, pins of the whole import closure, settings, environment, inputs, caches, models and development outputs, the reconciliation with v0.4.0, a learning curve whose C_EU never uses validation layers, a pinned ERA5 snapshot with declared coverage and no verdict, the minimum sample on every table, and corrected wording (RHL thresholds are a design decision; the 2.9 s time constant is an extrapolation). Exposure register in docs/phase4_iagos_protocol.md section 7.",
+ "settings": {
+  "tolerance_h": 1.0,
+  "refit_mode": "single",
+  "truth": {
+   "sat_hi": 0.95,
+   "dry_lo": 0.8,
+   "t_window_c": [
+    -20.0,
+    0.0
+   ],
+   "min_valid": 5,
+   "min_sat": 3,
+   "temperature": "air_temp_AC",
+   "layer_hpa": 50
+  },
+  "boxes": {
+   "iberia": [
+    35.0,
+    44.5,
+    -10.0,
+    4.5
+   ],
+   "france": [
+    44.0,
+    52.0,
+    -10.0,
+    10.0
+   ],
+   "canaries": [
+    27.5,
+    35.5,
+    -18.5,
+    -5.0
+   ]
+  },
+  "primary": "AUC of SAT (supercooled-saturation proxy), layers 850-400 hPa in the boxes, 00 UTC GEFS, leads 24-48 h (one per layer), valid 2023-02-01..2024-12-31, +-1 h; L2 frozen (v0.4.0) vs C_EU and P; controls L2 - H and L2 - W in SAT and SAT_dura",
+  "verdict_language": "interval > 0: advantage demonstrated; crosses 0: advantage not demonstrated; < 0: worse; only on row sets that meet the minimum sample, else descriptive; never for ERA5",
+  "minimum_sample": {
+   "event_times": 20,
+   "weeks": 30,
+   "yes": 100,
+   "no": 100,
+   "profiles": 50,
+   "class_profiles": 30,
+   "class_weeks": 20
+  },
+  "n_boot": 2000,
+  "blocks": "ISO week of the earliest issue time of each indivisible group (flight, UTC day, run)",
+  "embargo_days": 3,
+  "issue_delay_h": 6,
+  "development_cut": "2024-08-29 00:00:00+00:00",
+  "single_split": {
+   "train": [
+    "2022-04-01 00:00:00+00:00",
+    "2024-05-01 00:00:00+00:00"
+   ],
+   "val": [
+    "2024-05-01 00:00:00+00:00",
+    "2024-09-01 00:00:00+00:00"
+   ],
+   "test": [
+    "2024-09-01 00:00:00+00:00",
+    "2025-01-01 00:00:00+00:00"
+   ]
+  },
+  "rolling_origins": [
+   "2024-03-01 00:00:00+00:00",
+   "2024-05-01 00:00:00+00:00",
+   "2024-07-01 00:00:00+00:00",
+   "2024-09-01 00:00:00+00:00",
+   "2024-11-01 00:00:00+00:00"
+  ],
+  "grids": {
+   "l2": [
+    0.0001,
+    0.001,
+    0.01,
+    0.1,
+    1.0
+   ],
+   "gbm": [
+    {
+     "max_depth": 2,
+     "min_samples_leaf": 20
+    },
+    {
+     "max_depth": 2,
+     "min_samples_leaf": 50
+    },
+    {
+     "max_depth": 3,
+     "min_samples_leaf": 20
+    },
+    {
+     "max_depth": 3,
+     "min_samples_leaf": 50
+    }
+   ],
+   "net": [
+    [
+     16
+    ],
+    [
+     32,
+     16
+    ]
+   ],
+   "gbm_backend": "sklearn_hgb",
+   "combination": "phase-4 rule (nested halves by alternating init, else simple mean)",
+   "delivered": "simplest unless a later level is >= 0.005 higher in validation AUC"
+  },
+  "learning_curve": {
+   "sizes": [
+    0.25,
+    0.5,
+    0.75,
+    1.0
+   ],
+   "reps": 10,
+   "seeds": [
+    20261201,
+    20261202,
+    20261203,
+    20261204,
+    20261205,
+    20261206,
+    20261207,
+    20261208,
+    20261209,
+    20261210
+   ],
+   "margin": 0.005,
+   "decides": "network",
+   "unit": "indivisible group",
+   "c_eu_history": "layers of the subsampled training groups only"
+  },
+  "era5": "pinned snapshot (era5_snapshot.json) with status complete / partial / n/d and coverage; no verdict",
+  "fdr_q": 0.05
+ },
+ "iberian_box_value": [
+  "lat_min",
+  "lat_max",
+  "lon_min",
+  "lon_max"
+ ],
+ "decisions": {
+  "T0 tolerance": "+-1 h kept: the minimum sample is met with +-1 h on all valid times 2023-02..2024-12 (counts by window were removed from inventory.csv; see the exposure register)",
+  "T0 refit": "single partition (descriptive): 178 fit-eligible SAT yes before 2024-03-01 < 200",
+  "T2 thresholds": "0.95 / 0.80 are a design decision, not an instrument property: no uncertainty of the IAGOS hygrometer was found for these warm sensor temperatures (Neis et al. 2015: 5 % RHL for sensor temperatures -40..0 degC; Helten et al. 1998, abstract: +-4 % RH, middle troposphere); variants 0.90 and 1.00 are published next to the primary",
+  "T2 time constant": "layers stay 50 hPa. tau = exp(30 - 0.1033 Tsensor) (Neis et al. 2015) was fitted for 233-273 K; at the 5th / 1st percentile of the in-window stagnation temperature (-1.8 / -5.4 degC, inside the range) it gives 7.2 / 10.4 s, against a layer traverse time of 40 / 28 s (5th / 1st percentile, median 80 s). The median (7.0 degC, 2.9 s) is an extrapolation above 273 K and is not used as evidence",
+  "physical separation": "development flights = every profile sample before 2024-08-29 00:00:00+00:00; only their humidity is read before --final (truth_dev.parquet)",
+  "E3 ERA5": "final data only (expver 0001, missing rejected); requests <= 6000 fields; reference A is read from a pinned snapshot with status complete / partial / n/d, never a verdict"
+ },
+ "logit_C_train_mean": -1.1542051342968094,
+ "reproduction_sha256": "b9c1a87f56695f0dbb587d3f1c2e3036c62f632051f7fab190db89b3567f9a85",
+ "pins": {
+  "code": {
+   "awr/icing_iagos.py": "10d5e361f438d4e88e65babe9bdfeca84496520e83817312aa68dd8400f45b4f",
+   "scripts/phase4_iagos.py": "62a8d143be8c7f9c30a73a306e067ee8d9367b013adb1fb543668ad7dc5589e9",
+   "awr/sources/era5_points.py": "c5fb505072e26f525a4b35b79d5d6e4227ec276eb1624efe1a86ccbc8a1d6052",
+   "awr/__init__.py": "186c9e8abf03be8cbc8a54a4257507627c1d5643860b6fc8b89c13f2d1961fd5",
+   "awr/config.py": "4d19192e11fc5b0e3a59a0dda23956020c6d271ba220f22dca36268b2f7586ae",
+   "awr/crosswind.py": "8cd1e8774459223a0ccf5f2acaa8e32ab6a563b1832c71c718c3fb5ff1824309",
+   "awr/icing.py": "5d7c1218f9a2aff022cca181d0ac11c8157c4fe473e23fab2aab7b8567a85b94",
+   "awr/physics/__init__.py": "c36ed7651c350cbeb652b8197dbc66d02da2fdfea000a37ce4a1fbde5013dfc5",
+   "awr/physics/icing.py": "ee6d8ad667afb088ff6d9db5ec44cb15261e7dd256ad3930c19ffa89e943dd7b",
+   "awr/physics/thermo.py": "e7312559c6f7911f1ebd9346577199285921fb08380b786abaa32ad31fcc9c12",
+   "awr/pipeline.py": "aa38b4fbffef2b637225da187e8ac84a6447367c35e2f48fb8ad01ae0de9203e",
+   "awr/postprocess/__init__.py": "8637359fd963234c843a901f17ab001653e36c8a269a0642199fcaaa36741283",
+   "awr/postprocess/api.py": "fd17f26502761ee1b1b70e84fd21ba1352d3311bfe7aee3d35646780aba1ad8d",
+   "awr/postprocess/coherence.py": "754bc1953db1c4bc8b4fafa3b4d9748d664b6acb491f5604ae11ce548904f6eb",
+   "awr/postprocess/drn.py": "6d6d83a4df4ed93113aefac8b5fd9783babd5060cf484605c33289ac4f9b7ce7",
+   "awr/postprocess/emos.py": "458812a651331d4c55ffc4f35f182213557f7508662f9edec2cea960c6e9d2f0",
+   "awr/postprocess/families.py": "cefd2f30a8e4485d759461a35185413ca043d2a660d62fba2d8a443608df6eac",
+   "awr/postprocess/features.py": "977b83fea456adf7060ab249fc97df5237f8f43e981ff218c9e1707cdbf69005",
+   "awr/postprocess/logistic.py": "2abbaa5e0f26d10d60ecace81ffa7cbbcf2cdc8787a278171e372ba2f64422b4",
+   "awr/postprocess/walkforward.py": "3e075390d1332610f1adda8edb8a90c22012e28ae7cf445d2c4258fcca666577",
+   "awr/runways.py": "ec05ac19630348a30fb31d4d8f9098ffb5ce0f5451a610837c4e53e74873b82e",
+   "awr/sources/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "awr/upper/__init__.py": "30d2976b987da560dea9dc1108d7a042b1eb0d68d8e8e48f00f89071ed17b215",
+   "awr/upper/gefs.py": "c1c829b295007bb905a15a5fad78d9fb60d7bec2f5ada95eb16d5c153aee1979",
+   "awr/upper/iagos_points.py": "28c9a936ee50c5e572058d174306b2168b2bdd12f534583385281c6781aeaa2f",
+   "awr/upper/points.py": "b0367cf096bd0769f008a2016f36f5bd27bb19d9301dc2d5211480f889bce897",
+   "awr/upper/schema.py": "933b3277b5c97d8719cbe12c57d7194c0ad3266d7dd140f9a340964951207e88",
+   "awr/verify.py": "041248bd6be40a2dde107010985712b3690357be1319ad7c3f14e5b754f723f9",
+   "scripts/phase4_icing.py": "795aaadd2bd4e062fbbce2a2f5e5ae066c525e077122c8b6a3e394f09f86f694"
+  },
+  "work": {
+   "flights.parquet": "058295d98594c88270c17fd123d91bb9ddae3500965f061c94423ad215250c4f",
+   "all_files.parquet": "83c50042db854d1791fceb44df866c271f92bb99d8afa96e131139c8a6698657",
+   "geometry_samples.parquet": "94a7c744b112398dabd1a80a3e25c28d95c35c34aa2f1ed096a0377d41812e88",
+   "layers.parquet": "7373b0c4b42dd7200e9f5c77ad2516f7d58fe543b01a2fcf8ba3b32e93795ce3",
+   "features.parquet": "c1fcf1a04b51a897ea835d119a16ae769593c2832ea692d5de710a293f411175",
+   "c_us.parquet": "84033e94097f7b51bee536237f682e0f1ca5189c15bbcff3fef585a907ad01eb",
+   "frozen_models.pkl": "6ca4175aac32b46f085649e5cc6a078000da1ec402afebf7b261022f7a15ce1b",
+   "pirep_history.parquet": "db1507ac99d98870e467d08a5cd33293cbd5bd9d2fc04f3409e7ac5143cb66df",
+   "us_test_X.parquet": "f0dd1ba044fdff760ad384c4c25fc5413901cf8758439a257492aebb732ffa83",
+   "truth_dev.parquet": "2bb36154110c5d2bb8a8efed707508987ba7cd63e78e65c2388e3353e3445ff3",
+   "reserved_flights.json": "c92a58adf754ffd87f3fc2077275d9d844565645dd2981821dd85456b0f78b7d"
+  },
+  "results": {
+   "reproduction.json": "b9c1a87f56695f0dbb587d3f1c2e3036c62f632051f7fab190db89b3567f9a85",
+   "reconciliation_v040.json": "b67b7a5816736b04bcfd428724130ca9c0513229ac46596872e081096dd99aeb",
+   "input_manifest.json": "9fbd972b3e608fa09fbc847d1a4c9a1fedb53937ae7289aca8e4713ef7219793",
+   "inventory.csv": "89a0034517e761fc024f7a0b020dd4d0a3caa54fc3baffc289c8987bf2e28886",
+   "inventory_files.csv": "e2a0c7cae04908085dedd024b8b475df02943aaa7a449f346de61d7e1a3c8f3e"
+  },
+  "phase4_frozen_choices": "919bd7bdcfcd5adbced25959d3767ee97625005f45e85e3fb66e760156e17856",
+  "protocol_doc": "e02fd47f1db2e537e951671559328fa3d1900d6c4924e4178a22b16b0b46dbcf",
+  "environment": {
+   "libraries": {
+    "python": "3.12.13",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.18.1",
+    "torch": "2.15.0"
+   },
+   "platform": "macOS-14.2.1-arm64-arm-64bit",
+   "machine": "arm64",
+   "executable": "/Users/franciscoherasmartinez-amo/.venvs/awr/bin/python"
+  }
+ }
+}

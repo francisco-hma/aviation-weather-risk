@@ -1,0 +1,25 @@
+| Celda | Habilidad frente a C | Mejora frente al titular anterior | Qué se midió y dónde | Candidato |
+|---|---|---|---|---|
+| GCLP · fog | n/r | no aplica: se sirve el titular | METAR, GCLP · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h | B `23f20a072960`: n/r |
+| GCLP · wind | peor que la climatología | no aplica: se sirve el titular | METAR, GCLP · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h | B `7df3c6f094a8`: no demostrada |
+| GCTS · fog | n/r | no aplica: se sirve el titular | METAR, GCTS · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h | B `23f20a072960`: n/r |
+| GCTS · wind | no demostrada | no aplica: se sirve el titular | METAR, GCTS · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h | B `7df3c6f094a8`: no demostrada |
+| GCXO · fog | demostrada (test cerrado) | demostrada | METAR, GCXO · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h | — |
+| GCXO · wind | peor que la climatología | no aplica: se sirve el titular | METAR, GCXO · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h | B `7df3c6f094a8`: no demostrada |
+| LEAL · fog | n/r | no aplica: se sirve el titular | METAR, LEAL · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h | B `23f20a072960`: n/r |
+| LEAL · wind | no demostrada | no aplica: se sirve el titular | METAR, LEAL · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h | B `7df3c6f094a8`: demostrada |
+| LEBB · fog | n/r | no aplica: se sirve el titular | METAR, LEBB · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h | B `23f20a072960`: n/r |
+| LEBB · wind | demostrada (test cerrado) | demostrada | METAR, LEBB · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h | — |
+| LEBL · fog | n/r | no aplica: se sirve el titular | METAR, LEBL · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h | B `23f20a072960`: n/r |
+| LEBL · wind | n/r | no aplica: se sirve el titular | METAR, LEBL · criterio de viento del AIP de LEBL, de día · plazos de +9 a +72 h · AIP de 2026 aplicado hacia atrás | B `7df3c6f094a8`: n/r |
+| LEIB · fog | n/r | no aplica: se sirve el titular | METAR, LEIB · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h | B `23f20a072960`: n/r |
+| LEIB · wind | n/r | no aplica: se sirve el titular | METAR, LEIB · viento de cola del AIP de LEIB · plazos de +9 a +72 h · AIP de 2026 aplicado hacia atrás | B `7df3c6f094a8`: n/r |
+| LEMD · fog | no demostrada (sin evidencia propia) | no aplica: se sirve el titular | METAR, LEMD · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h | B `23f20a072960`: sin test: pendiente de la ventana |
+| LEMD · wind | procedimiento verificado (procedimiento verificado en ajustes rodantes, no en este ajuste) | no aplica: modelo entregado por la fase anterior | METAR, LEMD · criterio del AIP de la configuración preferente de pistas: cruzado de 20 kt o de cola de 10 kt, rachas incluidas · plazos de +9 a +72 h · condicionado a la disponibilidad de ráfaga IFS | — |
+| LEMG · fog | peor que la climatología (procedimiento verificado en ajustes rodantes, no en este ajuste) | no aplica: se sirve el titular | METAR, LEMG · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h | B `23f20a072960`: sin test: pendiente de la ventana |
+| LEMG · wind | procedimiento verificado (procedimiento verificado en ajustes rodantes, no en este ajuste) | no aplica: modelo entregado por la fase anterior | METAR, LEMG · criterio del AIP de la configuración preferente de pistas: cruzado de 20 kt o de cola de 10 kt, rachas incluidas · plazos de +9 a +72 h · condicionado a la disponibilidad de ráfaga IFS | — |
+| LEPA · fog | no demostrada | no aplica: se sirve el titular | METAR, LEPA · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h | B `23f20a072960`: demostrada |
+| LEPA · wind | demostrada (test cerrado) | demostrada | METAR, LEPA · viento de cola del AIP de LEPA · plazos de +9 a +72 h · AIP de 2026 aplicado hacia atrás | — |
+| LEVC · fog | n/r | no aplica: se sirve el titular | METAR, LEVC · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h | B `23f20a072960`: n/r |
+| LEVC · wind | no demostrada | no aplica: se sirve el titular | METAR, LEVC · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h | B `7df3c6f094a8`: no demostrada |
+| LEZL · wind | demostrada (test cerrado) | demostrada | METAR, LEZL · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h | — |

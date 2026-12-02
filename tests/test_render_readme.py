@@ -54,7 +54,7 @@ def test_both_readmes_share_figures_links_and_regions():
 def test_generated_blocks_carry_the_same_decimals_in_both_languages():
     exp = R.expected(R.load())
     dec = lambda t: re.findall(r"[-+]?\d+\.\d+", t)  # noqa: E731
-    for name in ("key-results", "status", "phase3", "phase4", "phase5", "phase6", "airports"):
+    for name in ("key-results", "status", "phase3", "phase4", "phase5", "phase6", "airports", "panel"):
         assert dec(exp["en"][1][name]) == dec(exp["es"][1][name]), name
     for key, val in exp["en"][0].items():
         assert dec(val) == dec(exp["es"][0][key]), key
@@ -173,3 +173,22 @@ def test_static_number_detector():
 def test_unknown_placeholder_fails():
     with pytest.raises(KeyError):
         R.render("<!--v:nope-->1<!--/v-->", {}, {})
+
+
+def test_panel_block_and_phase7_status_row():
+    """Phase 7 panel: counts from results/phase7/panel, thresholds from the palette, images present and under 300 KB."""
+    d = R.load()
+    exp = R.expected(d)
+    for lang, wip in (("en", "in progress (closed test done"), ("es", "en curso (test cerrado hecho")):
+        block = exp[lang][1]["panel"]
+        row = [x for x in exp[lang][1]["status"].splitlines() if x.startswith("| 7 |")][0]
+        assert wip in row and "docs/panel.md" in row and "+0.63 [+0.35, +1.30]" in row
+        assert "24 a 48 h (L48)" in block if lang == "es" else "24 to 48 h only (L48)" in block
+        assert "FL240" in block and "docs/panel.md" in block and "10 %" in block and "40 %" in block
+        for name in R.PANEL_IMAGES:
+            img = R.REPO / "docs" / "img" / f"{name}.png"
+            assert f"docs/img/{name}.png" in block and img.is_file() and img.stat().st_size <= 300 * 1024, name
+    served = R.p7_served_block(d)
+    assert "superseded by a decision of Francisco" in served and "E-6" in served and "V800 on night N1" in served
+    for lang in ("en", "es"):
+        assert "E-3" in R.p7_readme_block(d, lang)

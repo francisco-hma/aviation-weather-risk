@@ -1,0 +1,3459 @@
+{
+ "evidence": [
+  {
+   "contrast": "B-C",
+   "event": "E3",
+   "figures": [
+    {
+     "column": "skill_clim",
+     "name": "bss",
+     "source": "results/phase2/scores.csv#ifs_gefs.LEMD.E3.BS.all.L1c",
+     "value": 0.4671
+    },
+    {
+     "column": "skill_clim_lo",
+     "name": "bss_lo",
+     "source": "results/phase2/scores.csv#ifs_gefs.LEMD.E3.BS.all.L1c",
+     "value": 0.42739
+    },
+    {
+     "column": "skill_clim_hi",
+     "name": "bss_hi",
+     "source": "results/phase2/scores.csv#ifs_gefs.LEMD.E3.BS.all.L1c",
+     "value": 0.50319
+    },
+    {
+     "column": "n",
+     "name": "n_cases",
+     "source": "results/phase2/scores.csv#ifs_gefs.LEMD.E3.BS.all.L1c",
+     "value": 24065.0
+    },
+    {
+     "column": "n_events",
+     "name": "n_events",
+     "source": "results/phase2/scores.csv#ifs_gefs.LEMD.E3.BS.all.L1c",
+     "value": 5054.0
+    }
+   ],
+   "fits": "rolling fits of the same procedure, not the served hash",
+   "inference_sha256": "3dc5699580f0ea4e45a06b43fd36022b403c353f903e841d3339906c468ce7f3",
+   "kind": "procedure_test",
+   "link": "results/phase2/scores.csv#ifs_gefs.LEMD.E3.BS.all.L1c",
+   "n_cases": 24065,
+   "n_events": 5054,
+   "opened": "2026-12-01",
+   "phase": 2,
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEMD",
+   "sealed": false,
+   "verdict": "demostrada",
+   "years": "2022-2026"
+  },
+  {
+   "contrast": "B-L0",
+   "event": "E3",
+   "figures": [
+    {
+     "column": "bss_l0",
+     "name": "bss",
+     "source": "results/phase2/sensitivity_coverage.csv#ifs_gefs.LEMD.2022-2026.L1c",
+     "value": 0.29961
+    },
+    {
+     "column": "bss_l0_lo",
+     "name": "bss_lo",
+     "source": "results/phase2/sensitivity_coverage.csv#ifs_gefs.LEMD.2022-2026.L1c",
+     "value": 0.27345
+    },
+    {
+     "column": "bss_l0_hi",
+     "name": "bss_hi",
+     "source": "results/phase2/sensitivity_coverage.csv#ifs_gefs.LEMD.2022-2026.L1c",
+     "value": 0.32416
+    }
+   ],
+   "fits": "rolling fits of the same procedure, not the served hash",
+   "inference_sha256": "3dc5699580f0ea4e45a06b43fd36022b403c353f903e841d3339906c468ce7f3",
+   "kind": "procedure_test",
+   "link": "results/phase2/sensitivity_coverage.csv#ifs_gefs.LEMD.2022-2026.L1c",
+   "n_cases": 24065,
+   "n_events": 5054,
+   "opened": "2026-12-01",
+   "phase": 2,
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEMD",
+   "sealed": false,
+   "verdict": "demostrada",
+   "years": "2022-2026"
+  },
+  {
+   "contrast": "A0-C",
+   "event": "LVP_N1",
+   "figures": [
+    {
+     "column": "bss_C",
+     "name": "bss",
+     "source": "results/phase3/metrics.csv#PRIMARY LEMD lvp N1 morning Oct-Mar|L1|final",
+     "value": 0.16944608529134597
+    },
+    {
+     "column": "bss_C_lo",
+     "name": "bss_lo",
+     "source": "results/phase3/metrics.csv#PRIMARY LEMD lvp N1 morning Oct-Mar|L1|final",
+     "value": 0.08057140258529416
+    },
+    {
+     "column": "bss_C_hi",
+     "name": "bss_hi",
+     "source": "results/phase3/metrics.csv#PRIMARY LEMD lvp N1 morning Oct-Mar|L1|final",
+     "value": 0.24007829018937032
+    },
+    {
+     "column": "n",
+     "name": "n_cases",
+     "source": "results/phase3/metrics.csv#PRIMARY LEMD lvp N1 morning Oct-Mar|L1|final",
+     "value": 790.0
+    },
+    {
+     "column": "n_events",
+     "name": "n_events",
+     "source": "results/phase3/metrics.csv#PRIMARY LEMD lvp N1 morning Oct-Mar|L1|final",
+     "value": 53.0
+    }
+   ],
+   "fits": "rolling fits of the same procedure, not the served hash",
+   "inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+   "kind": "procedure_test",
+   "link": "results/phase3/metrics.csv#PRIMARY LEMD lvp N1 morning Oct-Mar|L1|final",
+   "n_cases": 790,
+   "n_events": 53,
+   "opened": "2026-12-01",
+   "phase": 3,
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEMD",
+   "sealed": false,
+   "verdict": "demostrada",
+   "years": "2022-2026"
+  },
+  {
+   "contrast": "B-C",
+   "event": "E3",
+   "figures": [
+    {
+     "column": "skill_clim",
+     "name": "bss",
+     "source": "results/phase2/scores.csv#ifs_gefs.LEMG.E3.BS.all.L2",
+     "value": 0.59328
+    },
+    {
+     "column": "skill_clim_lo",
+     "name": "bss_lo",
+     "source": "results/phase2/scores.csv#ifs_gefs.LEMG.E3.BS.all.L2",
+     "value": 0.5577
+    },
+    {
+     "column": "skill_clim_hi",
+     "name": "bss_hi",
+     "source": "results/phase2/scores.csv#ifs_gefs.LEMG.E3.BS.all.L2",
+     "value": 0.62721
+    },
+    {
+     "column": "n",
+     "name": "n_cases",
+     "source": "results/phase2/scores.csv#ifs_gefs.LEMG.E3.BS.all.L2",
+     "value": 34458.0
+    },
+    {
+     "column": "n_events",
+     "name": "n_events",
+     "source": "results/phase2/scores.csv#ifs_gefs.LEMG.E3.BS.all.L2",
+     "value": 6037.0
+    }
+   ],
+   "fits": "rolling fits of the same procedure, not the served hash",
+   "inference_sha256": "3dc5699580f0ea4e45a06b43fd36022b403c353f903e841d3339906c468ce7f3",
+   "kind": "procedure_test",
+   "link": "results/phase2/scores.csv#ifs_gefs.LEMG.E3.BS.all.L2",
+   "n_cases": 34458,
+   "n_events": 6037,
+   "opened": "2026-12-01",
+   "phase": 2,
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEMG",
+   "sealed": false,
+   "verdict": "demostrada",
+   "years": "2022-2026"
+  },
+  {
+   "contrast": "B-L0",
+   "event": "E3",
+   "figures": [
+    {
+     "column": "bss_l0",
+     "name": "bss",
+     "source": "results/phase2/sensitivity_coverage.csv#ifs_gefs.LEMG.2022-2026.L2",
+     "value": 0.16437
+    },
+    {
+     "column": "bss_l0_lo",
+     "name": "bss_lo",
+     "source": "results/phase2/sensitivity_coverage.csv#ifs_gefs.LEMG.2022-2026.L2",
+     "value": 0.13828
+    },
+    {
+     "column": "bss_l0_hi",
+     "name": "bss_hi",
+     "source": "results/phase2/sensitivity_coverage.csv#ifs_gefs.LEMG.2022-2026.L2",
+     "value": 0.1915
+    }
+   ],
+   "fits": "rolling fits of the same procedure, not the served hash",
+   "inference_sha256": "3dc5699580f0ea4e45a06b43fd36022b403c353f903e841d3339906c468ce7f3",
+   "kind": "procedure_test",
+   "link": "results/phase2/sensitivity_coverage.csv#ifs_gefs.LEMG.2022-2026.L2",
+   "n_cases": 34458,
+   "n_events": 6037,
+   "opened": "2026-12-01",
+   "phase": 2,
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEMG",
+   "sealed": false,
+   "verdict": "demostrada",
+   "years": "2022-2026"
+  },
+  {
+   "contrast": "A0-C",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "bss_C",
+     "name": "bss",
+     "source": "results/phase3/metrics.csv#LEMG v800 all-year|L1|final",
+     "value": -0.09946747509614928
+    },
+    {
+     "column": "bss_C_lo",
+     "name": "bss_lo",
+     "source": "results/phase3/metrics.csv#LEMG v800 all-year|L1|final",
+     "value": -0.20602970555706915
+    },
+    {
+     "column": "bss_C_hi",
+     "name": "bss_hi",
+     "source": "results/phase3/metrics.csv#LEMG v800 all-year|L1|final",
+     "value": -0.04115843479038602
+    },
+    {
+     "column": "n",
+     "name": "n_cases",
+     "source": "results/phase3/metrics.csv#LEMG v800 all-year|L1|final",
+     "value": 1614.0
+    },
+    {
+     "column": "n_events",
+     "name": "n_events",
+     "source": "results/phase3/metrics.csv#LEMG v800 all-year|L1|final",
+     "value": 20.0
+    }
+   ],
+   "fits": "rolling fits of the same procedure, not the served hash",
+   "inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+   "kind": "procedure_test",
+   "link": "results/phase3/metrics.csv#LEMG v800 all-year|L1|final",
+   "n_cases": 1614,
+   "n_events": 20,
+   "opened": "2026-12-01",
+   "phase": 3,
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEMG",
+   "sealed": false,
+   "verdict": "peor",
+   "years": "2022-2026"
+  },
+  {
+   "contrast": "A0-C",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.LEBL.V800.N1",
+     "value": 698
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.LEBL.V800.N1",
+     "value": 8
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.LEBL.V800.N1",
+     "value": 690
+    }
+   ],
+   "inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.LEBL.A0-C",
+   "n_cases": 698,
+   "n_events": 8,
+   "n_without": 690,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEBL",
+   "sealed": true,
+   "verdict": "n/r"
+  },
+  {
+   "contrast": "B-C",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.LEBL.V800.N1",
+     "value": 698
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.LEBL.V800.N1",
+     "value": 8
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.LEBL.V800.N1",
+     "value": 690
+    }
+   ],
+   "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.LEBL.B-C",
+   "n_cases": 698,
+   "n_events": 8,
+   "n_without": 690,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEBL",
+   "sealed": true,
+   "verdict": "n/r"
+  },
+  {
+   "contrast": "B-A0",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.LEBL.V800.N1",
+     "value": 698
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.LEBL.V800.N1",
+     "value": 8
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.LEBL.V800.N1",
+     "value": 690
+    }
+   ],
+   "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.LEBL.B-A0",
+   "margin_ok": true,
+   "n_cases": 698,
+   "n_events": 8,
+   "n_without": 690,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEBL",
+   "sealed": true,
+   "verdict": "n/r"
+  },
+  {
+   "contrast": "A0-C",
+   "event": "aip_lebl_dia",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.LEBL.main",
+     "value": 10601
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.LEBL.main",
+     "value": 833
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.LEBL.main",
+     "value": 2938
+    }
+   ],
+   "inference_sha256": "645cc437a9b2a70d919c42ab7b084dd32616a4a2996f1c1b2920f42cc235f9d8",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.LEBL.A0-C",
+   "n_cases": 10601,
+   "n_events": 833,
+   "n_without": 2938,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEBL",
+   "sealed": true,
+   "verdict": "n/r"
+  },
+  {
+   "contrast": "B-C",
+   "event": "aip_lebl_dia",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.LEBL.main",
+     "value": 10601
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.LEBL.main",
+     "value": 833
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.LEBL.main",
+     "value": 2938
+    }
+   ],
+   "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.LEBL.B-C",
+   "n_cases": 10601,
+   "n_events": 833,
+   "n_without": 2938,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEBL",
+   "sealed": true,
+   "verdict": "n/r"
+  },
+  {
+   "contrast": "B-A0",
+   "event": "aip_lebl_dia",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.LEBL.main",
+     "value": 10601
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.LEBL.main",
+     "value": 833
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.LEBL.main",
+     "value": 2938
+    }
+   ],
+   "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.LEBL.B-A0",
+   "margin_ok": true,
+   "n_cases": 10601,
+   "n_events": 833,
+   "n_without": 2938,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEBL",
+   "sealed": true,
+   "verdict": "n/r"
+  },
+  {
+   "contrast": "A0-C",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.fog.LEPA.A0-C",
+     "value": -0.0018372671927818468
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.fog.LEPA.A0-C",
+     "value": -0.005237579743954474
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.fog.LEPA.A0-C",
+     "value": 0.0010586283203924054
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.fog.LEPA.A0-C",
+     "value": 1.0
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.LEPA.V800.N1",
+     "value": 698
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.LEPA.V800.N1",
+     "value": 20
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.LEPA.V800.N1",
+     "value": 678
+    }
+   ],
+   "inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.LEPA.A0-C",
+   "n_cases": 698,
+   "n_events": 20,
+   "n_without": 678,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEPA",
+   "sealed": true,
+   "verdict": "no demostrada"
+  },
+  {
+   "contrast": "B-C",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.fog.LEPA.B-C",
+     "value": -0.002391258031764984
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.fog.LEPA.B-C",
+     "value": -0.003763020187245282
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.fog.LEPA.B-C",
+     "value": -0.0012260870201244675
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.fog.LEPA.B-C",
+     "value": 0.0026997300269973002
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.LEPA.V800.N1",
+     "value": 698
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.LEPA.V800.N1",
+     "value": 20
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.LEPA.V800.N1",
+     "value": 678
+    }
+   ],
+   "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.LEPA.B-C",
+   "n_cases": 698,
+   "n_events": 20,
+   "n_without": 678,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEPA",
+   "sealed": true,
+   "verdict": "demostrada"
+  },
+  {
+   "contrast": "B-A0",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.fog.LEPA.B-A0",
+     "value": -0.0005539908389831378
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.fog.LEPA.B-A0",
+     "value": -0.002663864285781663
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.fog.LEPA.B-A0",
+     "value": 0.0017948951307417875
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.fog.LEPA.B-A0",
+     "value": 1.0
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.LEPA.V800.N1",
+     "value": 698
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.LEPA.V800.N1",
+     "value": 20
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.LEPA.V800.N1",
+     "value": 678
+    },
+    {
+     "column": "bss_B",
+     "name": "bss_B",
+     "source": "results/phase7/test/served.csv#fog.LEPA",
+     "value": 0.08697733962951593
+    },
+    {
+     "column": "bss_A0",
+     "name": "bss_A0",
+     "source": "results/phase7/test/served.csv#fog.LEPA",
+     "value": 0.06682700507180539
+    },
+    {
+     "column": "skill_gap",
+     "name": "skill_gap",
+     "source": "results/phase7/test/served.csv#fog.LEPA",
+     "value": 0.020150334557710536
+    },
+    {
+     "column": "margin",
+     "name": "margin",
+     "source": "results/phase7/test/served.csv#fog.LEPA",
+     "value": 0.01
+    }
+   ],
+   "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.LEPA.B-A0",
+   "margin_ok": true,
+   "n_cases": 698,
+   "n_events": 20,
+   "n_without": 678,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEPA",
+   "sealed": true,
+   "verdict": "no demostrada"
+  },
+  {
+   "contrast": "A0-C",
+   "event": "aip_lepa_cola",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEPA.A0-C",
+     "value": -0.03664256962672699
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEPA.A0-C",
+     "value": -0.04804130990854298
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEPA.A0-C",
+     "value": -0.02578985455028871
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEPA.A0-C",
+     "value": 0.0029997000299970007
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.LEPA.main",
+     "value": 15349
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.LEPA.main",
+     "value": 589
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.LEPA.main",
+     "value": 4999
+    }
+   ],
+   "inference_sha256": "645cc437a9b2a70d919c42ab7b084dd32616a4a2996f1c1b2920f42cc235f9d8",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.LEPA.A0-C",
+   "n_cases": 15349,
+   "n_events": 589,
+   "n_without": 4999,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEPA",
+   "sealed": true,
+   "verdict": "demostrada"
+  },
+  {
+   "contrast": "B-C",
+   "event": "aip_lepa_cola",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEPA.B-C",
+     "value": -0.047093580453416724
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEPA.B-C",
+     "value": -0.058510897211227146
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEPA.B-C",
+     "value": -0.03621938582644016
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEPA.B-C",
+     "value": 0.0029997000299970007
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.LEPA.main",
+     "value": 15349
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.LEPA.main",
+     "value": 589
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.LEPA.main",
+     "value": 4999
+    }
+   ],
+   "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.LEPA.B-C",
+   "n_cases": 15349,
+   "n_events": 589,
+   "n_without": 4999,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEPA",
+   "sealed": true,
+   "verdict": "demostrada"
+  },
+  {
+   "contrast": "B-A0",
+   "event": "aip_lepa_cola",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEPA.B-A0",
+     "value": -0.010451010826689727
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEPA.B-A0",
+     "value": -0.014135710377231311
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEPA.B-A0",
+     "value": -0.007217100619481581
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEPA.B-A0",
+     "value": 0.0029997000299970007
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.LEPA.main",
+     "value": 15349
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.LEPA.main",
+     "value": 589
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.LEPA.main",
+     "value": 4999
+    },
+    {
+     "column": "bss_B",
+     "name": "bss_B",
+     "source": "results/phase7/test/served.csv#wind.LEPA",
+     "value": 0.4921826409151143
+    },
+    {
+     "column": "bss_A0",
+     "name": "bss_A0",
+     "source": "results/phase7/test/served.csv#wind.LEPA",
+     "value": 0.382957433160935
+    },
+    {
+     "column": "skill_gap",
+     "name": "skill_gap",
+     "source": "results/phase7/test/served.csv#wind.LEPA",
+     "value": 0.10922520775417932
+    },
+    {
+     "column": "margin",
+     "name": "margin",
+     "source": "results/phase7/test/served.csv#wind.LEPA",
+     "value": 0.01
+    }
+   ],
+   "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.LEPA.B-A0",
+   "margin_ok": true,
+   "n_cases": 15349,
+   "n_events": 589,
+   "n_without": 4999,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEPA",
+   "sealed": true,
+   "verdict": "demostrada"
+  },
+  {
+   "contrast": "A0-C",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.LEAL.V800.N1",
+     "value": 698
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.LEAL.V800.N1",
+     "value": 1
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.LEAL.V800.N1",
+     "value": 697
+    }
+   ],
+   "inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.LEAL.A0-C",
+   "n_cases": 698,
+   "n_events": 1,
+   "n_without": 697,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEAL",
+   "sealed": true,
+   "verdict": "n/r"
+  },
+  {
+   "contrast": "B-C",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.LEAL.V800.N1",
+     "value": 698
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.LEAL.V800.N1",
+     "value": 1
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.LEAL.V800.N1",
+     "value": 697
+    }
+   ],
+   "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.LEAL.B-C",
+   "n_cases": 698,
+   "n_events": 1,
+   "n_without": 697,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEAL",
+   "sealed": true,
+   "verdict": "n/r"
+  },
+  {
+   "contrast": "B-A0",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.LEAL.V800.N1",
+     "value": 698
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.LEAL.V800.N1",
+     "value": 1
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.LEAL.V800.N1",
+     "value": 697
+    }
+   ],
+   "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.LEAL.B-A0",
+   "margin_ok": true,
+   "n_cases": 698,
+   "n_events": 1,
+   "n_without": 697,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEAL",
+   "sealed": true,
+   "verdict": "n/r"
+  },
+  {
+   "contrast": "A0-C",
+   "event": "comun_20_10",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEAL.A0-C",
+     "value": -0.0008679067897788661
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEAL.A0-C",
+     "value": -0.001966602825029594
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEAL.A0-C",
+     "value": 6.6802834689815875e-06
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEAL.A0-C",
+     "value": 0.6902309769023097
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.LEAL.main",
+     "value": 15346
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.LEAL.main",
+     "value": 50
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.LEAL.main",
+     "value": 5537
+    }
+   ],
+   "inference_sha256": "645cc437a9b2a70d919c42ab7b084dd32616a4a2996f1c1b2920f42cc235f9d8",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.LEAL.A0-C",
+   "n_cases": 15346,
+   "n_events": 50,
+   "n_without": 5537,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEAL",
+   "sealed": true,
+   "verdict": "no demostrada"
+  },
+  {
+   "contrast": "B-C",
+   "event": "comun_20_10",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEAL.B-C",
+     "value": -0.0012659813245101093
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEAL.B-C",
+     "value": -0.0022942395520868988
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEAL.B-C",
+     "value": -0.0004888123220037443
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEAL.B-C",
+     "value": 0.0029997000299970007
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.LEAL.main",
+     "value": 15346
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.LEAL.main",
+     "value": 50
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.LEAL.main",
+     "value": 5537
+    }
+   ],
+   "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.LEAL.B-C",
+   "n_cases": 15346,
+   "n_events": 50,
+   "n_without": 5537,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEAL",
+   "sealed": true,
+   "verdict": "demostrada"
+  },
+  {
+   "contrast": "B-A0",
+   "event": "comun_20_10",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEAL.B-A0",
+     "value": -0.0003980745347312443
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEAL.B-A0",
+     "value": -0.0007747754657075855
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEAL.B-A0",
+     "value": -8.264344076538552e-05
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEAL.B-A0",
+     "value": 0.18398160183981602
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.LEAL.main",
+     "value": 15346
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.LEAL.main",
+     "value": 50
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.LEAL.main",
+     "value": 5537
+    },
+    {
+     "column": "bss_B",
+     "name": "bss_B",
+     "source": "results/phase7/test/served.csv#wind.LEAL",
+     "value": 0.1333735104709436
+    },
+    {
+     "column": "bss_A0",
+     "name": "bss_A0",
+     "source": "results/phase7/test/served.csv#wind.LEAL",
+     "value": 0.0914356105206906
+    },
+    {
+     "column": "skill_gap",
+     "name": "skill_gap",
+     "source": "results/phase7/test/served.csv#wind.LEAL",
+     "value": 0.04193789995025299
+    },
+    {
+     "column": "margin",
+     "name": "margin",
+     "source": "results/phase7/test/served.csv#wind.LEAL",
+     "value": 0.01
+    }
+   ],
+   "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.LEAL.B-A0",
+   "margin_ok": true,
+   "n_cases": 15346,
+   "n_events": 50,
+   "n_without": 5537,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEAL",
+   "sealed": true,
+   "verdict": "no demostrada"
+  },
+  {
+   "contrast": "A0-C",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.GCLP.V800.N1",
+     "value": 698
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.GCLP.V800.N1",
+     "value": 0
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.GCLP.V800.N1",
+     "value": 698
+    }
+   ],
+   "inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.GCLP.A0-C",
+   "n_cases": 698,
+   "n_events": 0,
+   "n_without": 698,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "GCLP",
+   "sealed": true,
+   "verdict": "n/r"
+  },
+  {
+   "contrast": "B-C",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.GCLP.V800.N1",
+     "value": 698
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.GCLP.V800.N1",
+     "value": 0
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.GCLP.V800.N1",
+     "value": 698
+    }
+   ],
+   "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.GCLP.B-C",
+   "n_cases": 698,
+   "n_events": 0,
+   "n_without": 698,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "GCLP",
+   "sealed": true,
+   "verdict": "n/r"
+  },
+  {
+   "contrast": "B-A0",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.GCLP.V800.N1",
+     "value": 698
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.GCLP.V800.N1",
+     "value": 0
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.GCLP.V800.N1",
+     "value": 698
+    }
+   ],
+   "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.GCLP.B-A0",
+   "margin_ok": true,
+   "n_cases": 698,
+   "n_events": 0,
+   "n_without": 698,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "GCLP",
+   "sealed": true,
+   "verdict": "n/r"
+  },
+  {
+   "contrast": "A0-C",
+   "event": "comun_20_10",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCLP.A0-C",
+     "value": 0.01271656307430027
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCLP.A0-C",
+     "value": 0.006278670735492861
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCLP.A0-C",
+     "value": 0.01864177614469286
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCLP.A0-C",
+     "value": 0.0084991500849915
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.GCLP.main",
+     "value": 15349
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.GCLP.main",
+     "value": 40
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.GCLP.main",
+     "value": 5548
+    }
+   ],
+   "inference_sha256": "645cc437a9b2a70d919c42ab7b084dd32616a4a2996f1c1b2920f42cc235f9d8",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.GCLP.A0-C",
+   "n_cases": 15349,
+   "n_events": 40,
+   "n_without": 5548,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "GCLP",
+   "sealed": true,
+   "verdict": "peor"
+  },
+  {
+   "contrast": "B-C",
+   "event": "comun_20_10",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCLP.B-C",
+     "value": -0.0010856718680422586
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCLP.B-C",
+     "value": -0.003186225446143651
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCLP.B-C",
+     "value": 0.00019401599328811592
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCLP.B-C",
+     "value": 1.0
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.GCLP.main",
+     "value": 15349
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.GCLP.main",
+     "value": 40
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.GCLP.main",
+     "value": 5548
+    }
+   ],
+   "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.GCLP.B-C",
+   "n_cases": 15349,
+   "n_events": 40,
+   "n_without": 5548,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "GCLP",
+   "sealed": true,
+   "verdict": "no demostrada"
+  },
+  {
+   "contrast": "B-A0",
+   "event": "comun_20_10",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCLP.B-A0",
+     "value": -0.013802234942342523
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCLP.B-A0",
+     "value": -0.019080817312015705
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCLP.B-A0",
+     "value": -0.008766609586124463
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCLP.B-A0",
+     "value": 0.0029997000299970007
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.GCLP.main",
+     "value": 15349
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.GCLP.main",
+     "value": 40
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.GCLP.main",
+     "value": 5548
+    },
+    {
+     "column": "bss_B",
+     "name": "bss_B",
+     "source": "results/phase7/test/served.csv#wind.GCLP",
+     "value": 0.145067970424807
+    },
+    {
+     "column": "bss_A0",
+     "name": "bss_A0",
+     "source": "results/phase7/test/served.csv#wind.GCLP",
+     "value": -1.6991929608477028
+    },
+    {
+     "column": "skill_gap",
+     "name": "skill_gap",
+     "source": "results/phase7/test/served.csv#wind.GCLP",
+     "value": 1.8442609312725098
+    },
+    {
+     "column": "margin",
+     "name": "margin",
+     "source": "results/phase7/test/served.csv#wind.GCLP",
+     "value": 0.01
+    }
+   ],
+   "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.GCLP.B-A0",
+   "margin_ok": true,
+   "n_cases": 15349,
+   "n_events": 40,
+   "n_without": 5548,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "GCLP",
+   "sealed": true,
+   "verdict": "demostrada"
+  },
+  {
+   "contrast": "A0-C",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.GCTS.V800.N1",
+     "value": 698
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.GCTS.V800.N1",
+     "value": 1
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.GCTS.V800.N1",
+     "value": 697
+    }
+   ],
+   "inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.GCTS.A0-C",
+   "n_cases": 698,
+   "n_events": 1,
+   "n_without": 697,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "GCTS",
+   "sealed": true,
+   "verdict": "n/r"
+  },
+  {
+   "contrast": "B-C",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.GCTS.V800.N1",
+     "value": 698
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.GCTS.V800.N1",
+     "value": 1
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.GCTS.V800.N1",
+     "value": 697
+    }
+   ],
+   "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.GCTS.B-C",
+   "n_cases": 698,
+   "n_events": 1,
+   "n_without": 697,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "GCTS",
+   "sealed": true,
+   "verdict": "n/r"
+  },
+  {
+   "contrast": "B-A0",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.GCTS.V800.N1",
+     "value": 698
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.GCTS.V800.N1",
+     "value": 1
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.GCTS.V800.N1",
+     "value": 697
+    }
+   ],
+   "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.GCTS.B-A0",
+   "margin_ok": true,
+   "n_cases": 698,
+   "n_events": 1,
+   "n_without": 697,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "GCTS",
+   "sealed": true,
+   "verdict": "n/r"
+  },
+  {
+   "contrast": "A0-C",
+   "event": "comun_20_10",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCTS.A0-C",
+     "value": 8.8837697652287e-05
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCTS.A0-C",
+     "value": -4.009690520802709e-06
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCTS.A0-C",
+     "value": 0.00020544213451906005
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCTS.A0-C",
+     "value": 0.7307269273072692
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.GCTS.main",
+     "value": 15344
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.GCTS.main",
+     "value": 51
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.GCTS.main",
+     "value": 5535
+    }
+   ],
+   "inference_sha256": "645cc437a9b2a70d919c42ab7b084dd32616a4a2996f1c1b2920f42cc235f9d8",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.GCTS.A0-C",
+   "n_cases": 15344,
+   "n_events": 51,
+   "n_without": 5535,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "GCTS",
+   "sealed": true,
+   "verdict": "no demostrada"
+  },
+  {
+   "contrast": "B-C",
+   "event": "comun_20_10",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCTS.B-C",
+     "value": -2.2848311107517957e-05
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCTS.B-C",
+     "value": -0.00015446731111997924
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCTS.B-C",
+     "value": 0.00012611812755851357
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCTS.B-C",
+     "value": 1.0
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.GCTS.main",
+     "value": 15344
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.GCTS.main",
+     "value": 51
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.GCTS.main",
+     "value": 5535
+    }
+   ],
+   "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.GCTS.B-C",
+   "n_cases": 15344,
+   "n_events": 51,
+   "n_without": 5535,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "GCTS",
+   "sealed": true,
+   "verdict": "no demostrada"
+  },
+  {
+   "contrast": "B-A0",
+   "event": "comun_20_10",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCTS.B-A0",
+     "value": -0.00011168600875980518
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCTS.B-A0",
+     "value": -0.00023603075111088825
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCTS.B-A0",
+     "value": -5.495776873579506e-06
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCTS.B-A0",
+     "value": 0.510948905109489
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.GCTS.main",
+     "value": 15344
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.GCTS.main",
+     "value": 51
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.GCTS.main",
+     "value": 5535
+    },
+    {
+     "column": "bss_B",
+     "name": "bss_B",
+     "source": "results/phase7/test/served.csv#wind.GCTS",
+     "value": 0.0024084116661650112
+    },
+    {
+     "column": "bss_A0",
+     "name": "bss_A0",
+     "source": "results/phase7/test/served.csv#wind.GCTS",
+     "value": -0.00936426970090598
+    },
+    {
+     "column": "skill_gap",
+     "name": "skill_gap",
+     "source": "results/phase7/test/served.csv#wind.GCTS",
+     "value": 0.011772681367070992
+    },
+    {
+     "column": "margin",
+     "name": "margin",
+     "source": "results/phase7/test/served.csv#wind.GCTS",
+     "value": 0.01
+    }
+   ],
+   "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.GCTS.B-A0",
+   "margin_ok": true,
+   "n_cases": 15344,
+   "n_events": 51,
+   "n_without": 5535,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "GCTS",
+   "sealed": true,
+   "verdict": "no demostrada"
+  },
+  {
+   "contrast": "A0-C",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.fog.GCXO.A0-C",
+     "value": 0.0075346420092410275
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.fog.GCXO.A0-C",
+     "value": 0.001792191921395569
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.fog.GCXO.A0-C",
+     "value": 0.014283896095230352
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.fog.GCXO.A0-C",
+     "value": 0.16078392160783922
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.GCXO.V800.N1",
+     "value": 697
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.GCXO.V800.N1",
+     "value": 86
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.GCXO.V800.N1",
+     "value": 611
+    }
+   ],
+   "inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.GCXO.A0-C",
+   "n_cases": 697,
+   "n_events": 86,
+   "n_without": 611,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "GCXO",
+   "sealed": true,
+   "verdict": "no demostrada"
+  },
+  {
+   "contrast": "B-C",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.fog.GCXO.B-C",
+     "value": -0.015189502201476992
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.fog.GCXO.B-C",
+     "value": -0.021541275948179523
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.fog.GCXO.B-C",
+     "value": -0.009182690018234343
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.fog.GCXO.B-C",
+     "value": 0.0026997300269973002
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.GCXO.V800.N1",
+     "value": 697
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.GCXO.V800.N1",
+     "value": 86
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.GCXO.V800.N1",
+     "value": 611
+    }
+   ],
+   "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.GCXO.B-C",
+   "n_cases": 697,
+   "n_events": 86,
+   "n_without": 611,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "GCXO",
+   "sealed": true,
+   "verdict": "demostrada"
+  },
+  {
+   "contrast": "B-A0",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.fog.GCXO.B-A0",
+     "value": -0.022724144210718025
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.fog.GCXO.B-A0",
+     "value": -0.03411694340831477
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.fog.GCXO.B-A0",
+     "value": -0.01277359950132658
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.fog.GCXO.B-A0",
+     "value": 0.0026997300269973002
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.GCXO.V800.N1",
+     "value": 697
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.GCXO.V800.N1",
+     "value": 86
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.GCXO.V800.N1",
+     "value": 611
+    },
+    {
+     "column": "bss_B",
+     "name": "bss_B",
+     "source": "results/phase7/test/served.csv#fog.GCXO",
+     "value": 0.13932356318276873
+    },
+    {
+     "column": "bss_A0",
+     "name": "bss_A0",
+     "source": "results/phase7/test/served.csv#fog.GCXO",
+     "value": -0.06911043944099493
+    },
+    {
+     "column": "skill_gap",
+     "name": "skill_gap",
+     "source": "results/phase7/test/served.csv#fog.GCXO",
+     "value": 0.20843400262376366
+    },
+    {
+     "column": "margin",
+     "name": "margin",
+     "source": "results/phase7/test/served.csv#fog.GCXO",
+     "value": 0.01
+    }
+   ],
+   "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.GCXO.B-A0",
+   "margin_ok": true,
+   "n_cases": 697,
+   "n_events": 86,
+   "n_without": 611,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "GCXO",
+   "sealed": true,
+   "verdict": "demostrada"
+  },
+  {
+   "contrast": "A0-C",
+   "event": "comun_20_10",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCXO.A0-C",
+     "value": 0.029862546337152074
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCXO.A0-C",
+     "value": 0.01763961292362186
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCXO.A0-C",
+     "value": 0.04430577069965394
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCXO.A0-C",
+     "value": 0.0029997000299970007
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.GCXO.main",
+     "value": 15336
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.GCXO.main",
+     "value": 60
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.GCXO.main",
+     "value": 5523
+    }
+   ],
+   "inference_sha256": "645cc437a9b2a70d919c42ab7b084dd32616a4a2996f1c1b2920f42cc235f9d8",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.GCXO.A0-C",
+   "n_cases": 15336,
+   "n_events": 60,
+   "n_without": 5523,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "GCXO",
+   "sealed": true,
+   "verdict": "peor"
+  },
+  {
+   "contrast": "B-C",
+   "event": "comun_20_10",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCXO.B-C",
+     "value": -0.0010346625687646413
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCXO.B-C",
+     "value": -0.002890145533688423
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCXO.B-C",
+     "value": 0.00030505850104783287
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCXO.B-C",
+     "value": 1.0
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.GCXO.main",
+     "value": 15336
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.GCXO.main",
+     "value": 60
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.GCXO.main",
+     "value": 5523
+    }
+   ],
+   "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.GCXO.B-C",
+   "n_cases": 15336,
+   "n_events": 60,
+   "n_without": 5523,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "GCXO",
+   "sealed": true,
+   "verdict": "no demostrada"
+  },
+  {
+   "contrast": "B-A0",
+   "event": "comun_20_10",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCXO.B-A0",
+     "value": -0.030897208905916716
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCXO.B-A0",
+     "value": -0.045111389008323115
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCXO.B-A0",
+     "value": -0.018953334802571713
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.GCXO.B-A0",
+     "value": 0.0029997000299970007
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.GCXO.main",
+     "value": 15336
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.GCXO.main",
+     "value": 60
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.GCXO.main",
+     "value": 5523
+    },
+    {
+     "column": "bss_B",
+     "name": "bss_B",
+     "source": "results/phase7/test/served.csv#wind.GCXO",
+     "value": 0.09330141820338267
+    },
+    {
+     "column": "bss_A0",
+     "name": "bss_A0",
+     "source": "results/phase7/test/served.csv#wind.GCXO",
+     "value": -2.692875927411948
+    },
+    {
+     "column": "skill_gap",
+     "name": "skill_gap",
+     "source": "results/phase7/test/served.csv#wind.GCXO",
+     "value": 2.7861773456153305
+    },
+    {
+     "column": "margin",
+     "name": "margin",
+     "source": "results/phase7/test/served.csv#wind.GCXO",
+     "value": 0.01
+    }
+   ],
+   "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.GCXO.B-A0",
+   "margin_ok": true,
+   "n_cases": 15336,
+   "n_events": 60,
+   "n_without": 5523,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "GCXO",
+   "sealed": true,
+   "verdict": "demostrada"
+  },
+  {
+   "contrast": "A0-C",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.LEVC.V800.N1",
+     "value": 698
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.LEVC.V800.N1",
+     "value": 3
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.LEVC.V800.N1",
+     "value": 695
+    }
+   ],
+   "inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.LEVC.A0-C",
+   "n_cases": 698,
+   "n_events": 3,
+   "n_without": 695,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEVC",
+   "sealed": true,
+   "verdict": "n/r"
+  },
+  {
+   "contrast": "B-C",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.LEVC.V800.N1",
+     "value": 698
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.LEVC.V800.N1",
+     "value": 3
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.LEVC.V800.N1",
+     "value": 695
+    }
+   ],
+   "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.LEVC.B-C",
+   "n_cases": 698,
+   "n_events": 3,
+   "n_without": 695,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEVC",
+   "sealed": true,
+   "verdict": "n/r"
+  },
+  {
+   "contrast": "B-A0",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.LEVC.V800.N1",
+     "value": 698
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.LEVC.V800.N1",
+     "value": 3
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.LEVC.V800.N1",
+     "value": 695
+    }
+   ],
+   "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.LEVC.B-A0",
+   "margin_ok": true,
+   "n_cases": 698,
+   "n_events": 3,
+   "n_without": 695,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEVC",
+   "sealed": true,
+   "verdict": "n/r"
+  },
+  {
+   "contrast": "A0-C",
+   "event": "comun_20_10",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEVC.A0-C",
+     "value": -0.0009846308712679645
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEVC.A0-C",
+     "value": -0.0023045431420926246
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEVC.A0-C",
+     "value": 0.00019745865613271402
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEVC.A0-C",
+     "value": 1.0
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.LEVC.main",
+     "value": 15349
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.LEVC.main",
+     "value": 91
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.LEVC.main",
+     "value": 5497
+    }
+   ],
+   "inference_sha256": "645cc437a9b2a70d919c42ab7b084dd32616a4a2996f1c1b2920f42cc235f9d8",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.LEVC.A0-C",
+   "n_cases": 15349,
+   "n_events": 91,
+   "n_without": 5497,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEVC",
+   "sealed": true,
+   "verdict": "no demostrada"
+  },
+  {
+   "contrast": "B-C",
+   "event": "comun_20_10",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEVC.B-C",
+     "value": -0.0021880884411197804
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEVC.B-C",
+     "value": -0.0041465638919155594
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEVC.B-C",
+     "value": -0.0004641495766926269
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEVC.B-C",
+     "value": 0.19948005199480054
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.LEVC.main",
+     "value": 15349
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.LEVC.main",
+     "value": 91
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.LEVC.main",
+     "value": 5497
+    }
+   ],
+   "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.LEVC.B-C",
+   "n_cases": 15349,
+   "n_events": 91,
+   "n_without": 5497,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEVC",
+   "sealed": true,
+   "verdict": "no demostrada"
+  },
+  {
+   "contrast": "B-A0",
+   "event": "comun_20_10",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEVC.B-A0",
+     "value": -0.0012034575698518179
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEVC.B-A0",
+     "value": -0.002541367178677125
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEVC.B-A0",
+     "value": 0.00013211554224674239
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEVC.B-A0",
+     "value": 0.8568143185681432
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.LEVC.main",
+     "value": 15349
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.LEVC.main",
+     "value": 91
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.LEVC.main",
+     "value": 5497
+    },
+    {
+     "column": "bss_B",
+     "name": "bss_B",
+     "source": "results/phase7/test/served.csv#wind.LEVC",
+     "value": 0.12893934590874956
+    },
+    {
+     "column": "bss_A0",
+     "name": "bss_A0",
+     "source": "results/phase7/test/served.csv#wind.LEVC",
+     "value": 0.058022179596123546
+    },
+    {
+     "column": "skill_gap",
+     "name": "skill_gap",
+     "source": "results/phase7/test/served.csv#wind.LEVC",
+     "value": 0.07091716631262601
+    },
+    {
+     "column": "margin",
+     "name": "margin",
+     "source": "results/phase7/test/served.csv#wind.LEVC",
+     "value": 0.01
+    }
+   ],
+   "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.LEVC.B-A0",
+   "margin_ok": true,
+   "n_cases": 15349,
+   "n_events": 91,
+   "n_without": 5497,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEVC",
+   "sealed": true,
+   "verdict": "no demostrada"
+  },
+  {
+   "contrast": "A0-C",
+   "event": "comun_20_10",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEZL.A0-C",
+     "value": -0.005650374396776247
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEZL.A0-C",
+     "value": -0.008603540345830964
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEZL.A0-C",
+     "value": -0.003133544041684728
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEZL.A0-C",
+     "value": 0.0029997000299970007
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.LEZL.main",
+     "value": 15346
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.LEZL.main",
+     "value": 114
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.LEZL.main",
+     "value": 5473
+    }
+   ],
+   "inference_sha256": "645cc437a9b2a70d919c42ab7b084dd32616a4a2996f1c1b2920f42cc235f9d8",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.LEZL.A0-C",
+   "n_cases": 15346,
+   "n_events": 114,
+   "n_without": 5473,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEZL",
+   "sealed": true,
+   "verdict": "demostrada"
+  },
+  {
+   "contrast": "B-C",
+   "event": "comun_20_10",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEZL.B-C",
+     "value": -0.00803559716653363
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEZL.B-C",
+     "value": -0.0120529530813882
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEZL.B-C",
+     "value": -0.004524520653652769
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEZL.B-C",
+     "value": 0.0029997000299970007
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.LEZL.main",
+     "value": 15346
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.LEZL.main",
+     "value": 114
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.LEZL.main",
+     "value": 5473
+    }
+   ],
+   "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.LEZL.B-C",
+   "n_cases": 15346,
+   "n_events": 114,
+   "n_without": 5473,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEZL",
+   "sealed": true,
+   "verdict": "demostrada"
+  },
+  {
+   "contrast": "B-A0",
+   "event": "comun_20_10",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEZL.B-A0",
+     "value": -0.0023852227697573856
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEZL.B-A0",
+     "value": -0.0038153849411933323
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEZL.B-A0",
+     "value": -0.001152242237883126
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEZL.B-A0",
+     "value": 0.0029997000299970007
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.LEZL.main",
+     "value": 15346
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.LEZL.main",
+     "value": 114
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.LEZL.main",
+     "value": 5473
+    },
+    {
+     "column": "bss_B",
+     "name": "bss_B",
+     "source": "results/phase7/test/served.csv#wind.LEZL",
+     "value": 0.3827296502976295
+    },
+    {
+     "column": "bss_A0",
+     "name": "bss_A0",
+     "source": "results/phase7/test/served.csv#wind.LEZL",
+     "value": 0.26912322408786604
+    },
+    {
+     "column": "skill_gap",
+     "name": "skill_gap",
+     "source": "results/phase7/test/served.csv#wind.LEZL",
+     "value": 0.11360642620976347
+    },
+    {
+     "column": "margin",
+     "name": "margin",
+     "source": "results/phase7/test/served.csv#wind.LEZL",
+     "value": 0.01
+    }
+   ],
+   "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.LEZL.B-A0",
+   "margin_ok": true,
+   "n_cases": 15346,
+   "n_events": 114,
+   "n_without": 5473,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEZL",
+   "sealed": true,
+   "verdict": "demostrada"
+  },
+  {
+   "contrast": "A0-C",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.LEBB.V800.N1",
+     "value": 694
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.LEBB.V800.N1",
+     "value": 18
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.LEBB.V800.N1",
+     "value": 676
+    }
+   ],
+   "inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.LEBB.A0-C",
+   "n_cases": 694,
+   "n_events": 18,
+   "n_without": 676,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEBB",
+   "sealed": true,
+   "verdict": "n/r"
+  },
+  {
+   "contrast": "B-C",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.LEBB.V800.N1",
+     "value": 694
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.LEBB.V800.N1",
+     "value": 18
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.LEBB.V800.N1",
+     "value": 676
+    }
+   ],
+   "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.LEBB.B-C",
+   "n_cases": 694,
+   "n_events": 18,
+   "n_without": 676,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEBB",
+   "sealed": true,
+   "verdict": "n/r"
+  },
+  {
+   "contrast": "B-A0",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.LEBB.V800.N1",
+     "value": 694
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.LEBB.V800.N1",
+     "value": 18
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.LEBB.V800.N1",
+     "value": 676
+    }
+   ],
+   "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.LEBB.B-A0",
+   "margin_ok": true,
+   "n_cases": 694,
+   "n_events": 18,
+   "n_without": 676,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEBB",
+   "sealed": true,
+   "verdict": "n/r"
+  },
+  {
+   "contrast": "A0-C",
+   "event": "comun_20_10",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEBB.A0-C",
+     "value": -0.017040951007507698
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEBB.A0-C",
+     "value": -0.025099178507762984
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEBB.A0-C",
+     "value": -0.010057517986926563
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEBB.A0-C",
+     "value": 0.0029997000299970007
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.LEBB.main",
+     "value": 15330
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.LEBB.main",
+     "value": 348
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.LEBB.main",
+     "value": 5232
+    }
+   ],
+   "inference_sha256": "645cc437a9b2a70d919c42ab7b084dd32616a4a2996f1c1b2920f42cc235f9d8",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.LEBB.A0-C",
+   "n_cases": 15330,
+   "n_events": 348,
+   "n_without": 5232,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEBB",
+   "sealed": true,
+   "verdict": "demostrada"
+  },
+  {
+   "contrast": "B-C",
+   "event": "comun_20_10",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEBB.B-C",
+     "value": -0.022465329828001642
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEBB.B-C",
+     "value": -0.03304278068729698
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEBB.B-C",
+     "value": -0.013518707460771436
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEBB.B-C",
+     "value": 0.0029997000299970007
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.LEBB.main",
+     "value": 15330
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.LEBB.main",
+     "value": 348
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.LEBB.main",
+     "value": 5232
+    }
+   ],
+   "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.LEBB.B-C",
+   "n_cases": 15330,
+   "n_events": 348,
+   "n_without": 5232,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEBB",
+   "sealed": true,
+   "verdict": "demostrada"
+  },
+  {
+   "contrast": "B-A0",
+   "event": "comun_20_10",
+   "figures": [
+    {
+     "column": "estimate",
+     "name": "estimate",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEBB.B-A0",
+     "value": -0.005424378820493939
+    },
+    {
+     "column": "ci_lo",
+     "name": "ci_lo",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEBB.B-A0",
+     "value": -0.008822380726945857
+    },
+    {
+     "column": "ci_hi",
+     "name": "ci_hi",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEBB.B-A0",
+     "value": -0.002618501058185017
+    },
+    {
+     "column": "p_adj",
+     "name": "p_holm",
+     "source": "results/phase7/test/contrasts.csv#seal.wind.LEBB.B-A0",
+     "value": 0.0029997000299970007
+    },
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.LEBB.main",
+     "value": 15330
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.LEBB.main",
+     "value": 348
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.LEBB.main",
+     "value": 5232
+    },
+    {
+     "column": "bss_B",
+     "name": "bss_B",
+     "source": "results/phase7/test/served.csv#wind.LEBB",
+     "value": 0.3954276812227908
+    },
+    {
+     "column": "bss_A0",
+     "name": "bss_A0",
+     "source": "results/phase7/test/served.csv#wind.LEBB",
+     "value": 0.29994946855090776
+    },
+    {
+     "column": "skill_gap",
+     "name": "skill_gap",
+     "source": "results/phase7/test/served.csv#wind.LEBB",
+     "value": 0.09547821267188306
+    },
+    {
+     "column": "margin",
+     "name": "margin",
+     "source": "results/phase7/test/served.csv#wind.LEBB",
+     "value": 0.01
+    }
+   ],
+   "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.LEBB.B-A0",
+   "margin_ok": true,
+   "n_cases": 15330,
+   "n_events": 348,
+   "n_without": 5232,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEBB",
+   "sealed": true,
+   "verdict": "demostrada"
+  },
+  {
+   "contrast": "A0-C",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.LEIB.V800.N1",
+     "value": 698
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.LEIB.V800.N1",
+     "value": 6
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.LEIB.V800.N1",
+     "value": 692
+    }
+   ],
+   "inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.LEIB.A0-C",
+   "n_cases": 698,
+   "n_events": 6,
+   "n_without": 692,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEIB",
+   "sealed": true,
+   "verdict": "n/r"
+  },
+  {
+   "contrast": "B-C",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.LEIB.V800.N1",
+     "value": 698
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.LEIB.V800.N1",
+     "value": 6
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.LEIB.V800.N1",
+     "value": 692
+    }
+   ],
+   "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.LEIB.B-C",
+   "n_cases": 698,
+   "n_events": 6,
+   "n_without": 692,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEIB",
+   "sealed": true,
+   "verdict": "n/r"
+  },
+  {
+   "contrast": "B-A0",
+   "event": "V800_N1",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#fog.LEIB.V800.N1",
+     "value": 698
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#fog.LEIB.V800.N1",
+     "value": 6
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#fog.LEIB.V800.N1",
+     "value": 692
+    }
+   ],
+   "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.fog.LEIB.B-A0",
+   "margin_ok": false,
+   "n_cases": 698,
+   "n_events": 6,
+   "n_without": 692,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEIB",
+   "sealed": true,
+   "verdict": "n/r"
+  },
+  {
+   "contrast": "A0-C",
+   "event": "aip_leib_cola",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.LEIB.main",
+     "value": 15349
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.LEIB.main",
+     "value": 1854
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.LEIB.main",
+     "value": 3734
+    }
+   ],
+   "inference_sha256": "645cc437a9b2a70d919c42ab7b084dd32616a4a2996f1c1b2920f42cc235f9d8",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.LEIB.A0-C",
+   "n_cases": 15349,
+   "n_events": 1854,
+   "n_without": 3734,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEIB",
+   "sealed": true,
+   "verdict": "n/r"
+  },
+  {
+   "contrast": "B-C",
+   "event": "aip_leib_cola",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.LEIB.main",
+     "value": 15349
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.LEIB.main",
+     "value": 1854
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.LEIB.main",
+     "value": 3734
+    }
+   ],
+   "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.LEIB.B-C",
+   "n_cases": 15349,
+   "n_events": 1854,
+   "n_without": 3734,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEIB",
+   "sealed": true,
+   "verdict": "n/r"
+  },
+  {
+   "contrast": "B-A0",
+   "event": "aip_leib_cola",
+   "figures": [
+    {
+     "column": "n_cases",
+     "name": "n_cases",
+     "source": "results/phase7/test/cells.csv#wind.LEIB.main",
+     "value": 15349
+    },
+    {
+     "column": "units_with",
+     "name": "units_with",
+     "source": "results/phase7/test/cells.csv#wind.LEIB.main",
+     "value": 1854
+    },
+    {
+     "column": "units_without",
+     "name": "units_without",
+     "source": "results/phase7/test/cells.csv#wind.LEIB.main",
+     "value": 3734
+    }
+   ],
+   "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+   "kind": "closed_test",
+   "link": "results/phase7/test/contrasts.csv#seal.wind.LEIB.B-A0",
+   "margin_ok": true,
+   "n_cases": 15349,
+   "n_events": 1854,
+   "n_without": 3734,
+   "opened": "2026-12-02",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "scope": "LEIB",
+   "sealed": true,
+   "verdict": "n/r"
+  }
+ ],
+ "generated_from": {
+  "awr/panel/data/posthoc.json": "76f900a560f9c06535bc5d0d86f72b053b9900339b09522390f7d77958fd33fe",
+  "results/phase1/summary.json": "48e279ce9ab43e134dfd34d11077f77cfccea6fa568017969421b6201c5906a2",
+  "results/phase2/scores.csv": "c9015ac0dae31a33572f1b8399fe534a68c5b4dc28837d9c262c45eef853ced0",
+  "results/phase2/sensitivity_coverage.csv": "fe268904525878ed3d0e479f2890a018ca390609bab102b6dde22e4183e7db5f",
+  "results/phase2/summary.json": "bfec35c494ab4daded5803d6bc094f28cbb09c6a2366063507b870e9ed0d09d9",
+  "results/phase3/by_season.csv": "4f879af72cb230737556755719663c391855f8c8c48e5cc17ab3175a2580bf06",
+  "results/phase3/metrics.csv": "dc9e3c0943d658ee5870d8f93a8d3afbb0390f2b0c15cb675214c6c4e2f0cd76",
+  "results/phase3/summary.json": "d7c6bdb87f73f14cce9306a7e6ab73551cce9931e4331d3cbd517ea8ff0bfa7c",
+  "results/phase4/summary.json": "ab0dd02c99024d9400d479d688ba5637ed5fd22fe14e0493d89f47b15ba57b05",
+  "results/phase5/summary.json": "3c666e305569b3b113c9b23958d4a0392d86fcd33896095aee1b995ba4241cd0",
+  "results/phase6/summary.json": "7e1dc099faad75ee6cc7b7c3206fb909bf0dde29130ddd4a8b67820089dac175",
+  "results/phase7/frozen_choices.json": "2aee8be0284e9f90aad6fda4cb3250348e863c1a91363096e2942fb518e47f35",
+  "results/phase7/g0/event_assignment.csv": "714a7343a2078c1601fc4f4774527ae28a0965b9b6e5d22de6b2610499b919b9",
+  "results/phase7/prospective_extra_freeze.json": "651665ae5e099a55c86a6aaea3cb44fb783cba4454a3796d787a7084dd81d6d3",
+  "results/phase7/test/cells.csv": "c1c7957f7b4918cf9c99e670b8500c61005eb53742863976bec353b2ffe7a0d5",
+  "results/phase7/test/contrasts.csv": "0a147c8436dc2dd10b7940ad7c29c4d37e2414fa4debb8e315579ed22f76f7d5",
+  "results/phase7/test/served.csv": "13705d0f4567c6dc306c7b30620b6840040078a45fd8616770c20fa9842a92c0",
+  "results/phase7/test/summary.json": "450196b68908e5be173abb2b40652adc934a753f007dc48d763172c3016ee359",
+  "results/phase7/test_opened.json": "f1a87108b93eb3bac79ff3186654ad863b4e02f99b71ce71f225143a039c2dd1"
+ },
+ "schema": 1
+}

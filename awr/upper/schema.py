@@ -14,6 +14,11 @@ Two extraction jobs (lanes of ``phase4-plan.md`` section 16):
   (850-300 hPa: T, RH, q, ICIP, ICSEV) and ``cat_points`` (400-100 hPa) per member at the cells of the
   PIREP positions (only position and time are read) and of the Spanish routes.
 
+Version 3 (additive, phase-4 IAGOS addendum) adds the job ``icing_iagos`` (33 fields at the cells of IAGOS
+profile layers; tables ``icing_points`` of version 2 and ``surface_points`` with the control member's
+surface pressure).  Version 2 jobs and their directories are untouched: :data:`SCHEMA_VERSION` stays "2" and
+only ``icing_iagos`` writes :data:`SCHEMA_VERSION_V3` (see :attr:`Job.schema_version`).
+
 Version 2 (2026-12-01) replaces version 1 of the same day before any extraction, after an independent
 review: ICSEV and SPFH added, ICIP at 300 hPa, icing T/RH at 800 and 300 hPa, CAT 100 hPa, contrail
 350 and 150 hPa, route cells.
@@ -26,6 +31,7 @@ import numpy as np
 import pandas as pd
 
 SCHEMA_VERSION = "2"
+SCHEMA_VERSION_V3 = "3"  # additive: job icing_iagos, table surface_points
 
 
 @dataclass(frozen=True)
@@ -37,7 +43,8 @@ class Field:
 
     @property
     def idx_level(self) -> str:
-        return f"{self.level} mb"
+        """``.idx`` level label; ``level == 0`` is the surface (``PRES:surface``)."""
+        return "surface" if self.level == 0 else f"{self.level} mb"
 
 
 def _fields(var: str, levels) -> tuple[Field, ...]:
@@ -63,6 +70,8 @@ class Job:
     leads_h: tuple[int, ...]
     tables: tuple[str, ...]
     init_hour: int = 0
+    schema_version: str = SCHEMA_VERSION
+    control_fields: tuple[Field, ...] = ()  # read for member 0 (the control) only
 
 
 _U1_FIELDS = (
@@ -78,9 +87,21 @@ _U1_FIELDS = (
 )
 _J6_FIELDS = _fields("TMP", CONTRAIL_LEVELS) + _fields("SPFH", CONTRAIL_LEVELS) + _fields("RH", CONTRAIL_LEVELS)
 
+# icing_iagos (schema v3): TMP / RH / SPFH at the 7 icing levels (21) + ICIP / ICSEV at the 6 native levels (12).
+_IAGOS_ICING_FIELDS = (
+    _fields("TMP", ICING_LEVELS)
+    + _fields("RH", ICING_LEVELS)
+    + _fields("SPFH", ICING_LEVELS)
+    + _fields("ICIP", ICING_NATIVE_LEVELS)
+    + _fields("ICSEV", ICING_NATIVE_LEVELS)
+)
+SURFACE_PRESSURE = Field("PRES", 0)  # GEFS pgrb2a ``PRES:surface`` (Pa), control member only
+
 JOBS: dict[str, Job] = {
     "contrails": Job("contrails", _J6_FIELDS, (24, 36), ("contrail_points", "contrail_box")),
     "icing_cat": Job("icing_cat", _U1_FIELDS, (24, 30, 36, 42, 48), ("icing_points", "cat_points")),
+    "icing_iagos": Job("icing_iagos", _IAGOS_ICING_FIELDS, (24, 30, 36, 42, 48), ("icing_points", "surface_points"),
+                       schema_version=SCHEMA_VERSION_V3, control_fields=(SURFACE_PRESSURE,)),
 }
 
 # Phase-6 ensemble summaries.  ISSR thresholds: 1.00 is the definition (Schumann 1996); 0.90/0.95/1.05
@@ -123,6 +144,8 @@ TABLES: dict[str, dict[str, str]] = {
     | _f32("u", "v", "t", "gh", "dudx", "dudy", "dvdx", "dvdy", "dtdx", "dtdy", "dzdx", "dzdy"),
     # t K; q kg/kg; rh % (GEFS); rhi, rhw fractions derived from (t, q, p) with Murphy and Koop (2005)
     "contrail_points": _KEYS_MEMBER | _f32("t", "q", "rh", "rhi", "rhw"),
+    # schema v3: GEFS control-member surface pressure (Pa) at the cells of the icing_iagos job (no member, no level)
+    "surface_points": {k: v for k, v in _KEYS_MEMBER.items() if k not in ("member", "level_hpa")} | _f32("pres"),
     "contrail_box": _KEYS_BOX
     | _f32("rhi_mean", "rhi_sd", "rhi_min", "rhi_max")
     | _f32(*(f"rhi_q{int(round(q * 100)):02d}" for q in RHI_QUANTILES))
@@ -136,6 +159,7 @@ SORT_KEYS = {
     "icing_points": ["init_time", "lead_h", "member", "ilat", "ilon", "level_hpa"],
     "cat_points": ["init_time", "lead_h", "member", "ilat", "ilon", "level_hpa"],
     "contrail_points": ["init_time", "lead_h", "member", "ilat", "ilon", "level_hpa"],
+    "surface_points": ["init_time", "lead_h", "ilat", "ilon"],
     "contrail_box": ["init_time", "lead_h", "level_hpa", "ilat", "ilon"],
 }
 
@@ -168,6 +192,8 @@ def validate(df: pd.DataFrame, table: str) -> None:
     keys = [k for k in SORT_KEYS[table]]
     if df.duplicated(keys).any():
         raise ValueError(f"{table}: duplicated keys {keys}")
+    if table == "surface_points":
+        return
     lev_ok = {
         "icing_points": ICING_LEVELS,
         "cat_points": CAT_LEVELS,

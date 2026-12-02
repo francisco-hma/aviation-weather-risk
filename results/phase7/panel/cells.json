@@ -1,0 +1,1065 @@
+{
+ "cells": [
+  {
+   "candidate": {
+    "arm": "B",
+    "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+    "test": "n/r"
+   },
+   "cell": "GCLP|fog",
+   "evidence": [
+    {
+     "contrast": "A0-C",
+     "counts_for_field1": true,
+     "key": {
+      "event": "V800_N1",
+      "inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "GCLP"
+     },
+     "kind": "closed_test",
+     "link": "results/phase7/test/contrasts.csv#seal.fog.GCLP.A0-C",
+     "n_cases": 698,
+     "n_events": 0,
+     "opened": "2026-12-02",
+     "verdict": "n/r"
+    }
+   ],
+   "field1": "n/r",
+   "field1_note": null,
+   "field2": "no aplica: se sirve el titular",
+   "measured": "METAR, GCLP · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "fog",
+   "scope": "GCLP",
+   "served_arm": "A0",
+   "served_inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+   "zone": "GCLP"
+  },
+  {
+   "candidate": {
+    "arm": "B",
+    "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+    "test": "no demostrada"
+   },
+   "cell": "GCLP|wind",
+   "evidence": [
+    {
+     "contrast": "A0-C",
+     "counts_for_field1": true,
+     "key": {
+      "event": "comun_20_10",
+      "inference_sha256": "645cc437a9b2a70d919c42ab7b084dd32616a4a2996f1c1b2920f42cc235f9d8",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "GCLP"
+     },
+     "kind": "closed_test",
+     "link": "results/phase7/test/contrasts.csv#seal.wind.GCLP.A0-C",
+     "n_cases": 15349,
+     "n_events": 40,
+     "opened": "2026-12-02",
+     "verdict": "peor"
+    }
+   ],
+   "field1": "peor que la climatología",
+   "field1_note": null,
+   "field2": "no aplica: se sirve el titular",
+   "measured": "METAR, GCLP · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "wind",
+   "scope": "GCLP",
+   "served_arm": "A0",
+   "served_inference_sha256": "645cc437a9b2a70d919c42ab7b084dd32616a4a2996f1c1b2920f42cc235f9d8",
+   "zone": "GCLP"
+  },
+  {
+   "candidate": {
+    "arm": "B",
+    "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+    "test": "n/r"
+   },
+   "cell": "GCTS|fog",
+   "evidence": [
+    {
+     "contrast": "A0-C",
+     "counts_for_field1": true,
+     "key": {
+      "event": "V800_N1",
+      "inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "GCTS"
+     },
+     "kind": "closed_test",
+     "link": "results/phase7/test/contrasts.csv#seal.fog.GCTS.A0-C",
+     "n_cases": 698,
+     "n_events": 1,
+     "opened": "2026-12-02",
+     "verdict": "n/r"
+    }
+   ],
+   "field1": "n/r",
+   "field1_note": null,
+   "field2": "no aplica: se sirve el titular",
+   "measured": "METAR, GCTS · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "fog",
+   "scope": "GCTS",
+   "served_arm": "A0",
+   "served_inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+   "zone": "GCTS"
+  },
+  {
+   "candidate": {
+    "arm": "B",
+    "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+    "test": "no demostrada"
+   },
+   "cell": "GCTS|wind",
+   "evidence": [
+    {
+     "contrast": "A0-C",
+     "counts_for_field1": true,
+     "key": {
+      "event": "comun_20_10",
+      "inference_sha256": "645cc437a9b2a70d919c42ab7b084dd32616a4a2996f1c1b2920f42cc235f9d8",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "GCTS"
+     },
+     "kind": "closed_test",
+     "link": "results/phase7/test/contrasts.csv#seal.wind.GCTS.A0-C",
+     "n_cases": 15344,
+     "n_events": 51,
+     "opened": "2026-12-02",
+     "verdict": "no demostrada"
+    }
+   ],
+   "field1": "no demostrada",
+   "field1_note": null,
+   "field2": "no aplica: se sirve el titular",
+   "measured": "METAR, GCTS · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "wind",
+   "scope": "GCTS",
+   "served_arm": "A0",
+   "served_inference_sha256": "645cc437a9b2a70d919c42ab7b084dd32616a4a2996f1c1b2920f42cc235f9d8",
+   "zone": "GCTS"
+  },
+  {
+   "candidate": null,
+   "cell": "GCXO|fog",
+   "evidence": [
+    {
+     "contrast": "B-A0",
+     "counts_for_field1": false,
+     "key": {
+      "event": "V800_N1",
+      "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "GCXO"
+     },
+     "kind": "closed_test",
+     "link": "results/phase7/test/contrasts.csv#seal.fog.GCXO.B-A0",
+     "n_cases": 697,
+     "n_events": 86,
+     "opened": "2026-12-02",
+     "verdict": "demostrada"
+    },
+    {
+     "contrast": "B-C",
+     "counts_for_field1": true,
+     "key": {
+      "event": "V800_N1",
+      "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "GCXO"
+     },
+     "kind": "closed_test",
+     "link": "results/phase7/test/contrasts.csv#seal.fog.GCXO.B-C",
+     "n_cases": 697,
+     "n_events": 86,
+     "opened": "2026-12-02",
+     "verdict": "demostrada"
+    }
+   ],
+   "field1": "demostrada (test cerrado)",
+   "field1_note": null,
+   "field2": "demostrada",
+   "measured": "METAR, GCXO · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "fog",
+   "scope": "GCXO",
+   "served_arm": "B",
+   "served_inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+   "zone": "GCXO"
+  },
+  {
+   "candidate": {
+    "arm": "B",
+    "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+    "test": "no demostrada"
+   },
+   "cell": "GCXO|wind",
+   "evidence": [
+    {
+     "contrast": "A0-C",
+     "counts_for_field1": true,
+     "key": {
+      "event": "comun_20_10",
+      "inference_sha256": "645cc437a9b2a70d919c42ab7b084dd32616a4a2996f1c1b2920f42cc235f9d8",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "GCXO"
+     },
+     "kind": "closed_test",
+     "link": "results/phase7/test/contrasts.csv#seal.wind.GCXO.A0-C",
+     "n_cases": 15336,
+     "n_events": 60,
+     "opened": "2026-12-02",
+     "verdict": "peor"
+    }
+   ],
+   "field1": "peor que la climatología",
+   "field1_note": null,
+   "field2": "no aplica: se sirve el titular",
+   "measured": "METAR, GCXO · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "wind",
+   "scope": "GCXO",
+   "served_arm": "A0",
+   "served_inference_sha256": "645cc437a9b2a70d919c42ab7b084dd32616a4a2996f1c1b2920f42cc235f9d8",
+   "zone": "GCXO"
+  },
+  {
+   "candidate": {
+    "arm": "B",
+    "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+    "test": "n/r"
+   },
+   "cell": "LEAL|fog",
+   "evidence": [
+    {
+     "contrast": "A0-C",
+     "counts_for_field1": true,
+     "key": {
+      "event": "V800_N1",
+      "inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "LEAL"
+     },
+     "kind": "closed_test",
+     "link": "results/phase7/test/contrasts.csv#seal.fog.LEAL.A0-C",
+     "n_cases": 698,
+     "n_events": 1,
+     "opened": "2026-12-02",
+     "verdict": "n/r"
+    }
+   ],
+   "field1": "n/r",
+   "field1_note": null,
+   "field2": "no aplica: se sirve el titular",
+   "measured": "METAR, LEAL · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "fog",
+   "scope": "LEAL",
+   "served_arm": "A0",
+   "served_inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+   "zone": "LEAL"
+  },
+  {
+   "candidate": {
+    "arm": "B",
+    "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+    "test": "demostrada"
+   },
+   "cell": "LEAL|wind",
+   "evidence": [
+    {
+     "contrast": "A0-C",
+     "counts_for_field1": true,
+     "key": {
+      "event": "comun_20_10",
+      "inference_sha256": "645cc437a9b2a70d919c42ab7b084dd32616a4a2996f1c1b2920f42cc235f9d8",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "LEAL"
+     },
+     "kind": "closed_test",
+     "link": "results/phase7/test/contrasts.csv#seal.wind.LEAL.A0-C",
+     "n_cases": 15346,
+     "n_events": 50,
+     "opened": "2026-12-02",
+     "verdict": "no demostrada"
+    }
+   ],
+   "field1": "no demostrada",
+   "field1_note": null,
+   "field2": "no aplica: se sirve el titular",
+   "measured": "METAR, LEAL · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "wind",
+   "scope": "LEAL",
+   "served_arm": "A0",
+   "served_inference_sha256": "645cc437a9b2a70d919c42ab7b084dd32616a4a2996f1c1b2920f42cc235f9d8",
+   "zone": "LEAL"
+  },
+  {
+   "candidate": {
+    "arm": "B",
+    "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+    "test": "n/r"
+   },
+   "cell": "LEBB|fog",
+   "evidence": [
+    {
+     "contrast": "A0-C",
+     "counts_for_field1": true,
+     "key": {
+      "event": "V800_N1",
+      "inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "LEBB"
+     },
+     "kind": "closed_test",
+     "link": "results/phase7/test/contrasts.csv#seal.fog.LEBB.A0-C",
+     "n_cases": 694,
+     "n_events": 18,
+     "opened": "2026-12-02",
+     "verdict": "n/r"
+    }
+   ],
+   "field1": "n/r",
+   "field1_note": null,
+   "field2": "no aplica: se sirve el titular",
+   "measured": "METAR, LEBB · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "fog",
+   "scope": "LEBB",
+   "served_arm": "A0",
+   "served_inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+   "zone": "LEBB"
+  },
+  {
+   "candidate": null,
+   "cell": "LEBB|wind",
+   "evidence": [
+    {
+     "contrast": "B-A0",
+     "counts_for_field1": false,
+     "key": {
+      "event": "comun_20_10",
+      "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "LEBB"
+     },
+     "kind": "closed_test",
+     "link": "results/phase7/test/contrasts.csv#seal.wind.LEBB.B-A0",
+     "n_cases": 15330,
+     "n_events": 348,
+     "opened": "2026-12-02",
+     "verdict": "demostrada"
+    },
+    {
+     "contrast": "B-C",
+     "counts_for_field1": true,
+     "key": {
+      "event": "comun_20_10",
+      "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "LEBB"
+     },
+     "kind": "closed_test",
+     "link": "results/phase7/test/contrasts.csv#seal.wind.LEBB.B-C",
+     "n_cases": 15330,
+     "n_events": 348,
+     "opened": "2026-12-02",
+     "verdict": "demostrada"
+    }
+   ],
+   "field1": "demostrada (test cerrado)",
+   "field1_note": null,
+   "field2": "demostrada",
+   "measured": "METAR, LEBB · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "wind",
+   "scope": "LEBB",
+   "served_arm": "B",
+   "served_inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+   "zone": "LEBB"
+  },
+  {
+   "candidate": {
+    "arm": "B",
+    "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+    "test": "n/r"
+   },
+   "cell": "LEBL|fog",
+   "evidence": [
+    {
+     "contrast": "A0-C",
+     "counts_for_field1": true,
+     "key": {
+      "event": "V800_N1",
+      "inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "LEBL"
+     },
+     "kind": "closed_test",
+     "link": "results/phase7/test/contrasts.csv#seal.fog.LEBL.A0-C",
+     "n_cases": 698,
+     "n_events": 8,
+     "opened": "2026-12-02",
+     "verdict": "n/r"
+    }
+   ],
+   "field1": "n/r",
+   "field1_note": null,
+   "field2": "no aplica: se sirve el titular",
+   "measured": "METAR, LEBL · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "fog",
+   "scope": "LEBL",
+   "served_arm": "A0",
+   "served_inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+   "zone": "LEBL"
+  },
+  {
+   "candidate": {
+    "arm": "B",
+    "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+    "test": "n/r"
+   },
+   "cell": "LEBL|wind",
+   "evidence": [
+    {
+     "contrast": "A0-C",
+     "counts_for_field1": true,
+     "key": {
+      "event": "aip_lebl_dia",
+      "inference_sha256": "645cc437a9b2a70d919c42ab7b084dd32616a4a2996f1c1b2920f42cc235f9d8",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "LEBL"
+     },
+     "kind": "closed_test",
+     "link": "results/phase7/test/contrasts.csv#seal.wind.LEBL.A0-C",
+     "n_cases": 10601,
+     "n_events": 833,
+     "opened": "2026-12-02",
+     "verdict": "n/r"
+    }
+   ],
+   "field1": "n/r",
+   "field1_note": null,
+   "field2": "no aplica: se sirve el titular",
+   "measured": "METAR, LEBL · criterio de viento del AIP de LEBL, de día · plazos de +9 a +72 h · AIP de 2026 aplicado hacia atrás",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "wind",
+   "scope": "LEBL",
+   "served_arm": "A0",
+   "served_inference_sha256": "645cc437a9b2a70d919c42ab7b084dd32616a4a2996f1c1b2920f42cc235f9d8",
+   "zone": "LEBL"
+  },
+  {
+   "candidate": {
+    "arm": "B",
+    "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+    "test": "n/r"
+   },
+   "cell": "LEIB|fog",
+   "evidence": [
+    {
+     "contrast": "A0-C",
+     "counts_for_field1": true,
+     "key": {
+      "event": "V800_N1",
+      "inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "LEIB"
+     },
+     "kind": "closed_test",
+     "link": "results/phase7/test/contrasts.csv#seal.fog.LEIB.A0-C",
+     "n_cases": 698,
+     "n_events": 6,
+     "opened": "2026-12-02",
+     "verdict": "n/r"
+    }
+   ],
+   "field1": "n/r",
+   "field1_note": null,
+   "field2": "no aplica: se sirve el titular",
+   "measured": "METAR, LEIB · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "fog",
+   "scope": "LEIB",
+   "served_arm": "A0",
+   "served_inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+   "zone": "LEIB"
+  },
+  {
+   "candidate": {
+    "arm": "B",
+    "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+    "test": "n/r"
+   },
+   "cell": "LEIB|wind",
+   "evidence": [
+    {
+     "contrast": "A0-C",
+     "counts_for_field1": true,
+     "key": {
+      "event": "aip_leib_cola",
+      "inference_sha256": "645cc437a9b2a70d919c42ab7b084dd32616a4a2996f1c1b2920f42cc235f9d8",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "LEIB"
+     },
+     "kind": "closed_test",
+     "link": "results/phase7/test/contrasts.csv#seal.wind.LEIB.A0-C",
+     "n_cases": 15349,
+     "n_events": 1854,
+     "opened": "2026-12-02",
+     "verdict": "n/r"
+    }
+   ],
+   "field1": "n/r",
+   "field1_note": null,
+   "field2": "no aplica: se sirve el titular",
+   "measured": "METAR, LEIB · viento de cola del AIP de LEIB · plazos de +9 a +72 h · AIP de 2026 aplicado hacia atrás",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "wind",
+   "scope": "LEIB",
+   "served_arm": "A0",
+   "served_inference_sha256": "645cc437a9b2a70d919c42ab7b084dd32616a4a2996f1c1b2920f42cc235f9d8",
+   "zone": "LEIB"
+  },
+  {
+   "candidate": {
+    "arm": "B",
+    "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+    "test": "sin test: pendiente de la ventana"
+   },
+   "cell": "LEMD|fog",
+   "evidence": [
+    {
+     "contrast": "A0-C",
+     "counts_for_field1": false,
+     "key": {
+      "event": "LVP_N1",
+      "inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "LEMD"
+     },
+     "kind": "procedure_test",
+     "link": "results/phase3/metrics.csv#PRIMARY LEMD lvp N1 morning Oct-Mar|L1|final",
+     "n_cases": 790,
+     "n_events": 53,
+     "opened": "2026-12-01",
+     "verdict": "demostrada"
+    }
+   ],
+   "field1": "no demostrada",
+   "field1_note": "sin evidencia propia",
+   "field2": "no aplica: se sirve el titular",
+   "measured": "METAR, LEMD · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "fog",
+   "scope": "LEMD",
+   "served_arm": "A0",
+   "served_inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+   "zone": "LEMD"
+  },
+  {
+   "candidate": null,
+   "cell": "LEMD|wind",
+   "evidence": [
+    {
+     "contrast": "B-C",
+     "counts_for_field1": true,
+     "key": {
+      "event": "E3",
+      "inference_sha256": "3dc5699580f0ea4e45a06b43fd36022b403c353f903e841d3339906c468ce7f3",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "LEMD"
+     },
+     "kind": "procedure_test",
+     "link": "results/phase2/scores.csv#ifs_gefs.LEMD.E3.BS.all.L1c",
+     "n_cases": 24065,
+     "n_events": 5054,
+     "opened": "2026-12-01",
+     "verdict": "demostrada"
+    },
+    {
+     "contrast": "B-L0",
+     "counts_for_field1": false,
+     "key": {
+      "event": "E3",
+      "inference_sha256": "3dc5699580f0ea4e45a06b43fd36022b403c353f903e841d3339906c468ce7f3",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "LEMD"
+     },
+     "kind": "procedure_test",
+     "link": "results/phase2/sensitivity_coverage.csv#ifs_gefs.LEMD.2022-2026.L1c",
+     "n_cases": 24065,
+     "n_events": 5054,
+     "opened": "2026-12-01",
+     "verdict": "demostrada"
+    }
+   ],
+   "field1": "procedimiento verificado",
+   "field1_note": "procedimiento verificado en ajustes rodantes, no en este ajuste",
+   "field2": "no aplica: modelo entregado por la fase anterior",
+   "measured": "METAR, LEMD · criterio del AIP de la configuración preferente de pistas: cruzado de 20 kt o de cola de 10 kt, rachas incluidas · plazos de +9 a +72 h · condicionado a la disponibilidad de ráfaga IFS",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "wind",
+   "scope": "LEMD",
+   "served_arm": "B",
+   "served_inference_sha256": "3dc5699580f0ea4e45a06b43fd36022b403c353f903e841d3339906c468ce7f3",
+   "zone": "LEMD"
+  },
+  {
+   "candidate": {
+    "arm": "B",
+    "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+    "test": "sin test: pendiente de la ventana"
+   },
+   "cell": "LEMG|fog",
+   "evidence": [
+    {
+     "contrast": "A0-C",
+     "counts_for_field1": true,
+     "key": {
+      "event": "V800_N1",
+      "inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "LEMG"
+     },
+     "kind": "procedure_test",
+     "link": "results/phase3/metrics.csv#LEMG v800 all-year|L1|final",
+     "n_cases": 1614,
+     "n_events": 20,
+     "opened": "2026-12-01",
+     "verdict": "peor"
+    }
+   ],
+   "field1": "peor que la climatología",
+   "field1_note": "procedimiento verificado en ajustes rodantes, no en este ajuste",
+   "field2": "no aplica: se sirve el titular",
+   "measured": "METAR, LEMG · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "fog",
+   "scope": "LEMG",
+   "served_arm": "A0",
+   "served_inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+   "zone": "LEMG"
+  },
+  {
+   "candidate": null,
+   "cell": "LEMG|wind",
+   "evidence": [
+    {
+     "contrast": "B-C",
+     "counts_for_field1": true,
+     "key": {
+      "event": "E3",
+      "inference_sha256": "3dc5699580f0ea4e45a06b43fd36022b403c353f903e841d3339906c468ce7f3",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "LEMG"
+     },
+     "kind": "procedure_test",
+     "link": "results/phase2/scores.csv#ifs_gefs.LEMG.E3.BS.all.L2",
+     "n_cases": 34458,
+     "n_events": 6037,
+     "opened": "2026-12-01",
+     "verdict": "demostrada"
+    },
+    {
+     "contrast": "B-L0",
+     "counts_for_field1": false,
+     "key": {
+      "event": "E3",
+      "inference_sha256": "3dc5699580f0ea4e45a06b43fd36022b403c353f903e841d3339906c468ce7f3",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "LEMG"
+     },
+     "kind": "procedure_test",
+     "link": "results/phase2/sensitivity_coverage.csv#ifs_gefs.LEMG.2022-2026.L2",
+     "n_cases": 34458,
+     "n_events": 6037,
+     "opened": "2026-12-01",
+     "verdict": "demostrada"
+    }
+   ],
+   "field1": "procedimiento verificado",
+   "field1_note": "procedimiento verificado en ajustes rodantes, no en este ajuste",
+   "field2": "no aplica: modelo entregado por la fase anterior",
+   "measured": "METAR, LEMG · criterio del AIP de la configuración preferente de pistas: cruzado de 20 kt o de cola de 10 kt, rachas incluidas · plazos de +9 a +72 h · condicionado a la disponibilidad de ráfaga IFS",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "wind",
+   "scope": "LEMG",
+   "served_arm": "B",
+   "served_inference_sha256": "3dc5699580f0ea4e45a06b43fd36022b403c353f903e841d3339906c468ce7f3",
+   "zone": "LEMG"
+  },
+  {
+   "candidate": {
+    "arm": "B",
+    "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+    "test": "demostrada"
+   },
+   "cell": "LEPA|fog",
+   "evidence": [
+    {
+     "contrast": "A0-C",
+     "counts_for_field1": true,
+     "key": {
+      "event": "V800_N1",
+      "inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "LEPA"
+     },
+     "kind": "closed_test",
+     "link": "results/phase7/test/contrasts.csv#seal.fog.LEPA.A0-C",
+     "n_cases": 698,
+     "n_events": 20,
+     "opened": "2026-12-02",
+     "verdict": "no demostrada"
+    }
+   ],
+   "field1": "no demostrada",
+   "field1_note": null,
+   "field2": "no aplica: se sirve el titular",
+   "measured": "METAR, LEPA · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "fog",
+   "scope": "LEPA",
+   "served_arm": "A0",
+   "served_inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+   "zone": "LEPA"
+  },
+  {
+   "candidate": null,
+   "cell": "LEPA|wind",
+   "evidence": [
+    {
+     "contrast": "B-A0",
+     "counts_for_field1": false,
+     "key": {
+      "event": "aip_lepa_cola",
+      "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "LEPA"
+     },
+     "kind": "closed_test",
+     "link": "results/phase7/test/contrasts.csv#seal.wind.LEPA.B-A0",
+     "n_cases": 15349,
+     "n_events": 589,
+     "opened": "2026-12-02",
+     "verdict": "demostrada"
+    },
+    {
+     "contrast": "B-C",
+     "counts_for_field1": true,
+     "key": {
+      "event": "aip_lepa_cola",
+      "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "LEPA"
+     },
+     "kind": "closed_test",
+     "link": "results/phase7/test/contrasts.csv#seal.wind.LEPA.B-C",
+     "n_cases": 15349,
+     "n_events": 589,
+     "opened": "2026-12-02",
+     "verdict": "demostrada"
+    }
+   ],
+   "field1": "demostrada (test cerrado)",
+   "field1_note": null,
+   "field2": "demostrada",
+   "measured": "METAR, LEPA · viento de cola del AIP de LEPA · plazos de +9 a +72 h · AIP de 2026 aplicado hacia atrás",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "wind",
+   "scope": "LEPA",
+   "served_arm": "B",
+   "served_inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+   "zone": "LEPA"
+  },
+  {
+   "candidate": {
+    "arm": "B",
+    "inference_sha256": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39",
+    "test": "n/r"
+   },
+   "cell": "LEVC|fog",
+   "evidence": [
+    {
+     "contrast": "A0-C",
+     "counts_for_field1": true,
+     "key": {
+      "event": "V800_N1",
+      "inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "LEVC"
+     },
+     "kind": "closed_test",
+     "link": "results/phase7/test/contrasts.csv#seal.fog.LEVC.A0-C",
+     "n_cases": 698,
+     "n_events": 3,
+     "opened": "2026-12-02",
+     "verdict": "n/r"
+    }
+   ],
+   "field1": "n/r",
+   "field1_note": null,
+   "field2": "no aplica: se sirve el titular",
+   "measured": "METAR, LEVC · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "fog",
+   "scope": "LEVC",
+   "served_arm": "A0",
+   "served_inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
+   "zone": "LEVC"
+  },
+  {
+   "candidate": {
+    "arm": "B",
+    "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+    "test": "no demostrada"
+   },
+   "cell": "LEVC|wind",
+   "evidence": [
+    {
+     "contrast": "A0-C",
+     "counts_for_field1": true,
+     "key": {
+      "event": "comun_20_10",
+      "inference_sha256": "645cc437a9b2a70d919c42ab7b084dd32616a4a2996f1c1b2920f42cc235f9d8",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "LEVC"
+     },
+     "kind": "closed_test",
+     "link": "results/phase7/test/contrasts.csv#seal.wind.LEVC.A0-C",
+     "n_cases": 15349,
+     "n_events": 91,
+     "opened": "2026-12-02",
+     "verdict": "no demostrada"
+    }
+   ],
+   "field1": "no demostrada",
+   "field1_note": null,
+   "field2": "no aplica: se sirve el titular",
+   "measured": "METAR, LEVC · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "wind",
+   "scope": "LEVC",
+   "served_arm": "A0",
+   "served_inference_sha256": "645cc437a9b2a70d919c42ab7b084dd32616a4a2996f1c1b2920f42cc235f9d8",
+   "zone": "LEVC"
+  },
+  {
+   "candidate": null,
+   "cell": "LEZL|wind",
+   "evidence": [
+    {
+     "contrast": "B-A0",
+     "counts_for_field1": false,
+     "key": {
+      "event": "comun_20_10",
+      "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "LEZL"
+     },
+     "kind": "closed_test",
+     "link": "results/phase7/test/contrasts.csv#seal.wind.LEZL.B-A0",
+     "n_cases": 15346,
+     "n_events": 114,
+     "opened": "2026-12-02",
+     "verdict": "demostrada"
+    },
+    {
+     "contrast": "B-C",
+     "counts_for_field1": true,
+     "key": {
+      "event": "comun_20_10",
+      "inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+      "provider_version": {
+       "gefs": "noaa-gefs-forecast-35-day@unknown",
+       "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+      },
+      "scope": "LEZL"
+     },
+     "kind": "closed_test",
+     "link": "results/phase7/test/contrasts.csv#seal.wind.LEZL.B-C",
+     "n_cases": 15346,
+     "n_events": 114,
+     "opened": "2026-12-02",
+     "verdict": "demostrada"
+    }
+   ],
+   "field1": "demostrada (test cerrado)",
+   "field1_note": null,
+   "field2": "demostrada",
+   "measured": "METAR, LEZL · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h",
+   "provider_version": {
+    "gefs": "noaa-gefs-forecast-35-day@unknown",
+    "ifs": "ecmwf-ifs-ens-forecast-15-day-0-25-degree@unknown"
+   },
+   "risk": "wind",
+   "scope": "LEZL",
+   "served_arm": "B",
+   "served_inference_sha256": "7df3c6f094a81786c3123f79a200406f1d407048ad65aabdff615d25d65185f2",
+   "zone": "LEZL"
+  }
+ ],
+ "generated_from": {
+  "evidence_sha256": "fb4e097e710cf8cab9ba80ba3dbe05da12db3ec40341832b1571e219d427776b",
+  "served_sha256": "2a326aac5c263a5e1317045f6aa6f294d58e9ba7272846dc32fc1c7ae250a0e8"
+ },
+ "schema": 1
+}

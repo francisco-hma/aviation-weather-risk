@@ -1,0 +1,10 @@
+{
+ "api_base": "https://api.github.com",
+ "branch": "main",
+ "local_path": "~/data/aviation-weather-risk/phase7/prospective/receipts_repo",
+ "owner": "francisco-hma",
+ "remote": "origin",
+ "repo": "awr-receipts",
+ "token_env": "AWR_RECEIPTS_TOKEN",
+ "tsa_url": "https://freetsa.org/tsr"
+}

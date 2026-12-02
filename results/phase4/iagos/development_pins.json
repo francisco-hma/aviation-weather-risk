@@ -1,0 +1,16 @@
+{
+ "at": "2026-12-01T19:30:06+00:00",
+ "frozen_protocol_sha256": "94668c5e828a381deb5d3492d2241db319a448509871e73bd06d70d341fad071",
+ "dev_manifest_sha256": "7d8147977ac7af81feeebb64f0da81011df576f832a2193b0129c300000752f7",
+ "dev_files": {
+  "dev_frame.parquet": "2a1694e59af7055c03caa3afabb73482bc6d022eb8a92a0fdce0769db8afbcc8",
+  "dev_hist.parquet": "ed0f540435b3f9cee7cdd6c771a7d608f8bd5b2de161374763105cc9ddff8866",
+  "dev_info.json": "5e8f6636b616382b19e3838a76de00ec167b9961cb6c5d2a5306a3dd72221951"
+ },
+ "results": {
+  "development_choices.json": "aa4d9a379e97bd0dc6609a574bee7bd91f5eb5ad41a610cbeafdaabdb195abdc",
+  "development_experiments.csv": "2d37e67c0e0ddde38ce8594f59f5d5a0024f586e6d5aeb3674a55ea22e17d46d",
+  "development_canaries.csv": "be66fc93a7aca2fdbb196280f0f75d262efdcbfbb91ae9206dd53c6087557c4e",
+  "learning_curve.csv": "e141172c9fe01bd5558618549837d2c14d11eebeb31b934d58d52b913bb991b7"
+ }
+}

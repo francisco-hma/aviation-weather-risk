@@ -148,6 +148,28 @@ redistributed (for a data release) is noted per source.
   configuration rules, in `awr/runways.py`) with a link to the source. **Not for
   navigation**; always use the current AIP and NOTAM.
 
+## ETOPO 2022 terrain (NOAA NCEI)
+
+- ETOPO 2022 Global Relief Model, 60 arc-second grid (bedrock elevation), NOAA National Centers for
+  Environmental Information, DOI 10.25921/fd45-gt74: the terrain under the vertical section of the Route screen of
+  the 72-hour panel. Public domain (U.S. Government work); NCEI asks for a citation. Downloaded by
+  `scripts/phase7_panel_terrain.py` and kept outside the repository; source, date and SHA-256 in
+  `awr/panel/vendor/LICENSES.md`.
+
+## Panel map layers (online only)
+
+- PNOA orthophoto, Instituto Geográfico Nacional de España (IGN): CC BY 4.0, shown unmodified with its attribution under
+  every airport map. OpenFreeMap base map (OpenMapTiles, data from OpenStreetMap, ODbL) and Natural Earth (public
+  domain, offline coastline): attribution shown on every map. Conditions read on 2026-12-02 and details in
+  [`panel.md`](panel.md) and `awr/panel/vendor/LICENSES.md`.
+
+## Official TAF (Aviation Weather Center)
+
+- Hourly capture of the TAF of the 12 airports from the public API of the NOAA Aviation Weather Center
+  (<https://aviationweather.gov/api/data/taf>), amendment E-7; the API needs no key and asks for few and spaced requests
+  and a custom User-Agent; no licence text beyond that was found there (2026-12-02). The raw responses stay outside the
+  repository; the protocol is [`taf_comparison_protocol.md`](taf_comparison_protocol.md).
+
 ## Redistribution of the raw inputs
 
 ECMWF open data (CC BY 4.0, with the attribution above), the dynamical.org archives (CC BY

@@ -1,0 +1,195 @@
+# The 72-hour panel (phase 7)
+
+A static web page that shows, for the next 72 hours, the surface forecasts of the 12 Spanish airports of the project and
+the hazards aloft over Spain. It is regenerated every day, after the prospective capture of the day, on the local machine,
+and it is opened from disk (`index.html`, no server). It is a **research and outreach project, not an aeronautical
+meteorological service** (ICAO Annex 3 / Regulation (EU) 2017/373); it is not for flight planning or for operational use,
+and the runway data (AIP España, AIRAC AMDT 11/26) are not for navigation.
+
+The panel **translates, it does not compute a verdict**: every probability comes from the sealed manifests of the daily
+capture, every seal from `results/phase7/panel/cells.json` (which `awr/panel_cells.py` regenerates from the closed test of
+`results/phase7/test/`), and the generator refuses to write the site if `cells.json` is not what that module regenerates.
+The interface is in English by default, with a switch to Spanish.
+
+![Summary screen: traffic-light table by airport and day, big map with the cruise layers](img/phase7_panel_summary.png)
+
+*Summary screen (Spanish interface).*
+
+## 1. The screens
+
+The page has seven tabs. The lead-time slider (hours after the 00 UTC run) is shared by the screens; its state is kept in the URL
+(the probability shown is always the final model's, section 3: the old `m=` and `f=` keys of the address are ignored).
+
+| Tab | What it shows |
+|---|---|
+| **Summary** | A table of the 12 airports: crosswind (or the runway-configuration criterion of the airport) for today, tomorrow and the day after, and low visibility / LVP for the next night, each tile in a traffic-light colour with its shape and the number, a «× climatology» note and a small seal icon in its own column. Next to it a big map of Spain (Canary Islands in an inset) with the airports and, on top, the **cruise layers** (turbulence, icing, contrails) by flight level, with moving wind where there is wind. The page also has a strip with the en-route situation per zone (Peninsula and Balearics, Canary Islands). |
+| **Airport** | One airport: probability by hour for the model shown and for climatology, the hours of highest risk, the expected peak crosswind or tailwind of the day, the next-night fog bar, the seal panel, and a to-scale sketch of the AIP runways on the **PNOA orthophoto** with live wind (fine streaks and a compass driven by the members at the slider hour) and the crosswind and tailwind at each runway end that the event looks at. |
+| **En route** | Icing, turbulence or contrails as a coloured layer by flight level, over the base map, with opacity, a legend, the 10 % and 40 % contours, hatching where a lead is outside the verified range or the level is the least supported one, and the particle wind from FL240. |
+| **Route** | Two airports, great circle. A strip with what the aircraft meets by phase (take-off: crosswind of the origin; climb: icing; cruise: turbulence and contrails; arrival: fog and crosswind of the destination), the map with the route, and a **vertical section** (distance by altitude) of the chosen risk with the profile of a typical aircraft, the **terrain** under it (ETOPO 2022, section 2) and the wind along the track where there is wind. |
+| **History** | Any archived day: what the pass forecast against what the METAR said afterwards (probability curve with the observed event per valid hour, observed wind against the p10-p90 band of the members; in fog, the forecast night against the observed night). A valid hour or night with no usable report is «not yet observed», never «no event». |
+| **Scoreboard** | The provisional scoreboard of the prospective window (amendment E-4), surface risks only (section 7). |
+| **Model performance** | How the final model did in the closed 2025+ test, descriptively (section 7b), and the whole protocol on one page: the seals with their figures and intervals, the headlines of phases 1 to 6, the limitations, the amendments (E-1 to E-6), provenance and the mandatory label of each risk. |
+
+![Airport screen, LEBL wind: AIP runways over the PNOA orthophoto, wind, probability by hour and seal](img/phase7_panel_airport_lebl.png)
+
+*Airport screen (Spanish interface).*
+
+![Route screen, LEMD to GCLP: strip by flight phase and the map of the route](img/phase7_panel_route_lemd_gclp.png)
+
+*Route screen (Spanish interface).*
+
+![En route screen, turbulence at FL300 with moving wind](img/phase7_panel_enroute_turbulence.png)
+
+*En route screen (Spanish interface).*
+
+## 2. Where each number comes from
+
+| On the screen | Source |
+|---|---|
+| Probability of the event (tiles, curves, fog bar) | The series of the arm shown in the sealed manifest of the pass (`awr.prospective`), lead by lead, as sealed. A lead or an arm the manifest does not have is «no data»; nothing is filled in. Wind: leads +9 to +72 h; fog: the next night, 00-12 UTC, from the 07:40 UTC issue. |
+| Traffic-light colour | Fixed presentation thresholds on the maximum probability of the UTC day: green below 10 %, amber from 10 % to below 40 %, red from 40 %. They have no operational authority (`awr/panel/palette.py`). |
+| «× climatology» and «above / normal / below the time of year» | Maximum probability over the probability of the frozen climatology C at the same lead (`awr/panel/surface.py`). |
+| Hours of highest risk | The runs of consecutive leads whose probability is at least 90 % of the maximum of the day. |
+| Seal of a cell (label, figures, intervals) | `results/phase7/panel/cells.json` and `seals.json`, from `results/phase7/test/{contrasts,cells,served}.csv`; the hover and click panels give each figure with its file, row and column. Where a cell has no evidence of its own the seal says so. |
+| Expected peak crosswind / tailwind, wind arrow, compass, components at each runway end | **Uncorrected members** (section 5): IFS ENS and GEFS pooled with equal weight, through `awr.crosswind_spain._components`, the function that decides the event. Runway geometry: AIP España (`awr/data/runways_spain.json` for ten airports, `awr/runways.py` for LEMD and LEMG), AIRAC AMDT 11/26. |
+| Icing layer | Fraction of GEFS members with a FIP-like icing potential at or above the threshold published in phase 4, at FL050, FL100, FL140, FL180 and FL240. Not a calibrated probability. |
+| Turbulence layer | Fraction of GEFS members with the clear-air turbulence index G at or above the threshold of phase 5, at FL240, FL300, FL340, FL390 and FL450. Not a calibrated probability. |
+| Contrails layer | P(ISSR) of the frozen L1 model of phase 6 at 300, 250 and 200 hPa, at leads 24 and 36 h only. **Modelled exposure**, not observed contrails. |
+| Wind aloft | Ensemble-mean u and v of GEFS at FL240 to FL450 (the five turbulence levels). |
+| Terrain in the vertical section | ETOPO 2022 Global Relief Model, 60 arc-second grid, NOAA NCEI (public domain), downloaded by `scripts/phase7_panel_terrain.py`; the highest cell of every 0.05 degree box, so that a summit is never hidden; the sea is 0; pinned to the aerodrome elevation within 10 km of an airport. |
+| Model performance | `results/phase7/panel/perf_final.json` and `vs_raw.json`, from `results/phase7/descriptive_final/` and `results/phase7/descriptive_raw_ens/` (section 7b). |
+| Strip by zone on the Summary | Share of the area (cos(latitude) weighted) where the product is at least 0.5 at the worst level; green below 5 %, amber to 25 %, red from 25 %. Zones: Peninsula and Balearics, Canary Islands. |
+| Route | Great circle sampled every 25 km, each point on the nearest 0.5 degree cell of the same grids as the En route map; nothing is precomputed. A Python copy of the great-circle functions is checked against the JavaScript one in `tests/test_panel_route.py`. |
+| History | METAR of the capture, labelled by the same code the verification uses (`awr.panel.observed`; fewer than 4 reports in the window gives no label). |
+| Scoreboard | The forecasts of the sealed manifests from day 0 of the window that have an observation, against the same observations (section 7). |
+
+Everything the panel needs is read through an allow-list of result files; it opens no label of the closed test, does not
+read the custody, and writes nothing in the sealed window.
+
+## 3. What is shown by default (decision of 2 December 2026)
+
+The probability shown is **always the final model's** (`latest_model` default of `awr/panel/data/posthoc.json`): B (wind: the
+global model V5; fog: N7) in the ten airports added after phase 1; for the wind of LEMD and LEMG, the phase-2 model that is
+already served; for fog, B at every airport where it exists (LEMG under E-6, LEMD as V800 on night N1). There is **no model
+selector**; the comparison with the previous model A0 and with climatology C is reference only and lives in the «Model
+performance» screen, as «X % less error». The one exception is **GCLP, fog**, where climatology is shown: the 2025-26 test had
+no fog event there, so skill cannot be judged («not evaluable»). Each model carries its own seal, so a B without proven
+improvement keeps the seal «not demonstrated» (full colour, thin dashed border) and an «n/r» tile is slightly dimmed, both
+with their label. This is presentation only: the capture still seals every arm, `served.csv` is unchanged and the frozen rule
+of the closed test is not modified. The 2027 prospective window decides whether B becomes the served model.
+
+What this decision changes with respect to earlier amendments:
+
+- **E-3 is superseded.** E-3 (post-hoc, 2 December 2026) had the panel show climatology by default where the frozen rule
+  serves an A0 that the test showed worse than climatology (wind at GCLP and GCXO). The same day it was replaced by the
+  decision above; the entry is kept as history in `awr/panel/data/posthoc.json` and on the Model performance tab.
+- **E-6 stays at LEMG, fog.** E-6 was a rule fixed before it was computed: B is shown by default in a LEMD or LEMG cell only
+  if the paired Brier difference B minus the current model has its 95 % interval entirely below 0 (7-day block bootstrap,
+  10 000 resamples, seed 20261201) and the BSS of B against C is above 0. The rule was met only in LEMG fog; the evidence is
+  weak (very few nights with fog) and is labelled «out of sample, not blind». For wind at LEMD and LEMG the model already
+  delivered by phase 2 is kept (E-6 does not move it). Results: `results/phase7/descriptive_lemd_lemg/`.
+- **LEMD fog is now V800, night N1**, like the other airports, instead of the phase-3 LVP event. LEMD and LEMG have no
+  closed test of the frozen B: their seals read «no evidence of its own» or «procedure verified» (rolling fits of the same
+  procedure, not this fit), never «demonstrated».
+
+## 4. Seals and labels
+
+Each cell has one short label (demonstrated, not demonstrated, worse than climatology, n/r, procedure verified,
+sensitivity, no evidence of its own), generated from the hash of the model shown. «Demonstrated» means a Holm-corrected
+p of 0.05 or less with the estimate on the good side; «not demonstrated» is anything else; «n/r» is a cell below the minimum
+sample. Labels such as «post-hoc» and «provisional, not confirmatory» are never dropped.
+
+## 5. What «uncorrected members» means
+
+Wind speeds, gusts, directions and the crosswind and tailwind in knots come straight from the ensemble members of IFS ENS
+and GEFS pooled with the same weight for each member, without the walk-forward speed correction and without any
+post-processing. A0 and B are probability classifiers: they give a probability, not knots, so there is one such figure per
+airport and day, not one per model. The panel therefore shows the **raw spread** of the ensemble (median and p10-p90) next
+to the probability and says so on the figure («uncorrected members»); the number in knots is not the output of the model
+shown and may look different from what its probability implies. The wind is one vector per airport: no spatial variation is
+made up over the orthophoto.
+
+## 6. Limits
+
+- **Altitude covers 24 to 48 h only (L48).** The daily GEFS download needed for 0-72 h does not fit the 40-minute budget
+  fixed for the page (`awr/panel/upper_display.py`), so the icing, turbulence and contrails layers and the route section
+  are produced for leads 24 to 48 h every 6 h. Outside that range there is no layer (never extrapolated); if a day did fit
+  the budget it would be produced for 6 to 72 h and the leads outside 24-48 h would be hatched as «outside the verified
+  range».
+- **Wind aloft exists only from FL240.** The wind layer has only the flight levels of the turbulence table (FL240 to FL450);
+  below FL240 nothing is drawn, and the route section shows wind along the track only where there is wind.
+- **Icing and turbulence are verified only in the US** (PIREPs of the Iowa Environmental Mesonet); over Spain they carry the
+  label «verified only in the US», and FL050 and FL450 are marked as the least supported levels. Contrails are labelled
+  «modelled exposure».
+- **The vertical section is a typical profile, not a flight plan.** Climb and descent at about 3:1, with a chosen cruise
+  level, along a **great circle, not an ATS route**, for a single valid hour; flight time along the route is not computed.
+- **Surface verification truth is METAR only.** There is no ground truth for icing, turbulence or contrails over Spain, so
+  the scoreboard is surface only.
+- **The airport list is not the 2025 top 12 of Aena**: it is published as «12 of the first 14» (amendment E-2). The 2026
+  AIP criteria are applied backwards, and the wind results depend on the availability of the IFS gust. Full list:
+  [`airports_results.md`](airports_results.md).
+- **Not an aeronautical meteorological service.** See the first paragraph of this page.
+
+## 7. The provisional scoreboard (amendment E-4)
+
+From day 0 of the prospective window the panel keeps, per airport and surface risk, the number of cases with an
+observation, how many had the event, the Brier score of the model shown and of climatology on the same cases and, only with
+at least 20 hours or nights with the event and 20 without it, the BSS. Below that there is no BSS («insufficient sample»);
+there are no intervals and no verdicts. It is computed by a separate module (`awr/panel/scoreboard.py`) that writes nothing
+in the sealed window, in the receipts or in `results/`. Everything on it is labelled **provisional, not confirmatory**: the
+confirmatory window was not blind to its author, its opening stays fixed by the calendar, and no frozen choice changes
+because of what the scoreboard shows. This is the deviation E-4.
+
+## 7b. Model performance
+
+Descriptive, computed after the 2025+ test was opened: it is not a contrast of the plan and draws no verdict; the confirmatory
+verification is the 2027 window. For each wind and fog cell it shows the skill against climatology (and, in wind, against the
+raw IFS ENS + GEFS ensemble as «X % less error», 100 x (1 - Brier of the model / Brier of the raw ensemble)), the skill by lead
+window (9-24, 27-48 and 51-72 h), and calibration curves with their 95 % Wilson intervals; the altitude tables are those
+published in phases 4 to 6, unchanged. A cell with fewer than 5 events in the test reads «not evaluable». Fog is not compared
+with the raw ensemble: it gives no probability of visibility. Sources: `results/phase7/panel/perf_final.json` and
+`vs_raw.json`, built by `scripts/phase7_panel_perf_final.py` and `scripts/phase7_panel_vs_raw.py` from
+`results/phase7/descriptive_final/` and `results/phase7/descriptive_raw_ens/`.
+
+## 8. How to run it
+
+```bash
+~/.venvs/awr/bin/python scripts/phase7_panel.py daily     # today's pass, in two stages (surface, then upper air); idempotent
+~/.venvs/awr/bin/python scripts/phase7_panel.py build --date YYYYMMDD   # the files of one pass
+~/.venvs/awr/bin/python scripts/phase7_panel.py check     # everything the panel promises, checked on the written site
+~/.venvs/awr/bin/python scripts/phase7_panel.py zip       # today and the last 30 days, one file you can send
+```
+
+- `daily` waits for the capture: if the pass of the day has not finished it does nothing and exits; a day already archived
+  is never rewritten (unless `--force`, which is recorded). `rebuild-static` regenerates the page, texts and seals without
+  touching any day, and `report` measures times and sizes against the budgets and writes
+  `<root>/build_report.json` (or the `--out` it is given; it no longer writes into `results/`). `zip` only packs the files
+  the generator writes (page, assets, data by key) and runs the same privacy check as `check` before writing.
+- The site is written under `$AWR_DATA_DIR/panel/site/` (outside the repository); open `index.html`. The zip is written
+  under `$AWR_DATA_DIR/panel/export/` and opens from a clean folder.
+- **Scheduling.** `scripts/launchd/com.francisco.awr-panel.plist` is a launchd **template that is not loaded**: install it with the
+  `sed` given in its header (it replaces the `__PYTHON__`, `__REPO__` and `__DATA_DIR__` markers) and load it with `launchctl bootstrap` to have the panel regenerated
+  as soon as the capture of the day ends (it watches `done/latest.json` of the capture and also has four calendar triggers
+  in case the Mac slept). The **prospective capture** (`com.francisco.awr-prospective-pass`) is already loaded; it is the
+  one that seals the passes the panel shows.
+- Tests: `~/.venvs/awr/bin/python -m pytest tests/test_panel_*.py` and `node --test tests/js/*.test.js`.
+
+## 9. Licences and attributions
+
+The panel bundles its libraries and fonts in `awr/panel/vendor/` (file hashes in `SHA256SUMS`; details and licence texts in
+[`awr/panel/vendor/LICENSES.md`](../awr/panel/vendor/LICENSES.md)). Online, the map layers need a network; offline, an
+embedded coastline is drawn instead.
+
+| Component | Use | Licence or condition (as read on 2 December 2026) |
+|---|---|---|
+| **PNOA orthophoto, Instituto Geográfico Nacional de España (IGN)**, WMTS `OI.OrthoimageCoverage` | Background of the airport screen (online only), used unmodified; runways drawn on top as vector layers | **CC BY 4.0** (`AccessConstraints: CC BY 4.0 scne.es`; fees: none). The attribution «Orthophoto: PNOA, Instituto Geográfico Nacional de España · CC BY 4.0 scne.es» is shown under every airport map, as the IGN licence document asks. |
+| **OpenFreeMap** «Dark» style | Base map (online only), no key | Attribution required, shown on every map. |
+| **OpenMapTiles** and **OpenStreetMap** | Map data of the base map | Data from OpenStreetMap, ODbL (<https://www.openstreetmap.org/copyright>); attribution shown on every map. |
+| **Natural Earth** | Embedded coastline, offline fallback | Public domain. |
+| **ETOPO 2022 Global Relief Model**, 60 arc-second grid (bedrock elevation), NOAA NCEI, DOI 10.25921/fd45-gt74 | Terrain under the vertical section of the Route screen; the subset is downloaded by `scripts/phase7_panel_terrain.py` and kept outside the repository | Public domain (U.S. Government work); NCEI asks for a citation. Source, date and SHA-256 in [`awr/panel/vendor/LICENSES.md`](../awr/panel/vendor/LICENSES.md). |
+| **MapLibre GL JS** 5.24.1 (UMD build) | Maps | BSD-3-Clause. Version 5.24.1 and not 6.x because 6.x is ES-module only and does not load from `file://`. |
+| **GSAP** (core) 3.13.0 | Motion | GSAP Standard «no charge» licence (effective 2025-04-30); bundled unmodified with its header. The licence page does not address redistribution inside a zip explicitly; the zip goes to people chosen by its owner. |
+| **Geist** and **Geist Mono** (Vercel) 1.3.1 | Typefaces, loaded with `@font-face` from the bundle | SIL Open Font License 1.1 (`awr/panel/vendor/OFL-Geist.txt`). |
+
+The weather inputs (IFS ENS, GEFS, METAR, PIREP, IGRA, IAGOS, ERA5, OpenSky) and their attributions are in
+[`DATA_LICENSES.md`](DATA_LICENSES.md); the AIP runway data are credited on every airport screen.

@@ -35,6 +35,7 @@ from pathlib import Path
 import pandas as pd
 
 REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO))  # awr.panel.palette (the thresholds of the panel) is read, not copied
 RES = REPO / "results" / "phase1"
 RES2 = REPO / "results" / "phase2"
 RES4 = REPO / "results" / "phase4"
@@ -933,12 +934,14 @@ def phase3_block(d: dict, lang: str = "en") -> str:
 STATUS = {
     "en": {"head": "| Phase | Hazard / content | Status | Headline result | Details |\n|---|---|---|---|---|\n",
            "done": "done", "wip": "in progress", "planned": "planned",
+           "wip7": "in progress (closed test done; 72-hour panel built; prospective window running)",
            "r0": "Data audit, member collector", "r1": "Crosswind and runway-configuration wind criterion, LEMD/LEMG",
            "r2": "Post-processing (logistic, EMOS, distributional network)", "r3": "Low visibility, fog and approximate LVP, LEMD/LEMG", "done3": "done (success at LEMD; no skill at LEMG)",
            "r4": "In-flight icing by flight level", "r5": "Clear-air turbulence by flight level",
            "r6": "Persistent contrails", "done6": "done (steps 1-3)", "r7": "Integrated 72-hour view per airport and route", "e3": "E3 BSS"},
     "es": {"head": "| Fase | Peligro / contenido | Estado | Resultado principal | Detalles |\n|---|---|---|---|---|\n",
            "done": "hecha", "wip": "en curso", "planned": "prevista",
+           "wip7": "en curso (test cerrado hecho; panel de 72 h construido; ventana prospectiva en marcha)",
            "r0": "Auditoría de datos, recolector de miembros",
            "r1": "Viento cruzado y criterio de viento de configuración de pista, LEMD/LEMG",
            "r2": "Post-procesado (logística, EMOS, red distribucional)", "r3": "Baja visibilidad, niebla y LVP aproximado, LEMD/LEMG", "done3": "hecha (éxito en LEMD; sin habilidad en LEMG)",
@@ -1048,7 +1051,8 @@ def status_table(d: dict, v: dict, lang: str = "en") -> str:
             f"| 4 | {t['r4']} | {t['done']} | {p4_headline(d, lang)} | [`docs/icing.md`](docs/icing.md) |\n"
             f"| 5 | {t['r5']} | {t['done']} | {p5_headline(d, lang)} | [`docs/turbulence.md`](docs/turbulence.md) |\n"
             f"| 6 | {t['r6']} | {t['done6']} | {p6_headline(d, lang)} | [`docs/contrails.md`](docs/contrails.md) |\n"
-            f"| 7 | {t['r7']} | {t['planned']} | - | - |\n")
+            f"| 7 | {t['r7']} | {t['wip7']} | {p7_headline(d, lang)} "
+            "| [`docs/airports_results.md`](docs/airports_results.md) · [`docs/panel.md`](docs/panel.md) |\n")
 
 
 def _sign_words(lo: float, hi: float, x: float, what: str) -> str:
@@ -1120,7 +1124,12 @@ def load_p7() -> dict:
             "e1": pd.read_csv(t / "e1_quarantine_gefs.csv"),
             "opened": json.loads((RES7 / "test_opened.json").read_text()),
             "annulled": json.loads((RES7 / "test_reservations_annulled.json").read_text()),
-            "events": pd.read_csv(RES7 / "g0" / "event_assignment.csv").set_index("icao")}
+            "events": pd.read_csv(RES7 / "g0" / "event_assignment.csv").set_index("icao"),
+            "e6": pd.read_csv(RES7 / "descriptive_lemd_lemg" / "resultados.csv"),  # scripts/phase7_descriptive_lemd_lemg.py
+            "panel": {"cells": json.loads((RES7 / "panel" / "cells.json").read_text()),  # awr.panel_cells
+                      "switch": json.loads((RES7 / "panel" / "switch.json").read_text()),  # awr.panel.seals.model_switch_table
+                      "perf": json.loads((RES7 / "panel" / "perf_final.json").read_text()),  # scripts/phase7_panel_perf_final.py
+                      "vs_raw": json.loads((RES7 / "panel" / "vs_raw.json").read_text())}}  # scripts/phase7_panel_vs_raw.py
 
 
 def _p7_of(s: str, lang: str) -> str:
@@ -1249,10 +1258,14 @@ def p7_readme_block(d: dict, lang: str = "en") -> str:
             f"- *En viento A0 no transfiere a las Canarias con alisio.* La media de BSS de A0 frente a C la arrastran {bss}; "
             f"sin ellos, la media descriptiva de los otros {drag['n_rest']} es {drag['rest_mean']:+.2f}.\n"
             f"- *La regla congelada sirve A0 en {' y '.join(a0_bad)} (viento), donde A0 es demostrablemente peor que la "
-            "climatología.* Es una consecuencia de la regla, que no se cambia tras abrir el test. Decisión **post-hoc** (2-12-2026, "
-            "tomada después de ver el test): en esas celdas el panel muestra por defecto la climatología, rotulada «el modelo "
-            "anterior no tiene habilidad aquí», y deja cambiar al modelo nuevo, rotulado «mejora no demostrada en este "
-            "aeropuerto». La ventana prospectiva de 2027 decide si el nuevo pasa a ser el servido.\n"
+            "climatología.* Es una consecuencia de la regla, que no se cambia tras abrir el test. Lo que enseña el panel es una "
+            "decisión aparte (2-12-2026, ya conocido el test): en todos los aeropuertos la probabilidad mostrada es siempre la del "
+            "modelo más reciente B (sin selector de modelo), y B conserva el sello que ganó en su propio "
+            "test («mejora no demostrada en este aeropuerto» donde B - C no está demostrado); la comparación con el modelo "
+            "anterior A0 y con la climatología C es solo de referencia, en la pantalla «Rendimiento del modelo». Su primera versión (E-3, "
+            "post-hoc: climatología por defecto en esos dos aeropuertos, rotulada «el modelo anterior no tiene habilidad aquí», "
+            "con un interruptor al modelo nuevo, rotulado «mejora no demostrada en este aeropuerto») quedó superada el mismo "
+            "día. La ventana prospectiva de 2027 decide si B pasa a ser el modelo servido.\n"
             f"- Se sirve B en {b_wind} (viento) y en {b_fog} (niebla); A0 en el resto.\n\n"
             "Tabla completa por aeropuerto, resto de limitaciones (lista que no es el top 12, AIP de 2026 aplicado hacia atrás, "
             "latencia de METAR asumida, dependencia de la ráfaga IFS, intento de apertura anulado antes del sellado) y "
@@ -1268,15 +1281,166 @@ def p7_readme_block(d: dict, lang: str = "en") -> str:
         f"- *In wind, A0 does not transfer to the trade-wind Canary Islands.* The mean BSS of A0 against C is dragged down by "
         f"{bss}; without them, the descriptive mean of the other {drag['n_rest']} is {drag['rest_mean']:+.2f}.\n"
         f"- *The frozen rule serves A0 at {' and '.join(a0_bad)} (wind), where A0 is demonstrably worse than climatology.* It is a "
-        "consequence of the rule, which is not changed after the opening. A **post-hoc** decision (2 Dec 2026, taken after "
-        "seeing the test): in those cells the panel shows climatology by default, labelled \"the previous model has no skill "
-        "here\", with a switch to the new model, labelled \"improvement not demonstrated at this airport\". The 2027 "
-        "prospective window decides whether the new model becomes the served one.\n"
+        "consequence of the rule, which is not changed after the opening. What the panel shows is a separate decision (2 Dec "
+        "2026, with the test results known): at every airport the probability shown is always the latest model B's (there is "
+        "no model selector), and B keeps the seal its own test earned (\"improvement not demonstrated "
+        "at this airport\" where B - C is not demonstrated); the comparison with the previous model A0 and with climatology "
+        "C is reference only, in the «Model performance» screen. Its first version (E-3, post-hoc: climatology by default at these "
+        "two airports, labelled \"the previous model has no skill here\", with a switch to the new model, labelled "
+        "\"improvement not demonstrated at this airport\") was superseded the same day. The 2027 prospective window decides "
+        "whether B becomes the served model.\n"
         f"- B is served at {b_wind} (wind) and {b_fog} (fog); A0 everywhere else.\n\n"
         "Full per-airport table, the other limitations (list that is not the top 12, 2026 AIP applied backwards, assumed METAR "
         "latency, dependence on the IFS gust, opening attempt annulled before the seal) and deviations: "
         "[`docs/airports_results.md`](docs/airports_results.md); design: "
         "[`docs/airports_protocol.md`](docs/airports_protocol.md).\n")
+
+
+def p7_headline(d: dict, lang: str = "en") -> str:
+    """Status-table cell of phase 7: the two declared improvement headlines of the closed test (B - A0), as published."""
+    pr = {(h["hazard"], h["kind"]): h for h in _p7_principal(d)}
+    t = P7_TXT[lang]
+    parts = [f"{t['hz'][hz].lower()} {pr[(hz, 'improvement')]['est']} ({_p7_of(pr[(hz, 'improvement')]['k_of_n'], lang)})"
+             for hz in ("wind", "fog")]
+    head = "Closed 2025+ test, mean BSS(B) - BSS(A0): " if lang == "en" else "Test cerrado 2025+, BSS(B) - BSS(A0) medio: "
+    return head + " · ".join(parts)
+
+
+PANEL_TXT = {
+    "en": {
+        "intro": ("A static, interactive page regenerated every day after the prospective capture and opened from disk, with no "
+                  "server: the forecasts of {n_airports} Spanish airports and the hazards aloft over Spain for the next 72 hours. "
+                  "Seven screens: **Summary** (a big map with the cruise layers and a traffic-light table), **Airport** (AIP runways "
+                  "over the PNOA orthophoto, live wind and the seal of the cell), **En route** (icing, turbulence and contrails by "
+                  "flight level), **Route** (vertical section with the terrain, and a strip by phase of flight), **History** "
+                  "(forecast against METAR), **Scoreboard** (provisional) and **Model performance** (skill, calibration and the "
+                  "whole protocol). English by default, Spanish with a switch."),
+        "alts": ("Summary screen of the panel (Spanish interface)", "Airport screen, LEBL wind, on the PNOA orthophoto (Spanish interface)",
+                 "Route screen, LEMD to GCLP, with the vertical section and its terrain (Spanish interface)", "En route screen, turbulence at FL300 (Spanish interface)"),
+        "default": ("**What it shows.** The probability is always the final model's, with no model selector (default `latest_model` "
+                    "of `awr/panel/data/posthoc.json`, decision of 2 Dec 2026; the old `m=` and `f=` keys of the page address are "
+                    "ignored). It is the final model in {k} cells ({n_wind} wind, {n_fog} fog): B in the ten airports added "
+                    "after phase 1, the phase-2 model already served for the wind of LEMD and LEMG, B under E-6 for the fog of LEMG, "
+                    "and V800 on night N1 with B for the fog of LEMD. E-3 (climatology by default at GCLP and GCXO) is superseded. "
+                    "{exceptions} Every cell keeps its own seal; seals of the model shown, from "
+                    "`results/phase7/panel/switch.json`:"),
+        "exception": ("The exception is {cells}, where climatology is shown: the 2025-26 test had {ev} fog events there in "
+                      "{n} nights, so no skill can be judged («not evaluable», not skill)."),
+        "all": "all", "of": "of the",
+        "head": "| Seal | Cells |\n|---|---|\n",
+        "colors": ("Traffic-light colours are presentation thresholds with no operational authority: green below {g} %, amber "
+                   "{g} to {r} %, red from {r} %."),
+        "perf": ("**Model performance.** Descriptive, computed after the 2025+ test was opened (not a contrast of the plan; the "
+                 "confirmatory verification is the 2027 window): skill against climatology, by lead window (9-24, 27-48 and "
+                 "51-72 h), calibration curves, and, in wind, the comparison with the raw IFS ENS + GEFS ensemble as «X % less "
+                 "error». Comparisons are reference only and never change the probability shown. In wind the final model has "
+                 "less error than the raw ensemble at {n_pos} of {n_raw} airports (95 % interval above zero at {n_ci}), from "
+                 "{lo} % to {hi} %. A cell with fewer than {min_ev} events in the test reads «not evaluable»: {n_ne} of the "
+                 "{n_cells} wind and fog cells. Fog is not compared with the raw ensemble, which gives no probability of "
+                 "visibility. Sources: `results/phase7/panel/perf_final.json`, `vs_raw.json`, "
+                 "`results/phase7/descriptive_final/` and `results/phase7/descriptive_raw_ens/`."),
+        "limits": ("**Limits.** Altitude covers 24 to 48 h only (L48) because of the download time; wind aloft exists only from "
+                   "FL240; the vertical section is a typical profile along a great circle, not a flight plan (its terrain is the "
+                   "highest ETOPO 2022 cell of each 0.05 degree box); icing and turbulence "
+                   "are verified only in the US and contrails are a modelled exposure; wind in knots is uncorrected members; the "
+                   "scoreboard is provisional, not confirmatory. Not an aeronautical meteorological service."),
+        "more": ("Where each number comes from, how to run it (`scripts/phase7_panel.py daily/build/check/zip`; `report` writes "
+                 "`<root>/build_report.json`; `scripts/phase7_panel_terrain.py` downloads the terrain) and the licences "
+                 "(PNOA of the IGN, CC BY 4.0; ETOPO 2022 of NOAA NCEI, public domain; OpenFreeMap, OpenMapTiles and "
+                 "OpenStreetMap; Natural Earth; MapLibre; GSAP; Geist): [`docs/panel.md`](docs/panel.md)."),
+    },
+    "es": {
+        "intro": ("Una página estática e interactiva que se regenera cada día tras la captura prospectiva y se abre desde disco, sin "
+                  "servidor: los pronósticos de {n_airports} aeropuertos españoles y los peligros en altura sobre España para las "
+                  "próximas 72 horas. Siete pantallas: **Resumen** (mapa grande con las capas en crucero y una tabla de semáforo), "
+                  "**Aeropuerto** (pistas del AIP sobre la ortofoto PNOA, viento vivo y el sello de la celda), **En ruta** "
+                  "(engelamiento, turbulencia y estelas por nivel de vuelo), **Ruta** (corte vertical con el terreno y tira por "
+                  "fases de vuelo), **Histórico** (pronóstico frente al METAR), **Marcador** (provisional) y **Rendimiento del "
+                  "modelo** (habilidad, calibración y todo el protocolo). Inglés por defecto, español con un interruptor."),
+        "alts": ("Pantalla Resumen del panel", "Pantalla de aeropuerto, viento en LEBL, sobre la ortofoto PNOA",
+                 "Pantalla Ruta, LEMD a GCLP, con el corte vertical y su terreno", "Pantalla En ruta, turbulencia en FL300"),
+        "default": ("**Qué muestra.** La probabilidad es siempre la del modelo final, sin selector de modelo (por defecto "
+                    "`latest_model` de `awr/panel/data/posthoc.json`, decisión del 2-12-2026; las claves antiguas `m=` y `f=` de la "
+                    "dirección de la página se ignoran). Es el modelo final en {k} celdas ({n_wind} de viento, {n_fog} de niebla): "
+                    "B en los diez aeropuertos añadidos tras la fase 1, el modelo de la fase 2 ya servido para el viento de LEMD y "
+                    "LEMG, B bajo E-6 para la niebla de LEMG y V800 en la noche N1 con B para la niebla de LEMD. E-3 "
+                    "(climatología por defecto en GCLP y GCXO) queda superada. {exceptions} Cada celda conserva su propio sello; "
+                    "sellos del modelo mostrado, de `results/phase7/panel/switch.json`:"),
+        "exception": ("La excepción es {cells}, donde se muestra la climatología: el test 2025-26 tuvo {ev} eventos de niebla "
+                      "allí en {n} noches, así que no se puede juzgar la habilidad («no evaluable», no habilidad)."),
+        "all": "las", "of": "de las",
+        "head": "| Sello | Celdas |\n|---|---|\n",
+        "colors": ("Los colores del semáforo son umbrales de presentación sin autoridad operativa: verde por debajo del {g} %, "
+                   "ámbar del {g} al {r} %, rojo desde el {r} %."),
+        "perf": ("**Rendimiento del modelo.** Descriptivo, calculado después de abrir el test 2025+ (no es un contraste del plan; "
+                 "la verificación confirmatoria es la ventana de 2027): habilidad frente a la climatología, por ventana de plazo "
+                 "(9-24, 27-48 y 51-72 h), curvas de calibración y, en viento, la comparación con el conjunto IFS ENS + GEFS en "
+                 "bruto como «X % menos error». Las comparaciones son solo de referencia y nunca cambian la probabilidad "
+                 "mostrada. En viento el modelo final tiene menos error que el conjunto en bruto en {n_pos} de {n_raw} "
+                 "aeropuertos (intervalo del 95 % por encima de cero en {n_ci}), del {lo} % al {hi} %. Una celda con menos de "
+                 "{min_ev} eventos en el test dice «no evaluable»: {n_ne} de las {n_cells} celdas de viento y niebla. La niebla "
+                 "no se compara con el conjunto en bruto, que no da probabilidad de visibilidad. Fuentes: "
+                 "`results/phase7/panel/perf_final.json`, `vs_raw.json`, `results/phase7/descriptive_final/` y "
+                 "`results/phase7/descriptive_raw_ens/`."),
+        "limits": ("**Límites.** La altura solo cubre de 24 a 48 h (L48) por el tiempo de descarga; el viento en altura solo existe "
+                   "desde FL240; el corte vertical es un perfil típico sobre un círculo máximo, no un plan de vuelo (su terreno es "
+                   "la celda más alta de ETOPO 2022 de cada recuadro de 0.05 grados); el engelamiento "
+                   "y la turbulencia están verificados solo en EE. UU. y las estelas son una exposición modelada; el viento en "
+                   "nudos es de miembros sin corregir; el marcador es provisional, no confirmatorio. No es un servicio de "
+                   "meteorología aeronáutica."),
+        "more": ("De dónde sale cada número, cómo se ejecuta (`scripts/phase7_panel.py daily/build/check/zip`; `report` escribe "
+                 "`<root>/build_report.json`; `scripts/phase7_panel_terrain.py` descarga el terreno) y las licencias "
+                 "(PNOA del IGN, CC BY 4.0; ETOPO 2022 de NOAA NCEI, dominio público; OpenFreeMap, OpenMapTiles y "
+                 "OpenStreetMap; Natural Earth; MapLibre; GSAP; Geist): [`docs/panel.md`](docs/panel.md) (en inglés)."),
+    },
+}
+PANEL_IMAGES = ("phase7_panel_summary", "phase7_panel_airport_lebl", "phase7_panel_route_lemd_gclp", "phase7_panel_enroute_turbulence")
+PANEL_MIN_EVENTS = 5  # fewer events in the test: «not evaluable» (awr/panel/web/js/perf.js, MIN_EVENTS)
+PANEL_SEAL_ORDER = ("demonstrated", "procedure_verified", "not_demonstrated", "no_evidence", "worse", "nr", "sensitivity")
+
+
+def p7_panel_block(d: dict, lang: str = "en") -> str:
+    """README section: the 72-hour panel. Counts come from results/phase7/panel (cells, model switch), thresholds from awr.panel.palette."""
+    from awr.panel import palette  # pure module: the thresholds are read from the code that paints them
+
+    t = PANEL_TXT[lang]
+    pn = d["p7"]["panel"]
+    sw = pn["switch"]["cells"]
+    cells = pn["cells"]["cells"]
+    shown = {c["cell"]: next(o for o in c["options"] if o["arm"] == c["default_arm"]) for c in sw}
+    n_b = sum(1 for c in sw if c["default_arm"] == "B")
+    n_by = lambda risk: sum(1 for c in sw if c["risk"] == risk)  # noqa: E731
+    airports = {c["scope"] for c in cells}
+    assert {c["cell"] for c in cells} == set(shown), "cells.json and switch.json do not hold the same cells"
+    counts: dict[str, int] = {}
+    names: dict[str, str] = {}
+    for o in shown.values():
+        key = o.get("label_key") or "reference"
+        counts[key] = counts.get(key, 0) + 1
+        names[key] = (o.get("short") or {"en": "climatology", "es": "climatología"})[lang]
+    order = [k for k in PANEL_SEAL_ORDER if k in counts] + sorted(k for k in counts if k not in PANEL_SEAL_ORDER)
+    rows = "".join(f"| {names[k]} | {counts[k]} |\n" for k in order)
+    green, red = round(palette.GREEN_BELOW * 100), round(palette.RED_FROM * 100)
+    imgs = "\n\n".join(f"![{alt}](docs/img/{name}.png)" for alt, name in zip(t["alts"], PANEL_IMAGES))
+    # the cells that do not show the final model (climatology): written from the performance file, never typed
+    perf_cells = pn["perf"]["cells"]
+    others = [c for c in sw if c["default_arm"] != "B"]
+    assert [c["cell"] for c in others] == ["GCLP|fog"], "the text of the exception is written for GCLP fog only"
+    gc = perf_cells["GCLP|fog"]
+    ev_all = next(w for w in gc["skill_by_window"] if w["window"] == "all")
+    assert gc["shown_arm"] == "C" and ev_all["n_events"] < PANEL_MIN_EVENTS, "GCLP fog: the exception no longer holds"
+    exceptions = t["exception"].format(cells="GCLP (fog)", ev=ev_all["n_events"], n=nf(ev_all["n_cases"], lang))
+    # model performance: figures read from perf_final.json and vs_raw.json
+    raw = [c["vs_raw"] for c in pn["vs_raw"]["cells"].values() if c["risk"] == "wind" and c["status"] == "ok"]
+    pct = [r["pct_less_error"] for r in raw]
+    wc = [c for c in perf_cells.values() if c["risk"] in ("wind", "fog")]
+    n_ne = sum(1 for c in wc if next(w for w in c["skill_by_window"] if w["window"] == "all")["n_events"] < PANEL_MIN_EVENTS)
+    perf = t["perf"].format(n_pos=sum(1 for x in pct if x > 0), n_raw=len(raw), n_ci=sum(1 for r in raw if r["ci"][0] > 0),
+                            lo=f"{min(pct):.1f}", hi=f"{max(pct):.1f}", min_ev=PANEL_MIN_EVENTS, n_ne=n_ne, n_cells=len(wc))
+    return (t["intro"].format(n_airports=len(airports)) + "\n\n" + imgs + "\n\n"
+            + t["default"].format(k=(t["all"] + f" {n_b}") if n_b == len(sw) else f"{n_b} {t['of']} {len(sw)}",
+                                  n_wind=n_by("wind"), n_fog=n_by("fog"), exceptions=exceptions) + "\n\n" + t["head"] + rows + "\n"
+            + t["colors"].format(g=green, r=red) + "\n\n" + perf + "\n\n" + t["limits"] + "\n\n" + t["more"] + "\n")
 
 
 def _join_and(xs: list[str]) -> str:
@@ -1429,11 +1593,31 @@ def p7_served_block(d: dict) -> str:
         f"> **The frozen rule serves A0 at {' and '.join(bad['icao'])} (wind), where A0 is demonstrably worse than "
         "climatology.**\n"
         + "".join(f"> - {x}.\n" for x in items)
-        + ">\n> This is a consequence of the rule, which is not changed after the opening. What the panel does at these airports "
-        "was decided **post-hoc** (2 Dec 2026, after seeing these results, so not a pre-declared choice): climatology is shown "
-        "by default, labelled \"the previous model has no skill here\", with a switch to the new model B, labelled "
-        "\"improvement not demonstrated at this airport\". The frozen served model is unchanged in `served.csv`; the 2027 "
-        "prospective window decides whether B becomes the served model.\n")
+        + ">\n> This is a consequence of the rule, which is not changed after the opening; the frozen served model stays in "
+        "`served.csv` and the 2027 prospective window decides whether B becomes the served model.\n\n"
+        "**What the panel shows is a separate, presentation-only choice.** Amendment E-3 (**post-hoc**, 2 Dec 2026, after seeing "
+        "these results, so not a pre-declared choice) first showed climatology by default at these two airports, labelled "
+        "\"the previous model has no skill here\". The same day it was superseded by a decision of Francisco: the panel opens on "
+        "the latest model B of each risk at every airport, whose probability is always the one shown (there is no model selector; "
+        "the comparison with the previous model A0 and with climatology C is reference only, in the «Model performance» "
+        "screen). B keeps the seal its own test earned: at GCLP and GCXO in wind, B − C is «no demostrado», so the "
+        "label reads \"improvement not demonstrated at this airport\". See [`panel.md`](panel.md).\n\n"
+        + p7_outside_test(d))
+
+
+def p7_outside_test(d: dict) -> str:
+    """LEMD and LEMG are prospective only (not in the test): what the panel shows there, from the E-6 table."""
+    e6 = d["p7"]["e6"].set_index(["risk", "icao"])
+    g = e6.loc[("fog", "LEMG")]
+    assert all(str(e6.loc[("wind", i)]["decision"]).startswith("todo sigue igual") for i in ("LEMD", "LEMG")), "E-6 moves a wind cell"
+    return (
+        "**LEMD and LEMG are not part of this test** (prospective only). For wind the panel keeps the model already delivered by "
+        "phase 2 (E-6 changes nothing there). For fog it "
+        "shows B at both: at LEMD with V800 on night N1, like the other airports (the phase-3 LVP event stays as history), and at "
+        f"LEMG because the rule fixed before computing E-6 was met: paired Brier difference B − current "
+        f"{g['dbrier_B_minus_current']:+.5f} [{g['dbrier_ci_lo']:+.5f}, {g['dbrier_ci_hi']:+.5f}], BSS of B against C "
+        f"{g['bss_B_vs_C']:+.3f}, with {int(g['n_events'])} nights with the event in {int(g['n_cases'])}: out of sample for the model, "
+        "not blind, weak evidence. Table: `results/phase7/descriptive_lemd_lemg/resultados.csv`.\n")
 
 
 def p7_secondary_block(d: dict) -> str:
@@ -1487,6 +1671,20 @@ def airports_blocks(d: dict) -> dict[str, str]:
             "airports-secondary": p7_secondary_block(d), "airports-provenance": p7_provenance_block(d)}
 
 
+# --------------------------------------------------------------------------- phase 7 close: TAF capture, next phase, data table
+TAF_PROTOCOL = REPO / "docs" / "taf_comparison_protocol.md"
+TAF_TXT = {'en': 'From 2 Dec 2026 the official TAF of the 12 airports is captured every hour from the public API of the NOAA Aviation Weather Center (`awr/taf_capture.py`, `scripts/taf_capture.py`, launchd template `scripts/launchd/com.francisco.awr-taf.plist`), exactly as received, so that the model can later be compared with what forecasters actually issued. The comparison protocol was fixed on 2 Dec 2026, before any comparison: [`docs/taf_comparison_protocol.md`](docs/taf_comparison_protocol.md), SHA-256 `{sha}`, time-stamped with RFC 3161 (freetsa.org) the same day. The capture runs until 2028-03-31; the comparison opens in 2027 (fog not before 2028-04-03). Nothing has been compared yet.\n', 'es': 'Desde el 2-12-2026 se captura cada hora el TAF oficial de los 12 aeropuertos desde la API pública del Aviation Weather Center de NOAA (`awr/taf_capture.py`, `scripts/taf_capture.py`, plantilla de launchd `scripts/launchd/com.francisco.awr-taf.plist`), tal como llega, para poder comparar después el modelo con lo que emitieron los predictores. El protocolo de comparación se fijó el 2-12-2026, antes de cualquier comparación: [`docs/taf_comparison_protocol.md`](docs/taf_comparison_protocol.md) (en inglés), SHA-256 `{sha}`, con sello de tiempo RFC 3161 (freetsa.org) el mismo día. La captura sigue hasta el 2028-03-31; la comparación se abre en 2027 (la niebla, no antes del 2028-04-03). Todavía no se ha comparado nada.\n'}
+NEXT_TXT = {'en': 'Phase 8 is planned, not built: nowcasting from 0 to 6 hours ahead, for wind and fog, hourly from +1 to +6 h and updated every 30 minutes, from METAR and satellite (radar if it proves feasible).\n', 'es': 'La fase 8 está planificada, no construida: nowcasting de 0 a 6 horas, para viento y niebla, de hora en hora de +1 a +6 h y actualizado cada 30 minutos, a partir de METAR y satélite (radar si resulta viable).\n'}
+DATA_TABLE = {"en": '| Source | Use | Licence |\n|---|---|---|\n| ECMWF IFS ENS, AIFS ENS (open data, via the dynamical.org archive) | ensemble members, 00 UTC | CC BY 4.0 |\n| NOAA GEFS (via dynamical.org) | ensemble members, 00 UTC | NOAA open data; archive CC BY 4.0 |\n| NOAA GEFS upper-air fields (NODD, AWS Open Data) | wind, temperature, humidity, geopotential and icing potential by pressure level, phases 4 to 6 | NOAA open data |\n| METAR, Iowa Environmental Mesonet | verification truth (LEMD, LEMG) and, in phase 3, training data from six more Spanish airports; 2005 onwards | public domain (IEM) |\n| PIREP, Iowa Environmental Mesonet | icing and turbulence verification truth, US only, 2023 onwards | public domain (IEM) |\n| IGRA v2.2 radiosondes, NOAA NCEI | ice-supersaturation verification truth, Madrid 08221 (and four more stations for training), phase 6 | NOAA open data (NCEI) |\n| IAGOS-CORE time series (L2) and ancillary L4, AERIS, DOI 10.25326/06 | in-situ humidity on airliner cruise segments, ISSR verification truth over Iberia, phase 6 step 2 | CC BY 4.0 |\n| ERA5 hourly data on pressure levels, Copernicus Climate Change Service (C3S) | analysis reference for the IAGOS comparison, phase 6 step 2 | Copernicus licence (free, with attribution) |\n| OpenSky Network, Trino historical state vectors (ADS-B) | aircraft positions for the modelled traffic exposure, phase 6 step 3 | OpenSky terms: research, non-commercial use, citation required; no raw data redistributed |\n| ENAIRE AIP España, AD 2 LEMD/LEMG | runway bearings, preferential configurations | see the licence notes |\n| Panel map layers (online only): PNOA orthophoto (IGN), OpenFreeMap, OpenMapTiles, OpenStreetMap, Natural Earth | background of the airport and map screens of the 72-hour panel | CC BY 4.0 (PNOA); ODbL (OpenStreetMap data); public domain (Natural Earth); attribution shown on every map; see [`docs/panel.md`](docs/panel.md) |\n| ETOPO 2022 Global Relief Model, 60 arc-second grid, NOAA NCEI | terrain under the vertical section of the Route screen of the 72-hour panel | public domain (NOAA NCEI); citation requested; see [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md) |\n| Official TAF, public API of the NOAA Aviation Weather Center | hourly capture for the later comparison with the model (amendment E-7) | public API without a key; few and spaced requests asked; no licence text found; raw responses not redistributed |\n',
+              "es": '| Fuente | Uso | Licencia |\n|---|---|---|\n| ECMWF IFS ENS, AIFS ENS (datos abiertos, vía el archivo de dynamical.org) | miembros del conjunto, 00 UTC | CC BY 4.0 |\n| NOAA GEFS (vía dynamical.org) | miembros del conjunto, 00 UTC | datos abiertos de NOAA; archivo CC BY 4.0 |\n| Campos de altura de NOAA GEFS (NODD, AWS Open Data) | viento, temperatura, humedad, geopotencial y potencial de engelamiento por nivel de presión, fases 4 a 6 | datos abiertos de NOAA |\n| METAR, Iowa Environmental Mesonet | verdad de verificación (LEMD, LEMG) y, en la fase 3, datos de entrenamiento de otros seis aeropuertos españoles; desde 2005 | dominio público (IEM) |\n| PIREP, Iowa Environmental Mesonet | verdad de verificación de engelamiento y turbulencia, solo EE. UU., desde 2023 | dominio público (IEM) |\n| Radiosondeos IGRA v2.2, NOAA NCEI | verdad de verificación de la sobresaturación de hielo, Madrid 08221 (y otras cuatro estaciones solo para entrenar), fase 6 | datos abiertos de NOAA (NCEI) |\n| Series temporales IAGOS-CORE (L2) y L4 auxiliar, AERIS, DOI 10.25326/06 | humedad in situ en tramos de crucero de aviones comerciales, verdad de verificación de ISSR sobre Iberia, fase 6 paso 2 | CC BY 4.0 |\n| Datos horarios ERA5 en niveles de presión, Copernicus Climate Change Service (C3S) | referencia de análisis para la comparación con IAGOS, fase 6 paso 2 | licencia Copernicus (gratuita, con atribución) |\n| OpenSky Network, vectores de estado históricos (ADS-B) vía Trino | posiciones de aeronaves para la exposición modelada del tráfico, fase 6 paso 3 | términos de OpenSky: investigación, uso no comercial, cita obligatoria; no se redistribuyen datos crudos |\n| ENAIRE AIP España, AD 2 LEMD/LEMG | rumbos de pista, configuraciones preferentes | véanse las notas de licencia |\n| Capas de mapa del panel (solo en línea): ortofoto PNOA (IGN), OpenFreeMap, OpenMapTiles, OpenStreetMap, Natural Earth | fondo de las pantallas de aeropuerto y de mapa del panel de 72 horas | CC BY 4.0 (PNOA); ODbL (datos de OpenStreetMap); dominio público (Natural Earth); atribución visible en cada mapa; véase [`docs/panel.md`](docs/panel.md) |\n| ETOPO 2022 Global Relief Model, malla de 60 segundos de arco, NOAA NCEI | terreno bajo el corte vertical de la pantalla Ruta del panel de 72 horas | dominio público (NOAA NCEI); se pide cita; véase [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md) |\n| TAF oficial, API pública del Aviation Weather Center de NOAA | captura horaria para la comparación posterior con el modelo (enmienda E-7) | API pública sin clave; piden pocas peticiones y espaciadas; no se encontró texto de licencia; las respuestas en bruto no se redistribuyen |\n'}
+
+
+def p7_taf_block(lang: str = "en") -> str:
+    """Amendment E-7: the hash is computed from the protocol file itself, so the text cannot drift from it."""
+    import hashlib
+    return TAF_TXT[lang].format(sha=hashlib.sha256(TAF_PROTOCOL.read_bytes()).hexdigest())
+
+
 def blocks(d: dict, v: dict, lang: str = "en") -> dict[str, str]:
     b = {f"table:{k}": t + "\n" for k, t in d["tables"].items()}
     b["key-results"] = key_results(d, v, lang)
@@ -1498,6 +1696,10 @@ def blocks(d: dict, v: dict, lang: str = "en") -> dict[str, str]:
     b["phase6"] = phase6_block(d, lang)
     b["erratum"] = erratum_block(d)
     b["airports"] = p7_readme_block(d, lang)
+    b["panel"] = p7_panel_block(d, lang)
+    b["taf"] = p7_taf_block(lang)
+    b["next"] = NEXT_TXT[lang]
+    b["data"] = DATA_TABLE[lang]
     b.update(airports_blocks(d))  # docs/airports_results.md (English only)
     return b
 

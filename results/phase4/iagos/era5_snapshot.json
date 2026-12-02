@@ -1,0 +1,39 @@
+{
+ "status": "partial",
+ "coverage_primary_case_layers": 0.8199445983379502,
+ "n_primary_case_layers": 9386,
+ "n_layers_with_era5": 21430,
+ "requests_planned": 131,
+ "requests_used": 112,
+ "requests_missing_or_unverified": [
+  "2024-09_south2",
+  "2024-10_north0",
+  "2024-10_north1",
+  "2024-10_north2",
+  "2024-10_south0",
+  "2024-10_south1",
+  "2024-10_south2",
+  "2024-11_north0",
+  "2024-11_north1",
+  "2024-11_north2",
+  "2024-11_south0",
+  "2024-11_south1",
+  "2024-12_north0",
+  "2024-12_north1",
+  "2024-12_north2",
+  "2024-12_north3",
+  "2024-12_south0",
+  "2024-12_south1",
+  "2025-01_south"
+ ],
+ "requests_unverified": [],
+ "requests_excluded": {
+  "2022-05_north": "superseded by 2022-05_north0 / north1 (the request was split to stay under 6 000 fields); its rows are dropped"
+ },
+ "expver": "0001 only, checked on pressure levels and surface separately",
+ "at": "2026-12-02T11:10:49+00:00",
+ "snapshot_sha256": "e0a37761bf011a9c9cd643d6cd4b98dbbbae576e8ad760c56198d09a565747fd",
+ "manifest_sha256": "2065ed2950954a5a40aab0f074b4ea3845e25affcdbb6d4cf037387f7d08b210",
+ "doi_pressure_levels": "10.24381/cds.bd0915c6",
+ "doi_single_levels": "10.24381/cds.adbb2d47"
+}

@@ -1,0 +1,2 @@
+canary,auc,label
+"training labels shuffled globally (R1, validation AUC; expect about 0.5)",0.38923444976076554,retrospective

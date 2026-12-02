@@ -5,6 +5,10 @@
     python -m awr.upper extract --job contrails --start 2020-10-01 --end 2026-11-30 --every-days 1
     python -m awr.upper extract --job icing_cat --pirep-dir $AWR_DATA_DIR/pirep --start 2023-01-01 --every-days 13
     python -m awr.upper status --job contrails
+    # targeted runs (phase 6 / IAGOS addendum): explicit init days, a box override, a separate directory
+    python -m awr.upper extract --job contrails --inits inits.txt --job-dir contrails_iagos_iberia
+    python -m awr.upper extract --job contrails --inits inits.txt --box 44,52,-10,10 --no-fixed --job-dir contrails_iagos_france
+    python -m awr.upper extract --job icing_iagos --inits inits.txt --points iagos_points.parquet --tol-h 3 --radius 1
 
 ``extract`` is resumable (rerun the same command) and stops with exit code 3 when free disk space under
 ``AWR_DATA_DIR`` is below 1.5 GB.  Logs go to ``AWR_DATA_DIR/logs/extract_upper.log``.
@@ -39,6 +43,18 @@ def setup_logging(data_dir: Path = DATA_DIR) -> None:
     for h in (logging.FileHandler(data_dir / "logs" / "extract_upper.log"), logging.StreamHandler(sys.stdout)):
         h.setFormatter(fmt)
         root.addHandler(h)
+
+
+def _box(s: str) -> dict[str, float]:
+    a, b, c, d = (float(x) for x in s.split(","))
+    return {"lat_min": a, "lat_max": b, "lon_min": c, "lon_max": d}
+
+
+def read_inits(path: Path) -> list[datetime]:
+    """Init days (00 UTC) from a text file, one YYYY-MM-DD per line ('#' comments and blank lines ignored)."""
+    days = {date.fromisoformat(ln.split("#")[0].strip()) for ln in Path(path).read_text().splitlines()
+            if ln.split("#")[0].strip()}
+    return [datetime(d.year, d.month, d.day) for d in sorted(days)]
 
 
 def _ints(s: str) -> list[int]:
@@ -153,8 +169,8 @@ def rows_best_mb(rows, n, g) -> float:
 
 
 # ------------------------------------------------------------------------------------------ status
-def status(job: str, data_dir: Path = DATA_DIR) -> None:
-    root = ex.job_root(job, data_dir)
+def status(job: str, data_dir: Path = DATA_DIR, job_dir: str | None = None) -> None:
+    root = ex.job_root(job_dir or job, data_dir)
     for t in JOBS[job].tables:
         files = sorted((root / t).glob("*.parquet")) if (root / t).is_dir() else []
         n = sum(len(ex.read_meta(p).get("inits", [])) for p in files)
@@ -183,9 +199,13 @@ def main(argv: list[str] | None = None) -> int:
     pl.add_argument("--out", type=Path, default=Path(tempfile.gettempdir()) / "awr_upper_pilot")
     e = sub.add_parser("extract", help="resumable extraction")
     e.add_argument("--job", required=True, choices=sorted(JOBS))
-    e.add_argument("--start", required=True, type=date.fromisoformat)
+    e.add_argument("--start", type=date.fromisoformat, help="anchor of the --every-days schedule")
     e.add_argument("--end", type=date.fromisoformat, default=date(2026, 11, 30))
-    e.add_argument("--every-days", type=int, required=True)
+    e.add_argument("--every-days", type=int)
+    e.add_argument("--inits", type=Path, help="file with one init day (YYYY-MM-DD) per line, instead of --start/--every-days")
+    e.add_argument("--box", type=_box, help="lat_min,lat_max,lon_min,lon_max: replaces the Iberian box (contrails)")
+    e.add_argument("--no-fixed", action="store_true", help="contrails: no station / route points (box only)")
+    e.add_argument("--job-dir", help="write under upper/<job-dir> instead of upper/<job>")
     e.add_argument("--points", type=Path, help="dynamic points (lat, lon, time) for icing_cat")
     e.add_argument("--pirep-dir", type=Path, help="build icing_cat points from the monthly PIREP files here")
     e.add_argument("--tol-h", type=float, default=2.0)
@@ -196,35 +216,47 @@ def main(argv: list[str] | None = None) -> int:
     e.add_argument("--wait-low-disk-h", type=float, default=0.0)
     s = sub.add_parser("status")
     s.add_argument("--job", required=True, choices=sorted(JOBS))
+    s.add_argument("--job-dir")
     a = p.parse_args(argv)
 
     if a.cmd == "schema":
         print(schema_markdown())
         return 0
     if a.cmd == "status":
-        status(a.job)
+        status(a.job, job_dir=a.job_dir)
         return 0
     if a.cmd == "pilot":
         pilot(datetime(a.init.year, a.init.month, a.init.day), a.threads, a.max_gap, a.out)
         return 0
     setup_logging()
-    inits = ex.init_schedule(a.start, a.end, a.every_days)
-    fixed = pts.contrail_fixed_points() if a.job == "contrails" else pts.route_fixed_points()
+    if a.inits is not None:
+        inits = read_inits(a.inits)
+    elif a.start is not None and a.every_days:
+        inits = ex.init_schedule(a.start, a.end, a.every_days)
+    else:
+        p.error("extract needs --inits FILE or --start with --every-days")
+    if a.job == "contrails":
+        fixed = pd.DataFrame(columns=["ilat", "ilon"], dtype="int64") if a.no_fixed else pts.contrail_fixed_points()
+    elif a.job == "icing_iagos":
+        fixed = None  # no route cells: a lead without profile layers stays empty
+    else:
+        fixed = pts.route_fixed_points()
     dynamic = None
-    if a.job == "icing_cat":
+    if a.job in ("icing_cat", "icing_iagos"):
         if a.points is not None:
             dynamic = pts.load_dynamic_points(a.points)
-        elif a.pirep_dir is not None:
+        elif a.pirep_dir is not None and a.job == "icing_cat":
             dynamic = pts.pirep_points(sorted(a.pirep_dir.glob("*.parquet")))
             log.info("PIREP points: %d reports from %s", len(dynamic), a.pirep_dir)
         else:
-            p.error("icing_cat needs --points or --pirep-dir")
-    log.info("start %s: %d inits %s..%s every %d d, workers %d, max_gap %d", a.job, len(inits), a.start, a.end,
-             a.every_days, a.workers, a.max_gap)
+            p.error(f"{a.job} needs --points" + (" or --pirep-dir" if a.job == "icing_cat" else ""))
+    log.info("start %s: %d inits %s..%s (%s), workers %d, max_gap %d, dir %s", a.job, len(inits),
+             inits[0].date(), inits[-1].date(), "list" if a.inits else f"every {a.every_days} d", a.workers,
+             a.max_gap, a.job_dir or a.job)
     try:
         counts = ex.run(a.job, inits, fixed=fixed, dynamic=dynamic, tol_h=a.tol_h, radius=a.radius,
                         workers=a.workers, max_gap=a.max_gap, min_free_gb=a.min_free_gb,
-                        wait_low_disk_h=a.wait_low_disk_h)
+                        wait_low_disk_h=a.wait_low_disk_h, job_dir=a.job_dir, box=a.box)
     except ex.LowDisk as exc:
         log.error("stopped: %s", exc)
         return 3
