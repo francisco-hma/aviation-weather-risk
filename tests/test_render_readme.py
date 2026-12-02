@@ -18,7 +18,7 @@ sys.path.insert(0, str(REPO / "scripts"))
 import render_readme as R  # noqa: E402
 
 pytestmark = pytest.mark.skipif(
-    not all((r / "summary.json").is_file() for r in (R.RES, R.RES3, R.RES5, R.RES6, R.RES6 / "iagos", R.RES6 / "opensky")),
+    not all((r / "summary.json").is_file() for r in (R.RES, R.RES2, R.RES3, R.RES5, R.RES6, R.RES6 / "iagos", R.RES6 / "opensky")),
     reason="no phase-1/3/5/6 results")
 
 READMES = {"en": R.REPO / "README.md", "es": R.README_ES}
@@ -100,6 +100,21 @@ def test_phase3_status_row_and_block():
         block = exp[lang][1]["phase3"]
         assert "+0.169 [+0.081, +0.240]" in block and "+0.164 [+0.089, +0.227]" in block
         assert "+0.200 [+0.081, +0.299]" in block and "docs/img/phase3_headline.png" in block
+
+
+def test_phase2_status_row_and_block():
+    exp = R.expected(R.load())
+    for lang, cond in (("en", "conditional on IFS gust availability"), ("es", "condicionado a la disponibilidad de ráfaga IFS")):
+        row = [x for x in exp[lang][1]["status"].splitlines() if x.startswith("| 2 |")][0]
+        assert cond in row and "docs/phase2_results.md" in row
+        block = exp[lang][1]["phase2"]
+        assert cond in block and "L1c" in block and "docs/phase2_results.md" in block
+
+
+def test_erratum_block_comes_from_results():
+    d = R.load()
+    text = R.erratum_block(d)
+    assert "| LEMG |" in text and "| LEMD |" in text and "complete pairs" in text
 
 
 def test_static_number_detector():

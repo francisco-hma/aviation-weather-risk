@@ -36,6 +36,7 @@ import pandas as pd
 
 REPO = Path(__file__).resolve().parent.parent
 RES = REPO / "results" / "phase1"
+RES2 = REPO / "results" / "phase2"
 RES4 = REPO / "results" / "phase4"
 RES3 = REPO / "results" / "phase3"
 RES5 = REPO / "results" / "phase5"
@@ -105,6 +106,9 @@ def load() -> dict:
                  "factor_summary", "economic_value", "reliability", "diurnal_gust", "block_length"):
         d[name] = pd.read_csv(RES / f"{name}.csv")
     d["tables"] = split_tables((RES / "readme_tables.md").read_text())
+    d["erratum"] = json.loads((RES / "erratum_year_crossing.json").read_text())  # scripts/phase1_erratum.py
+    d["p2"] = {"summary": json.loads((RES2 / "summary.json").read_text()),  # scripts/phase2_postprocess.py
+               "post": json.loads((RES2 / "postrun.json").read_text())}  # scripts/phase2_postrun.py
     d["p4"] = {"summary": json.loads((RES4 / "summary.json").read_text()),
                "paired": pd.read_csv(RES4 / "paired_differences.csv"),
                "metrics": pd.read_csv(RES4 / "metrics.csv")}
@@ -943,6 +947,94 @@ STATUS = {
 }
 
 
+def _s3(x: float, lo: float, hi: float) -> str:
+    return f"{x:+.3f} [{lo:+.3f}, {hi:+.3f}]"
+
+
+P2_TXT = {
+    "en": {"cond": "conditional on IFS gust availability", "vs_c": "vs climatology", "vs_l0": "vs raw ensemble"},
+    "es": {"cond": "condicionado a la disponibilidad de ráfaga IFS", "vs_c": "frente a la climatología",
+           "vs_l0": "frente al conjunto en bruto"},
+}
+
+
+def p2_headline(d: dict, lang: str = "en") -> str:
+    """Status-table cell of phase 2: E3 BSS of the delivered level vs C, per airport (results/phase2/postrun.json)."""
+    h = d["p2"]["post"]["headline_E3"]
+    t = P2_TXT[lang]
+    parts = [f"{s} {h[s]['level']} {_s3(h[s]['all']['bss_clim'], h[s]['all']['bss_clim_lo'], h[s]['all']['bss_clim_hi'])}"
+             for s in ("LEMG", "LEMD") if s in h]
+    return f"E3 BSS {t['vs_c']}: " + " · ".join(parts) + f" ({t['cond']})"
+
+
+def phase2_block(d: dict, lang: str = "en") -> str:
+    """'What phase 2 adds' (post-processing), every number read from results/phase2."""
+    post = d["p2"]["post"]
+    h, q3 = post["headline_E3"], post["q3_aifs"]
+    gap = post["ifs_gust_gap"][0] if post["ifs_gust_gap"] else None
+    years = d["p2"]["summary"]["configs_run"][post["primary_config"]]
+    br, ba = q3["B-R"], q3["B-A"]
+    f5 = lambda x, lo, hi: f"{x:+.5f} [{lo:+.5f}, {hi:+.5f}]"  # noqa: E731
+    f4 = lambda x, lo, hi: f"{x:+.4f} [{lo:+.4f}, {hi:+.4f}]"  # noqa: E731
+    es = lang == "es"
+    rows = []
+    for s in ("LEMG", "LEMD"):
+        r, n, q = h[s]["all"], h[s]["no2024"], h[s]["q2"]["2022-2026"]
+        rows.append(f"| {SITE_NAME[s]} | {h[s]['level']} | {nf(int(r['n']), lang)} "
+                    f"| {_s3(r['bss_clim'], r['bss_clim_lo'], r['bss_clim_hi'])} "
+                    f"| {_s3(r['bss_l0'], r['bss_l0_lo'], r['bss_l0_hi'])} "
+                    f"| {_s3(n['bss_l0'], n['bss_l0_lo'], n['bss_l0_hi'])} | {f4(q['q2_d'], q['q2_lo'], q['q2_hi'])} |")
+    gap_txt = f"{gap['first_run']} - {gap['last_run']}" if gap else "-"
+    q2zero = [s for s in ("LEMG", "LEMD") if h[s]["q2"]["2022-2026"]["q2_lo"] <= 0 <= h[s]["q2"]["2022-2026"]["q2_hi"]]
+    city = {"LEMG": "Málaga", "LEMD": "Madrid"}
+    q2_en = (f", which at {' and '.join(city[s] for s in q2zero)} is not distinguishable from zero" if q2zero
+             else ", which favours the network at both airports")
+    q2_es = (f", que en {' y '.join(city[s] for s in q2zero)} no se distingue de cero" if q2zero
+             else ", que favorece a la red en los dos aeropuertos")
+    if es:
+        head = ("| Aeropuerto | Nivel entregado (elegido en validación) | Casos | BSS frente a C | BSS frente a L0 "
+                "| BSS frente a L0 sin 2024 | Q2: L2 - L1cm (BS) |\n|---|---|---|---|---|---|---|\n")
+        return (
+            "La fase 2 sustituye la corrección mínima de la fase 1 por un post-procesado que aprende de los errores "
+            "pasados: EMOS, regresión logística, una regresión distribucional lineal (L1c) y una red distribucional "
+            f"(L2), con IFS ENS + GEFS (`{post['primary_config']}`) y test walk-forward por año "
+            f"({years[0]}-{years[-1]}, plazos de 9 a 72 h). El nivel que se entrega por aeropuerto se elige en el año "
+            "de validación, nunca en el test. C es la climatología walk-forward y L0 el conjunto combinado en bruto.\n\n"
+            f"**E3, {P2_TXT['es']['cond']}** (el archivo IFS ENS no tiene ráfaga en las pasadas {gap_txt}; esos "
+            "casos no entran):\n\n" + head + "\n".join(rows) + "\n\n"
+            "El BSS frente a L0 mide la ganancia total del post-procesado (estadísticas por modelo, calendario, "
+            "calibración y límite de coherencia de ráfaga juntos); la no linealidad de la red solo se atribuye con "
+            f"Q2{q2_es}.\n\n"
+            f"**AIFS (Q3, E3 de los dos aeropuertos):** B - R {f5(br['d'], br['d_lo'], br['d_hi'])} con placebo "
+            f"p = {q3['placebo_p']:.3f} (el mínimo posible, 1/{q3['n_placebo'] + 1}); B - A "
+            f"{f5(ba['d'], ba['d_lo'], ba['d_hi'])}. AIFS aportó una mejora marginal "
+            f"({100 * q3['rel_B_R']:.1f} %) sobre la recalibración en E3 agrupado; frente al pronóstico original, "
+            "inconcluyente. A es L2, fijado por el protocolo; el nivel operativo de E3 en Madrid es L1c.\n\n"
+            "**Limitaciones:** resultado condicionado a la ráfaga IFS disponible (2024 con menos casos y un año de "
+            "validación más corto para 2025); dos aeropuertos; la referencia L0 pondera igual a todos los miembros. "
+            "Detalle, cobertura y procedencia en [`docs/phase2_results.md`](docs/phase2_results.md).\n")
+    head = ("| Airport | Delivered level (chosen on validation) | Cases | BSS vs C | BSS vs L0 "
+            "| BSS vs L0 without 2024 | Q2: L2 - L1cm (BS) |\n|---|---|---|---|---|---|---|\n")
+    return (
+        "Phase 2 replaces the minimal correction of phase 1 with post-processing that learns from past errors: EMOS, "
+        "logistic regression, a linear distributional regression (L1c) and a distributional network (L2), on IFS ENS + "
+        f"GEFS (`{post['primary_config']}`), tested walk-forward by year ({years[0]}-{years[-1]}, leads 9 to 72 h). "
+        "The level delivered at each airport is chosen on the validation year, never on the test. C is the "
+        "walk-forward climatology and L0 the raw pooled ensemble.\n\n"
+        f"**E3, {P2_TXT['en']['cond']}** (the IFS ENS archive has no gust for runs {gap_txt}; those cases are "
+        "out):\n\n" + head + "\n".join(rows) + "\n\n"
+        "BSS vs L0 is the total gain of post-processing (per-model statistics, calendar, calibration and the gust "
+        f"coherence cap together); the network's non-linearity is credited only through Q2{q2_en}.\n\n"
+        f"**AIFS (Q3, E3 of both airports):** B - R {f5(br['d'], br['d_lo'], br['d_hi'])} with placebo "
+        f"p = {q3['placebo_p']:.3f} (the smallest possible, 1/{q3['n_placebo'] + 1}); B - A "
+        f"{f5(ba['d'], ba['d_lo'], ba['d_hi'])}. AIFS gave a marginal improvement ({100 * q3['rel_B_R']:.1f} %) over "
+        "the recalibration in pooled E3; against the original forecast, inconclusive. A is L2, fixed by the protocol; "
+        "the operational E3 level at Madrid is L1c.\n\n"
+        "**Limitations:** the result is conditional on IFS gust availability (2024 has fewer cases and the validation "
+        "year for 2025 is shorter); two airports; the L0 reference weighs every member the same. Details, coverage and "
+        "provenance in [`docs/phase2_results.md`](docs/phase2_results.md).\n")
+
+
 def status_table(d: dict, v: dict, lang: str = "en") -> str:
     p = d["summary"]["primary"]
     t = STATUS[lang]
@@ -950,7 +1042,7 @@ def status_table(d: dict, v: dict, lang: str = "en") -> str:
     return (t["head"]
             + f"| 0 | {t['r0']} | {t['done']} | - | [`docs/data_sources.md`](docs/data_sources.md) |\n"
             f"| 1 | {t['r1']} | {t['done']} | {t['e3']} {head} | [`docs/crosswind.md`](docs/crosswind.md) |\n"
-            f"| 2 | {t['r2']} | {t['wip']} | - | - |\n"
+            f"| 2 | {t['r2']} | {t['done']} | {p2_headline(d, lang)} | [`docs/phase2_results.md`](docs/phase2_results.md) |\n"
             f"| 3 | {t['r3']} | {t['done3']} | {p3_headline(d, lang)} | [`docs/fog.md`](docs/fog.md) |\n"
             f"| 4 | {t['r4']} | {t['done']} | {p4_headline(d, lang)} | [`docs/icing.md`](docs/icing.md) |\n"
             f"| 5 | {t['r5']} | {t['done']} | {p5_headline(d, lang)} | [`docs/turbulence.md`](docs/turbulence.md) |\n"
@@ -958,14 +1050,64 @@ def status_table(d: dict, v: dict, lang: str = "en") -> str:
             f"| 7 | {t['r7']} | {t['planned']} | - | - |\n")
 
 
+def _sign_words(lo: float, hi: float, x: float, what: str) -> str:
+    """Direction of a paired difference new - old, as measured: the interval decides, else the point."""
+    if lo > 0:
+        return f"raises {what}"
+    if hi < 0:
+        return f"lowers {what}"
+    side = "lower" if x < 0 else ("higher" if x > 0 else "the same")
+    return f"makes no clear change in {what} (point estimate {side}; the interval includes zero)"
+
+
+def erratum_block(d: dict) -> str:
+    """docs/crosswind.md, Erratum: the phase-1 persistence with complete pairs (results/phase1/erratum_year_crossing.json)."""
+    e = d["erratum"]
+    f4 = lambda x, lo, hi: f"{x:+.4f} [{lo:+.4f}, {hi:+.4f}]"  # noqa: E731
+    f5 = lambda x, lo, hi: f"{x:+.5f} [{lo:+.5f}, {hi:+.5f}]"  # noqa: E731
+    f6 = lambda x, lo, hi: f"{x:+.6f} [{lo:+.6f}, {hi:+.6f}]"  # noqa: E731
+    rows = ["| Airport | P vs C, published | P vs C, complete pairs | Difference | Primary system vs P, published "
+            "| Primary system vs P, complete pairs | Difference |", "|---|---|---|---|---|---|---|"]
+    words = []
+    for site in ("LEMG", "LEMD"):
+        p = e["primary"][site]
+        g = lambda k: (p[k], p[k + "_lo"], p[k + "_hi"])  # noqa: E731
+        rows.append(f"| {site} | {f4(*g('pers_old'))} | {f4(*g('pers_new'))} | {f5(*g('pers_diff'))} "
+                    f"| {f4(*g('sys_old'))} | {f4(*g('sys_new'))} | {f5(*g('sys_diff'))} |")
+        words.append(f"- {site}: the fix {_sign_words(p['pers_diff_lo'], p['pers_diff_hi'], p['pers_diff'], 'the skill of P over C')}"
+                     f" and {_sign_words(p['sys_diff_lo'], p['sys_diff_hi'], p['sys_diff'], 'the skill of the primary system over P')}."
+                     f" Brier score of P {p['pers_bs_old']:.5f} published, {p['pers_bs_new']:.5f} with complete pairs"
+                     f" (difference {f6(p['pers_bs_diff'], p['pers_bs_diff_lo'], p['pers_bs_diff_hi'])}).")
+    lines = ["E3, all scored leads, primary sample; BSS and paired difference (complete pairs minus published) "
+             f"with 95 % block-bootstrap intervals on the published resamples ({e['n_boot']} resamples, "
+             "same seeds).", "", *rows, "", *words, ""]
+    lines.append("Every reportable figure of the phase that involves P (T2-T8, T14, T15):")
+    lines.append("")
+    lines.append("| Airport | Cases whose P changes (runs) | Cases whose C changes | Contrast | Figures | Changed "
+                 "| Lower / higher | Interval excludes zero | Largest difference | Changed at two decimals |")
+    lines.append("|---|---|---|---|---|---|---|---|---|---|")
+    label = {"P_vs_C": "P vs C", "system_vs_P": "system vs P"}
+    for site in ("LEMG", "LEMD"):
+        s = e["sites"][site]
+        for kind, a in e["all_reportable"][site].items():
+            big = a["max_diff"] if abs(a["max_diff"]) >= abs(a["min_diff"]) else a["min_diff"]
+            lines.append(f"| {site} | {nf(s['cases_p_changed'])} of {nf(s['n_cases'])} ({nf(s['runs_p_changed'])}"
+                         f"{', all December' if s['only_december_runs'] else ''}) | {nf(s['cases_c_changed'])} "
+                         f"| {label[kind]} | {a['n_figures']} | {a['n_changed']} | {a['n_negative']} / {a['n_positive']} "
+                         f"| {a['n_interval_excludes_zero']} | {big:+.5f} | {a['n_rounded_2dp_changed']} |")
+    return "\n".join(lines) + "\n"
+
+
 def blocks(d: dict, v: dict, lang: str = "en") -> dict[str, str]:
     b = {f"table:{k}": t + "\n" for k, t in d["tables"].items()}
     b["key-results"] = key_results(d, v, lang)
     b["status"] = status_table(d, v, lang)
+    b["phase2"] = phase2_block(d, lang)
     b["phase3"] = phase3_block(d, lang)
     b["phase4"] = phase4_block(d, lang)
     b["phase5"] = phase5_block(d, lang)
     b["phase6"] = phase6_block(d, lang)
+    b["erratum"] = erratum_block(d)
     return b
 
 

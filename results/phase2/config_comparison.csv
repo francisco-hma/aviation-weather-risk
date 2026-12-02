@@ -1,0 +1,13 @@
+config,site,level,product,metric,n_matched,n_boot_blocks,score_ifs_gefs,score_gefs,d,d_lo,d_hi,frac_a_better,status
+ifs_gefs vs gefs,LEMD,L0,xw,CRPS,34464,226,2.1647,2.5669,-0.40224,-0.46331,-0.34182,1,final
+ifs_gefs vs gefs,LEMD,L0,E3,BS,24065,226,0.11199,0.15033,-0.038337,-0.045035,-0.03177,1,final
+ifs_gefs vs gefs,LEMD,L1,xw,CRPS,34176,226,1.7048,1.8599,-0.15506,-0.19013,-0.12492,1,final
+ifs_gefs vs gefs,LEMD,L1,E3,BS,24065,226,0.084678,0.093019,-0.0083414,-0.010947,-0.0059479,1,final
+ifs_gefs vs gefs,LEMD,L2,xw,CRPS,34464,226,1.3993,1.4538,-0.054488,-0.066735,-0.042118,1,final
+ifs_gefs vs gefs,LEMD,L2,E3,BS,24065,226,0.077982,0.079177,-0.0011947,-0.0027489,0.0004894,0.917,final
+ifs_gefs vs gefs,LEMG,L0,xw,CRPS,34458,226,1.5471,1.4868,0.060269,0.030681,0.088975,0,final
+ifs_gefs vs gefs,LEMG,L0,E3,BS,34458,226,0.069222,0.098307,-0.029084,-0.034746,-0.022942,1,final
+ifs_gefs vs gefs,LEMG,L1,xw,CRPS,34458,226,1.2291,1.2424,-0.013274,-0.018856,-0.0074233,1,final
+ifs_gefs vs gefs,LEMG,L1,E3,BS,34458,226,0.067527,0.076301,-0.0087735,-0.010958,-0.0063494,1,final
+ifs_gefs vs gefs,LEMG,L2,xw,CRPS,34458,226,1.0576,1.0873,-0.029704,-0.039677,-0.021499,1,final
+ifs_gefs vs gefs,LEMG,L2,E3,BS,34458,226,0.057844,0.061746,-0.0039016,-0.005566,-0.0023043,1,final

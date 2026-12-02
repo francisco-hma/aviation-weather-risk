@@ -1,0 +1,10 @@
+config,event,site,a,b,n,bs_a,bs_b,d,d_lo,d_hi,frac_a_better,note,status
+ifs_gefs,E3,both,aifs alone,gefs alone,8051,0.073289,0.079428,-0.0061389,-0.0096665,-0.0023933,0.998,,final
+ifs_gefs,E3,both,aifs alone,ifs alone,8051,0.073289,0.078027,-0.0047373,-0.0079038,-0.0011872,0.991,,final
+ifs_gefs,E3,both,ifs alone,gefs alone,8051,0.078027,0.079428,-0.0014015,-0.0048751,0.0021416,0.765,,final
+ifs_gefs,E3,LEMD,aifs alone,gefs alone,3391,0.089016,0.097327,-0.0083117,-0.013254,-0.0031331,0.999,,final
+ifs_gefs,E3,LEMD,aifs alone,ifs alone,3391,0.089016,0.091799,-0.0027834,-0.0071997,0.0010597,0.926,,final
+ifs_gefs,E3,LEMD,ifs alone,gefs alone,3391,0.091799,0.097327,-0.0055283,-0.011336,0.00089396,0.957,,final
+ifs_gefs,E3,LEMG,aifs alone,gefs alone,4660,0.061845,0.066403,-0.0045577,-0.0086942,-6.494e-05,0.975,,final
+ifs_gefs,E3,LEMG,aifs alone,ifs alone,4660,0.061845,0.068005,-0.0061592,-0.010888,-0.00094908,0.99,,final
+ifs_gefs,E3,LEMG,ifs alone,gefs alone,4660,0.068005,0.066403,0.0016015,-0.0030329,0.005919,0.231,,final

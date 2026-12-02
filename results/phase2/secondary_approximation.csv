@@ -1,0 +1,5 @@
+config,product,n,L2_exact,L2_pinball20,L2_cdf_grid,rel_bias_pinball20,rel_bias_cdf_grid,status
+gefs,xw,78866,1.2807,1.2837,1.2807,0.002366,7.3343e-05,final
+gefs,gust,78866,1.9518,1.956,1.9518,0.0021853,2.7788e-05,final
+ifs_gefs,xw,68922,1.2284,1.2313,1.2285,0.0023641,7.9809e-05,final
+ifs_gefs,gust,68922,1.8832,1.8872,1.8833,0.0021427,2.9681e-05,final

@@ -1,0 +1,3016 @@
+{
+ "until": "2026-11-29",
+ "data_dir": "AWR_DATA_DIR",
+ "n_files": 332,
+ "files": [
+  {
+   "path": "metar/LEMD.parquet",
+   "sha256": "17ebb4a7ee5c6c4ebcd33da7fa36633c9dd5da9b743ff49e61e79de28978a400",
+   "rows": 384833,
+   "valid_min": "2005-01-01 00:00:00+00:00",
+   "valid_max": "2026-11-30 17:00:00+00:00"
+  },
+  {
+   "path": "metar/LEMG.parquet",
+   "sha256": "6a055a6cdaffdd20d77d7dd8016b360698014db6dc94e550b39b8189e0f8d00a",
+   "rows": 383741,
+   "valid_min": "2005-01-01 00:00:00+00:00",
+   "valid_max": "2026-11-30 17:30:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2020-10.parquet",
+   "sha256": "ebf3adb551d9e81f50d93cfc358673d9833dd9457cafb33a9c27402b9e621fdd",
+   "rows": 23409,
+   "init_time_min": "2020-10-15 00:00:00+00:00",
+   "init_time_max": "2020-10-31 00:00:00+00:00",
+   "valid_time_min": "2020-10-15 00:00:00+00:00",
+   "valid_time_max": "2020-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2020-11.parquet",
+   "sha256": "95beb7d7b399568142b7cf2722db8165d890f63e728dd2b4755467d8b35583c4",
+   "rows": 41310,
+   "init_time_min": "2020-11-01 00:00:00+00:00",
+   "init_time_max": "2020-11-30 00:00:00+00:00",
+   "valid_time_min": "2020-11-01 00:00:00+00:00",
+   "valid_time_max": "2020-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2020-12.parquet",
+   "sha256": "ae3a9705e0b40eb6447694cb2eac2230d3e16301bd9d2201379601eae5f23db0",
+   "rows": 42687,
+   "init_time_min": "2020-12-01 00:00:00+00:00",
+   "init_time_max": "2020-12-31 00:00:00+00:00",
+   "valid_time_min": "2020-12-01 00:00:00+00:00",
+   "valid_time_max": "2021-01-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2021-01.parquet",
+   "sha256": "3e51a391e67191ae10d0e735cc42e3e2f92198ea0197a50345027b6d58c9bd4f",
+   "rows": 42687,
+   "init_time_min": "2021-01-01 00:00:00+00:00",
+   "init_time_max": "2021-01-31 00:00:00+00:00",
+   "valid_time_min": "2021-01-01 00:00:00+00:00",
+   "valid_time_max": "2021-02-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2021-02.parquet",
+   "sha256": "8bd8c385ef967a8c18379b7f8eb3fb6f851ea9a1176bb4ef15c62f87a38ee4dd",
+   "rows": 38556,
+   "init_time_min": "2021-02-01 00:00:00+00:00",
+   "init_time_max": "2021-02-28 00:00:00+00:00",
+   "valid_time_min": "2021-02-01 00:00:00+00:00",
+   "valid_time_max": "2021-03-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2021-03.parquet",
+   "sha256": "429cbdcbb15e317599d0d6a4d01315c4ca9cb43ac3809735693607dd58c5538c",
+   "rows": 42687,
+   "init_time_min": "2021-03-01 00:00:00+00:00",
+   "init_time_max": "2021-03-31 00:00:00+00:00",
+   "valid_time_min": "2021-03-01 00:00:00+00:00",
+   "valid_time_max": "2021-04-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2021-04.parquet",
+   "sha256": "881c724694b4a587ef4a47c6a791de3810046da47df94a637146f80ea88ce9d0",
+   "rows": 41310,
+   "init_time_min": "2021-04-01 00:00:00+00:00",
+   "init_time_max": "2021-04-30 00:00:00+00:00",
+   "valid_time_min": "2021-04-01 00:00:00+00:00",
+   "valid_time_max": "2021-05-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2021-05.parquet",
+   "sha256": "4a0c9c6036e61400fc7e983c4971807f1e8f46d22efc1caba9196fb536590271",
+   "rows": 42687,
+   "init_time_min": "2021-05-01 00:00:00+00:00",
+   "init_time_max": "2021-05-31 00:00:00+00:00",
+   "valid_time_min": "2021-05-01 00:00:00+00:00",
+   "valid_time_max": "2021-06-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2021-06.parquet",
+   "sha256": "61ccafb7e7daefcf661f5ea30760bce8444f878b92e8db83d727a91247aef67a",
+   "rows": 41310,
+   "init_time_min": "2021-06-01 00:00:00+00:00",
+   "init_time_max": "2021-06-30 00:00:00+00:00",
+   "valid_time_min": "2021-06-01 00:00:00+00:00",
+   "valid_time_max": "2021-07-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2021-07.parquet",
+   "sha256": "adcc6657947b30d102274f49d3fbe86c84df045bfa370a6c0cf7db4255567df4",
+   "rows": 42687,
+   "init_time_min": "2021-07-01 00:00:00+00:00",
+   "init_time_max": "2021-07-31 00:00:00+00:00",
+   "valid_time_min": "2021-07-01 00:00:00+00:00",
+   "valid_time_max": "2021-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2021-08.parquet",
+   "sha256": "31e4ce3ec61b5bd18d38c2389ff3877cd39c3815f54e9c822bdd2f80c0615371",
+   "rows": 42687,
+   "init_time_min": "2021-08-01 00:00:00+00:00",
+   "init_time_max": "2021-08-31 00:00:00+00:00",
+   "valid_time_min": "2021-08-01 00:00:00+00:00",
+   "valid_time_max": "2021-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2021-09.parquet",
+   "sha256": "c41ebd240111608ca5c72e38c4602d31c280b11d855ad266e6ee453251784e80",
+   "rows": 41310,
+   "init_time_min": "2021-09-01 00:00:00+00:00",
+   "init_time_max": "2021-09-30 00:00:00+00:00",
+   "valid_time_min": "2021-09-01 00:00:00+00:00",
+   "valid_time_max": "2021-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2021-10.parquet",
+   "sha256": "88fec651de42f0b05cc7b5813c75bc65edeb2968c3cce41c2bc5205c76f330d2",
+   "rows": 42687,
+   "init_time_min": "2021-10-01 00:00:00+00:00",
+   "init_time_max": "2021-10-31 00:00:00+00:00",
+   "valid_time_min": "2021-10-01 00:00:00+00:00",
+   "valid_time_max": "2021-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2021-11.parquet",
+   "sha256": "62a59f7928bd6b680def62c9765213ad28e00d5d2dbf6e4ca73c141c51d26d3d",
+   "rows": 41310,
+   "init_time_min": "2021-11-01 00:00:00+00:00",
+   "init_time_max": "2021-11-30 00:00:00+00:00",
+   "valid_time_min": "2021-11-01 00:00:00+00:00",
+   "valid_time_max": "2021-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2021-12.parquet",
+   "sha256": "5e4764d4797f2b338f4620aa5f4f9abf07afe4edcdd5623640f13f764bfada22",
+   "rows": 42687,
+   "init_time_min": "2021-12-01 00:00:00+00:00",
+   "init_time_max": "2021-12-31 00:00:00+00:00",
+   "valid_time_min": "2021-12-01 00:00:00+00:00",
+   "valid_time_max": "2022-01-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2022-01.parquet",
+   "sha256": "fb987260944a6a1a50aaf5e8bcc83cde5f2209efd62d03686d58d4df56a9add4",
+   "rows": 42687,
+   "init_time_min": "2022-01-01 00:00:00+00:00",
+   "init_time_max": "2022-01-31 00:00:00+00:00",
+   "valid_time_min": "2022-01-01 00:00:00+00:00",
+   "valid_time_max": "2022-02-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2022-02.parquet",
+   "sha256": "4a23c703f153d06863046988f219ca260ddf878ade23820ff150ec6677e66275",
+   "rows": 38556,
+   "init_time_min": "2022-02-01 00:00:00+00:00",
+   "init_time_max": "2022-02-28 00:00:00+00:00",
+   "valid_time_min": "2022-02-01 00:00:00+00:00",
+   "valid_time_max": "2022-03-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2022-03.parquet",
+   "sha256": "48f204025f0fc5215f9883039cf2f682fd2fd12efa0673ff7c6da7a1e6bbd0a6",
+   "rows": 42687,
+   "init_time_min": "2022-03-01 00:00:00+00:00",
+   "init_time_max": "2022-03-31 00:00:00+00:00",
+   "valid_time_min": "2022-03-01 00:00:00+00:00",
+   "valid_time_max": "2022-04-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2022-04.parquet",
+   "sha256": "3d14f729b4613551ce4f5184aaac38af63729710f885200d9193bd881529202d",
+   "rows": 41310,
+   "init_time_min": "2022-04-01 00:00:00+00:00",
+   "init_time_max": "2022-04-30 00:00:00+00:00",
+   "valid_time_min": "2022-04-01 00:00:00+00:00",
+   "valid_time_max": "2022-05-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2022-05.parquet",
+   "sha256": "e16c7a41dfe681609721fe6d0289c04b68bdb820ddcf0313c496c21f73c717f5",
+   "rows": 42687,
+   "init_time_min": "2022-05-01 00:00:00+00:00",
+   "init_time_max": "2022-05-31 00:00:00+00:00",
+   "valid_time_min": "2022-05-01 00:00:00+00:00",
+   "valid_time_max": "2022-06-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2022-06.parquet",
+   "sha256": "325bfdb1f81519a7c8e55a34186b3e29432a0903a412bdcad8b4dfec3ec91cd2",
+   "rows": 41310,
+   "init_time_min": "2022-06-01 00:00:00+00:00",
+   "init_time_max": "2022-06-30 00:00:00+00:00",
+   "valid_time_min": "2022-06-01 00:00:00+00:00",
+   "valid_time_max": "2022-07-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2022-07.parquet",
+   "sha256": "5790128aea7751055da31c4ecd591a581a6fe076bfee353d128391536b9693c2",
+   "rows": 42687,
+   "init_time_min": "2022-07-01 00:00:00+00:00",
+   "init_time_max": "2022-07-31 00:00:00+00:00",
+   "valid_time_min": "2022-07-01 00:00:00+00:00",
+   "valid_time_max": "2022-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2022-08.parquet",
+   "sha256": "f430a7fcc154b6005e90f11e37c19279bf337e6064dfa7ff73b641644b1ba484",
+   "rows": 42687,
+   "init_time_min": "2022-08-01 00:00:00+00:00",
+   "init_time_max": "2022-08-31 00:00:00+00:00",
+   "valid_time_min": "2022-08-01 00:00:00+00:00",
+   "valid_time_max": "2022-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2022-09.parquet",
+   "sha256": "1f930301ef21368a45510375e0d06338978b295b92043ad8094b18ad375fd167",
+   "rows": 41310,
+   "init_time_min": "2022-09-01 00:00:00+00:00",
+   "init_time_max": "2022-09-30 00:00:00+00:00",
+   "valid_time_min": "2022-09-01 00:00:00+00:00",
+   "valid_time_max": "2022-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2022-10.parquet",
+   "sha256": "f499fa975438e2f7bc5090f22589dfecaf403fbcb5b6679ee0da53a92e84d464",
+   "rows": 42687,
+   "init_time_min": "2022-10-01 00:00:00+00:00",
+   "init_time_max": "2022-10-31 00:00:00+00:00",
+   "valid_time_min": "2022-10-01 00:00:00+00:00",
+   "valid_time_max": "2022-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2022-11.parquet",
+   "sha256": "93d07dfd77cdfe1e6b6356ded54b0eee38a6b20ae6d59a5daf5b62cc272abd68",
+   "rows": 41310,
+   "init_time_min": "2022-11-01 00:00:00+00:00",
+   "init_time_max": "2022-11-30 00:00:00+00:00",
+   "valid_time_min": "2022-11-01 00:00:00+00:00",
+   "valid_time_max": "2022-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2022-12.parquet",
+   "sha256": "cd58a63d127831f283db9d064194e8639229169ecbb4070af1ec179769db1be7",
+   "rows": 42687,
+   "init_time_min": "2022-12-01 00:00:00+00:00",
+   "init_time_max": "2022-12-31 00:00:00+00:00",
+   "valid_time_min": "2022-12-01 00:00:00+00:00",
+   "valid_time_max": "2023-01-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2023-01.parquet",
+   "sha256": "c8584d1305d3aa5dafdd46c350ee63b197bac346f2c6e01cf232737007e37843",
+   "rows": 42687,
+   "init_time_min": "2023-01-01 00:00:00+00:00",
+   "init_time_max": "2023-01-31 00:00:00+00:00",
+   "valid_time_min": "2023-01-01 00:00:00+00:00",
+   "valid_time_max": "2023-02-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2023-02.parquet",
+   "sha256": "a7a622238e37cc9325a5bf2ab06e1714c759d0cacc2f48fb969c7de79798957c",
+   "rows": 38556,
+   "init_time_min": "2023-02-01 00:00:00+00:00",
+   "init_time_max": "2023-02-28 00:00:00+00:00",
+   "valid_time_min": "2023-02-01 00:00:00+00:00",
+   "valid_time_max": "2023-03-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2023-03.parquet",
+   "sha256": "5224790429d80c0e8a111f798116ac7affa0a227a191ef0f4c57f0fba7c513d9",
+   "rows": 42687,
+   "init_time_min": "2023-03-01 00:00:00+00:00",
+   "init_time_max": "2023-03-31 00:00:00+00:00",
+   "valid_time_min": "2023-03-01 00:00:00+00:00",
+   "valid_time_max": "2023-04-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2023-04.parquet",
+   "sha256": "8097548060de585c5b32bc6e9efe176b887b71e0432c20cdec65723ce691f17f",
+   "rows": 41310,
+   "init_time_min": "2023-04-01 00:00:00+00:00",
+   "init_time_max": "2023-04-30 00:00:00+00:00",
+   "valid_time_min": "2023-04-01 00:00:00+00:00",
+   "valid_time_max": "2023-05-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2023-05.parquet",
+   "sha256": "7ca1d9d400ff75cc060a55a00e860b31a6a6e866357f2e61754c3411d3a3b5fd",
+   "rows": 42687,
+   "init_time_min": "2023-05-01 00:00:00+00:00",
+   "init_time_max": "2023-05-31 00:00:00+00:00",
+   "valid_time_min": "2023-05-01 00:00:00+00:00",
+   "valid_time_max": "2023-06-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2023-06.parquet",
+   "sha256": "40df68eee5b8431ac1e7b9bae81a9a02adf63a931899fcc5ac32ea10c53015d0",
+   "rows": 41310,
+   "init_time_min": "2023-06-01 00:00:00+00:00",
+   "init_time_max": "2023-06-30 00:00:00+00:00",
+   "valid_time_min": "2023-06-01 00:00:00+00:00",
+   "valid_time_max": "2023-07-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2023-07.parquet",
+   "sha256": "219ff7acca15cdc40cf0e4a4ba54d3e54fd88f788f327846e7930e0481726438",
+   "rows": 42687,
+   "init_time_min": "2023-07-01 00:00:00+00:00",
+   "init_time_max": "2023-07-31 00:00:00+00:00",
+   "valid_time_min": "2023-07-01 00:00:00+00:00",
+   "valid_time_max": "2023-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2023-08.parquet",
+   "sha256": "37854fd23a856c04cd5aa1b30f5ae7c9079c4a8c525cfb2d6f2e5a740f2bcb5f",
+   "rows": 42687,
+   "init_time_min": "2023-08-01 00:00:00+00:00",
+   "init_time_max": "2023-08-31 00:00:00+00:00",
+   "valid_time_min": "2023-08-01 00:00:00+00:00",
+   "valid_time_max": "2023-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2023-09.parquet",
+   "sha256": "8e1dc677d3d089de39e6e797b6818b1147ff6e4b999364331efbdf535f9141fa",
+   "rows": 41310,
+   "init_time_min": "2023-09-01 00:00:00+00:00",
+   "init_time_max": "2023-09-30 00:00:00+00:00",
+   "valid_time_min": "2023-09-01 00:00:00+00:00",
+   "valid_time_max": "2023-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2023-10.parquet",
+   "sha256": "0e0f59f8154766380e4d0a8dac3208f7e6c4554827086ec4b665f9441267bfaf",
+   "rows": 42687,
+   "init_time_min": "2023-10-01 00:00:00+00:00",
+   "init_time_max": "2023-10-31 00:00:00+00:00",
+   "valid_time_min": "2023-10-01 00:00:00+00:00",
+   "valid_time_max": "2023-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2023-11.parquet",
+   "sha256": "c2f34d4621dbd4b7e6f05919cfcc268c37da1d608e90f0d6ff4ae339465f1366",
+   "rows": 41310,
+   "init_time_min": "2023-11-01 00:00:00+00:00",
+   "init_time_max": "2023-11-30 00:00:00+00:00",
+   "valid_time_min": "2023-11-01 00:00:00+00:00",
+   "valid_time_max": "2023-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2023-12.parquet",
+   "sha256": "ebd11382a48dfe8c12dedd24882e19a95ffff8e808118627e3af53c7c6ac9e0b",
+   "rows": 42687,
+   "init_time_min": "2023-12-01 00:00:00+00:00",
+   "init_time_max": "2023-12-31 00:00:00+00:00",
+   "valid_time_min": "2023-12-01 00:00:00+00:00",
+   "valid_time_max": "2024-01-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2024-01.parquet",
+   "sha256": "7849d44fb6cc793bc6b449072da85ffd03c946dfff0c013cbaac0fd13a3576e8",
+   "rows": 42687,
+   "init_time_min": "2024-01-01 00:00:00+00:00",
+   "init_time_max": "2024-01-31 00:00:00+00:00",
+   "valid_time_min": "2024-01-01 00:00:00+00:00",
+   "valid_time_max": "2024-02-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2024-02.parquet",
+   "sha256": "fb3630d1a9c230fb39e39dd4935b4762e2cb5de906b7c9dc579b73abb74346eb",
+   "rows": 39933,
+   "init_time_min": "2024-02-01 00:00:00+00:00",
+   "init_time_max": "2024-02-29 00:00:00+00:00",
+   "valid_time_min": "2024-02-01 00:00:00+00:00",
+   "valid_time_max": "2024-03-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2024-03.parquet",
+   "sha256": "9802b8747c13d0162782d7f135849ac36cc2e1360189f6e9bb7c67109e0a776f",
+   "rows": 42687,
+   "init_time_min": "2024-03-01 00:00:00+00:00",
+   "init_time_max": "2024-03-31 00:00:00+00:00",
+   "valid_time_min": "2024-03-01 00:00:00+00:00",
+   "valid_time_max": "2024-04-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2024-04.parquet",
+   "sha256": "b324f5a83cf40a2a818a8d498d662948642d0017faf675865fa01373499799d0",
+   "rows": 41310,
+   "init_time_min": "2024-04-01 00:00:00+00:00",
+   "init_time_max": "2024-04-30 00:00:00+00:00",
+   "valid_time_min": "2024-04-01 00:00:00+00:00",
+   "valid_time_max": "2024-05-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2024-05.parquet",
+   "sha256": "9bba85ef044baf7fda16a392b2a1f2217216b560078687bbdb080f86488fe9df",
+   "rows": 42687,
+   "init_time_min": "2024-05-01 00:00:00+00:00",
+   "init_time_max": "2024-05-31 00:00:00+00:00",
+   "valid_time_min": "2024-05-01 00:00:00+00:00",
+   "valid_time_max": "2024-06-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2024-06.parquet",
+   "sha256": "14b99ba873f755e1d60af416a744f353daa11cda3d3d55f5a7e399a6bb581295",
+   "rows": 41310,
+   "init_time_min": "2024-06-01 00:00:00+00:00",
+   "init_time_max": "2024-06-30 00:00:00+00:00",
+   "valid_time_min": "2024-06-01 00:00:00+00:00",
+   "valid_time_max": "2024-07-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2024-07.parquet",
+   "sha256": "45f23cbb5be2f898a31a6f7aa2c72bc5ad7cac349e3a3b15dcb8e9fe2871d5a7",
+   "rows": 42687,
+   "init_time_min": "2024-07-01 00:00:00+00:00",
+   "init_time_max": "2024-07-31 00:00:00+00:00",
+   "valid_time_min": "2024-07-01 00:00:00+00:00",
+   "valid_time_max": "2024-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2024-08.parquet",
+   "sha256": "6b8dd89344d30e4ef4a059fbf78d4ac58e9d9d03a6e20b5785e1d99b03dde070",
+   "rows": 42687,
+   "init_time_min": "2024-08-01 00:00:00+00:00",
+   "init_time_max": "2024-08-31 00:00:00+00:00",
+   "valid_time_min": "2024-08-01 00:00:00+00:00",
+   "valid_time_max": "2024-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2024-09.parquet",
+   "sha256": "5ebd2f72afcfded04cc41d58c4f87beffa83b5ce4bcb08af5f49719464bf9de9",
+   "rows": 41310,
+   "init_time_min": "2024-09-01 00:00:00+00:00",
+   "init_time_max": "2024-09-30 00:00:00+00:00",
+   "valid_time_min": "2024-09-01 00:00:00+00:00",
+   "valid_time_max": "2024-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2024-10.parquet",
+   "sha256": "2a557f635081c3ea27213f36087821eaf54a31152f3d90c1e5b73fabccdf565d",
+   "rows": 42687,
+   "init_time_min": "2024-10-01 00:00:00+00:00",
+   "init_time_max": "2024-10-31 00:00:00+00:00",
+   "valid_time_min": "2024-10-01 00:00:00+00:00",
+   "valid_time_max": "2024-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2024-11.parquet",
+   "sha256": "e7adf111b703c633b301a0d8e8a8b3d9530005fae68d436dc33bdd82c5105a42",
+   "rows": 41310,
+   "init_time_min": "2024-11-01 00:00:00+00:00",
+   "init_time_max": "2024-11-30 00:00:00+00:00",
+   "valid_time_min": "2024-11-01 00:00:00+00:00",
+   "valid_time_max": "2024-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2024-12.parquet",
+   "sha256": "18a5d97f84074376603636b6744f796609089303a82b5c935ae6e1f5f81ec2b7",
+   "rows": 42687,
+   "init_time_min": "2024-12-01 00:00:00+00:00",
+   "init_time_max": "2024-12-31 00:00:00+00:00",
+   "valid_time_min": "2024-12-01 00:00:00+00:00",
+   "valid_time_max": "2025-01-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2025-01.parquet",
+   "sha256": "ddc83fdf92ed082d836708e6270b80563a3f7b74779ce634a53e96d819bc4173",
+   "rows": 42687,
+   "init_time_min": "2025-01-01 00:00:00+00:00",
+   "init_time_max": "2025-01-31 00:00:00+00:00",
+   "valid_time_min": "2025-01-01 00:00:00+00:00",
+   "valid_time_max": "2025-02-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2025-02.parquet",
+   "sha256": "22ef6547b57ba3b0bcb64ea4ba0014395520409cdd3c624b574ca66d160751cc",
+   "rows": 38556,
+   "init_time_min": "2025-02-01 00:00:00+00:00",
+   "init_time_max": "2025-02-28 00:00:00+00:00",
+   "valid_time_min": "2025-02-01 00:00:00+00:00",
+   "valid_time_max": "2025-03-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2025-03.parquet",
+   "sha256": "4feb707c867f71ea3378a1a669ba9748b33018caf5b27c51972c497b7f4910fa",
+   "rows": 42687,
+   "init_time_min": "2025-03-01 00:00:00+00:00",
+   "init_time_max": "2025-03-31 00:00:00+00:00",
+   "valid_time_min": "2025-03-01 00:00:00+00:00",
+   "valid_time_max": "2025-04-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2025-04.parquet",
+   "sha256": "30f9eb0f297da4e637576925e311a4e94ff24de9fc70fadb077faab52176e195",
+   "rows": 41310,
+   "init_time_min": "2025-04-01 00:00:00+00:00",
+   "init_time_max": "2025-04-30 00:00:00+00:00",
+   "valid_time_min": "2025-04-01 00:00:00+00:00",
+   "valid_time_max": "2025-05-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2025-05.parquet",
+   "sha256": "5b01214b3ad41ccc1c2ce114186f50ebab74737ed7c174fbf454f06ad634fd53",
+   "rows": 42687,
+   "init_time_min": "2025-05-01 00:00:00+00:00",
+   "init_time_max": "2025-05-31 00:00:00+00:00",
+   "valid_time_min": "2025-05-01 00:00:00+00:00",
+   "valid_time_max": "2025-06-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2025-06.parquet",
+   "sha256": "e74a62a629a21539818ba975b91007d0d69743c67e4bd80293f9b7d79a86deb8",
+   "rows": 41310,
+   "init_time_min": "2025-06-01 00:00:00+00:00",
+   "init_time_max": "2025-06-30 00:00:00+00:00",
+   "valid_time_min": "2025-06-01 00:00:00+00:00",
+   "valid_time_max": "2025-07-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2025-07.parquet",
+   "sha256": "5a4536ce80f46e0c77145fc0da6d046eb2a9e40df8562febff769123424fabf9",
+   "rows": 42687,
+   "init_time_min": "2025-07-01 00:00:00+00:00",
+   "init_time_max": "2025-07-31 00:00:00+00:00",
+   "valid_time_min": "2025-07-01 00:00:00+00:00",
+   "valid_time_max": "2025-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2025-08.parquet",
+   "sha256": "38db4faab1972da809aceb39296f72a95137e45e98babf5a9ddd2d03b63bc13b",
+   "rows": 42687,
+   "init_time_min": "2025-08-01 00:00:00+00:00",
+   "init_time_max": "2025-08-31 00:00:00+00:00",
+   "valid_time_min": "2025-08-01 00:00:00+00:00",
+   "valid_time_max": "2025-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2025-09.parquet",
+   "sha256": "6da2ba04c7a1ecf0e29ba2db4e99626181877abb1506ecb690d63df1d1789bcb",
+   "rows": 41310,
+   "init_time_min": "2025-09-01 00:00:00+00:00",
+   "init_time_max": "2025-09-30 00:00:00+00:00",
+   "valid_time_min": "2025-09-01 00:00:00+00:00",
+   "valid_time_max": "2025-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2025-10.parquet",
+   "sha256": "079605f3bde2fc5a10d4e1264ce1a0a8b896a194b055a3b332f7618910c51b2c",
+   "rows": 42687,
+   "init_time_min": "2025-10-01 00:00:00+00:00",
+   "init_time_max": "2025-10-31 00:00:00+00:00",
+   "valid_time_min": "2025-10-01 00:00:00+00:00",
+   "valid_time_max": "2025-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2025-11.parquet",
+   "sha256": "74e3ccdbc9936c6b942aacaade8f4dbdc45369472fc46979e5782000fe9b40f7",
+   "rows": 41310,
+   "init_time_min": "2025-11-01 00:00:00+00:00",
+   "init_time_max": "2025-11-30 00:00:00+00:00",
+   "valid_time_min": "2025-11-01 00:00:00+00:00",
+   "valid_time_max": "2025-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2025-12.parquet",
+   "sha256": "78651123508f9af9f0d95917e266fff0732b47c36e23dad0eea25b2ae3ff892b",
+   "rows": 42687,
+   "init_time_min": "2025-12-01 00:00:00+00:00",
+   "init_time_max": "2025-12-31 00:00:00+00:00",
+   "valid_time_min": "2025-12-01 00:00:00+00:00",
+   "valid_time_max": "2026-01-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2026-01.parquet",
+   "sha256": "208d7b8bdc4ecb6e4977cb6aabffaf3b7a05019770131466e0864bb02576966d",
+   "rows": 42687,
+   "init_time_min": "2026-01-01 00:00:00+00:00",
+   "init_time_max": "2026-01-31 00:00:00+00:00",
+   "valid_time_min": "2026-01-01 00:00:00+00:00",
+   "valid_time_max": "2026-02-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2026-02.parquet",
+   "sha256": "5432df8b80491dc5e54c5908151075204b34c79905acdd71397754dcd836a938",
+   "rows": 38556,
+   "init_time_min": "2026-02-01 00:00:00+00:00",
+   "init_time_max": "2026-02-28 00:00:00+00:00",
+   "valid_time_min": "2026-02-01 00:00:00+00:00",
+   "valid_time_max": "2026-03-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2026-03.parquet",
+   "sha256": "4f90413fdba4e4fea8201a69ee21ac0e6ab9786261b250d37469ccbda4160ee3",
+   "rows": 42687,
+   "init_time_min": "2026-03-01 00:00:00+00:00",
+   "init_time_max": "2026-03-31 00:00:00+00:00",
+   "valid_time_min": "2026-03-01 00:00:00+00:00",
+   "valid_time_max": "2026-04-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2026-04.parquet",
+   "sha256": "87ca5e5a2f2732704523e73308885df54de22339b38752f890e656671f6f4145",
+   "rows": 41310,
+   "init_time_min": "2026-04-01 00:00:00+00:00",
+   "init_time_max": "2026-04-30 00:00:00+00:00",
+   "valid_time_min": "2026-04-01 00:00:00+00:00",
+   "valid_time_max": "2026-05-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2026-05.parquet",
+   "sha256": "4339c034d55ff1e8c9219b57e297abdf82e5365f28d4d494f39395f09791a35d",
+   "rows": 42687,
+   "init_time_min": "2026-05-01 00:00:00+00:00",
+   "init_time_max": "2026-05-31 00:00:00+00:00",
+   "valid_time_min": "2026-05-01 00:00:00+00:00",
+   "valid_time_max": "2026-06-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2026-06.parquet",
+   "sha256": "7fe1ce8d665dd886da79d1c3afea73d0d33b171d7c959f72fd3857f7425553b1",
+   "rows": 41310,
+   "init_time_min": "2026-06-01 00:00:00+00:00",
+   "init_time_max": "2026-06-30 00:00:00+00:00",
+   "valid_time_min": "2026-06-01 00:00:00+00:00",
+   "valid_time_max": "2026-07-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2026-07.parquet",
+   "sha256": "57c94df166494b9b8e503423027d05e332c0f6161ea55f0637e665450591e535",
+   "rows": 42687,
+   "init_time_min": "2026-07-01 00:00:00+00:00",
+   "init_time_max": "2026-07-31 00:00:00+00:00",
+   "valid_time_min": "2026-07-01 00:00:00+00:00",
+   "valid_time_max": "2026-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2026-08.parquet",
+   "sha256": "ffd4f89b8abe692c95e0b84f715fad0be907047091a5bbf838985fabec7ca126",
+   "rows": 42687,
+   "init_time_min": "2026-08-01 00:00:00+00:00",
+   "init_time_max": "2026-08-31 00:00:00+00:00",
+   "valid_time_min": "2026-08-01 00:00:00+00:00",
+   "valid_time_max": "2026-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2026-09.parquet",
+   "sha256": "b5b60fdc68e2eefc8b3f44c6ab929d4772f86a84368f026446b0dcc625f0fb1b",
+   "rows": 41310,
+   "init_time_min": "2026-09-01 00:00:00+00:00",
+   "init_time_max": "2026-09-30 00:00:00+00:00",
+   "valid_time_min": "2026-09-01 00:00:00+00:00",
+   "valid_time_max": "2026-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2026-10.parquet",
+   "sha256": "17cfaebaa8a380cbdeef564e4a3fa1b09fa11e09469edb2543fadff074ddb3ad",
+   "rows": 42687,
+   "init_time_min": "2026-10-01 00:00:00+00:00",
+   "init_time_max": "2026-10-31 00:00:00+00:00",
+   "valid_time_min": "2026-10-01 00:00:00+00:00",
+   "valid_time_max": "2026-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMD/2026-11.parquet",
+   "sha256": "6570fe8191841e60dd0a28e86758dbc9f011abd5398bb7af9e8a317829e55d0e",
+   "rows": 41310,
+   "init_time_min": "2026-11-01 00:00:00+00:00",
+   "init_time_max": "2026-11-30 00:00:00+00:00",
+   "valid_time_min": "2026-11-01 00:00:00+00:00",
+   "valid_time_max": "2026-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2020-10.parquet",
+   "sha256": "dd9c53a746b509e1999599a8d8686386cffdd42e761b4b499044c758f37c2bbf",
+   "rows": 23409,
+   "init_time_min": "2020-10-15 00:00:00+00:00",
+   "init_time_max": "2020-10-31 00:00:00+00:00",
+   "valid_time_min": "2020-10-15 00:00:00+00:00",
+   "valid_time_max": "2020-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2020-11.parquet",
+   "sha256": "1f85c7e3394eadc790b53eabedc55cc79fac369bd022880cc35ced09589d6222",
+   "rows": 41310,
+   "init_time_min": "2020-11-01 00:00:00+00:00",
+   "init_time_max": "2020-11-30 00:00:00+00:00",
+   "valid_time_min": "2020-11-01 00:00:00+00:00",
+   "valid_time_max": "2020-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2020-12.parquet",
+   "sha256": "b571ad82071d731696725ddf44b55dafdced73e280eca4c5ed403e9d695b1bae",
+   "rows": 42687,
+   "init_time_min": "2020-12-01 00:00:00+00:00",
+   "init_time_max": "2020-12-31 00:00:00+00:00",
+   "valid_time_min": "2020-12-01 00:00:00+00:00",
+   "valid_time_max": "2021-01-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2021-01.parquet",
+   "sha256": "3d738bc7603b92366ad3f1cde452387f2ff3ea0e21434135382ed4ff0a916a21",
+   "rows": 42687,
+   "init_time_min": "2021-01-01 00:00:00+00:00",
+   "init_time_max": "2021-01-31 00:00:00+00:00",
+   "valid_time_min": "2021-01-01 00:00:00+00:00",
+   "valid_time_max": "2021-02-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2021-02.parquet",
+   "sha256": "da1e03267df96fb838f85e083da40428b4f8194d414554e6ac6632a38069f4f0",
+   "rows": 38556,
+   "init_time_min": "2021-02-01 00:00:00+00:00",
+   "init_time_max": "2021-02-28 00:00:00+00:00",
+   "valid_time_min": "2021-02-01 00:00:00+00:00",
+   "valid_time_max": "2021-03-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2021-03.parquet",
+   "sha256": "b5831bbb4ccfce1018b7fa643b9c1644dc6b9aa73348f5f4c16020a683765942",
+   "rows": 42687,
+   "init_time_min": "2021-03-01 00:00:00+00:00",
+   "init_time_max": "2021-03-31 00:00:00+00:00",
+   "valid_time_min": "2021-03-01 00:00:00+00:00",
+   "valid_time_max": "2021-04-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2021-04.parquet",
+   "sha256": "657a4c7be88485bd4404e0a933fff17237073310ecb12f6e819b0f100417bf51",
+   "rows": 41310,
+   "init_time_min": "2021-04-01 00:00:00+00:00",
+   "init_time_max": "2021-04-30 00:00:00+00:00",
+   "valid_time_min": "2021-04-01 00:00:00+00:00",
+   "valid_time_max": "2021-05-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2021-05.parquet",
+   "sha256": "f408fddfc3364ce2374438161781c28cf979f96afba57127bbfd20375d1256c8",
+   "rows": 42687,
+   "init_time_min": "2021-05-01 00:00:00+00:00",
+   "init_time_max": "2021-05-31 00:00:00+00:00",
+   "valid_time_min": "2021-05-01 00:00:00+00:00",
+   "valid_time_max": "2021-06-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2021-06.parquet",
+   "sha256": "3df94869b9a13414e280f60e63719b2eafe69b33f6bf13f76f4bfaad650438b3",
+   "rows": 41310,
+   "init_time_min": "2021-06-01 00:00:00+00:00",
+   "init_time_max": "2021-06-30 00:00:00+00:00",
+   "valid_time_min": "2021-06-01 00:00:00+00:00",
+   "valid_time_max": "2021-07-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2021-07.parquet",
+   "sha256": "43099cbda7f409689778b56deda7bb646003f006a5ae5c2b39af94cdc590690c",
+   "rows": 42687,
+   "init_time_min": "2021-07-01 00:00:00+00:00",
+   "init_time_max": "2021-07-31 00:00:00+00:00",
+   "valid_time_min": "2021-07-01 00:00:00+00:00",
+   "valid_time_max": "2021-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2021-08.parquet",
+   "sha256": "08027e7a51a7c49fb035e55c3aa3671403e56c8ca50ee9c4b94f20955b5d5e38",
+   "rows": 42687,
+   "init_time_min": "2021-08-01 00:00:00+00:00",
+   "init_time_max": "2021-08-31 00:00:00+00:00",
+   "valid_time_min": "2021-08-01 00:00:00+00:00",
+   "valid_time_max": "2021-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2021-09.parquet",
+   "sha256": "6a6fb990e4689adb7fa89a1c71a46f8ea4d8aa098a5fb310b99596fbef01b595",
+   "rows": 41310,
+   "init_time_min": "2021-09-01 00:00:00+00:00",
+   "init_time_max": "2021-09-30 00:00:00+00:00",
+   "valid_time_min": "2021-09-01 00:00:00+00:00",
+   "valid_time_max": "2021-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2021-10.parquet",
+   "sha256": "431aab758f7a6271de4ffa6f9b700b967a8fff2773bc0caf73877964b726cbf1",
+   "rows": 42687,
+   "init_time_min": "2021-10-01 00:00:00+00:00",
+   "init_time_max": "2021-10-31 00:00:00+00:00",
+   "valid_time_min": "2021-10-01 00:00:00+00:00",
+   "valid_time_max": "2021-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2021-11.parquet",
+   "sha256": "fbbeec4a9d59a2cdf21fa5c3fb35df6afcb0c1dbe55d41a85da89bfbbcec29fb",
+   "rows": 41310,
+   "init_time_min": "2021-11-01 00:00:00+00:00",
+   "init_time_max": "2021-11-30 00:00:00+00:00",
+   "valid_time_min": "2021-11-01 00:00:00+00:00",
+   "valid_time_max": "2021-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2021-12.parquet",
+   "sha256": "4462f715334b68c70e4c3fb650eb03c4514d0f1be7b831fc1b7d79fa27f5ddc4",
+   "rows": 42687,
+   "init_time_min": "2021-12-01 00:00:00+00:00",
+   "init_time_max": "2021-12-31 00:00:00+00:00",
+   "valid_time_min": "2021-12-01 00:00:00+00:00",
+   "valid_time_max": "2022-01-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2022-01.parquet",
+   "sha256": "a806c39def762766ba738139f386d8e6ef62df82fb6dd3b2abf5b73bb74bc0a5",
+   "rows": 42687,
+   "init_time_min": "2022-01-01 00:00:00+00:00",
+   "init_time_max": "2022-01-31 00:00:00+00:00",
+   "valid_time_min": "2022-01-01 00:00:00+00:00",
+   "valid_time_max": "2022-02-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2022-02.parquet",
+   "sha256": "a9028d380575131f393acce60e488809d08452a3fc29ff0c9f43e29acb764833",
+   "rows": 38556,
+   "init_time_min": "2022-02-01 00:00:00+00:00",
+   "init_time_max": "2022-02-28 00:00:00+00:00",
+   "valid_time_min": "2022-02-01 00:00:00+00:00",
+   "valid_time_max": "2022-03-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2022-03.parquet",
+   "sha256": "0af9ecc83239b2ed5933844395a5e41357e92692ccbf5b77bcbc7684f877beb4",
+   "rows": 42687,
+   "init_time_min": "2022-03-01 00:00:00+00:00",
+   "init_time_max": "2022-03-31 00:00:00+00:00",
+   "valid_time_min": "2022-03-01 00:00:00+00:00",
+   "valid_time_max": "2022-04-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2022-04.parquet",
+   "sha256": "b011f0bea70b9f09e810c320dbeda1fa616e4f82afe8336857f3ce18bb163adb",
+   "rows": 41310,
+   "init_time_min": "2022-04-01 00:00:00+00:00",
+   "init_time_max": "2022-04-30 00:00:00+00:00",
+   "valid_time_min": "2022-04-01 00:00:00+00:00",
+   "valid_time_max": "2022-05-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2022-05.parquet",
+   "sha256": "b418cf797875f3ffdb9d7c3647728ce42e4eef8c519b4936f9d79a1cb47ce5f3",
+   "rows": 42687,
+   "init_time_min": "2022-05-01 00:00:00+00:00",
+   "init_time_max": "2022-05-31 00:00:00+00:00",
+   "valid_time_min": "2022-05-01 00:00:00+00:00",
+   "valid_time_max": "2022-06-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2022-06.parquet",
+   "sha256": "b0f1f2fed7b346dea7137cf074fbaf5fc9f4df44a4e2388f1f0b3026ece6c43a",
+   "rows": 41310,
+   "init_time_min": "2022-06-01 00:00:00+00:00",
+   "init_time_max": "2022-06-30 00:00:00+00:00",
+   "valid_time_min": "2022-06-01 00:00:00+00:00",
+   "valid_time_max": "2022-07-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2022-07.parquet",
+   "sha256": "f55384406b6a0a863693d3faa8cef85eda0e2c11e226b4ed2b4ac3975585d1f6",
+   "rows": 42687,
+   "init_time_min": "2022-07-01 00:00:00+00:00",
+   "init_time_max": "2022-07-31 00:00:00+00:00",
+   "valid_time_min": "2022-07-01 00:00:00+00:00",
+   "valid_time_max": "2022-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2022-08.parquet",
+   "sha256": "85cc38da2e6e4f181909c544f0cfe0a9233d022e23a35fc4c6ace3ddf83c0167",
+   "rows": 42687,
+   "init_time_min": "2022-08-01 00:00:00+00:00",
+   "init_time_max": "2022-08-31 00:00:00+00:00",
+   "valid_time_min": "2022-08-01 00:00:00+00:00",
+   "valid_time_max": "2022-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2022-09.parquet",
+   "sha256": "f6cbdc7f40e285d51a92ff29df38c5ba30067f2d63632ede666838d59b015c0d",
+   "rows": 41310,
+   "init_time_min": "2022-09-01 00:00:00+00:00",
+   "init_time_max": "2022-09-30 00:00:00+00:00",
+   "valid_time_min": "2022-09-01 00:00:00+00:00",
+   "valid_time_max": "2022-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2022-10.parquet",
+   "sha256": "67f7c0c2d6e16e64d30b297f40de368db5cdbae7da5ac2cf711ff34c3c3ad6f5",
+   "rows": 42687,
+   "init_time_min": "2022-10-01 00:00:00+00:00",
+   "init_time_max": "2022-10-31 00:00:00+00:00",
+   "valid_time_min": "2022-10-01 00:00:00+00:00",
+   "valid_time_max": "2022-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2022-11.parquet",
+   "sha256": "9cbc7ebcfd0ec4f7396d7f605c42a21b47b54ac89f34d5a9cfdca2131676f7c0",
+   "rows": 41310,
+   "init_time_min": "2022-11-01 00:00:00+00:00",
+   "init_time_max": "2022-11-30 00:00:00+00:00",
+   "valid_time_min": "2022-11-01 00:00:00+00:00",
+   "valid_time_max": "2022-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2022-12.parquet",
+   "sha256": "36522fae5274dfa1b56119eccbed33165360201bc8585010f25081b1599e59f0",
+   "rows": 42687,
+   "init_time_min": "2022-12-01 00:00:00+00:00",
+   "init_time_max": "2022-12-31 00:00:00+00:00",
+   "valid_time_min": "2022-12-01 00:00:00+00:00",
+   "valid_time_max": "2023-01-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2023-01.parquet",
+   "sha256": "e43fa6a101ff8d691785d1962418a3b61f05fed1157ef1c44f3becaea57ea4ad",
+   "rows": 42687,
+   "init_time_min": "2023-01-01 00:00:00+00:00",
+   "init_time_max": "2023-01-31 00:00:00+00:00",
+   "valid_time_min": "2023-01-01 00:00:00+00:00",
+   "valid_time_max": "2023-02-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2023-02.parquet",
+   "sha256": "78c03a29764653d7f28919aef5d04777f77984650b752d993916e98edc0d6106",
+   "rows": 38556,
+   "init_time_min": "2023-02-01 00:00:00+00:00",
+   "init_time_max": "2023-02-28 00:00:00+00:00",
+   "valid_time_min": "2023-02-01 00:00:00+00:00",
+   "valid_time_max": "2023-03-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2023-03.parquet",
+   "sha256": "3e9c88f7afe0bf281597f7024e0465ef7351e713928f8a00ea8b4d2ed07aace7",
+   "rows": 42687,
+   "init_time_min": "2023-03-01 00:00:00+00:00",
+   "init_time_max": "2023-03-31 00:00:00+00:00",
+   "valid_time_min": "2023-03-01 00:00:00+00:00",
+   "valid_time_max": "2023-04-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2023-04.parquet",
+   "sha256": "89f76ddc63fbc0fb745a92a75cd23e9f7f21c46b60aa62efdaa56a208504c613",
+   "rows": 41310,
+   "init_time_min": "2023-04-01 00:00:00+00:00",
+   "init_time_max": "2023-04-30 00:00:00+00:00",
+   "valid_time_min": "2023-04-01 00:00:00+00:00",
+   "valid_time_max": "2023-05-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2023-05.parquet",
+   "sha256": "a7ffa20594e13430dc28cebd9a4286eb148b745ca9459763c3a47421e3815699",
+   "rows": 42687,
+   "init_time_min": "2023-05-01 00:00:00+00:00",
+   "init_time_max": "2023-05-31 00:00:00+00:00",
+   "valid_time_min": "2023-05-01 00:00:00+00:00",
+   "valid_time_max": "2023-06-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2023-06.parquet",
+   "sha256": "8a67ebce500aa83bc1cccd4205445dc4ea0050c1a7cc373f1ba98271e3377be6",
+   "rows": 41310,
+   "init_time_min": "2023-06-01 00:00:00+00:00",
+   "init_time_max": "2023-06-30 00:00:00+00:00",
+   "valid_time_min": "2023-06-01 00:00:00+00:00",
+   "valid_time_max": "2023-07-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2023-07.parquet",
+   "sha256": "b1a24ed191f8abb3d43bc2cdfc4e2e3cae3950ed5e738eec2179f6a1ddb634bb",
+   "rows": 42687,
+   "init_time_min": "2023-07-01 00:00:00+00:00",
+   "init_time_max": "2023-07-31 00:00:00+00:00",
+   "valid_time_min": "2023-07-01 00:00:00+00:00",
+   "valid_time_max": "2023-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2023-08.parquet",
+   "sha256": "992ca9bbc94b21d1b7b5882631ad0c56338a714ccf66a0f590091dc2f502674f",
+   "rows": 42687,
+   "init_time_min": "2023-08-01 00:00:00+00:00",
+   "init_time_max": "2023-08-31 00:00:00+00:00",
+   "valid_time_min": "2023-08-01 00:00:00+00:00",
+   "valid_time_max": "2023-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2023-09.parquet",
+   "sha256": "4e798bd515664bb87cf6133c7822321dd5fc2480be1c5bc14ad96d69ebb72614",
+   "rows": 41310,
+   "init_time_min": "2023-09-01 00:00:00+00:00",
+   "init_time_max": "2023-09-30 00:00:00+00:00",
+   "valid_time_min": "2023-09-01 00:00:00+00:00",
+   "valid_time_max": "2023-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2023-10.parquet",
+   "sha256": "86bb0b1ea8b62cad1a3eb0b1f2fe4800619a39a5cf55625855af701b12a42f0e",
+   "rows": 42687,
+   "init_time_min": "2023-10-01 00:00:00+00:00",
+   "init_time_max": "2023-10-31 00:00:00+00:00",
+   "valid_time_min": "2023-10-01 00:00:00+00:00",
+   "valid_time_max": "2023-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2023-11.parquet",
+   "sha256": "799aef91ff6ef45be704face836d7066479a1d29fea1a5636c8b6f42396964bc",
+   "rows": 41310,
+   "init_time_min": "2023-11-01 00:00:00+00:00",
+   "init_time_max": "2023-11-30 00:00:00+00:00",
+   "valid_time_min": "2023-11-01 00:00:00+00:00",
+   "valid_time_max": "2023-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2023-12.parquet",
+   "sha256": "99dd54d76e865dd40f492dfd58e88cffd26cca48a74f459c9c0cadff8395a1a4",
+   "rows": 42687,
+   "init_time_min": "2023-12-01 00:00:00+00:00",
+   "init_time_max": "2023-12-31 00:00:00+00:00",
+   "valid_time_min": "2023-12-01 00:00:00+00:00",
+   "valid_time_max": "2024-01-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2024-01.parquet",
+   "sha256": "a817be54b38903d9e24652c846b31856a7c6ece8c0b5bd1cb424be1569d73372",
+   "rows": 42687,
+   "init_time_min": "2024-01-01 00:00:00+00:00",
+   "init_time_max": "2024-01-31 00:00:00+00:00",
+   "valid_time_min": "2024-01-01 00:00:00+00:00",
+   "valid_time_max": "2024-02-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2024-02.parquet",
+   "sha256": "8c5942c461ffee071d4096855d3a355402d93587b73165f60250730d3fc114e8",
+   "rows": 39933,
+   "init_time_min": "2024-02-01 00:00:00+00:00",
+   "init_time_max": "2024-02-29 00:00:00+00:00",
+   "valid_time_min": "2024-02-01 00:00:00+00:00",
+   "valid_time_max": "2024-03-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2024-03.parquet",
+   "sha256": "9708d433d11bfcd748852b7cf7ba7f2bac23760997e9d676a2ebf85fcf198951",
+   "rows": 42687,
+   "init_time_min": "2024-03-01 00:00:00+00:00",
+   "init_time_max": "2024-03-31 00:00:00+00:00",
+   "valid_time_min": "2024-03-01 00:00:00+00:00",
+   "valid_time_max": "2024-04-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2024-04.parquet",
+   "sha256": "2b35beb9fedfb1f2da0697a3cdfa56c16de5339ab7e860ba36abe5bbeb152bcc",
+   "rows": 41310,
+   "init_time_min": "2024-04-01 00:00:00+00:00",
+   "init_time_max": "2024-04-30 00:00:00+00:00",
+   "valid_time_min": "2024-04-01 00:00:00+00:00",
+   "valid_time_max": "2024-05-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2024-05.parquet",
+   "sha256": "e33b67b1af43d4501833e83fa2a76868cdabf6a94c7230504ace340dfbcd320f",
+   "rows": 42687,
+   "init_time_min": "2024-05-01 00:00:00+00:00",
+   "init_time_max": "2024-05-31 00:00:00+00:00",
+   "valid_time_min": "2024-05-01 00:00:00+00:00",
+   "valid_time_max": "2024-06-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2024-06.parquet",
+   "sha256": "cd77add80bcce0d64641044590a0f6c66dd33aa95a171b57289469ddfd40f2dd",
+   "rows": 41310,
+   "init_time_min": "2024-06-01 00:00:00+00:00",
+   "init_time_max": "2024-06-30 00:00:00+00:00",
+   "valid_time_min": "2024-06-01 00:00:00+00:00",
+   "valid_time_max": "2024-07-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2024-07.parquet",
+   "sha256": "90c600ec17689ef0e8aab1aed9e60aaf49d030689edb5f5ae382ba94d6fe8834",
+   "rows": 42687,
+   "init_time_min": "2024-07-01 00:00:00+00:00",
+   "init_time_max": "2024-07-31 00:00:00+00:00",
+   "valid_time_min": "2024-07-01 00:00:00+00:00",
+   "valid_time_max": "2024-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2024-08.parquet",
+   "sha256": "39bebb32ee48aa1ce5f0c90391348f2112ed73540d66123aa11e947086b83bce",
+   "rows": 42687,
+   "init_time_min": "2024-08-01 00:00:00+00:00",
+   "init_time_max": "2024-08-31 00:00:00+00:00",
+   "valid_time_min": "2024-08-01 00:00:00+00:00",
+   "valid_time_max": "2024-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2024-09.parquet",
+   "sha256": "26e9ae2e674d4db064fcd951761142ee43b8f7b3336a50f06f1865ad594f2103",
+   "rows": 41310,
+   "init_time_min": "2024-09-01 00:00:00+00:00",
+   "init_time_max": "2024-09-30 00:00:00+00:00",
+   "valid_time_min": "2024-09-01 00:00:00+00:00",
+   "valid_time_max": "2024-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2024-10.parquet",
+   "sha256": "8b17456808de89bcfc943e59326f2a457edf7eb74436334d3341fefbb2474f0b",
+   "rows": 42687,
+   "init_time_min": "2024-10-01 00:00:00+00:00",
+   "init_time_max": "2024-10-31 00:00:00+00:00",
+   "valid_time_min": "2024-10-01 00:00:00+00:00",
+   "valid_time_max": "2024-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2024-11.parquet",
+   "sha256": "7ebfabecc83039d131501f58303428681bdc3b1a5bd22e9aad3773ad85466dc0",
+   "rows": 41310,
+   "init_time_min": "2024-11-01 00:00:00+00:00",
+   "init_time_max": "2024-11-30 00:00:00+00:00",
+   "valid_time_min": "2024-11-01 00:00:00+00:00",
+   "valid_time_max": "2024-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2024-12.parquet",
+   "sha256": "a3c0b5ad835f3af087f2a82c64f00a67b77605427ac740ac5b85e511b8fe2ae3",
+   "rows": 42687,
+   "init_time_min": "2024-12-01 00:00:00+00:00",
+   "init_time_max": "2024-12-31 00:00:00+00:00",
+   "valid_time_min": "2024-12-01 00:00:00+00:00",
+   "valid_time_max": "2025-01-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2025-01.parquet",
+   "sha256": "1ebae3b0380e88a88b2707491ef22938d07c5cc660282593f688b42ffcf4afb3",
+   "rows": 42687,
+   "init_time_min": "2025-01-01 00:00:00+00:00",
+   "init_time_max": "2025-01-31 00:00:00+00:00",
+   "valid_time_min": "2025-01-01 00:00:00+00:00",
+   "valid_time_max": "2025-02-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2025-02.parquet",
+   "sha256": "b91c1d1c6b7c64d47e7416c3c9ed8cadedbcb2bb52761e39f9801c56dc04e555",
+   "rows": 38556,
+   "init_time_min": "2025-02-01 00:00:00+00:00",
+   "init_time_max": "2025-02-28 00:00:00+00:00",
+   "valid_time_min": "2025-02-01 00:00:00+00:00",
+   "valid_time_max": "2025-03-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2025-03.parquet",
+   "sha256": "7aec87d3417130c7efdd3876835c6d4027168cd886c1b9a196e696f1a5f25dbf",
+   "rows": 42687,
+   "init_time_min": "2025-03-01 00:00:00+00:00",
+   "init_time_max": "2025-03-31 00:00:00+00:00",
+   "valid_time_min": "2025-03-01 00:00:00+00:00",
+   "valid_time_max": "2025-04-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2025-04.parquet",
+   "sha256": "422eaaf8415abe766441d5463c6fff330be21ff728cd25834a5b0d839a99d77b",
+   "rows": 41310,
+   "init_time_min": "2025-04-01 00:00:00+00:00",
+   "init_time_max": "2025-04-30 00:00:00+00:00",
+   "valid_time_min": "2025-04-01 00:00:00+00:00",
+   "valid_time_max": "2025-05-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2025-05.parquet",
+   "sha256": "6df66d5322fe56751c092bc41eff37a3366701952fbd581e34a495e583bd422e",
+   "rows": 42687,
+   "init_time_min": "2025-05-01 00:00:00+00:00",
+   "init_time_max": "2025-05-31 00:00:00+00:00",
+   "valid_time_min": "2025-05-01 00:00:00+00:00",
+   "valid_time_max": "2025-06-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2025-06.parquet",
+   "sha256": "747ac719eb3c99f41e6a84e1893207a88dd8169873ea5b0729faf46451648292",
+   "rows": 41310,
+   "init_time_min": "2025-06-01 00:00:00+00:00",
+   "init_time_max": "2025-06-30 00:00:00+00:00",
+   "valid_time_min": "2025-06-01 00:00:00+00:00",
+   "valid_time_max": "2025-07-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2025-07.parquet",
+   "sha256": "001d3a7994f5347aaee6290cecf60c1041cbca2a7c18260a669056406f68c909",
+   "rows": 42687,
+   "init_time_min": "2025-07-01 00:00:00+00:00",
+   "init_time_max": "2025-07-31 00:00:00+00:00",
+   "valid_time_min": "2025-07-01 00:00:00+00:00",
+   "valid_time_max": "2025-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2025-08.parquet",
+   "sha256": "c989a4878694cbbe3dd6e8ceeba1a1048194d9fa70f5be6af2088670b952dcef",
+   "rows": 42687,
+   "init_time_min": "2025-08-01 00:00:00+00:00",
+   "init_time_max": "2025-08-31 00:00:00+00:00",
+   "valid_time_min": "2025-08-01 00:00:00+00:00",
+   "valid_time_max": "2025-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2025-09.parquet",
+   "sha256": "076bdcc8e3286cd18eaaf8fc489d8cb56172365bf884f8a769f5949c9fcd5c47",
+   "rows": 41310,
+   "init_time_min": "2025-09-01 00:00:00+00:00",
+   "init_time_max": "2025-09-30 00:00:00+00:00",
+   "valid_time_min": "2025-09-01 00:00:00+00:00",
+   "valid_time_max": "2025-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2025-10.parquet",
+   "sha256": "da4cb8edaeca8b47bbd69a829e9656efed3b1daca4e415508d8e8851e906aa46",
+   "rows": 42687,
+   "init_time_min": "2025-10-01 00:00:00+00:00",
+   "init_time_max": "2025-10-31 00:00:00+00:00",
+   "valid_time_min": "2025-10-01 00:00:00+00:00",
+   "valid_time_max": "2025-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2025-11.parquet",
+   "sha256": "a3708ed43c33bc5c2d38df8abdef86a1f5e9174f1e4da583f2c14467a712b12d",
+   "rows": 41310,
+   "init_time_min": "2025-11-01 00:00:00+00:00",
+   "init_time_max": "2025-11-30 00:00:00+00:00",
+   "valid_time_min": "2025-11-01 00:00:00+00:00",
+   "valid_time_max": "2025-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2025-12.parquet",
+   "sha256": "a1a7408a59e4c48818b2a191d2aa5663ba07fbca39340a027486b7431f61c09a",
+   "rows": 42687,
+   "init_time_min": "2025-12-01 00:00:00+00:00",
+   "init_time_max": "2025-12-31 00:00:00+00:00",
+   "valid_time_min": "2025-12-01 00:00:00+00:00",
+   "valid_time_max": "2026-01-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2026-01.parquet",
+   "sha256": "82e9596d18ffe08270a34edd84d116f1eb2e68f12d950fecaf27a371714ff515",
+   "rows": 42687,
+   "init_time_min": "2026-01-01 00:00:00+00:00",
+   "init_time_max": "2026-01-31 00:00:00+00:00",
+   "valid_time_min": "2026-01-01 00:00:00+00:00",
+   "valid_time_max": "2026-02-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2026-02.parquet",
+   "sha256": "be07926e911bf6cfb920a44a9890cd72e852b3dda936b9e529fc30daa2114d5d",
+   "rows": 38556,
+   "init_time_min": "2026-02-01 00:00:00+00:00",
+   "init_time_max": "2026-02-28 00:00:00+00:00",
+   "valid_time_min": "2026-02-01 00:00:00+00:00",
+   "valid_time_max": "2026-03-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2026-03.parquet",
+   "sha256": "ee2bf8c5da6f6c3db55c43998ed95648740ff4a05e428d241bb9ad50b8b55daa",
+   "rows": 42687,
+   "init_time_min": "2026-03-01 00:00:00+00:00",
+   "init_time_max": "2026-03-31 00:00:00+00:00",
+   "valid_time_min": "2026-03-01 00:00:00+00:00",
+   "valid_time_max": "2026-04-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2026-04.parquet",
+   "sha256": "dc1f45d11bc7f5e664ef2a265632aee47c99cecfbc396ad33e3e337a1ed16642",
+   "rows": 41310,
+   "init_time_min": "2026-04-01 00:00:00+00:00",
+   "init_time_max": "2026-04-30 00:00:00+00:00",
+   "valid_time_min": "2026-04-01 00:00:00+00:00",
+   "valid_time_max": "2026-05-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2026-05.parquet",
+   "sha256": "e2d94d2cbc68ce8d3af63abd682cded23aaf802036d5ad6ce4a8f742e02fc748",
+   "rows": 42687,
+   "init_time_min": "2026-05-01 00:00:00+00:00",
+   "init_time_max": "2026-05-31 00:00:00+00:00",
+   "valid_time_min": "2026-05-01 00:00:00+00:00",
+   "valid_time_max": "2026-06-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2026-06.parquet",
+   "sha256": "1620b780fb33116d8046b69c2d2a47320121aa913e1f039531273a28f4c8f9bb",
+   "rows": 41310,
+   "init_time_min": "2026-06-01 00:00:00+00:00",
+   "init_time_max": "2026-06-30 00:00:00+00:00",
+   "valid_time_min": "2026-06-01 00:00:00+00:00",
+   "valid_time_max": "2026-07-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2026-07.parquet",
+   "sha256": "6d3f7b18095baa29e5c3d987c4bb9fe0d11b8f65b3c0d5be4431c27d7a72a17f",
+   "rows": 42687,
+   "init_time_min": "2026-07-01 00:00:00+00:00",
+   "init_time_max": "2026-07-31 00:00:00+00:00",
+   "valid_time_min": "2026-07-01 00:00:00+00:00",
+   "valid_time_max": "2026-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2026-08.parquet",
+   "sha256": "3e0a65ff033bf62b1ddf0c253784ff33cd13fb94e0d2a00567e07c39478f77e6",
+   "rows": 42687,
+   "init_time_min": "2026-08-01 00:00:00+00:00",
+   "init_time_max": "2026-08-31 00:00:00+00:00",
+   "valid_time_min": "2026-08-01 00:00:00+00:00",
+   "valid_time_max": "2026-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2026-09.parquet",
+   "sha256": "948ef5d043a91d402541144b20bc29df514d208e2244cdf0201d65cb57d41dbb",
+   "rows": 41310,
+   "init_time_min": "2026-09-01 00:00:00+00:00",
+   "init_time_max": "2026-09-30 00:00:00+00:00",
+   "valid_time_min": "2026-09-01 00:00:00+00:00",
+   "valid_time_max": "2026-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2026-10.parquet",
+   "sha256": "4b49f6cb698c7ba68c305ed8610cffeb8b217d65863d3312da87d4ed9c42c0ca",
+   "rows": 42687,
+   "init_time_min": "2026-10-01 00:00:00+00:00",
+   "init_time_max": "2026-10-31 00:00:00+00:00",
+   "valid_time_min": "2026-10-01 00:00:00+00:00",
+   "valid_time_max": "2026-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/ifs/LEMG/2026-11.parquet",
+   "sha256": "c442c867d65572b0bff52392332f49adbdbc6929cead30ddd2e44bacfc3c29bf",
+   "rows": 41310,
+   "init_time_min": "2026-11-01 00:00:00+00:00",
+   "init_time_max": "2026-11-30 00:00:00+00:00",
+   "valid_time_min": "2026-11-01 00:00:00+00:00",
+   "valid_time_max": "2026-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2020-10.parquet",
+   "sha256": "ee909319dbebb103a4d4bd6c5bd05e476e959eeda17a4808e595067e99afd638",
+   "rows": 25947,
+   "init_time_min": "2020-10-01 00:00:00+00:00",
+   "init_time_max": "2020-10-31 00:00:00+00:00",
+   "valid_time_min": "2020-10-01 00:00:00+00:00",
+   "valid_time_max": "2020-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2020-11.parquet",
+   "sha256": "04e6e77cf59b02f9889a5d43f3356214398d86f743c66b799ef9afaa8f41bcf6",
+   "rows": 25110,
+   "init_time_min": "2020-11-01 00:00:00+00:00",
+   "init_time_max": "2020-11-30 00:00:00+00:00",
+   "valid_time_min": "2020-11-01 00:00:00+00:00",
+   "valid_time_max": "2020-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2020-12.parquet",
+   "sha256": "f3a7d73afec0e46b0c83e889d0b2168090bed287fb0d355f09457eefc080244f",
+   "rows": 25947,
+   "init_time_min": "2020-12-01 00:00:00+00:00",
+   "init_time_max": "2020-12-31 00:00:00+00:00",
+   "valid_time_min": "2020-12-01 00:00:00+00:00",
+   "valid_time_max": "2021-01-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2021-01.parquet",
+   "sha256": "10e5e2739f7a47f059cc6d3e8d01eb62bbe6db1a93bfa9d11ba6165bb766a97b",
+   "rows": 25947,
+   "init_time_min": "2021-01-01 00:00:00+00:00",
+   "init_time_max": "2021-01-31 00:00:00+00:00",
+   "valid_time_min": "2021-01-01 00:00:00+00:00",
+   "valid_time_max": "2021-02-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2021-02.parquet",
+   "sha256": "bebe438779173ca1440eb4be411c3e2e168afee5057e86dca2a110d7eb6baf8f",
+   "rows": 23436,
+   "init_time_min": "2021-02-01 00:00:00+00:00",
+   "init_time_max": "2021-02-28 00:00:00+00:00",
+   "valid_time_min": "2021-02-01 00:00:00+00:00",
+   "valid_time_max": "2021-03-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2021-03.parquet",
+   "sha256": "24cfaa91a7cdf514daa785b6866e4c9923d063ba39b2412e6455b924e1e7e7d4",
+   "rows": 25947,
+   "init_time_min": "2021-03-01 00:00:00+00:00",
+   "init_time_max": "2021-03-31 00:00:00+00:00",
+   "valid_time_min": "2021-03-01 00:00:00+00:00",
+   "valid_time_max": "2021-04-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2021-04.parquet",
+   "sha256": "248185c8fbf0c2a5c22e913690c7afd5d514b3af734cf1e36f0cbe8dcf50018e",
+   "rows": 25110,
+   "init_time_min": "2021-04-01 00:00:00+00:00",
+   "init_time_max": "2021-04-30 00:00:00+00:00",
+   "valid_time_min": "2021-04-01 00:00:00+00:00",
+   "valid_time_max": "2021-05-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2021-05.parquet",
+   "sha256": "5a8319bc33e3560c90440fac46c0484265449e724cbcdfae9c247b5533f1c59e",
+   "rows": 25947,
+   "init_time_min": "2021-05-01 00:00:00+00:00",
+   "init_time_max": "2021-05-31 00:00:00+00:00",
+   "valid_time_min": "2021-05-01 00:00:00+00:00",
+   "valid_time_max": "2021-06-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2021-06.parquet",
+   "sha256": "16e4f2b54d0b8989290f73b2aa347ce1691d587f04b9b4cc81da3f8fc7c8a871",
+   "rows": 25110,
+   "init_time_min": "2021-06-01 00:00:00+00:00",
+   "init_time_max": "2021-06-30 00:00:00+00:00",
+   "valid_time_min": "2021-06-01 00:00:00+00:00",
+   "valid_time_max": "2021-07-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2021-07.parquet",
+   "sha256": "fe64a710fc7590a7b577468a7b04311938362382048d76ac34dec7b54ae5f0b6",
+   "rows": 25947,
+   "init_time_min": "2021-07-01 00:00:00+00:00",
+   "init_time_max": "2021-07-31 00:00:00+00:00",
+   "valid_time_min": "2021-07-01 00:00:00+00:00",
+   "valid_time_max": "2021-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2021-08.parquet",
+   "sha256": "9fa76974877954c810598bb97a04e2a851a5d6cc961d8a8b414a9e15765dcdf1",
+   "rows": 25947,
+   "init_time_min": "2021-08-01 00:00:00+00:00",
+   "init_time_max": "2021-08-31 00:00:00+00:00",
+   "valid_time_min": "2021-08-01 00:00:00+00:00",
+   "valid_time_max": "2021-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2021-09.parquet",
+   "sha256": "90057de56184d1b63f88c5898aeda7f4854f11cede5f3376d129f721372b8dfd",
+   "rows": 25110,
+   "init_time_min": "2021-09-01 00:00:00+00:00",
+   "init_time_max": "2021-09-30 00:00:00+00:00",
+   "valid_time_min": "2021-09-01 00:00:00+00:00",
+   "valid_time_max": "2021-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2021-10.parquet",
+   "sha256": "e53b74ba4e00971c48a90617f9a202f849e3748b9254804ed26f8a6f16a42d8a",
+   "rows": 25947,
+   "init_time_min": "2021-10-01 00:00:00+00:00",
+   "init_time_max": "2021-10-31 00:00:00+00:00",
+   "valid_time_min": "2021-10-01 00:00:00+00:00",
+   "valid_time_max": "2021-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2021-11.parquet",
+   "sha256": "3bd79a7b0ac95a64afc2add214a0d83873f3b0dda9db21029dd8f7e11dadf66a",
+   "rows": 25110,
+   "init_time_min": "2021-11-01 00:00:00+00:00",
+   "init_time_max": "2021-11-30 00:00:00+00:00",
+   "valid_time_min": "2021-11-01 00:00:00+00:00",
+   "valid_time_max": "2021-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2021-12.parquet",
+   "sha256": "faf081bab968f49ba06f91e4c0133ceffeb084610d712401407f1cb308fa5f7c",
+   "rows": 25947,
+   "init_time_min": "2021-12-01 00:00:00+00:00",
+   "init_time_max": "2021-12-31 00:00:00+00:00",
+   "valid_time_min": "2021-12-01 00:00:00+00:00",
+   "valid_time_max": "2022-01-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2022-01.parquet",
+   "sha256": "0b9853eaad56d33c40cd7b8ab3233146f36baa808e91cde145d430392ab751dd",
+   "rows": 25947,
+   "init_time_min": "2022-01-01 00:00:00+00:00",
+   "init_time_max": "2022-01-31 00:00:00+00:00",
+   "valid_time_min": "2022-01-01 00:00:00+00:00",
+   "valid_time_max": "2022-02-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2022-02.parquet",
+   "sha256": "9c2452bae89e454fbc22297fe316631ca90d7fc44c8cf2f1efac928c3925add0",
+   "rows": 23436,
+   "init_time_min": "2022-02-01 00:00:00+00:00",
+   "init_time_max": "2022-02-28 00:00:00+00:00",
+   "valid_time_min": "2022-02-01 00:00:00+00:00",
+   "valid_time_max": "2022-03-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2022-03.parquet",
+   "sha256": "e9df162a95a793a9ec1b1716911041824c514c84389236636f1a947b4f913fa3",
+   "rows": 25947,
+   "init_time_min": "2022-03-01 00:00:00+00:00",
+   "init_time_max": "2022-03-31 00:00:00+00:00",
+   "valid_time_min": "2022-03-01 00:00:00+00:00",
+   "valid_time_max": "2022-04-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2022-04.parquet",
+   "sha256": "6144de64df591562b64c555af7ecb1234fa2425573dd61756988851eb14081ec",
+   "rows": 25110,
+   "init_time_min": "2022-04-01 00:00:00+00:00",
+   "init_time_max": "2022-04-30 00:00:00+00:00",
+   "valid_time_min": "2022-04-01 00:00:00+00:00",
+   "valid_time_max": "2022-05-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2022-05.parquet",
+   "sha256": "7c6573adfc8fe498a07e0b981c7b3b744d4dc0eefc16d51a382787319d16683d",
+   "rows": 25947,
+   "init_time_min": "2022-05-01 00:00:00+00:00",
+   "init_time_max": "2022-05-31 00:00:00+00:00",
+   "valid_time_min": "2022-05-01 00:00:00+00:00",
+   "valid_time_max": "2022-06-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2022-06.parquet",
+   "sha256": "e2b968cba1f5c1709d6c39ad424c18c59f58f41fb2bdec10a071210e69665265",
+   "rows": 25110,
+   "init_time_min": "2022-06-01 00:00:00+00:00",
+   "init_time_max": "2022-06-30 00:00:00+00:00",
+   "valid_time_min": "2022-06-01 00:00:00+00:00",
+   "valid_time_max": "2022-07-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2022-07.parquet",
+   "sha256": "e8ac2a38b3d11e162ee8966160865af3d87ce3fb556152eb5dd6bf3a66272550",
+   "rows": 25947,
+   "init_time_min": "2022-07-01 00:00:00+00:00",
+   "init_time_max": "2022-07-31 00:00:00+00:00",
+   "valid_time_min": "2022-07-01 00:00:00+00:00",
+   "valid_time_max": "2022-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2022-08.parquet",
+   "sha256": "9c15dff749dff7c74cc9c1bbc37e53cad68d45100dcb9f64c54e4f9143ced945",
+   "rows": 25947,
+   "init_time_min": "2022-08-01 00:00:00+00:00",
+   "init_time_max": "2022-08-31 00:00:00+00:00",
+   "valid_time_min": "2022-08-01 00:00:00+00:00",
+   "valid_time_max": "2022-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2022-09.parquet",
+   "sha256": "d1cbfaab6173201b732940a81b4c96f80c3925994b1750fc45c685d184689b91",
+   "rows": 25110,
+   "init_time_min": "2022-09-01 00:00:00+00:00",
+   "init_time_max": "2022-09-30 00:00:00+00:00",
+   "valid_time_min": "2022-09-01 00:00:00+00:00",
+   "valid_time_max": "2022-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2022-10.parquet",
+   "sha256": "b2105fb2a5d198e410109989f12b1f5750857170010ee0c84363267d6e0e3863",
+   "rows": 25947,
+   "init_time_min": "2022-10-01 00:00:00+00:00",
+   "init_time_max": "2022-10-31 00:00:00+00:00",
+   "valid_time_min": "2022-10-01 00:00:00+00:00",
+   "valid_time_max": "2022-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2022-11.parquet",
+   "sha256": "dc4cf4ee9a76ab19c88ad5f68b0a9d81896a4e74d590e8e29c10a60d07e7b161",
+   "rows": 25110,
+   "init_time_min": "2022-11-01 00:00:00+00:00",
+   "init_time_max": "2022-11-30 00:00:00+00:00",
+   "valid_time_min": "2022-11-01 00:00:00+00:00",
+   "valid_time_max": "2022-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2022-12.parquet",
+   "sha256": "c77a9da857578a45e0872e18ef7ee373825dba947fc10050dba114a160a10964",
+   "rows": 25947,
+   "init_time_min": "2022-12-01 00:00:00+00:00",
+   "init_time_max": "2022-12-31 00:00:00+00:00",
+   "valid_time_min": "2022-12-01 00:00:00+00:00",
+   "valid_time_max": "2023-01-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2023-01.parquet",
+   "sha256": "4616637b1df738c4006a2630c65f6146f7eb14a7ccd40dcdf41421b55d5daafa",
+   "rows": 25947,
+   "init_time_min": "2023-01-01 00:00:00+00:00",
+   "init_time_max": "2023-01-31 00:00:00+00:00",
+   "valid_time_min": "2023-01-01 00:00:00+00:00",
+   "valid_time_max": "2023-02-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2023-02.parquet",
+   "sha256": "69344c72429a253346e47f50c82e60520ab9282af41bb0585f68f6c102ab0035",
+   "rows": 23436,
+   "init_time_min": "2023-02-01 00:00:00+00:00",
+   "init_time_max": "2023-02-28 00:00:00+00:00",
+   "valid_time_min": "2023-02-01 00:00:00+00:00",
+   "valid_time_max": "2023-03-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2023-03.parquet",
+   "sha256": "0175338290cadc5b8098c5fd4fa7c7b539a02df37ecd22737e1b6b81268eb4be",
+   "rows": 25947,
+   "init_time_min": "2023-03-01 00:00:00+00:00",
+   "init_time_max": "2023-03-31 00:00:00+00:00",
+   "valid_time_min": "2023-03-01 00:00:00+00:00",
+   "valid_time_max": "2023-04-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2023-04.parquet",
+   "sha256": "33f3af4f22d005a6cd5726e85553d0af06e9f2ccc7085f0e43ace65d01b3dd59",
+   "rows": 25110,
+   "init_time_min": "2023-04-01 00:00:00+00:00",
+   "init_time_max": "2023-04-30 00:00:00+00:00",
+   "valid_time_min": "2023-04-01 00:00:00+00:00",
+   "valid_time_max": "2023-05-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2023-05.parquet",
+   "sha256": "c7d480fe4fed452fbab878e0c029ecec2483fa01127f0b68e8a1d826eb0e36db",
+   "rows": 25947,
+   "init_time_min": "2023-05-01 00:00:00+00:00",
+   "init_time_max": "2023-05-31 00:00:00+00:00",
+   "valid_time_min": "2023-05-01 00:00:00+00:00",
+   "valid_time_max": "2023-06-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2023-06.parquet",
+   "sha256": "14160ec36bbf5445c27d6bda376e56defe5325158570315caa9ec83dfe25729a",
+   "rows": 25110,
+   "init_time_min": "2023-06-01 00:00:00+00:00",
+   "init_time_max": "2023-06-30 00:00:00+00:00",
+   "valid_time_min": "2023-06-01 00:00:00+00:00",
+   "valid_time_max": "2023-07-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2023-07.parquet",
+   "sha256": "2427159947ba84d54691bfc19702811098abb64d29e1479db8162f67d0f783db",
+   "rows": 25947,
+   "init_time_min": "2023-07-01 00:00:00+00:00",
+   "init_time_max": "2023-07-31 00:00:00+00:00",
+   "valid_time_min": "2023-07-01 00:00:00+00:00",
+   "valid_time_max": "2023-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2023-08.parquet",
+   "sha256": "2aa4b019bf2a157dd9b20b6ed4a31cf158b78247783f13dac92c20c64f9d77be",
+   "rows": 25947,
+   "init_time_min": "2023-08-01 00:00:00+00:00",
+   "init_time_max": "2023-08-31 00:00:00+00:00",
+   "valid_time_min": "2023-08-01 00:00:00+00:00",
+   "valid_time_max": "2023-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2023-09.parquet",
+   "sha256": "e8b8a2eba1abc9425504e7289799b3bfc5a2782adf7abb6f8144287f312c4400",
+   "rows": 25110,
+   "init_time_min": "2023-09-01 00:00:00+00:00",
+   "init_time_max": "2023-09-30 00:00:00+00:00",
+   "valid_time_min": "2023-09-01 00:00:00+00:00",
+   "valid_time_max": "2023-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2023-10.parquet",
+   "sha256": "2084c088ba60049f478eb1f2d4e6ba5598674eb3df46d3cbc7b7e17943db2984",
+   "rows": 25947,
+   "init_time_min": "2023-10-01 00:00:00+00:00",
+   "init_time_max": "2023-10-31 00:00:00+00:00",
+   "valid_time_min": "2023-10-01 00:00:00+00:00",
+   "valid_time_max": "2023-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2023-11.parquet",
+   "sha256": "e535be282a9cd436b0fa1485121bd925a3acc1631a652762f9212e3f6ff697d7",
+   "rows": 25110,
+   "init_time_min": "2023-11-01 00:00:00+00:00",
+   "init_time_max": "2023-11-30 00:00:00+00:00",
+   "valid_time_min": "2023-11-01 00:00:00+00:00",
+   "valid_time_max": "2023-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2023-12.parquet",
+   "sha256": "0ea8562562a1ed4cafe2879a10b4df9e196ced793b765e996d6bcf47f056bea9",
+   "rows": 25947,
+   "init_time_min": "2023-12-01 00:00:00+00:00",
+   "init_time_max": "2023-12-31 00:00:00+00:00",
+   "valid_time_min": "2023-12-01 00:00:00+00:00",
+   "valid_time_max": "2024-01-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2024-01.parquet",
+   "sha256": "f8867cc08d1a929c783a0e72c838fec5b6971ddba2b9ced058635cc33ca2e377",
+   "rows": 25947,
+   "init_time_min": "2024-01-01 00:00:00+00:00",
+   "init_time_max": "2024-01-31 00:00:00+00:00",
+   "valid_time_min": "2024-01-01 00:00:00+00:00",
+   "valid_time_max": "2024-02-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2024-02.parquet",
+   "sha256": "fd7cd2673329534027feb4ba5716200ce50b64dcb373d56c56511dd3e05ad465",
+   "rows": 24273,
+   "init_time_min": "2024-02-01 00:00:00+00:00",
+   "init_time_max": "2024-02-29 00:00:00+00:00",
+   "valid_time_min": "2024-02-01 00:00:00+00:00",
+   "valid_time_max": "2024-03-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2024-03.parquet",
+   "sha256": "04bbcccbbc92e98758211c8b58374ec83c900c53fd15f2dc7fe227a3c755d862",
+   "rows": 25947,
+   "init_time_min": "2024-03-01 00:00:00+00:00",
+   "init_time_max": "2024-03-31 00:00:00+00:00",
+   "valid_time_min": "2024-03-01 00:00:00+00:00",
+   "valid_time_max": "2024-04-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2024-04.parquet",
+   "sha256": "03584515b53477a14717420dbcc0d24c0eff5845bc04943de6268fb397689997",
+   "rows": 25110,
+   "init_time_min": "2024-04-01 00:00:00+00:00",
+   "init_time_max": "2024-04-30 00:00:00+00:00",
+   "valid_time_min": "2024-04-01 00:00:00+00:00",
+   "valid_time_max": "2024-05-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2024-05.parquet",
+   "sha256": "9cbc0c04f36fd58059b06da8bdc4cd32548d39817de298ba4f2d3bd519cb139e",
+   "rows": 25947,
+   "init_time_min": "2024-05-01 00:00:00+00:00",
+   "init_time_max": "2024-05-31 00:00:00+00:00",
+   "valid_time_min": "2024-05-01 00:00:00+00:00",
+   "valid_time_max": "2024-06-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2024-06.parquet",
+   "sha256": "01902f66bdd54fe25d25d30a1c3e30ba064ac1eed67f4117bd9c2ca6e75210fa",
+   "rows": 25110,
+   "init_time_min": "2024-06-01 00:00:00+00:00",
+   "init_time_max": "2024-06-30 00:00:00+00:00",
+   "valid_time_min": "2024-06-01 00:00:00+00:00",
+   "valid_time_max": "2024-07-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2024-07.parquet",
+   "sha256": "9de38caf1792a74b0f1e37c612bd71580a8bfce95548a73ca5215f6afa706baa",
+   "rows": 25947,
+   "init_time_min": "2024-07-01 00:00:00+00:00",
+   "init_time_max": "2024-07-31 00:00:00+00:00",
+   "valid_time_min": "2024-07-01 00:00:00+00:00",
+   "valid_time_max": "2024-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2024-08.parquet",
+   "sha256": "3b32955509da83ad0553002cb3787e12646e89d034186abd6019d9640f4c54fa",
+   "rows": 25947,
+   "init_time_min": "2024-08-01 00:00:00+00:00",
+   "init_time_max": "2024-08-31 00:00:00+00:00",
+   "valid_time_min": "2024-08-01 00:00:00+00:00",
+   "valid_time_max": "2024-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2024-09.parquet",
+   "sha256": "f918e5574fa2feaa87d4a8cbd08af3ffc8fac7e13eaeb0051daccc09b348d0a7",
+   "rows": 25110,
+   "init_time_min": "2024-09-01 00:00:00+00:00",
+   "init_time_max": "2024-09-30 00:00:00+00:00",
+   "valid_time_min": "2024-09-01 00:00:00+00:00",
+   "valid_time_max": "2024-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2024-10.parquet",
+   "sha256": "6c93f3a11013cd777d27ee0593dd5c760053e04e0b96f2b9a1b26400d71ae3c5",
+   "rows": 25947,
+   "init_time_min": "2024-10-01 00:00:00+00:00",
+   "init_time_max": "2024-10-31 00:00:00+00:00",
+   "valid_time_min": "2024-10-01 00:00:00+00:00",
+   "valid_time_max": "2024-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2024-11.parquet",
+   "sha256": "2b808e4100c493a5aef5c24a14e46927d69fffea9974662b78b3c40c8806f3a0",
+   "rows": 25110,
+   "init_time_min": "2024-11-01 00:00:00+00:00",
+   "init_time_max": "2024-11-30 00:00:00+00:00",
+   "valid_time_min": "2024-11-01 00:00:00+00:00",
+   "valid_time_max": "2024-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2024-12.parquet",
+   "sha256": "3774804e36eba6cf00d459187e56a1afd1ef30e99a1793df5291eee1a76b0452",
+   "rows": 25947,
+   "init_time_min": "2024-12-01 00:00:00+00:00",
+   "init_time_max": "2024-12-31 00:00:00+00:00",
+   "valid_time_min": "2024-12-01 00:00:00+00:00",
+   "valid_time_max": "2025-01-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2025-01.parquet",
+   "sha256": "d74466202f8ca1ec7a6eaf8a161a6a0539e9186877236c21e5ea06436d5ff75c",
+   "rows": 25947,
+   "init_time_min": "2025-01-01 00:00:00+00:00",
+   "init_time_max": "2025-01-31 00:00:00+00:00",
+   "valid_time_min": "2025-01-01 00:00:00+00:00",
+   "valid_time_max": "2025-02-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2025-02.parquet",
+   "sha256": "a96cfb8f0d6c556b9b0feeff42afb9ee5c8283651a1b1a02ea47ce987bbed6c4",
+   "rows": 23436,
+   "init_time_min": "2025-02-01 00:00:00+00:00",
+   "init_time_max": "2025-02-28 00:00:00+00:00",
+   "valid_time_min": "2025-02-01 00:00:00+00:00",
+   "valid_time_max": "2025-03-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2025-03.parquet",
+   "sha256": "e375c2661c3ea6dc69a45c6961f864e329ccda937889b717f97730379fcb71eb",
+   "rows": 25947,
+   "init_time_min": "2025-03-01 00:00:00+00:00",
+   "init_time_max": "2025-03-31 00:00:00+00:00",
+   "valid_time_min": "2025-03-01 00:00:00+00:00",
+   "valid_time_max": "2025-04-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2025-04.parquet",
+   "sha256": "a52597d6d04ad455e2c4859d132c244df858fb4d4131ad88846c3c42824c4730",
+   "rows": 25110,
+   "init_time_min": "2025-04-01 00:00:00+00:00",
+   "init_time_max": "2025-04-30 00:00:00+00:00",
+   "valid_time_min": "2025-04-01 00:00:00+00:00",
+   "valid_time_max": "2025-05-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2025-05.parquet",
+   "sha256": "58f880206f088e40f1b64981be0bf5431d47a417e4e9e416dfa7ae3b7b12a92c",
+   "rows": 25947,
+   "init_time_min": "2025-05-01 00:00:00+00:00",
+   "init_time_max": "2025-05-31 00:00:00+00:00",
+   "valid_time_min": "2025-05-01 00:00:00+00:00",
+   "valid_time_max": "2025-06-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2025-06.parquet",
+   "sha256": "135385557a085ffd52bf53beb21276285291ae36ad74313be64ab325588c1557",
+   "rows": 25110,
+   "init_time_min": "2025-06-01 00:00:00+00:00",
+   "init_time_max": "2025-06-30 00:00:00+00:00",
+   "valid_time_min": "2025-06-01 00:00:00+00:00",
+   "valid_time_max": "2025-07-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2025-07.parquet",
+   "sha256": "1d2f39d20a68c59dbbd1703fb9c96698611409d8cdb19f64f9083ae8807f0688",
+   "rows": 25947,
+   "init_time_min": "2025-07-01 00:00:00+00:00",
+   "init_time_max": "2025-07-31 00:00:00+00:00",
+   "valid_time_min": "2025-07-01 00:00:00+00:00",
+   "valid_time_max": "2025-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2025-08.parquet",
+   "sha256": "5bd9f73594602da88dad788dd39d2b0c36616a903382944de5e7c47042ca29c3",
+   "rows": 25947,
+   "init_time_min": "2025-08-01 00:00:00+00:00",
+   "init_time_max": "2025-08-31 00:00:00+00:00",
+   "valid_time_min": "2025-08-01 00:00:00+00:00",
+   "valid_time_max": "2025-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2025-09.parquet",
+   "sha256": "d19fa551d79703ce6187c644f873ca17a9c1e43bac28c94396dd99e5cae5b87f",
+   "rows": 25110,
+   "init_time_min": "2025-09-01 00:00:00+00:00",
+   "init_time_max": "2025-09-30 00:00:00+00:00",
+   "valid_time_min": "2025-09-01 00:00:00+00:00",
+   "valid_time_max": "2025-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2025-10.parquet",
+   "sha256": "83f5f8ef111ec2cbc95c15628de2ca2458b182a0680982e6a42b0313dc09427c",
+   "rows": 25947,
+   "init_time_min": "2025-10-01 00:00:00+00:00",
+   "init_time_max": "2025-10-31 00:00:00+00:00",
+   "valid_time_min": "2025-10-01 00:00:00+00:00",
+   "valid_time_max": "2025-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2025-11.parquet",
+   "sha256": "0cfa8cdad5b9abb33940de3e6249479eabaf5a3063d5301a721e886294616d36",
+   "rows": 25110,
+   "init_time_min": "2025-11-01 00:00:00+00:00",
+   "init_time_max": "2025-11-30 00:00:00+00:00",
+   "valid_time_min": "2025-11-01 00:00:00+00:00",
+   "valid_time_max": "2025-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2025-12.parquet",
+   "sha256": "1633bbdd1756df73e2fb9c9043d903ae7928f0269a0275cc3d7a406f9d016a75",
+   "rows": 25947,
+   "init_time_min": "2025-12-01 00:00:00+00:00",
+   "init_time_max": "2025-12-31 00:00:00+00:00",
+   "valid_time_min": "2025-12-01 00:00:00+00:00",
+   "valid_time_max": "2026-01-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2026-01.parquet",
+   "sha256": "d9e49417ccd32536a98d5caf3fc837f42ad0a29cdc1b3d94a0b4778d772f3011",
+   "rows": 25947,
+   "init_time_min": "2026-01-01 00:00:00+00:00",
+   "init_time_max": "2026-01-31 00:00:00+00:00",
+   "valid_time_min": "2026-01-01 00:00:00+00:00",
+   "valid_time_max": "2026-02-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2026-02.parquet",
+   "sha256": "f3a2ff98d34759358ddd0e899e1a22473a8ede095fe60045702ce9e978859317",
+   "rows": 23436,
+   "init_time_min": "2026-02-01 00:00:00+00:00",
+   "init_time_max": "2026-02-28 00:00:00+00:00",
+   "valid_time_min": "2026-02-01 00:00:00+00:00",
+   "valid_time_max": "2026-03-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2026-03.parquet",
+   "sha256": "8858e6e779a9f0b7afa8170b600a2fd65258715df1768c45d224450bf9c51e34",
+   "rows": 25947,
+   "init_time_min": "2026-03-01 00:00:00+00:00",
+   "init_time_max": "2026-03-31 00:00:00+00:00",
+   "valid_time_min": "2026-03-01 00:00:00+00:00",
+   "valid_time_max": "2026-04-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2026-04.parquet",
+   "sha256": "4bab6eeffb135f8a98c97b11e379105e2db8ceb552120e9b53ce8b4934226902",
+   "rows": 25110,
+   "init_time_min": "2026-04-01 00:00:00+00:00",
+   "init_time_max": "2026-04-30 00:00:00+00:00",
+   "valid_time_min": "2026-04-01 00:00:00+00:00",
+   "valid_time_max": "2026-05-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2026-05.parquet",
+   "sha256": "8e03d785ae002ef2025ca238bf5451b6089ab63998e7f9c48e45c8b370144d94",
+   "rows": 25947,
+   "init_time_min": "2026-05-01 00:00:00+00:00",
+   "init_time_max": "2026-05-31 00:00:00+00:00",
+   "valid_time_min": "2026-05-01 00:00:00+00:00",
+   "valid_time_max": "2026-06-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2026-06.parquet",
+   "sha256": "8bad6034a5145a909e832c5ff0547028570d1a664c3b10cf20693222f8e0f64d",
+   "rows": 25110,
+   "init_time_min": "2026-06-01 00:00:00+00:00",
+   "init_time_max": "2026-06-30 00:00:00+00:00",
+   "valid_time_min": "2026-06-01 00:00:00+00:00",
+   "valid_time_max": "2026-07-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2026-07.parquet",
+   "sha256": "c6354351acbd998b31831270d08a19ab9d869ea5febbcd76cef03987403dcb0e",
+   "rows": 25947,
+   "init_time_min": "2026-07-01 00:00:00+00:00",
+   "init_time_max": "2026-07-31 00:00:00+00:00",
+   "valid_time_min": "2026-07-01 00:00:00+00:00",
+   "valid_time_max": "2026-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2026-08.parquet",
+   "sha256": "8cf14a4d1eb84233c3ea29aeb4f5b99d8ca7a4ae141257a192a78779c8592090",
+   "rows": 25947,
+   "init_time_min": "2026-08-01 00:00:00+00:00",
+   "init_time_max": "2026-08-31 00:00:00+00:00",
+   "valid_time_min": "2026-08-01 00:00:00+00:00",
+   "valid_time_max": "2026-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2026-09.parquet",
+   "sha256": "b785601d95b0ffdfb7b70a05b88e664e3f800d13e906257e227a4fe51911e4b5",
+   "rows": 25110,
+   "init_time_min": "2026-09-01 00:00:00+00:00",
+   "init_time_max": "2026-09-30 00:00:00+00:00",
+   "valid_time_min": "2026-09-01 00:00:00+00:00",
+   "valid_time_max": "2026-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2026-10.parquet",
+   "sha256": "c0707976ac9086c289deeb04295ed1ac8415a0a615e36ef26c98fdb085114610",
+   "rows": 25947,
+   "init_time_min": "2026-10-01 00:00:00+00:00",
+   "init_time_max": "2026-10-31 00:00:00+00:00",
+   "valid_time_min": "2026-10-01 00:00:00+00:00",
+   "valid_time_max": "2026-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMD/2026-11.parquet",
+   "sha256": "7f8436cac2f864601a3fb0f21b5440512c9ad20abb613d4736809706cd5c80cd",
+   "rows": 25110,
+   "init_time_min": "2026-11-01 00:00:00+00:00",
+   "init_time_max": "2026-11-30 00:00:00+00:00",
+   "valid_time_min": "2026-11-01 00:00:00+00:00",
+   "valid_time_max": "2026-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2020-10.parquet",
+   "sha256": "0ee0f4d877c233f1cdbc2823dc9d54a8efdbc355c981011a7b1330940c27981b",
+   "rows": 25947,
+   "init_time_min": "2020-10-01 00:00:00+00:00",
+   "init_time_max": "2020-10-31 00:00:00+00:00",
+   "valid_time_min": "2020-10-01 00:00:00+00:00",
+   "valid_time_max": "2020-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2020-11.parquet",
+   "sha256": "919c69a258331c29935722995a8f834c514c4d345b1d6f43324ac20ad9b1ffbe",
+   "rows": 25110,
+   "init_time_min": "2020-11-01 00:00:00+00:00",
+   "init_time_max": "2020-11-30 00:00:00+00:00",
+   "valid_time_min": "2020-11-01 00:00:00+00:00",
+   "valid_time_max": "2020-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2020-12.parquet",
+   "sha256": "0ed7415bb444214b729493d8bfaf4e45bcb314502ebf407be389e554b3f8a95b",
+   "rows": 25947,
+   "init_time_min": "2020-12-01 00:00:00+00:00",
+   "init_time_max": "2020-12-31 00:00:00+00:00",
+   "valid_time_min": "2020-12-01 00:00:00+00:00",
+   "valid_time_max": "2021-01-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2021-01.parquet",
+   "sha256": "f4af83a049eb3c95e8980e6106505d972aaa5d7811cb2b271f21e620f5d97aae",
+   "rows": 25947,
+   "init_time_min": "2021-01-01 00:00:00+00:00",
+   "init_time_max": "2021-01-31 00:00:00+00:00",
+   "valid_time_min": "2021-01-01 00:00:00+00:00",
+   "valid_time_max": "2021-02-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2021-02.parquet",
+   "sha256": "b604fe31241bc6baac92ec8dcdcb84f67ea62da1657af90d8b2a9f39873d892f",
+   "rows": 23436,
+   "init_time_min": "2021-02-01 00:00:00+00:00",
+   "init_time_max": "2021-02-28 00:00:00+00:00",
+   "valid_time_min": "2021-02-01 00:00:00+00:00",
+   "valid_time_max": "2021-03-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2021-03.parquet",
+   "sha256": "616413177e8137db063676beffc2e43be964715ee3d378f42fdb01fd8f1a2d10",
+   "rows": 25947,
+   "init_time_min": "2021-03-01 00:00:00+00:00",
+   "init_time_max": "2021-03-31 00:00:00+00:00",
+   "valid_time_min": "2021-03-01 00:00:00+00:00",
+   "valid_time_max": "2021-04-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2021-04.parquet",
+   "sha256": "7b204e2227c8171c7288c0bcd984573645768e722c45342a322a08484330b73c",
+   "rows": 25110,
+   "init_time_min": "2021-04-01 00:00:00+00:00",
+   "init_time_max": "2021-04-30 00:00:00+00:00",
+   "valid_time_min": "2021-04-01 00:00:00+00:00",
+   "valid_time_max": "2021-05-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2021-05.parquet",
+   "sha256": "4426987c0de0895335f9b489a8b33c6ac7b00348faf9640de96e46de4f8b318d",
+   "rows": 25947,
+   "init_time_min": "2021-05-01 00:00:00+00:00",
+   "init_time_max": "2021-05-31 00:00:00+00:00",
+   "valid_time_min": "2021-05-01 00:00:00+00:00",
+   "valid_time_max": "2021-06-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2021-06.parquet",
+   "sha256": "a8972646877845d73635c04355a42702d0913e5336266f1910c54496c91bb066",
+   "rows": 25110,
+   "init_time_min": "2021-06-01 00:00:00+00:00",
+   "init_time_max": "2021-06-30 00:00:00+00:00",
+   "valid_time_min": "2021-06-01 00:00:00+00:00",
+   "valid_time_max": "2021-07-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2021-07.parquet",
+   "sha256": "9166d567eee2efbba10f06a62c9506f4ee1412771bcdf401b6fac19af774022c",
+   "rows": 25947,
+   "init_time_min": "2021-07-01 00:00:00+00:00",
+   "init_time_max": "2021-07-31 00:00:00+00:00",
+   "valid_time_min": "2021-07-01 00:00:00+00:00",
+   "valid_time_max": "2021-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2021-08.parquet",
+   "sha256": "4ddb561bde998a7c0a7a4402031726d1dfc81a6ea3e8b94409d563d959efe3d9",
+   "rows": 25947,
+   "init_time_min": "2021-08-01 00:00:00+00:00",
+   "init_time_max": "2021-08-31 00:00:00+00:00",
+   "valid_time_min": "2021-08-01 00:00:00+00:00",
+   "valid_time_max": "2021-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2021-09.parquet",
+   "sha256": "8a61ea4c885fda7e9f1eb9fb1665286e64f9c3e303d08774ca07de738edce621",
+   "rows": 25110,
+   "init_time_min": "2021-09-01 00:00:00+00:00",
+   "init_time_max": "2021-09-30 00:00:00+00:00",
+   "valid_time_min": "2021-09-01 00:00:00+00:00",
+   "valid_time_max": "2021-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2021-10.parquet",
+   "sha256": "d24ecb217a7de8188c98ddb5052797986511a9258ad38d3edc6dae6ec896ef1a",
+   "rows": 25947,
+   "init_time_min": "2021-10-01 00:00:00+00:00",
+   "init_time_max": "2021-10-31 00:00:00+00:00",
+   "valid_time_min": "2021-10-01 00:00:00+00:00",
+   "valid_time_max": "2021-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2021-11.parquet",
+   "sha256": "7f8f1383b60e71a6b78671204576956cf3c3d6229a3327d41c606d762d4bb473",
+   "rows": 25110,
+   "init_time_min": "2021-11-01 00:00:00+00:00",
+   "init_time_max": "2021-11-30 00:00:00+00:00",
+   "valid_time_min": "2021-11-01 00:00:00+00:00",
+   "valid_time_max": "2021-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2021-12.parquet",
+   "sha256": "6bb28af66d61f2d1fde16f172cc0a4e486312a742e25c31fa118bbc266641761",
+   "rows": 25947,
+   "init_time_min": "2021-12-01 00:00:00+00:00",
+   "init_time_max": "2021-12-31 00:00:00+00:00",
+   "valid_time_min": "2021-12-01 00:00:00+00:00",
+   "valid_time_max": "2022-01-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2022-01.parquet",
+   "sha256": "f7413951885bddd7d3313bdd2ca53a067246fc3cd70b557a850e97db9fc31577",
+   "rows": 25947,
+   "init_time_min": "2022-01-01 00:00:00+00:00",
+   "init_time_max": "2022-01-31 00:00:00+00:00",
+   "valid_time_min": "2022-01-01 00:00:00+00:00",
+   "valid_time_max": "2022-02-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2022-02.parquet",
+   "sha256": "73bee81eefa39e9179cf35dd909e2dd14388e0f71845734cefee4973003ee6eb",
+   "rows": 23436,
+   "init_time_min": "2022-02-01 00:00:00+00:00",
+   "init_time_max": "2022-02-28 00:00:00+00:00",
+   "valid_time_min": "2022-02-01 00:00:00+00:00",
+   "valid_time_max": "2022-03-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2022-03.parquet",
+   "sha256": "aa6e4a22a5740e64a920904949d0ffbbf82ef42351427e0f86223631912eb4e8",
+   "rows": 25947,
+   "init_time_min": "2022-03-01 00:00:00+00:00",
+   "init_time_max": "2022-03-31 00:00:00+00:00",
+   "valid_time_min": "2022-03-01 00:00:00+00:00",
+   "valid_time_max": "2022-04-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2022-04.parquet",
+   "sha256": "ab1e855a579d6933c9b6221b02455c91ba575005bf02d97e24e577922ab5d5b9",
+   "rows": 25110,
+   "init_time_min": "2022-04-01 00:00:00+00:00",
+   "init_time_max": "2022-04-30 00:00:00+00:00",
+   "valid_time_min": "2022-04-01 00:00:00+00:00",
+   "valid_time_max": "2022-05-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2022-05.parquet",
+   "sha256": "829e72a70f536bbd39e984f03b562670201c67f5d1d7a5ddaae5f1122d21431a",
+   "rows": 25947,
+   "init_time_min": "2022-05-01 00:00:00+00:00",
+   "init_time_max": "2022-05-31 00:00:00+00:00",
+   "valid_time_min": "2022-05-01 00:00:00+00:00",
+   "valid_time_max": "2022-06-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2022-06.parquet",
+   "sha256": "9e996cac7a49c163cfdb7ec32916b1b27d09cb8c8ef1503ede0ccf545163213c",
+   "rows": 25110,
+   "init_time_min": "2022-06-01 00:00:00+00:00",
+   "init_time_max": "2022-06-30 00:00:00+00:00",
+   "valid_time_min": "2022-06-01 00:00:00+00:00",
+   "valid_time_max": "2022-07-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2022-07.parquet",
+   "sha256": "fc54e2961fbe067a93551b4ad6e22e01ba15b1680899e2e7718ccab648d94f40",
+   "rows": 25947,
+   "init_time_min": "2022-07-01 00:00:00+00:00",
+   "init_time_max": "2022-07-31 00:00:00+00:00",
+   "valid_time_min": "2022-07-01 00:00:00+00:00",
+   "valid_time_max": "2022-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2022-08.parquet",
+   "sha256": "e4d66e91cfbcd2638d0750e825699450d0a9c900724f30cfe9693a7cf8f6c336",
+   "rows": 25947,
+   "init_time_min": "2022-08-01 00:00:00+00:00",
+   "init_time_max": "2022-08-31 00:00:00+00:00",
+   "valid_time_min": "2022-08-01 00:00:00+00:00",
+   "valid_time_max": "2022-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2022-09.parquet",
+   "sha256": "e37b317235a2b8b5f841e5f3e70822306b2c786666469607114ee7bdfbef0fad",
+   "rows": 25110,
+   "init_time_min": "2022-09-01 00:00:00+00:00",
+   "init_time_max": "2022-09-30 00:00:00+00:00",
+   "valid_time_min": "2022-09-01 00:00:00+00:00",
+   "valid_time_max": "2022-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2022-10.parquet",
+   "sha256": "b7e0a1353beb27fca79ab04f27d6326001a1c8eb2d69449291b233806ae29391",
+   "rows": 25947,
+   "init_time_min": "2022-10-01 00:00:00+00:00",
+   "init_time_max": "2022-10-31 00:00:00+00:00",
+   "valid_time_min": "2022-10-01 00:00:00+00:00",
+   "valid_time_max": "2022-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2022-11.parquet",
+   "sha256": "82edb79a7f1f6f1b75166a936bcfac3cb5d30f332df88b1a434fb3dca7106a37",
+   "rows": 25110,
+   "init_time_min": "2022-11-01 00:00:00+00:00",
+   "init_time_max": "2022-11-30 00:00:00+00:00",
+   "valid_time_min": "2022-11-01 00:00:00+00:00",
+   "valid_time_max": "2022-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2022-12.parquet",
+   "sha256": "b01344ac373ea06ac02fc263fd8e624c274ae2e010f081ca704774a20def5f76",
+   "rows": 25947,
+   "init_time_min": "2022-12-01 00:00:00+00:00",
+   "init_time_max": "2022-12-31 00:00:00+00:00",
+   "valid_time_min": "2022-12-01 00:00:00+00:00",
+   "valid_time_max": "2023-01-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2023-01.parquet",
+   "sha256": "8eb98255e3f43f15b654a8aac9e69920952ef6a0ce0e47b1141136314f1967bc",
+   "rows": 25947,
+   "init_time_min": "2023-01-01 00:00:00+00:00",
+   "init_time_max": "2023-01-31 00:00:00+00:00",
+   "valid_time_min": "2023-01-01 00:00:00+00:00",
+   "valid_time_max": "2023-02-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2023-02.parquet",
+   "sha256": "1bd6925c96218be0b892a8a56fa36ef592ffb48eb5ab597209ae5c86c6dbda4a",
+   "rows": 23436,
+   "init_time_min": "2023-02-01 00:00:00+00:00",
+   "init_time_max": "2023-02-28 00:00:00+00:00",
+   "valid_time_min": "2023-02-01 00:00:00+00:00",
+   "valid_time_max": "2023-03-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2023-03.parquet",
+   "sha256": "59c647fed535b1150367992d4a9648945d721abaa55258830da471c877334478",
+   "rows": 25947,
+   "init_time_min": "2023-03-01 00:00:00+00:00",
+   "init_time_max": "2023-03-31 00:00:00+00:00",
+   "valid_time_min": "2023-03-01 00:00:00+00:00",
+   "valid_time_max": "2023-04-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2023-04.parquet",
+   "sha256": "ddaa14102e88ffc662a8e364e3f1bad5fb6a80d2ceebb6b9eaf5ee5d85a90853",
+   "rows": 25110,
+   "init_time_min": "2023-04-01 00:00:00+00:00",
+   "init_time_max": "2023-04-30 00:00:00+00:00",
+   "valid_time_min": "2023-04-01 00:00:00+00:00",
+   "valid_time_max": "2023-05-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2023-05.parquet",
+   "sha256": "56b3e387e0857656595cca62f1ef21f7303cb4fe6d1efb4b2dda1f8c7b943274",
+   "rows": 25947,
+   "init_time_min": "2023-05-01 00:00:00+00:00",
+   "init_time_max": "2023-05-31 00:00:00+00:00",
+   "valid_time_min": "2023-05-01 00:00:00+00:00",
+   "valid_time_max": "2023-06-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2023-06.parquet",
+   "sha256": "c2567fe87a5f3e066c83f17858734ea14b218182a4df345b5e957ac8753d9685",
+   "rows": 25110,
+   "init_time_min": "2023-06-01 00:00:00+00:00",
+   "init_time_max": "2023-06-30 00:00:00+00:00",
+   "valid_time_min": "2023-06-01 00:00:00+00:00",
+   "valid_time_max": "2023-07-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2023-07.parquet",
+   "sha256": "f3b1f8c3639c471e9ed84f57163fd34b011239dc75e9084991277bef02f8702f",
+   "rows": 25947,
+   "init_time_min": "2023-07-01 00:00:00+00:00",
+   "init_time_max": "2023-07-31 00:00:00+00:00",
+   "valid_time_min": "2023-07-01 00:00:00+00:00",
+   "valid_time_max": "2023-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2023-08.parquet",
+   "sha256": "72c1d7b2d933307af009c3fe7b31f0b71bed43b46f3b646086ac15a452dfd5db",
+   "rows": 25947,
+   "init_time_min": "2023-08-01 00:00:00+00:00",
+   "init_time_max": "2023-08-31 00:00:00+00:00",
+   "valid_time_min": "2023-08-01 00:00:00+00:00",
+   "valid_time_max": "2023-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2023-09.parquet",
+   "sha256": "8c1e95347645d6d3fb7de3ab849c8242fb7d33dff7605efb53fbc253cbe98496",
+   "rows": 25110,
+   "init_time_min": "2023-09-01 00:00:00+00:00",
+   "init_time_max": "2023-09-30 00:00:00+00:00",
+   "valid_time_min": "2023-09-01 00:00:00+00:00",
+   "valid_time_max": "2023-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2023-10.parquet",
+   "sha256": "ec560a2cbbb7057f2e13e9591c2f1e5728dd1a8c0d9e767d4c56b640c9d18853",
+   "rows": 25947,
+   "init_time_min": "2023-10-01 00:00:00+00:00",
+   "init_time_max": "2023-10-31 00:00:00+00:00",
+   "valid_time_min": "2023-10-01 00:00:00+00:00",
+   "valid_time_max": "2023-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2023-11.parquet",
+   "sha256": "d80fa42f98da21ee55f003b674a3abb3494ca2cc56dc4926b72fc6e24fae0e07",
+   "rows": 25110,
+   "init_time_min": "2023-11-01 00:00:00+00:00",
+   "init_time_max": "2023-11-30 00:00:00+00:00",
+   "valid_time_min": "2023-11-01 00:00:00+00:00",
+   "valid_time_max": "2023-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2023-12.parquet",
+   "sha256": "30eb399ea243ce46cec3224816725ee64b8d2380605f194f3efc66c1960b80d1",
+   "rows": 25947,
+   "init_time_min": "2023-12-01 00:00:00+00:00",
+   "init_time_max": "2023-12-31 00:00:00+00:00",
+   "valid_time_min": "2023-12-01 00:00:00+00:00",
+   "valid_time_max": "2024-01-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2024-01.parquet",
+   "sha256": "c3325cd88f11c4ecfa41856d80046a3719bab6c63b3fa6196948967b7d6d50b0",
+   "rows": 25947,
+   "init_time_min": "2024-01-01 00:00:00+00:00",
+   "init_time_max": "2024-01-31 00:00:00+00:00",
+   "valid_time_min": "2024-01-01 00:00:00+00:00",
+   "valid_time_max": "2024-02-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2024-02.parquet",
+   "sha256": "d61706d71e68a5b90d0e90e136364851a16fc5ede180799ef2b9dd4dc5c0ed37",
+   "rows": 24273,
+   "init_time_min": "2024-02-01 00:00:00+00:00",
+   "init_time_max": "2024-02-29 00:00:00+00:00",
+   "valid_time_min": "2024-02-01 00:00:00+00:00",
+   "valid_time_max": "2024-03-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2024-03.parquet",
+   "sha256": "3d616091d2d201901077deb7fec3cda349df349f93ea8b771b1cf4c1408b416e",
+   "rows": 25947,
+   "init_time_min": "2024-03-01 00:00:00+00:00",
+   "init_time_max": "2024-03-31 00:00:00+00:00",
+   "valid_time_min": "2024-03-01 00:00:00+00:00",
+   "valid_time_max": "2024-04-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2024-04.parquet",
+   "sha256": "1a02cca6a5bb3d1a221bfeb08fe52b5b2f45cf76e63cfd413abe3e8a433ab23a",
+   "rows": 25110,
+   "init_time_min": "2024-04-01 00:00:00+00:00",
+   "init_time_max": "2024-04-30 00:00:00+00:00",
+   "valid_time_min": "2024-04-01 00:00:00+00:00",
+   "valid_time_max": "2024-05-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2024-05.parquet",
+   "sha256": "c5f106bf579c984dc37359e6c266aa663203a46a20cf844f6c415e169f37f310",
+   "rows": 25947,
+   "init_time_min": "2024-05-01 00:00:00+00:00",
+   "init_time_max": "2024-05-31 00:00:00+00:00",
+   "valid_time_min": "2024-05-01 00:00:00+00:00",
+   "valid_time_max": "2024-06-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2024-06.parquet",
+   "sha256": "cd7993d3f8b7e64005a9deade4aa6af52dc941c2b786b7c4ed1f7aa3f056e24f",
+   "rows": 25110,
+   "init_time_min": "2024-06-01 00:00:00+00:00",
+   "init_time_max": "2024-06-30 00:00:00+00:00",
+   "valid_time_min": "2024-06-01 00:00:00+00:00",
+   "valid_time_max": "2024-07-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2024-07.parquet",
+   "sha256": "70b46aa4d01269d71316125cfc48e575fed977c98f9222a78c7013a209c7f28e",
+   "rows": 25947,
+   "init_time_min": "2024-07-01 00:00:00+00:00",
+   "init_time_max": "2024-07-31 00:00:00+00:00",
+   "valid_time_min": "2024-07-01 00:00:00+00:00",
+   "valid_time_max": "2024-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2024-08.parquet",
+   "sha256": "b92430ec5787c74a3f11a141908c9dbd3a6adb7ce0c2d8e97635e2a9e62c1238",
+   "rows": 25947,
+   "init_time_min": "2024-08-01 00:00:00+00:00",
+   "init_time_max": "2024-08-31 00:00:00+00:00",
+   "valid_time_min": "2024-08-01 00:00:00+00:00",
+   "valid_time_max": "2024-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2024-09.parquet",
+   "sha256": "6cadb373b474d9b23a205038e67cdf0b44d3b31eeb0d4cb1bd418b929ec68dd3",
+   "rows": 25110,
+   "init_time_min": "2024-09-01 00:00:00+00:00",
+   "init_time_max": "2024-09-30 00:00:00+00:00",
+   "valid_time_min": "2024-09-01 00:00:00+00:00",
+   "valid_time_max": "2024-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2024-10.parquet",
+   "sha256": "917f59229ee4f3b4bde1edf5cf0eaeec92c37e47beb17af45cbcbda3cb9bd762",
+   "rows": 25947,
+   "init_time_min": "2024-10-01 00:00:00+00:00",
+   "init_time_max": "2024-10-31 00:00:00+00:00",
+   "valid_time_min": "2024-10-01 00:00:00+00:00",
+   "valid_time_max": "2024-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2024-11.parquet",
+   "sha256": "e9d5a62084888fe56e4eee67ce8b2493f1ec8af3528da779af86433d3907a766",
+   "rows": 25110,
+   "init_time_min": "2024-11-01 00:00:00+00:00",
+   "init_time_max": "2024-11-30 00:00:00+00:00",
+   "valid_time_min": "2024-11-01 00:00:00+00:00",
+   "valid_time_max": "2024-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2024-12.parquet",
+   "sha256": "e90ed6860eb039274573c76ce2c10977ee0b4063cf1514008066eacb3a3a69d0",
+   "rows": 25947,
+   "init_time_min": "2024-12-01 00:00:00+00:00",
+   "init_time_max": "2024-12-31 00:00:00+00:00",
+   "valid_time_min": "2024-12-01 00:00:00+00:00",
+   "valid_time_max": "2025-01-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2025-01.parquet",
+   "sha256": "4866fc0bbbba85b00ab6cc3778acfa71dbba0b45e0e4f88a1f2431450ae056c9",
+   "rows": 25947,
+   "init_time_min": "2025-01-01 00:00:00+00:00",
+   "init_time_max": "2025-01-31 00:00:00+00:00",
+   "valid_time_min": "2025-01-01 00:00:00+00:00",
+   "valid_time_max": "2025-02-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2025-02.parquet",
+   "sha256": "85a949964ccf76f773bb4d355c6bd12092b00b976982b871d181ccc32cb06910",
+   "rows": 23436,
+   "init_time_min": "2025-02-01 00:00:00+00:00",
+   "init_time_max": "2025-02-28 00:00:00+00:00",
+   "valid_time_min": "2025-02-01 00:00:00+00:00",
+   "valid_time_max": "2025-03-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2025-03.parquet",
+   "sha256": "6bc212248a5a4017ed5cd5fca345518c6de2d8a18a80bc8fed67469fc2edb21e",
+   "rows": 25947,
+   "init_time_min": "2025-03-01 00:00:00+00:00",
+   "init_time_max": "2025-03-31 00:00:00+00:00",
+   "valid_time_min": "2025-03-01 00:00:00+00:00",
+   "valid_time_max": "2025-04-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2025-04.parquet",
+   "sha256": "3d0c1f6b0439487e61f74f382daa5a8ee8f2cb6b359f3208c1219d8cf717c9af",
+   "rows": 25110,
+   "init_time_min": "2025-04-01 00:00:00+00:00",
+   "init_time_max": "2025-04-30 00:00:00+00:00",
+   "valid_time_min": "2025-04-01 00:00:00+00:00",
+   "valid_time_max": "2025-05-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2025-05.parquet",
+   "sha256": "b633c657c68749c43b53bc96af720a26cf2a4c13db1cb9506904ac88fd5babca",
+   "rows": 25947,
+   "init_time_min": "2025-05-01 00:00:00+00:00",
+   "init_time_max": "2025-05-31 00:00:00+00:00",
+   "valid_time_min": "2025-05-01 00:00:00+00:00",
+   "valid_time_max": "2025-06-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2025-06.parquet",
+   "sha256": "def37fd43482b3ca0a38ce25371e3da76e5c9d88480d7dc3a8b4c8fb61584c4a",
+   "rows": 25110,
+   "init_time_min": "2025-06-01 00:00:00+00:00",
+   "init_time_max": "2025-06-30 00:00:00+00:00",
+   "valid_time_min": "2025-06-01 00:00:00+00:00",
+   "valid_time_max": "2025-07-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2025-07.parquet",
+   "sha256": "c2c7968d390936591be03cfba54d5d376cf1f700d429508dc57ead9958f11f41",
+   "rows": 25947,
+   "init_time_min": "2025-07-01 00:00:00+00:00",
+   "init_time_max": "2025-07-31 00:00:00+00:00",
+   "valid_time_min": "2025-07-01 00:00:00+00:00",
+   "valid_time_max": "2025-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2025-08.parquet",
+   "sha256": "592a45f2c5040d055da46f51595f8a379805fd813183e22bf79eaad26fd8e8a7",
+   "rows": 25947,
+   "init_time_min": "2025-08-01 00:00:00+00:00",
+   "init_time_max": "2025-08-31 00:00:00+00:00",
+   "valid_time_min": "2025-08-01 00:00:00+00:00",
+   "valid_time_max": "2025-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2025-09.parquet",
+   "sha256": "a121f2f0789c85e370730e8d63076d2ae573e4a9da4e67c644d9761940b9d8fb",
+   "rows": 25110,
+   "init_time_min": "2025-09-01 00:00:00+00:00",
+   "init_time_max": "2025-09-30 00:00:00+00:00",
+   "valid_time_min": "2025-09-01 00:00:00+00:00",
+   "valid_time_max": "2025-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2025-10.parquet",
+   "sha256": "ef707754edf5742fd06935b89a8b9e6fea1b6ec3a300bc4ec40b47d17ecb3354",
+   "rows": 25947,
+   "init_time_min": "2025-10-01 00:00:00+00:00",
+   "init_time_max": "2025-10-31 00:00:00+00:00",
+   "valid_time_min": "2025-10-01 00:00:00+00:00",
+   "valid_time_max": "2025-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2025-11.parquet",
+   "sha256": "0f01f688c2eb1b7cf47437338462c9ff24223e32f9fe62afcb634a3c724c23f1",
+   "rows": 25110,
+   "init_time_min": "2025-11-01 00:00:00+00:00",
+   "init_time_max": "2025-11-30 00:00:00+00:00",
+   "valid_time_min": "2025-11-01 00:00:00+00:00",
+   "valid_time_max": "2025-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2025-12.parquet",
+   "sha256": "31f7d48d4175b32e12078ac6d52470fa87c6094334232f4774708d029122d427",
+   "rows": 25947,
+   "init_time_min": "2025-12-01 00:00:00+00:00",
+   "init_time_max": "2025-12-31 00:00:00+00:00",
+   "valid_time_min": "2025-12-01 00:00:00+00:00",
+   "valid_time_max": "2026-01-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2026-01.parquet",
+   "sha256": "36676c4a644812a45fa1664b9f6f7345109b2c320ffe3d042b3ce09bd8cc1abd",
+   "rows": 25947,
+   "init_time_min": "2026-01-01 00:00:00+00:00",
+   "init_time_max": "2026-01-31 00:00:00+00:00",
+   "valid_time_min": "2026-01-01 00:00:00+00:00",
+   "valid_time_max": "2026-02-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2026-02.parquet",
+   "sha256": "f5255744ebc28670742556c1b7a6491be4f564cfb4d2d33fe724197db583b8fc",
+   "rows": 23436,
+   "init_time_min": "2026-02-01 00:00:00+00:00",
+   "init_time_max": "2026-02-28 00:00:00+00:00",
+   "valid_time_min": "2026-02-01 00:00:00+00:00",
+   "valid_time_max": "2026-03-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2026-03.parquet",
+   "sha256": "5e289b1e408035c5d0724fe5bd386133cf2aef8f75c97f55585c6328a5c07f3c",
+   "rows": 25947,
+   "init_time_min": "2026-03-01 00:00:00+00:00",
+   "init_time_max": "2026-03-31 00:00:00+00:00",
+   "valid_time_min": "2026-03-01 00:00:00+00:00",
+   "valid_time_max": "2026-04-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2026-04.parquet",
+   "sha256": "db103a583601bd66965ea068e997b1f28dc767a48206c71bad5076b8944f15e1",
+   "rows": 25110,
+   "init_time_min": "2026-04-01 00:00:00+00:00",
+   "init_time_max": "2026-04-30 00:00:00+00:00",
+   "valid_time_min": "2026-04-01 00:00:00+00:00",
+   "valid_time_max": "2026-05-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2026-05.parquet",
+   "sha256": "161acee87c0bca4f22ac9ba7f77b9f0623631871e0042ebea58eb28e00e7e429",
+   "rows": 25947,
+   "init_time_min": "2026-05-01 00:00:00+00:00",
+   "init_time_max": "2026-05-31 00:00:00+00:00",
+   "valid_time_min": "2026-05-01 00:00:00+00:00",
+   "valid_time_max": "2026-06-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2026-06.parquet",
+   "sha256": "d8662c9e63ba4eaf2760de7ee3fbd1a9a58ae60abfb14a52c1de34456a154eff",
+   "rows": 25110,
+   "init_time_min": "2026-06-01 00:00:00+00:00",
+   "init_time_max": "2026-06-30 00:00:00+00:00",
+   "valid_time_min": "2026-06-01 00:00:00+00:00",
+   "valid_time_max": "2026-07-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2026-07.parquet",
+   "sha256": "79cb180d0c4699992e371c67a76c9cb8ffccc523f5462365544220d477325057",
+   "rows": 25947,
+   "init_time_min": "2026-07-01 00:00:00+00:00",
+   "init_time_max": "2026-07-31 00:00:00+00:00",
+   "valid_time_min": "2026-07-01 00:00:00+00:00",
+   "valid_time_max": "2026-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2026-08.parquet",
+   "sha256": "7aea0a9df80b6e54cd180d8954d65f13d0f8e7a73613987719f861e782da244c",
+   "rows": 25947,
+   "init_time_min": "2026-08-01 00:00:00+00:00",
+   "init_time_max": "2026-08-31 00:00:00+00:00",
+   "valid_time_min": "2026-08-01 00:00:00+00:00",
+   "valid_time_max": "2026-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2026-09.parquet",
+   "sha256": "d4badf8272648fef720879832d0661b430716193b45e5445c87c65a242320fd3",
+   "rows": 25110,
+   "init_time_min": "2026-09-01 00:00:00+00:00",
+   "init_time_max": "2026-09-30 00:00:00+00:00",
+   "valid_time_min": "2026-09-01 00:00:00+00:00",
+   "valid_time_max": "2026-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2026-10.parquet",
+   "sha256": "a1d6a1f8fa801586cc89e522d3de15e98b0ac35a9f0f6c585527a2c5b43e3fc7",
+   "rows": 25947,
+   "init_time_min": "2026-10-01 00:00:00+00:00",
+   "init_time_max": "2026-10-31 00:00:00+00:00",
+   "valid_time_min": "2026-10-01 00:00:00+00:00",
+   "valid_time_max": "2026-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/gefs/LEMG/2026-11.parquet",
+   "sha256": "9ad19e18d442cc8da97b445062eae804d9f413a6cd3c2d829297bc574bd7241f",
+   "rows": 25110,
+   "init_time_min": "2026-11-01 00:00:00+00:00",
+   "init_time_max": "2026-11-30 00:00:00+00:00",
+   "valid_time_min": "2026-11-01 00:00:00+00:00",
+   "valid_time_max": "2026-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMD/2025-07.parquet",
+   "sha256": "c2e1cb689535362d3107e94bbaaac3202bd5cede17a2a8021f62b3fe6ccfbf73",
+   "rows": 21420,
+   "init_time_min": "2025-07-02 00:00:00+00:00",
+   "init_time_max": "2025-07-31 00:00:00+00:00",
+   "valid_time_min": "2025-07-02 00:00:00+00:00",
+   "valid_time_max": "2025-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMD/2025-08.parquet",
+   "sha256": "4c2ed000ee8981b5c7d98b85e8444fdd089dcb80859f8f088cea4c8970371cff",
+   "rows": 22134,
+   "init_time_min": "2025-08-01 00:00:00+00:00",
+   "init_time_max": "2025-08-31 00:00:00+00:00",
+   "valid_time_min": "2025-08-01 00:00:00+00:00",
+   "valid_time_max": "2025-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMD/2025-09.parquet",
+   "sha256": "c7fb7eda3a644760e8ae4170d2f805cf04f90a8863cf8dee096f7a0ac0f968e4",
+   "rows": 21420,
+   "init_time_min": "2025-09-01 00:00:00+00:00",
+   "init_time_max": "2025-09-30 00:00:00+00:00",
+   "valid_time_min": "2025-09-01 00:00:00+00:00",
+   "valid_time_max": "2025-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMD/2025-10.parquet",
+   "sha256": "4ea0a626a3f4d1b257a70aa837db8b6294df6fe3979dd05df8acb483a51673db",
+   "rows": 22134,
+   "init_time_min": "2025-10-01 00:00:00+00:00",
+   "init_time_max": "2025-10-31 00:00:00+00:00",
+   "valid_time_min": "2025-10-01 00:00:00+00:00",
+   "valid_time_max": "2025-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMD/2025-11.parquet",
+   "sha256": "0bc70f17eb350eedcd779c41732ffecc583c06f1172f5684bb0f4dfbe87600be",
+   "rows": 21420,
+   "init_time_min": "2025-11-01 00:00:00+00:00",
+   "init_time_max": "2025-11-30 00:00:00+00:00",
+   "valid_time_min": "2025-11-01 00:00:00+00:00",
+   "valid_time_max": "2025-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMD/2025-12.parquet",
+   "sha256": "ee47725de5a7a5f6792aaf0edc5fa94f1b30c261369648ea90e012cf3324ebc6",
+   "rows": 22134,
+   "init_time_min": "2025-12-01 00:00:00+00:00",
+   "init_time_max": "2025-12-31 00:00:00+00:00",
+   "valid_time_min": "2025-12-01 00:00:00+00:00",
+   "valid_time_max": "2026-01-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMD/2026-01.parquet",
+   "sha256": "512e07a45358f61239c43b17308684c69bc9e03622be228a949e8a081ae032a0",
+   "rows": 22134,
+   "init_time_min": "2026-01-01 00:00:00+00:00",
+   "init_time_max": "2026-01-31 00:00:00+00:00",
+   "valid_time_min": "2026-01-01 00:00:00+00:00",
+   "valid_time_max": "2026-02-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMD/2026-02.parquet",
+   "sha256": "7a47ffb9e27c6cab95c414e04d8d6684c01a0d1cf438687bb5dfca9234fda629",
+   "rows": 19992,
+   "init_time_min": "2026-02-01 00:00:00+00:00",
+   "init_time_max": "2026-02-28 00:00:00+00:00",
+   "valid_time_min": "2026-02-01 00:00:00+00:00",
+   "valid_time_max": "2026-03-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMD/2026-03.parquet",
+   "sha256": "c922c63452d84f8abcf6fad23b010a399f26a932a53fe85565974eae92192fe9",
+   "rows": 22134,
+   "init_time_min": "2026-03-01 00:00:00+00:00",
+   "init_time_max": "2026-03-31 00:00:00+00:00",
+   "valid_time_min": "2026-03-01 00:00:00+00:00",
+   "valid_time_max": "2026-04-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMD/2026-04.parquet",
+   "sha256": "1826a2411763015692a5557e36b06dabc22a67e890f97633c2b8f1ebf671d943",
+   "rows": 21420,
+   "init_time_min": "2026-04-01 00:00:00+00:00",
+   "init_time_max": "2026-04-30 00:00:00+00:00",
+   "valid_time_min": "2026-04-01 00:00:00+00:00",
+   "valid_time_max": "2026-05-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMD/2026-05.parquet",
+   "sha256": "bb01cee5c84bca1fa23e52b38de02a828f18419531d567a9cc52f195be3abd6d",
+   "rows": 22134,
+   "init_time_min": "2026-05-01 00:00:00+00:00",
+   "init_time_max": "2026-05-31 00:00:00+00:00",
+   "valid_time_min": "2026-05-01 00:00:00+00:00",
+   "valid_time_max": "2026-06-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMD/2026-06.parquet",
+   "sha256": "cad76a806a5286f0251cb051e3299a272a26fccde117c896c6bfa9331fe36d96",
+   "rows": 21420,
+   "init_time_min": "2026-06-01 00:00:00+00:00",
+   "init_time_max": "2026-06-30 00:00:00+00:00",
+   "valid_time_min": "2026-06-01 00:00:00+00:00",
+   "valid_time_max": "2026-07-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMD/2026-07.parquet",
+   "sha256": "6e41465d5bbd36b8bf9e5b07d482398495c8c66f5bbfc3afd1a3e150cfe63f18",
+   "rows": 22134,
+   "init_time_min": "2026-07-01 00:00:00+00:00",
+   "init_time_max": "2026-07-31 00:00:00+00:00",
+   "valid_time_min": "2026-07-01 00:00:00+00:00",
+   "valid_time_max": "2026-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMD/2026-08.parquet",
+   "sha256": "52593aa2b707bb6df885e400b8023f7a7c4133975b49e1c6ffa71e24bb386dd8",
+   "rows": 22134,
+   "init_time_min": "2026-08-01 00:00:00+00:00",
+   "init_time_max": "2026-08-31 00:00:00+00:00",
+   "valid_time_min": "2026-08-01 00:00:00+00:00",
+   "valid_time_max": "2026-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMD/2026-09.parquet",
+   "sha256": "08833de1d3b66a2f98d44999667e10a609236b561039b905d6a1e3bbe37fc35b",
+   "rows": 21420,
+   "init_time_min": "2026-09-01 00:00:00+00:00",
+   "init_time_max": "2026-09-30 00:00:00+00:00",
+   "valid_time_min": "2026-09-01 00:00:00+00:00",
+   "valid_time_max": "2026-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMD/2026-10.parquet",
+   "sha256": "36589c7b33c235493e564b897ebd3bef5b1bca3d5f17fa4a29a4441493ffe1b8",
+   "rows": 22134,
+   "init_time_min": "2026-10-01 00:00:00+00:00",
+   "init_time_max": "2026-10-31 00:00:00+00:00",
+   "valid_time_min": "2026-10-01 00:00:00+00:00",
+   "valid_time_max": "2026-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMD/2026-11.parquet",
+   "sha256": "863ebe09e31ccd609a3a17cb68b1f20fefa924466f215981cba8292a10330b97",
+   "rows": 21420,
+   "init_time_min": "2026-11-01 00:00:00+00:00",
+   "init_time_max": "2026-11-30 00:00:00+00:00",
+   "valid_time_min": "2026-11-01 00:00:00+00:00",
+   "valid_time_max": "2026-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMG/2025-07.parquet",
+   "sha256": "756cb6eb780cf0ce5b1708b97c4c738abea063c4169b72240cc9728e313adea7",
+   "rows": 21420,
+   "init_time_min": "2025-07-02 00:00:00+00:00",
+   "init_time_max": "2025-07-31 00:00:00+00:00",
+   "valid_time_min": "2025-07-02 00:00:00+00:00",
+   "valid_time_max": "2025-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMG/2025-08.parquet",
+   "sha256": "447825ce5c126e4cc0b016bfde367e3464f0f026807b54d244a8f256447c635a",
+   "rows": 22134,
+   "init_time_min": "2025-08-01 00:00:00+00:00",
+   "init_time_max": "2025-08-31 00:00:00+00:00",
+   "valid_time_min": "2025-08-01 00:00:00+00:00",
+   "valid_time_max": "2025-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMG/2025-09.parquet",
+   "sha256": "c6eb8fa9a6d7155b8a1ff691944726d0d868f97a7668592701f06589a7a01850",
+   "rows": 21420,
+   "init_time_min": "2025-09-01 00:00:00+00:00",
+   "init_time_max": "2025-09-30 00:00:00+00:00",
+   "valid_time_min": "2025-09-01 00:00:00+00:00",
+   "valid_time_max": "2025-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMG/2025-10.parquet",
+   "sha256": "aa43e39b09a58799a02e6557b36e1943fa6007c7b22c51ad95da0504042c17c6",
+   "rows": 22134,
+   "init_time_min": "2025-10-01 00:00:00+00:00",
+   "init_time_max": "2025-10-31 00:00:00+00:00",
+   "valid_time_min": "2025-10-01 00:00:00+00:00",
+   "valid_time_max": "2025-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMG/2025-11.parquet",
+   "sha256": "efb3e2c02bb0fdb6e12e487a432a376a5ede0f5c2f5e9aff7a3e28bbb1da72c3",
+   "rows": 21420,
+   "init_time_min": "2025-11-01 00:00:00+00:00",
+   "init_time_max": "2025-11-30 00:00:00+00:00",
+   "valid_time_min": "2025-11-01 00:00:00+00:00",
+   "valid_time_max": "2025-12-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMG/2025-12.parquet",
+   "sha256": "87f6d475f2a2d2c6aead56f9dfb8f6adb50a8739ca0b975b82246c5d070eeb7f",
+   "rows": 22134,
+   "init_time_min": "2025-12-01 00:00:00+00:00",
+   "init_time_max": "2025-12-31 00:00:00+00:00",
+   "valid_time_min": "2025-12-01 00:00:00+00:00",
+   "valid_time_max": "2026-01-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMG/2026-01.parquet",
+   "sha256": "da3df87dac087bdbb99083a7fc1edf3445cfa35f9dacab80224a5a49aa87f6ef",
+   "rows": 22134,
+   "init_time_min": "2026-01-01 00:00:00+00:00",
+   "init_time_max": "2026-01-31 00:00:00+00:00",
+   "valid_time_min": "2026-01-01 00:00:00+00:00",
+   "valid_time_max": "2026-02-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMG/2026-02.parquet",
+   "sha256": "86c04398313f038f17b2b83f8f7eeee1aebd280d6ce03f18167a0c833748cfee",
+   "rows": 19992,
+   "init_time_min": "2026-02-01 00:00:00+00:00",
+   "init_time_max": "2026-02-28 00:00:00+00:00",
+   "valid_time_min": "2026-02-01 00:00:00+00:00",
+   "valid_time_max": "2026-03-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMG/2026-03.parquet",
+   "sha256": "6d4d900aee9d57de39fad8fbe4837630fe135bb92f71181d2bd6fef6669049ef",
+   "rows": 22134,
+   "init_time_min": "2026-03-01 00:00:00+00:00",
+   "init_time_max": "2026-03-31 00:00:00+00:00",
+   "valid_time_min": "2026-03-01 00:00:00+00:00",
+   "valid_time_max": "2026-04-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMG/2026-04.parquet",
+   "sha256": "7fb199f5f5ea2a5aca011f30ad2e06e78f21d795f407596e581c96cf4f3b1288",
+   "rows": 21420,
+   "init_time_min": "2026-04-01 00:00:00+00:00",
+   "init_time_max": "2026-04-30 00:00:00+00:00",
+   "valid_time_min": "2026-04-01 00:00:00+00:00",
+   "valid_time_max": "2026-05-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMG/2026-05.parquet",
+   "sha256": "6f6223cc129c75efcb155829f0e2a2158ab130f07baacc9439de9475cb247065",
+   "rows": 22134,
+   "init_time_min": "2026-05-01 00:00:00+00:00",
+   "init_time_max": "2026-05-31 00:00:00+00:00",
+   "valid_time_min": "2026-05-01 00:00:00+00:00",
+   "valid_time_max": "2026-06-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMG/2026-06.parquet",
+   "sha256": "62496e70ff17b03064ec594b6f8d3e15718764f1296060b9dc78e410a2ed3ad8",
+   "rows": 21420,
+   "init_time_min": "2026-06-01 00:00:00+00:00",
+   "init_time_max": "2026-06-30 00:00:00+00:00",
+   "valid_time_min": "2026-06-01 00:00:00+00:00",
+   "valid_time_max": "2026-07-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMG/2026-07.parquet",
+   "sha256": "5572f4557068763d0a54877bca5c7647ed00d61d0a55c085a4726b275fe90222",
+   "rows": 22134,
+   "init_time_min": "2026-07-01 00:00:00+00:00",
+   "init_time_max": "2026-07-31 00:00:00+00:00",
+   "valid_time_min": "2026-07-01 00:00:00+00:00",
+   "valid_time_max": "2026-08-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMG/2026-08.parquet",
+   "sha256": "0521aea78df5a5b6153b4e3c7fe8aaad7b6c8eb1364fc360799f012384eff4e1",
+   "rows": 22134,
+   "init_time_min": "2026-08-01 00:00:00+00:00",
+   "init_time_max": "2026-08-31 00:00:00+00:00",
+   "valid_time_min": "2026-08-01 00:00:00+00:00",
+   "valid_time_max": "2026-09-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMG/2026-09.parquet",
+   "sha256": "2fe6f9cfb4946d87ee363ced196c5003c9d0a085ab8be23099b002cfd7f41d6d",
+   "rows": 21420,
+   "init_time_min": "2026-09-01 00:00:00+00:00",
+   "init_time_max": "2026-09-30 00:00:00+00:00",
+   "valid_time_min": "2026-09-01 00:00:00+00:00",
+   "valid_time_max": "2026-10-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMG/2026-10.parquet",
+   "sha256": "84561081aca09f9f8ca884b2945d9ee0c710ebd9d179430f0f9ab9f9e655fd2a",
+   "rows": 22134,
+   "init_time_min": "2026-10-01 00:00:00+00:00",
+   "init_time_max": "2026-10-31 00:00:00+00:00",
+   "valid_time_min": "2026-10-01 00:00:00+00:00",
+   "valid_time_max": "2026-11-03 06:00:00+00:00"
+  },
+  {
+   "path": "ens/aifs/LEMG/2026-11.parquet",
+   "sha256": "c6259d3a10c4d32a260dd4d9392a3cd153ad77a580ccedc90a0169797b3128df",
+   "rows": 21420,
+   "init_time_min": "2026-11-01 00:00:00+00:00",
+   "init_time_max": "2026-11-30 00:00:00+00:00",
+   "valid_time_min": "2026-11-01 00:00:00+00:00",
+   "valid_time_max": "2026-12-03 06:00:00+00:00"
+  }
+ ],
+ "environment": {
+  "git_head": "",
+  "uncommitted_changes": false,
+  "python": "3.13.18",
+  "numpy": "2.1.3",
+  "pandas": "3.1.1",
+  "scipy": "1.16.3",
+  "torch": "2.11.0+cpu",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "torch_threads_per_process": 1,
+  "worker_processes": 4,
+  "seed": 20261130,
+  "net_seeds_refit": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "net_seeds_select": [
+   100,
+   101
+  ],
+  "protocol": "phase2-protocol-v1 (2026-11-30) + amendments 1-2 (2026-12-01)"
+ }
+}

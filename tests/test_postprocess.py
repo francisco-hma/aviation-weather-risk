@@ -724,3 +724,45 @@ def test_iso_is_monotone_nested_and_fitted_on_validation_only():
     assert (np.diff(r[order]) >= -1e-12).all()
     assert np.mean((r - p ** 2) ** 2) < np.mean((p - p ** 2) ** 2) / 5  # recalibrated towards p^2
     assert (out["ISO_p_E3b"] >= out["ISO_p_E3"] - 1e-12).all()
+
+
+def _phase2_script():
+    import importlib.util
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent / "scripts"
+    sys.path.insert(0, str(root))
+    spec = importlib.util.spec_from_file_location("phase2_postprocess", root / "phase2_postprocess.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_selection_audit_passes_walk_forward_and_catches_leaks():
+    M = _phase2_script()
+    it = pd.date_range("2020-01-01", "2023-12-31", freq="D", tz="UTC")
+    df = pd.DataFrame({"init_time": it, "valid_time": it + pd.Timedelta(hours=60), "site": "LEMD", "lead_h": 60})
+    splits = yearly_splits(df["init_time"], df["valid_time"], [2022, 2023])
+    choices = pd.DataFrame({"level": ["L1", "L1"], "test_year": [2022, 2023], "family": ["tn", "tl"]})
+    a = M.selection_audit(df, splits, choices, "gefs")
+    assert a[["train_before_val", "val_before_test", "refit_before_test", "no_overlap"]].all().all()
+    assert list(a["n_choices"]) == [1, 1] and a["choices"].iloc[1] == "L1/tl"
+    # the embargo purge: runs issued late in December whose valid time crosses into the test year are out
+    assert a["refit_valid_max"].iloc[0] < pd.Timestamp("2022-01-01", tz="UTC")
+    leaky = [s._replace(refit=s.refit | s.test) if hasattr(s, "_replace") else s for s in splits]
+    import dataclasses
+
+    if dataclasses.is_dataclass(splits[0]):
+        leaky = [dataclasses.replace(s, refit=s.refit | s.test) for s in splits]
+    with pytest.raises(SystemExit):
+        M.selection_audit(df, leaky, choices, "gefs")
+
+
+def test_df_fingerprint_changes_with_labels():
+    M = _phase2_script()
+    it = pd.date_range("2024-01-01", periods=50, freq="D", tz="UTC")
+    df = pd.DataFrame({"site": "LEMG", "init_time": it, "valid_time": it, "lead_h": 9, "xw": np.arange(50.0)})
+    f0 = M.df_fingerprint(df)
+    df.loc[3, "xw"] = 99.0
+    assert M.df_fingerprint(df) != f0

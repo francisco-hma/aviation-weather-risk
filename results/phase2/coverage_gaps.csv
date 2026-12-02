@@ -1,0 +1,3 @@
+model,site,variable,first_run,last_run,runs
+ifs,LEMD,gust,2024-04-01 00:00:00+00:00,2024-11-12 00:00:00+00:00,226
+ifs,LEMG,gust,2024-04-01 00:00:00+00:00,2024-11-12 00:00:00+00:00,226

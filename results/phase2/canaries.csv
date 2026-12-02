@@ -1,0 +1,9 @@
+config,site,canary,crps_xw_canary,crps_xw_Cplus,crps_xw_L2,expected,status
+gefs,LEMD,shuffled,2.9545,2.5995,1.5139,canary >= C+ (no information beyond the calendar),final
+gefs,LEMG,shuffled,1.3946,1.3555,1.0912,canary >= C+ (no information beyond the calendar),final
+gefs,LEMD,year_lag,2.7803,2.5995,1.5139,canary >= C+ (no information beyond the calendar),final
+gefs,LEMG,year_lag,1.3785,1.3555,1.0912,canary >= C+ (no information beyond the calendar),final
+ifs_gefs,LEMD,shuffled,2.9472,2.5905,1.4614,canary >= C+ (no information beyond the calendar),final
+ifs_gefs,LEMG,shuffled,1.4016,1.3576,1.0522,canary >= C+ (no information beyond the calendar),final
+ifs_gefs,LEMD,year_lag,2.7729,2.5905,1.4614,canary >= C+ (no information beyond the calendar),final
+ifs_gefs,LEMG,year_lag,1.4139,1.3576,1.0522,canary >= C+ (no information beyond the calendar),final

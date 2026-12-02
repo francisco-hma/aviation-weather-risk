@@ -32,7 +32,7 @@ técnica de `docs/` está en inglés):
 |---|---|---|---|---|
 | 0 | Auditoría de datos, recolector de miembros | hecha | - | [`docs/data_sources.md`](docs/data_sources.md) |
 | 1 | Viento cruzado y criterio de viento de configuración de pista, LEMD/LEMG | hecha | BSS de E3 LEMG +0.52 [+0.48, +0.55] · LEMD +0.16 [+0.11, +0.21] | [`docs/crosswind.md`](docs/crosswind.md) |
-| 2 | Post-procesado (logística, EMOS, red distribucional) | en curso | - | - |
+| 2 | Post-procesado (logística, EMOS, red distribucional) | hecha | E3 BSS frente a la climatología: LEMG L2 +0.593 [+0.558, +0.627] · LEMD L1c +0.467 [+0.427, +0.503] (condicionado a la disponibilidad de ráfaga IFS) | [`docs/phase2_results.md`](docs/phase2_results.md) |
 | 3 | Baja visibilidad, niebla y LVP aproximado, LEMD/LEMG | hecha (éxito en LEMD; sin habilidad en LEMG) | LVP en LEMD, noches de oct-mar: L1 BSS +0.169 [+0.081, +0.240] frente a la climatología | [`docs/fog.md`](docs/fog.md) |
 | 4 | Engelamiento en vuelo por nivel de vuelo | hecha | AUC 0.807 [0.782, 0.834] (PIREP de EE. UU.; +0.087 frente a la climatología) | [`docs/icing.md`](docs/icing.md) |
 | 5 | Turbulencia en aire claro por nivel de vuelo | hecha | AUC 0.766 [0.747, 0.782] (PIREP de EE. UU.; +0.129 frente a la climatología) | [`docs/turbulence.md`](docs/turbulence.md) |
@@ -68,6 +68,25 @@ y la corrección de velocidad walk-forward la empeora (diferencia pareada
 subestima lo que hace allí el conjunto en bruto. GEFS por sí solo no tiene habilidad en Madrid (apenas recoge el
 ciclo diurno de rachas del aeropuerto). Sustituir la corrección de un factor por un post-procesado propiamente
 dicho es justo para lo que sirve la fase 2.
+
+## Qué aporta la fase 2
+
+<!-- BEGIN phase2 -->
+La fase 2 sustituye la corrección mínima de la fase 1 por un post-procesado que aprende de los errores pasados: EMOS, regresión logística, una regresión distribucional lineal (L1c) y una red distribucional (L2), con IFS ENS + GEFS (`ifs_gefs`) y test walk-forward por año (2022-2026, plazos de 9 a 72 h). El nivel que se entrega por aeropuerto se elige en el año de validación, nunca en el test. C es la climatología walk-forward y L0 el conjunto combinado en bruto.
+
+**E3, condicionado a la disponibilidad de ráfaga IFS** (el archivo IFS ENS no tiene ráfaga en las pasadas 2024-04-01 - 2024-11-12; esos casos no entran):
+
+| Aeropuerto | Nivel entregado (elegido en validación) | Casos | BSS frente a C | BSS frente a L0 | BSS frente a L0 sin 2024 | Q2: L2 - L1cm (BS) |
+|---|---|---|---|---|---|---|
+| Málaga (LEMG) | L2 | 34 458 | +0.593 [+0.558, +0.627] | +0.164 [+0.138, +0.191] | +0.160 [+0.130, +0.188] | -0.0078 [-0.0096, -0.0063] |
+| Madrid-Barajas (LEMD) | L1c | 24 065 | +0.467 [+0.427, +0.503] | +0.300 [+0.273, +0.324] | +0.304 [+0.278, +0.330] | -0.0000 [-0.0018, +0.0018] |
+
+El BSS frente a L0 mide la ganancia total del post-procesado (estadísticas por modelo, calendario, calibración y límite de coherencia de ráfaga juntos); la no linealidad de la red solo se atribuye con Q2, que en Madrid no se distingue de cero.
+
+**AIFS (Q3, E3 de los dos aeropuertos):** B - R -0.00020 [-0.00028, -0.00013] con placebo p = 0.048 (el mínimo posible, 1/21); B - A +0.00076 [-0.00025, +0.00198]. AIFS aportó una mejora marginal (0.3 %) sobre la recalibración en E3 agrupado; frente al pronóstico original, inconcluyente. A es L2, fijado por el protocolo; el nivel operativo de E3 en Madrid es L1c.
+
+**Limitaciones:** resultado condicionado a la ráfaga IFS disponible (2024 con menos casos y un año de validación más corto para 2025); dos aeropuertos; la referencia L0 pondera igual a todos los miembros. Detalle, cobertura y procedencia en [`docs/phase2_results.md`](docs/phase2_results.md).
+<!-- END phase2 -->
 
 ## Qué pronostica la fase 3
 

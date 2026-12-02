@@ -1,0 +1,7 @@
+config,event,site,n,d_B_R,placebo_d_C_R_mean,placebo_d_C_R_min,placebo_d_C_R_max,n_placebo,placebo_p,status
+ifs_gefs,E3,both,8051,-0.00020218,-6.257e-05,-8.5835e-05,-4.9057e-05,20,0.047619,final
+ifs_gefs,E3,LEMD,3391,-0.00039684,-7.8301e-05,-0.00012817,-4.7945e-05,20,0.047619,final
+ifs_gefs,E3,LEMG,4660,-6.0535e-05,-5.1122e-05,-6.101e-05,-3.2975e-05,20,0.095238,final
+ifs_gefs,E3b,both,8051,-0.00011485,-6.2849e-05,-9.6046e-05,-4.5992e-05,20,0.047619,final
+ifs_gefs,E3b,LEMD,3391,-0.00028671,-4.5757e-05,-8.9557e-05,-1.8702e-05,20,0.047619,final
+ifs_gefs,E3b,LEMG,4660,1.0216e-05,-7.5287e-05,-0.00010077,-5.983e-05,20,1,final

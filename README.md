@@ -31,7 +31,7 @@ figures, tables and the numbers on this page). Details, method and limitations:
 |---|---|---|---|---|
 | 0 | Data audit, member collector | done | - | [`docs/data_sources.md`](docs/data_sources.md) |
 | 1 | Crosswind and runway-configuration wind criterion, LEMD/LEMG | done | E3 BSS LEMG +0.52 [+0.48, +0.55] · LEMD +0.16 [+0.11, +0.21] | [`docs/crosswind.md`](docs/crosswind.md) |
-| 2 | Post-processing (logistic, EMOS, distributional network) | in progress | - | - |
+| 2 | Post-processing (logistic, EMOS, distributional network) | done | E3 BSS vs climatology: LEMG L2 +0.593 [+0.558, +0.627] · LEMD L1c +0.467 [+0.427, +0.503] (conditional on IFS gust availability) | [`docs/phase2_results.md`](docs/phase2_results.md) |
 | 3 | Low visibility, fog and approximate LVP, LEMD/LEMG | done (success at LEMD; no skill at LEMG) | LEMD LVP, Oct-Mar nights: L1 BSS +0.169 [+0.081, +0.240] vs climatology | [`docs/fog.md`](docs/fog.md) |
 | 4 | In-flight icing by flight level | done | AUC 0.807 [0.782, 0.834] (US PIREPs; +0.087 vs climatology) | [`docs/icing.md`](docs/icing.md) |
 | 5 | Clear-air turbulence by flight level | done | AUC 0.766 [0.747, 0.782] (US PIREPs; +0.129 vs climatology) | [`docs/turbulence.md`](docs/turbulence.md) |
@@ -65,6 +65,25 @@ worse (paired difference <!--v:p.LEMD.cor_minus_raw-->-0.057 [-0.091, -0.023]<!-
 understates what the raw pool does there. GEFS alone has no skill at Madrid (it barely has
 the airport's diurnal cycle of gusts). Replacing the one-factor correction with proper
 post-processing is exactly what phase 2 is for.
+
+## What phase 2 adds
+
+<!-- BEGIN phase2 -->
+Phase 2 replaces the minimal correction of phase 1 with post-processing that learns from past errors: EMOS, logistic regression, a linear distributional regression (L1c) and a distributional network (L2), on IFS ENS + GEFS (`ifs_gefs`), tested walk-forward by year (2022-2026, leads 9 to 72 h). The level delivered at each airport is chosen on the validation year, never on the test. C is the walk-forward climatology and L0 the raw pooled ensemble.
+
+**E3, conditional on IFS gust availability** (the IFS ENS archive has no gust for runs 2024-04-01 - 2024-11-12; those cases are out):
+
+| Airport | Delivered level (chosen on validation) | Cases | BSS vs C | BSS vs L0 | BSS vs L0 without 2024 | Q2: L2 - L1cm (BS) |
+|---|---|---|---|---|---|---|
+| Málaga (LEMG) | L2 | 34,458 | +0.593 [+0.558, +0.627] | +0.164 [+0.138, +0.191] | +0.160 [+0.130, +0.188] | -0.0078 [-0.0096, -0.0063] |
+| Madrid-Barajas (LEMD) | L1c | 24,065 | +0.467 [+0.427, +0.503] | +0.300 [+0.273, +0.324] | +0.304 [+0.278, +0.330] | -0.0000 [-0.0018, +0.0018] |
+
+BSS vs L0 is the total gain of post-processing (per-model statistics, calendar, calibration and the gust coherence cap together); the network's non-linearity is credited only through Q2, which at Madrid is not distinguishable from zero.
+
+**AIFS (Q3, E3 of both airports):** B - R -0.00020 [-0.00028, -0.00013] with placebo p = 0.048 (the smallest possible, 1/21); B - A +0.00076 [-0.00025, +0.00198]. AIFS gave a marginal improvement (0.3 %) over the recalibration in pooled E3; against the original forecast, inconclusive. A is L2, fixed by the protocol; the operational E3 level at Madrid is L1c.
+
+**Limitations:** the result is conditional on IFS gust availability (2024 has fewer cases and the validation year for 2025 is shorter); two airports; the L0 reference weighs every member the same. Details, coverage and provenance in [`docs/phase2_results.md`](docs/phase2_results.md).
+<!-- END phase2 -->
 
 ## What phase 3 forecasts
 

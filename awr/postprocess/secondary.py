@@ -10,10 +10,9 @@ candidates for the delivered level (``predict`` serves L1 / L1c / L2, chosen on 
 * ``QGB``: gradient-boosted quantile regression on the network's inputs, 20 quantile levels
   (mid-points (j + 0.5)/20), sorted so that they never cross; CRPS approximated by the
   quantile (pinball) loss, CRPS ~ 2/K sum_k QS_tau_k. Events: gradient-boosted classifiers
-  for P(E3) and P(E3b | not E3) (nested). LightGBM could not be loaded on this machine (its
-  wheel needs a system libomp that is not installed), so scikit-learn's
-  HistGradientBoosting, the same histogram gradient-boosting algorithm, is used. Number of
-  trees by early stopping on the validation year; other settings fixed (``GB_PARAMS``).
+  for P(E3) and P(E3b | not E3) (nested). LightGBM; the number of trees by early stopping
+  (50 rounds) on the validation year (median model for the quantiles, log loss for the
+  events); other settings fixed (``GB_PARAMS``); threads from AWR_THREADS.
 * ``BMA``: Bayesian model averaging (Raftery et al. 2005) with exchangeable members per
   ensemble model (Fraley et al. 2010): kernel N(a_m + b_m x, s^2) per member, truncated
   at 0 in the predictive distribution, bias terms by least squares, weights per model and
@@ -43,7 +42,8 @@ SECONDARY = ("AnEn", "QGB", "BMA", "ISO", "POOL")
 QGB_LEVELS = (np.arange(20) + 0.5) / 20
 ANEN_K = (10, 20, 40, 80, 160)  # 40 was the edge on the first development run
 ANEN_STATS = ("xwg_mean", "gspd_mean", "u_mean", "v_mean", "xwg_sd")
-GB_PARAMS = dict(learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=100, l2_regularization=1.0, max_bins=255)
+GB_PARAMS = dict(learning_rate=0.05, num_leaves=31, min_child_samples=100, reg_lambda=1.0, max_bin=255,
+                 subsample=1.0, colsample_bytree=1.0)
 GB_MAX_ITER = 1000  # 400 bound for xw on the first development run
 POOL_W = np.round(np.arange(0, 1.01, 0.1), 2)
 GRID = np.arange(0.0, 100.0001, 0.05)  # kt, CDF grid for mixtures (linear interpolation in between)
@@ -232,43 +232,48 @@ def anen(df: pd.DataFrame, config: str, splits, log=print) -> dict:
 
 
 # --------------------------------------------------------------------------- QGB
-def _gb_reg(tau, n_iter=None, early=False):
-    from sklearn.ensemble import HistGradientBoostingRegressor
+def _threads() -> int:
+    import os
 
-    return HistGradientBoostingRegressor(loss="quantile", quantile=float(tau), max_iter=n_iter or GB_MAX_ITER,
-                                         early_stopping=False, random_state=0, **GB_PARAMS)
+    return int(os.environ.get("AWR_THREADS", "4"))
+
+
+def _gb_reg(tau, n_iter=None):
+    import lightgbm as lgb
+
+    return lgb.LGBMRegressor(objective="quantile", alpha=float(tau), n_estimators=n_iter or GB_MAX_ITER,
+                             n_jobs=_threads(), random_state=0, verbose=-1, deterministic=True, **GB_PARAMS)
 
 
 def _gb_clf(n_iter=None):
-    from sklearn.ensemble import HistGradientBoostingClassifier
+    import lightgbm as lgb
 
-    return HistGradientBoostingClassifier(max_iter=n_iter or GB_MAX_ITER, early_stopping=False, random_state=0,
-                                          **GB_PARAMS)
+    return lgb.LGBMClassifier(objective="binary", n_estimators=n_iter or GB_MAX_ITER, n_jobs=_threads(),
+                              random_state=0, verbose=-1, deterministic=True, **GB_PARAMS)
 
 
-def _best_iter(model, Xv, score_fn):
-    """Number of trees minimising the validation score (staged predictions)."""
-    best, best_i = np.inf, 1
-    for i, pv in enumerate(model.staged_predict(Xv) if not hasattr(model, "predict_proba") else
-                           (p[:, 1] for p in model.staged_predict_proba(Xv)), start=1):
-        if i % 10 and i != model.n_iter_:
-            continue
-        sc = score_fn(pv)
-        if sc < best:
-            best, best_i = sc, i
-    return best_i, best
+def _fit_early(model, Xtr, ytr, Xv, yv):
+    """Fit with early stopping on the validation year (50 rounds); returns (trees, score)."""
+    import warnings
+
+    import lightgbm as lgb
+
+    with warnings.catch_warnings():  # eval_set: deprecated in recent LightGBM, still the portable spelling
+        warnings.simplefilter("ignore")
+        model.fit(Xtr, ytr, eval_set=[(Xv, yv)], callbacks=[lgb.early_stopping(50, verbose=False)])
+    it = int(model.best_iteration_ or model.n_estimators)
+    score = float(list(model.best_score_["valid_0"].values())[0])
+    return max(it, 1), score
 
 
 def qgb(df: pd.DataFrame, config: str, splits, log=print) -> dict:
-    from threadpoolctl import threadpool_limits
-
     from awr.postprocess.walkforward import drn_arrays, optional_guard
 
     n = len(df)
     qs = {t: np.full((n, len(QGB_LEVELS)), np.nan) for t in TARGETS}
     p3, q3b = np.full(n, np.nan), np.full(n, np.nan)
     choices, experiments = [], []
-    with threadpool_limits(4):
+    if True:
         for sp in splits:
             d_sel, d_fin = optional_guard(df, config, sp)
             Xs, site_s, Y = drn_arrays(d_sel, config, "full")
@@ -280,13 +285,11 @@ def qgb(df: pd.DataFrame, config: str, splits, log=print) -> dict:
             for j, t in enumerate(TARGETS):
                 ok_tr, ok_va, ok_rf = (m & np.isfinite(Y[:, j]) for m in (tr, va, rf))
                 # number of trees: median model (tau = 0.5) by validation pinball loss
-                m = _gb_reg(0.5).fit(Xs[ok_tr], Y[ok_tr, j])
-                yv = Y[ok_va, j]
-                it, sc = _best_iter(m, Xs[ok_va], lambda pv: np.mean(np.abs(pv - yv)))
+                it, sc = _fit_early(_gb_reg(0.5), Xs[ok_tr], Y[ok_tr, j], Xs[ok_va], Y[ok_va, j])
                 rec[f"trees_{t}"] = it
                 experiments.append({"level": "QGB", "config": config, "site": "both", "block": "all", "product": t,
                                     "test_year": sp.test_year, "stage": "trees (median model)", "option": f"{it} trees",
-                                    "val_score": sc, "metric": "MAE", "chosen": True})
+                                    "val_score": sc, "metric": "pinball 0.5", "chosen": True})
                 for k, tau in enumerate(QGB_LEVELS):
                     mk = _gb_reg(tau, it).fit(Xf[ok_rf], Yf[ok_rf, j])
                     qs[t][te, k] = mk.predict(Xf[te])
@@ -297,13 +300,11 @@ def qgb(df: pd.DataFrame, config: str, splits, log=print) -> dict:
                 trm, vam, rfm = tr & has_s, va & has_s, rf & has_f
                 if len(np.unique(Y[trm, col])) < 2 or len(np.unique(Yf[rfm, col])) < 2:
                     continue
-                c = _gb_clf().fit(Xs[trm], Y[trm, col])
-                yv = Y[vam, col]
-                it, sc = _best_iter(c, Xs[vam], lambda pv: np.mean((pv - yv) ** 2))
+                it, sc = _fit_early(_gb_clf(), Xs[trm], Y[trm, col], Xs[vam], Y[vam, col])
                 rec[f"trees_{name}"] = it
                 experiments.append({"level": "QGB", "config": config, "site": "both", "block": "all", "product": name,
                                     "test_year": sp.test_year, "stage": "trees", "option": f"{it} trees",
-                                    "val_score": sc, "metric": "BS", "chosen": True})
+                                    "val_score": sc, "metric": "log loss", "chosen": True})
                 pc = _gb_clf(it).fit(Xf[rfm], Yf[rfm, col]).predict_proba(Xf[te])[:, 1]
                 (p3 if name == "E3" else q3b)[te] = pc
             choices.append(rec)

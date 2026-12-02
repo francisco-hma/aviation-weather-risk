@@ -843,3 +843,48 @@ outputs go to `results/phase1/`, `docs/img/phase1_*.png` and, for per-case table
 
 Sources for definitions: `docs/sources_phase1.md`. Data licences and attribution:
 [`DATA_LICENSES.md`](DATA_LICENSES.md).
+
+## Erratum: the persistence reference crossed the year
+
+**What was wrong.** `awr.verify.walk_forward_persistence` takes the historical label at run day + lead
+and counts the pair in the year of the run day. A run of 29-31 December whose lead reaches January
+therefore put a January label into the table used for the whole of that January's year. In this phase
+that label only enters the December cell, which is consulted by December runs, after the label was
+observed, so no forecast consumed a label it could not have had (checked by a test). But the table of a
+year held labels of that same year, against the rule the walk-forward references are meant to follow,
+and the same code would let test labels into phase 7.
+
+**The fix.** `awr/frozen_refs.py` (`walk_forward_persistence_complete`) builds the table of each issue
+year from complete pairs only: state and label both inside the five calendar years before the issue
+year, and the label available before 1 January of that year. `scripts/phase1_erratum.py` first checks
+the METAR files against `results/phase1/input_manifest.json` and reproduces the published persistence and
+climatology of every case exactly; then it recomputes P with complete pairs and scores every published
+figure that involves P on the published samples, seeds and bootstrap resamples. The direction of each
+difference is the measured one. The published result files are not regenerated: the figures below come
+from `results/phase1/erratum_year_crossing.json` (summary) and `erratum_year_crossing.csv` (every row).
+
+<!-- BEGIN erratum -->
+E3, all scored leads, primary sample; BSS and paired difference (complete pairs minus published) with 95 % block-bootstrap intervals on the published resamples (1000 resamples, same seeds).
+
+| Airport | P vs C, published | P vs C, complete pairs | Difference | Primary system vs P, published | Primary system vs P, complete pairs | Difference |
+|---|---|---|---|---|---|---|
+| LEMG | +0.0609 [+0.0445, +0.0768] | +0.0607 [+0.0444, +0.0766] | -0.00022 [-0.00058, +0.00008] | +0.4868 [+0.4493, +0.5221] | +0.4869 [+0.4493, +0.5222] | +0.00012 [-0.00004, +0.00031] |
+| LEMD | +0.0146 [+0.0051, +0.0254] | +0.0145 [+0.0050, +0.0253] | -0.00007 [-0.00015, +0.00001] | +0.1447 [+0.0963, +0.1942] | +0.1447 [+0.0964, +0.1943] | +0.00006 [-0.00001, +0.00013] |
+
+- LEMG: the fix makes no clear change in the skill of P over C (point estimate lower; the interval includes zero) and makes no clear change in the skill of the primary system over P (point estimate higher; the interval includes zero). Brier score of P 0.13522 published, 0.13525 with complete pairs (difference +0.000031 [-0.000011, +0.000083]).
+- LEMD: the fix makes no clear change in the skill of P over C (point estimate lower; the interval includes zero) and makes no clear change in the skill of the primary system over P (point estimate higher; the interval includes zero). Brier score of P 0.14179 published, 0.14180 with complete pairs (difference +0.000009 [-0.000002, +0.000020]).
+
+Every reportable figure of the phase that involves P (T2-T8, T14, T15):
+
+| Airport | Cases whose P changes (runs) | Cases whose C changes | Contrast | Figures | Changed | Lower / higher | Interval excludes zero | Largest difference | Changed at two decimals |
+|---|---|---|---|---|---|---|---|---|---|
+| LEMG | 3,118 of 53,997 (186, all December) | 0 | P vs C | 178 | 162 | 150 / 12 | 45 | -0.00051 | 1 |
+| LEMG | 3,118 of 53,997 (186, all December) | 0 | system vs P | 576 | 528 | 48 / 480 | 156 | +0.00037 | 1 |
+| LEMD | 3,162 of 53,997 (186, all December) | 0 | P vs C | 174 | 158 | 156 / 2 | 71 | -0.00021 | 0 |
+| LEMD | 3,162 of 53,997 (186, all December) | 0 | system vs P | 512 | 464 | 0 / 464 | 218 | +0.00028 | 4 |
+<!-- END erratum -->
+
+**What does not change.** The walk-forward climatology already used only labels from before the issue
+year; rebuilt with the same rule it is identical in every case (table above), so the headline results,
+which are against climatology, stand. Sections 1-6 keep the published persistence; their persistence
+figures are to be read with this erratum.

@@ -1,0 +1,393 @@
+{
+ "run": "20261201T1641Z",
+ "primary_config": "ifs_gefs",
+ "headline_E3": {
+  "LEMD": {
+   "level": "L1c",
+   "all": {
+    "config": "ifs_gefs",
+    "site": "LEMD",
+    "years": "2022-2026",
+    "level": "L1c",
+    "n": 24065,
+    "n_events": 5054,
+    "bs": 0.07843487055668584,
+    "bss_clim": 0.467100853027985,
+    "bss_clim_lo": 0.4273949485624665,
+    "bss_clim_hi": 0.5031900538373938,
+    "bss_l0": 0.2996146206704666,
+    "bss_l0_lo": 0.27344717698669696,
+    "bss_l0_hi": 0.32415683732800243,
+    "q2_d": NaN,
+    "q2_lo": NaN,
+    "q2_hi": NaN
+   },
+   "no2024": {
+    "config": "ifs_gefs",
+    "site": "LEMD",
+    "years": "2022-2026 without 2024",
+    "level": "L1c",
+    "n": 21691,
+    "n_events": 4654,
+    "bs": 0.08119474219109638,
+    "bss_clim": 0.45257816667163686,
+    "bss_clim_lo": 0.41258975560820554,
+    "bss_clim_hi": 0.4900205438793311,
+    "bss_l0": 0.30410369401267023,
+    "bss_l0_lo": 0.27801141203801744,
+    "bss_l0_hi": 0.3298157855689438,
+    "q2_d": NaN,
+    "q2_lo": NaN,
+    "q2_hi": NaN
+   },
+   "q2": {
+    "2022-2026": {
+     "config": "ifs_gefs",
+     "site": "LEMD",
+     "years": "2022-2026",
+     "level": "Q2: L2 - L1cm (BS difference)",
+     "n": 24065,
+     "n_events": 5054,
+     "bs": -2.8348819884199683e-06,
+     "bss_clim": NaN,
+     "bss_clim_lo": NaN,
+     "bss_clim_hi": NaN,
+     "bss_l0": NaN,
+     "bss_l0_lo": NaN,
+     "bss_l0_hi": NaN,
+     "q2_d": -2.8348819884199683e-06,
+     "q2_lo": -0.0018236672766263218,
+     "q2_hi": 0.0017505203999236784
+    },
+    "2022-2026 without 2024": {
+     "config": "ifs_gefs",
+     "site": "LEMD",
+     "years": "2022-2026 without 2024",
+     "level": "Q2: L2 - L1cm (BS difference)",
+     "n": 21691,
+     "n_events": 4654,
+     "bs": 0.00020920272468012702,
+     "bss_clim": NaN,
+     "bss_clim_lo": NaN,
+     "bss_clim_hi": NaN,
+     "bss_l0": NaN,
+     "bss_l0_lo": NaN,
+     "bss_l0_hi": NaN,
+     "q2_d": 0.00020920272468012702,
+     "q2_lo": -0.0016769060443113217,
+     "q2_hi": 0.0021625463990862935
+    }
+   },
+   "L2_all": {
+    "config": "ifs_gefs",
+    "site": "LEMD",
+    "years": "2022-2026",
+    "level": "L2",
+    "n": 24065,
+    "n_events": 5054,
+    "bs": 0.07798211531622261,
+    "bss_clim": 0.4701769450737492,
+    "bss_clim_lo": 0.43010986355420794,
+    "bss_clim_hi": 0.5071638313035592,
+    "bss_l0": 0.30365750553257775,
+    "bss_l0_lo": 0.2731699017931229,
+    "bss_l0_hi": 0.3332723079582358,
+    "q2_d": NaN,
+    "q2_lo": NaN,
+    "q2_hi": NaN
+   },
+   "L2_no2024": {
+    "config": "ifs_gefs",
+    "site": "LEMD",
+    "years": "2022-2026 without 2024",
+    "level": "L2",
+    "n": 21691,
+    "n_events": 4654,
+    "bs": 0.08096959819381751,
+    "bss_clim": 0.45409610658285926,
+    "bss_clim_lo": 0.414628847384567,
+    "bss_clim_hi": 0.49188371311869405,
+    "bss_l0": 0.30603333713725633,
+    "bss_l0_lo": 0.27593826453203035,
+    "bss_l0_hi": 0.3365963793540882,
+    "q2_d": NaN,
+    "q2_lo": NaN,
+    "q2_hi": NaN
+   }
+  },
+  "LEMG": {
+   "level": "L2",
+   "all": {
+    "config": "ifs_gefs",
+    "site": "LEMG",
+    "years": "2022-2026",
+    "level": "L2",
+    "n": 34458,
+    "n_events": 6037,
+    "bs": 0.05784423328005536,
+    "bss_clim": 0.5932841397106113,
+    "bss_clim_lo": 0.5577005034830553,
+    "bss_clim_hi": 0.6272144589409122,
+    "bss_l0": 0.16437236877000805,
+    "bss_l0_lo": 0.13827688363667073,
+    "bss_l0_hi": 0.191495063284328,
+    "q2_d": NaN,
+    "q2_lo": NaN,
+    "q2_hi": NaN
+   },
+   "no2024": {
+    "config": "ifs_gefs",
+    "site": "LEMG",
+    "years": "2022-2026 without 2024",
+    "level": "L2",
+    "n": 31378,
+    "n_events": 5281,
+    "bs": 0.05668460300589683,
+    "bss_clim": 0.5860774726122309,
+    "bss_clim_lo": 0.5482038301419865,
+    "bss_clim_hi": 0.6216809324373342,
+    "bss_l0": 0.16048347662620988,
+    "bss_l0_lo": 0.12995697466467337,
+    "bss_l0_hi": 0.1875276930102142,
+    "q2_d": NaN,
+    "q2_lo": NaN,
+    "q2_hi": NaN
+   },
+   "q2": {
+    "2022-2026": {
+     "config": "ifs_gefs",
+     "site": "LEMG",
+     "years": "2022-2026",
+     "level": "Q2: L2 - L1cm (BS difference)",
+     "n": 34458,
+     "n_events": 6037,
+     "bs": -0.007839002358386762,
+     "bss_clim": NaN,
+     "bss_clim_lo": NaN,
+     "bss_clim_hi": NaN,
+     "bss_l0": NaN,
+     "bss_l0_lo": NaN,
+     "bss_l0_hi": NaN,
+     "q2_d": -0.007839002358386762,
+     "q2_lo": -0.009587022516998738,
+     "q2_hi": -0.00625311509164691
+    },
+    "2022-2026 without 2024": {
+     "config": "ifs_gefs",
+     "site": "LEMG",
+     "years": "2022-2026 without 2024",
+     "level": "Q2: L2 - L1cm (BS difference)",
+     "n": 31378,
+     "n_events": 5281,
+     "bs": -0.007804980092514742,
+     "bss_clim": NaN,
+     "bss_clim_lo": NaN,
+     "bss_clim_hi": NaN,
+     "bss_l0": NaN,
+     "bss_l0_lo": NaN,
+     "bss_l0_hi": NaN,
+     "q2_d": -0.007804980092514742,
+     "q2_lo": -0.009529409591174286,
+     "q2_hi": -0.0059659132218134354
+    }
+   },
+   "L2_all": {
+    "config": "ifs_gefs",
+    "site": "LEMG",
+    "years": "2022-2026",
+    "level": "L2",
+    "n": 34458,
+    "n_events": 6037,
+    "bs": 0.05784423328005536,
+    "bss_clim": 0.5932841397106113,
+    "bss_clim_lo": 0.5577005034830553,
+    "bss_clim_hi": 0.6272144589409122,
+    "bss_l0": 0.16437236877000805,
+    "bss_l0_lo": 0.13827688363667073,
+    "bss_l0_hi": 0.191495063284328,
+    "q2_d": NaN,
+    "q2_lo": NaN,
+    "q2_hi": NaN
+   },
+   "L2_no2024": {
+    "config": "ifs_gefs",
+    "site": "LEMG",
+    "years": "2022-2026 without 2024",
+    "level": "L2",
+    "n": 31378,
+    "n_events": 5281,
+    "bs": 0.05668460300589683,
+    "bss_clim": 0.5860774726122309,
+    "bss_clim_lo": 0.5482038301419865,
+    "bss_clim_hi": 0.6216809324373342,
+    "bss_l0": 0.16048347662620988,
+    "bss_l0_lo": 0.12995697466467337,
+    "bss_l0_hi": 0.1875276930102142,
+    "q2_d": NaN,
+    "q2_lo": NaN,
+    "q2_hi": NaN
+   }
+  }
+ },
+ "q3_aifs": {
+  "B-R": {
+   "d": -0.00020218,
+   "d_lo": -0.0002835,
+   "d_hi": -0.00013103,
+   "bs_a": 0.065727,
+   "bs_b": 0.06593,
+   "dm_p": 2.3947e-06,
+   "n": 8051
+  },
+  "B-A": {
+   "d": 0.00076335,
+   "d_lo": -0.00024643,
+   "d_hi": 0.0019817,
+   "bs_a": 0.065727,
+   "bs_b": 0.064964,
+   "dm_p": 0.19901,
+   "n": 8051
+  },
+  "placebo_p": 0.047619,
+  "n_placebo": 20,
+  "placebo_p_min": 0.047619047619047616,
+  "rel_B_R": 0.003066585772789322,
+  "pass": true
+ },
+ "ifs_gust_gap": [
+  {
+   "site": "LEMD",
+   "first_run": "2024-04-01",
+   "last_run": "2024-11-12",
+   "runs": 226
+  },
+  {
+   "site": "LEMG",
+   "first_run": "2024-04-01",
+   "last_run": "2024-11-12",
+   "runs": 226
+  }
+ ],
+ "cases_by_year": [
+  {
+   "site": "LEMD",
+   "issue_year": 2022,
+   "test_cases": 8030,
+   "config": "ifs_gefs"
+  },
+  {
+   "site": "LEMD",
+   "issue_year": 2023,
+   "test_cases": 8030,
+   "config": "ifs_gefs"
+  },
+  {
+   "site": "LEMD",
+   "issue_year": 2024,
+   "test_cases": 3080,
+   "config": "ifs_gefs"
+  },
+  {
+   "site": "LEMD",
+   "issue_year": 2025,
+   "test_cases": 8030,
+   "config": "ifs_gefs"
+  },
+  {
+   "site": "LEMD",
+   "issue_year": 2026,
+   "test_cases": 7299,
+   "config": "ifs_gefs"
+  },
+  {
+   "site": "LEMG",
+   "issue_year": 2022,
+   "test_cases": 8030,
+   "config": "ifs_gefs"
+  },
+  {
+   "site": "LEMG",
+   "issue_year": 2023,
+   "test_cases": 8030,
+   "config": "ifs_gefs"
+  },
+  {
+   "site": "LEMG",
+   "issue_year": 2024,
+   "test_cases": 3080,
+   "config": "ifs_gefs"
+  },
+  {
+   "site": "LEMG",
+   "issue_year": 2025,
+   "test_cases": 8030,
+   "config": "ifs_gefs"
+  },
+  {
+   "site": "LEMG",
+   "issue_year": 2026,
+   "test_cases": 7299,
+   "config": "ifs_gefs"
+  },
+  {
+   "site": "LEMD",
+   "issue_year": 2022,
+   "test_cases": 8030,
+   "config": "gefs"
+  },
+  {
+   "site": "LEMD",
+   "issue_year": 2023,
+   "test_cases": 8030,
+   "config": "gefs"
+  },
+  {
+   "site": "LEMD",
+   "issue_year": 2024,
+   "test_cases": 8052,
+   "config": "gefs"
+  },
+  {
+   "site": "LEMD",
+   "issue_year": 2025,
+   "test_cases": 8030,
+   "config": "gefs"
+  },
+  {
+   "site": "LEMD",
+   "issue_year": 2026,
+   "test_cases": 7299,
+   "config": "gefs"
+  },
+  {
+   "site": "LEMG",
+   "issue_year": 2022,
+   "test_cases": 8030,
+   "config": "gefs"
+  },
+  {
+   "site": "LEMG",
+   "issue_year": 2023,
+   "test_cases": 8030,
+   "config": "gefs"
+  },
+  {
+   "site": "LEMG",
+   "issue_year": 2024,
+   "test_cases": 8052,
+   "config": "gefs"
+  },
+  {
+   "site": "LEMG",
+   "issue_year": 2025,
+   "test_cases": 8030,
+   "config": "gefs"
+  },
+  {
+   "site": "LEMG",
+   "issue_year": 2026,
+   "test_cases": 7299,
+   "config": "gefs"
+  }
+ ]
+}

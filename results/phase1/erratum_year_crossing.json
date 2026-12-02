@@ -1,0 +1,133 @@
+{
+  "generated": "2026-12-01T22:32:33+00:00",
+  "until": "2026-11-29",
+  "n_boot": 1000,
+  "seed": 20261130,
+  "sites": {
+    "LEMD": {
+      "metar_sha256": "17ebb4a7ee5c6c4ebcd33da7fa36633c9dd5da9b743ff49e61e79de28978a400",
+      "n_cases": 53997,
+      "cases_p_changed": 3162,
+      "runs_p_changed": 186,
+      "only_december_runs": true,
+      "max_abs_dp": 0.036363636363636376,
+      "cases_c_changed": 0
+    },
+    "LEMG": {
+      "metar_sha256": "6a055a6cdaffdd20d77d7dd8016b360698014db6dc94e550b39b8189e0f8d00a",
+      "n_cases": 53997,
+      "cases_p_changed": 3118,
+      "runs_p_changed": 186,
+      "only_december_runs": true,
+      "max_abs_dp": 0.035526315789473684,
+      "cases_c_changed": 0
+    }
+  },
+  "primary": {
+    "LEMD": {
+      "sample": "common",
+      "system": "pool_cor",
+      "pers_old": 0.014612951173738953,
+      "pers_old_lo": 0.005077951002170148,
+      "pers_old_hi": 0.025351647301082535,
+      "pers_new": 0.014547265787341446,
+      "pers_new_lo": 0.005046954341983143,
+      "pers_new_hi": 0.025297439290486334,
+      "pers_diff": -6.56853863975071e-05,
+      "pers_diff_lo": -0.00014675533745176771,
+      "pers_diff_hi": 1.045135235639426e-05,
+      "pers_bs_old": 0.1417925204646511,
+      "pers_bs_new": 0.14180197228006325,
+      "pers_bs_diff": 9.451815412148123e-06,
+      "pers_bs_diff_lo": -1.5517834064449062e-06,
+      "pers_bs_diff_hi": 2.046269147684687e-05,
+      "sys_old": 0.14466600266978635,
+      "sys_old_lo": 0.09627469085631384,
+      "sys_old_hi": 0.1942465521992754,
+      "sys_new": 0.14472301498723517,
+      "sys_new_lo": 0.09636255980974781,
+      "sys_new_hi": 0.1942893647060494,
+      "sys_diff": 5.701231744881241e-05,
+      "sys_diff_lo": -9.306215909565817e-06,
+      "sys_diff_hi": 0.00012543766425730514
+    },
+    "LEMG": {
+      "sample": "common",
+      "system": "pool_cor",
+      "pers_old": 0.060944287982382495,
+      "pers_old_lo": 0.044549870446343114,
+      "pers_old_hi": 0.07683033190789966,
+      "pers_new": 0.060726032365998384,
+      "pers_new_lo": 0.044425622515025895,
+      "pers_new_hi": 0.0765860073533072,
+      "pers_diff": -0.00021825561638411095,
+      "pers_diff_lo": -0.0005802519540125395,
+      "pers_diff_hi": 8.058502415103913e-05,
+      "pers_bs_old": 0.1352154410263062,
+      "pers_bs_new": 0.13524686784054968,
+      "pers_bs_diff": 3.142681424347926e-05,
+      "pers_bs_diff_lo": -1.1113232967213671e-05,
+      "pers_bs_diff_hi": 8.32771623530633e-05,
+      "sys_old": 0.486814577729874,
+      "sys_old_lo": 0.4493205535737276,
+      "sys_old_hi": 0.5221349460226589,
+      "sys_new": 0.48693382472757274,
+      "sys_new_lo": 0.44932699755543326,
+      "sys_new_hi": 0.5221695890871237,
+      "sys_diff": 0.00011924699769871872,
+      "sys_diff_lo": -4.49873919358218e-05,
+      "sys_diff_hi": 0.0003120065432328205
+    }
+  },
+  "all_reportable": {
+    "LEMD": {
+      "P_vs_C": {
+        "n_figures": 174,
+        "n_changed": 158,
+        "n_rounded_2dp_changed": 0,
+        "n_positive": 2,
+        "n_negative": 156,
+        "n_interval_excludes_zero": 71,
+        "min_diff": -0.00020605818670649256,
+        "max_diff": 4.1784819163726006e-05,
+        "max_abs_diff": 0.00020605818670649256
+      },
+      "system_vs_P": {
+        "n_figures": 512,
+        "n_changed": 464,
+        "n_rounded_2dp_changed": 4,
+        "n_positive": 464,
+        "n_negative": 0,
+        "n_interval_excludes_zero": 218,
+        "min_diff": 0.0,
+        "max_diff": 0.00027873281260104577,
+        "max_abs_diff": 0.00027873281260104577
+      }
+    },
+    "LEMG": {
+      "P_vs_C": {
+        "n_figures": 178,
+        "n_changed": 162,
+        "n_rounded_2dp_changed": 1,
+        "n_positive": 12,
+        "n_negative": 150,
+        "n_interval_excludes_zero": 45,
+        "min_diff": -0.0005130665625618924,
+        "max_diff": 2.447614780543006e-05,
+        "max_abs_diff": 0.0005130665625618924
+      },
+      "system_vs_P": {
+        "n_figures": 576,
+        "n_changed": 528,
+        "n_rounded_2dp_changed": 1,
+        "n_positive": 480,
+        "n_negative": 48,
+        "n_interval_excludes_zero": 156,
+        "min_diff": -2.7236048265377732e-05,
+        "max_diff": 0.00036883869142079195,
+        "max_abs_diff": 0.00036883869142079195
+      }
+    }
+  },
+  "runtime_s": 29.7
+}
