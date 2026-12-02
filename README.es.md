@@ -221,7 +221,7 @@ Las lecturas son las etiquetas declaradas de antemano: «demostrado» (p corregi
 
 - *En niebla solo hay 2 de 9 aeropuertos reportables* (LEPA, GCXO): el resto no llega a la muestra mínima de noches con y sin niebla.
 - *En viento A0 no transfiere a las Canarias con alisio.* La media de BSS de A0 frente a C la arrastran GCLP -1.70, GCXO -2.69; sin ellos, la media descriptiva de los otros 6 es +0.18.
-- *La regla congelada sirve A0 en GCLP y GCXO (viento), donde A0 es demostrablemente peor que la climatología.* Es una consecuencia de la regla, que no se cambia tras abrir el test; qué hacer en el panel queda como decisión pendiente, marcada como post-hoc.
+- *La regla congelada sirve A0 en GCLP y GCXO (viento), donde A0 es demostrablemente peor que la climatología.* Es una consecuencia de la regla, que no se cambia tras abrir el test. Decisión **post-hoc** (2-12-2026, tomada después de ver el test): en esas celdas el panel muestra por defecto la climatología, rotulada «el modelo anterior no tiene habilidad aquí», y deja cambiar al modelo nuevo, rotulado «mejora no demostrada en este aeropuerto». La ventana prospectiva de 2027 decide si el nuevo pasa a ser el servido.
 - Se sirve B en LEPA, LEZL, LEBB (viento) y en GCXO (niebla); A0 en el resto.
 
 Tabla completa por aeropuerto, resto de limitaciones (lista que no es el top 12, AIP de 2026 aplicado hacia atrás, latencia de METAR asumida, dependencia de la ráfaga IFS, intento de apertura anulado antes del sellado) y desviaciones: [`docs/airports_results.md`](docs/airports_results.md); diseño: [`docs/airports_protocol.md`](docs/airports_protocol.md).

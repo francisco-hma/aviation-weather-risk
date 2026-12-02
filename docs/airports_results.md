@@ -88,7 +88,7 @@ The frozen rule (plan section 8.5, protocol section 4) serves B at an airport on
 > - GCLP: A0 − C +0.0127 [+0.0063, +0.0186] in Brier score, Holm p 0.0085, «peor»; BSS of A0 -1.70; B − A0 «demostrado», but B − C «no demostrado», so the rule does not serve B.
 > - GCXO: A0 − C +0.0299 [+0.0176, +0.0443] in Brier score, Holm p 0.0030, «peor»; BSS of A0 -2.69; B − A0 «demostrado», but B − C «no demostrado», so the rule does not serve B.
 >
-> This is a consequence of the rule, which is not changed after the opening. What the panel does at these airports is a pending decision, marked **post-hoc**: whatever is chosen after seeing these results is not a pre-declared choice and will be labelled as such.
+> This is a consequence of the rule, which is not changed after the opening. What the panel does at these airports was decided **post-hoc** (2 Dec 2026, after seeing these results, so not a pre-declared choice): climatology is shown by default, labelled "the previous model has no skill here", with a switch to the new model B, labelled "improvement not demonstrated at this airport". The frozen served model is unchanged in `served.csv`; the 2027 prospective window decides whether B becomes the served model.
 <!-- END airports-served -->
 
 ## Secondary contrasts and sensitivities

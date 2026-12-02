@@ -1249,8 +1249,10 @@ def p7_readme_block(d: dict, lang: str = "en") -> str:
             f"- *En viento A0 no transfiere a las Canarias con alisio.* La media de BSS de A0 frente a C la arrastran {bss}; "
             f"sin ellos, la media descriptiva de los otros {drag['n_rest']} es {drag['rest_mean']:+.2f}.\n"
             f"- *La regla congelada sirve A0 en {' y '.join(a0_bad)} (viento), donde A0 es demostrablemente peor que la "
-            "climatología.* Es una consecuencia de la regla, que no se cambia tras abrir el test; qué hacer en el panel queda "
-            "como decisión pendiente, marcada como post-hoc.\n"
+            "climatología.* Es una consecuencia de la regla, que no se cambia tras abrir el test. Decisión **post-hoc** (2-12-2026, "
+            "tomada después de ver el test): en esas celdas el panel muestra por defecto la climatología, rotulada «el modelo "
+            "anterior no tiene habilidad aquí», y deja cambiar al modelo nuevo, rotulado «mejora no demostrada en este "
+            "aeropuerto». La ventana prospectiva de 2027 decide si el nuevo pasa a ser el servido.\n"
             f"- Se sirve B en {b_wind} (viento) y en {b_fog} (niebla); A0 en el resto.\n\n"
             "Tabla completa por aeropuerto, resto de limitaciones (lista que no es el top 12, AIP de 2026 aplicado hacia atrás, "
             "latencia de METAR asumida, dependencia de la ráfaga IFS, intento de apertura anulado antes del sellado) y "
@@ -1266,8 +1268,10 @@ def p7_readme_block(d: dict, lang: str = "en") -> str:
         f"- *In wind, A0 does not transfer to the trade-wind Canary Islands.* The mean BSS of A0 against C is dragged down by "
         f"{bss}; without them, the descriptive mean of the other {drag['n_rest']} is {drag['rest_mean']:+.2f}.\n"
         f"- *The frozen rule serves A0 at {' and '.join(a0_bad)} (wind), where A0 is demonstrably worse than climatology.* It is a "
-        "consequence of the rule, which is not changed after the opening; what to do in the panel is a pending decision, "
-        "marked post-hoc.\n"
+        "consequence of the rule, which is not changed after the opening. A **post-hoc** decision (2 Dec 2026, taken after "
+        "seeing the test): in those cells the panel shows climatology by default, labelled \"the previous model has no skill "
+        "here\", with a switch to the new model, labelled \"improvement not demonstrated at this airport\". The 2027 "
+        "prospective window decides whether the new model becomes the served one.\n"
         f"- B is served at {b_wind} (wind) and {b_fog} (fog); A0 everywhere else.\n\n"
         "Full per-airport table, the other limitations (list that is not the top 12, 2026 AIP applied backwards, assumed METAR "
         "latency, dependence on the IFS gust, opening attempt annulled before the seal) and deviations: "
@@ -1426,8 +1430,10 @@ def p7_served_block(d: dict) -> str:
         "climatology.**\n"
         + "".join(f"> - {x}.\n" for x in items)
         + ">\n> This is a consequence of the rule, which is not changed after the opening. What the panel does at these airports "
-        "is a pending decision, marked **post-hoc**: whatever is chosen after seeing these results is not a pre-declared "
-        "choice and will be labelled as such.\n")
+        "was decided **post-hoc** (2 Dec 2026, after seeing these results, so not a pre-declared choice): climatology is shown "
+        "by default, labelled \"the previous model has no skill here\", with a switch to the new model B, labelled "
+        "\"improvement not demonstrated at this airport\". The frozen served model is unchanged in `served.csv`; the 2027 "
+        "prospective window decides whether B becomes the served model.\n")
 
 
 def p7_secondary_block(d: dict) -> str:

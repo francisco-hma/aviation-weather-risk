@@ -218,7 +218,7 @@ Readings are the labels declared in advance: «demostrado» (Holm-corrected p of
 
 - *In fog only 2 of 9 airports are reportable* (LEPA, GCXO): the rest do not reach the minimum sample of nights with and without fog.
 - *In wind, A0 does not transfer to the trade-wind Canary Islands.* The mean BSS of A0 against C is dragged down by GCLP -1.70, GCXO -2.69; without them, the descriptive mean of the other 6 is +0.18.
-- *The frozen rule serves A0 at GCLP and GCXO (wind), where A0 is demonstrably worse than climatology.* It is a consequence of the rule, which is not changed after the opening; what to do in the panel is a pending decision, marked post-hoc.
+- *The frozen rule serves A0 at GCLP and GCXO (wind), where A0 is demonstrably worse than climatology.* It is a consequence of the rule, which is not changed after the opening. A **post-hoc** decision (2 Dec 2026, taken after seeing the test): in those cells the panel shows climatology by default, labelled "the previous model has no skill here", with a switch to the new model, labelled "improvement not demonstrated at this airport". The 2027 prospective window decides whether the new model becomes the served one.
 - B is served at LEPA, LEZL, LEBB (wind) and GCXO (fog); A0 everywhere else.
 
 Full per-airport table, the other limitations (list that is not the top 12, 2026 AIP applied backwards, assumed METAR latency, dependence on the IFS gust, opening attempt annulled before the seal) and deviations: [`docs/airports_results.md`](docs/airports_results.md); design: [`docs/airports_protocol.md`](docs/airports_protocol.md).
