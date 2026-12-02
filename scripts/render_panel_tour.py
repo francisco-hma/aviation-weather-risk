@@ -31,8 +31,8 @@ REPO = Path(__file__).resolve().parent.parent
 DEFAULT_SITE = Path.home() / "data" / "aviation-weather-risk" / "panel_demo" / "site" / "index.html"
 OUT = REPO / "docs" / "img"
 CHROME_CANDIDATES = ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "google-chrome", "chromium")
-MAX_BYTES = 8_000_000
-MAX_WIDTH = 1200
+MAX_BYTES = 4_000_000  # README budget: under 4 MB
+MAX_WIDTH = 800  # readable on GitHub and light
 
 CAPTIONS = {
     "en": {"summary": "Summary: 12 airports and the cruise layers over Spain", "slider": "Scrub the 72-hour timeline",
@@ -282,6 +282,17 @@ def tour(chrome: Chrome, site: Path, lang: str, start_recording):
     time.sleep(0.6)
 
 
+def gifsicle() -> str | None:
+    """gifsicle (lossy LZW keeps the frame rate and cuts the size about in half): $GIFSICLE, else the one on PATH."""
+    return os.environ.get("GIFSICLE") or shutil.which("gifsicle")
+
+
+def squeeze(out: Path, lossy: int = 60) -> None:
+    g = gifsicle()
+    if g:
+        subprocess.run([g, "-O3", f"--lossy={lossy}", "-b", str(out)], check=True)
+
+
 def assemble(frames: list[tuple[float, Path]], t_end: float, out: Path, width: int, fps: int, colors: int, workdir: Path):
     """Constant-rate GIF from frames with their own timestamps: ffmpeg concat with durations, then palettegen / paletteuse."""
     lines = []
@@ -321,14 +332,18 @@ def render(site: Path, lang: str, out: Path, width: int, fps: int, keep: Path | 
         keep.mkdir(parents=True, exist_ok=True)
         for _, p in frames[:: max(1, len(frames) // 16)]:
             shutil.copy(p, keep / f"{lang}_{p.name}")
-    for w, c in ((min(width, MAX_WIDTH), 128), (1000, 128), (900, 128), (800, 128), (700, 96)):
+    for w, c in ((min(width, MAX_WIDTH), 128), (720, 128), (640, 96)):
         assemble(frames, t_end, out, w, fps, c, work)
+        squeeze(out)
         size = out.stat().st_size
         print(f"{out.name}: {w} px, {c} colours, {size / 1e6:.2f} MB")
         if size <= MAX_BYTES:
             break
-    else:
-        raise SystemExit(f"{out.name}: still above {MAX_BYTES / 1e6:.0f} MB at the smallest setting")
+    else:  # still too big: also write an MP4 (H.264, much smaller), which the README can link instead
+        mp4 = out.with_suffix(".mp4")
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(out), "-movflags", "faststart", "-pix_fmt", "yuv420p",
+                        "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", str(mp4)], check=True)
+        print(f"{out.name}: still above {MAX_BYTES / 1e6:.0f} MB; wrote {mp4.name} ({mp4.stat().st_size / 1e6:.2f} MB)")
     shutil.rmtree(work, ignore_errors=True)
 
 

@@ -130,7 +130,7 @@ def test_front_page_is_about_half_as_long_and_the_tour_gif_is_within_budget():
         assert len(path.read_text().split()) <= limit, path.name
     for name in ("panel_tour.gif", "panel_tour.es.gif"):
         gif = R.REPO / "docs" / "img" / name
-        assert gif.is_file() and gif.stat().st_size <= 8_000_000, name
+        assert gif.is_file() and gif.stat().st_size <= 4_000_000, name
         with Image.open(gif) as im:
             assert im.size[0] <= 1200 and im.n_frames >= 100, (name, im.size, im.n_frames)
             total = 0
