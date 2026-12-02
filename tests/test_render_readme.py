@@ -1,11 +1,14 @@
-"""README.md, README.es.md and docs/crosswind.md: every result figure comes from results/.
+"""README.md, README.es.md, docs/phases*.md, docs/crosswind.md and docs/airports_results.md: every result
+figure comes from results/.
 
-1. Rendering the documents from results/phase1 must leave them unchanged (no stale or
-   hand-edited number inside a generated region).
-2. Hand-written text (outside generated regions) may not contain decimal numbers or
-   percentages other than fixed definitions (render_readme.STATIC_NUMBERS).
-3. The Spanish README carries the same figures, links, images and generated regions as the
-   English one, and each carries the language switch line.
+1. Rendering the documents from results/ must leave them unchanged (no stale or hand-edited number inside a
+   generated region).
+2. Hand-written text (outside generated regions) may not contain decimal numbers or percentages other than
+   fixed definitions (render_readme.STATIC_NUMBERS).
+3. Each Spanish document (README.es.md, docs/phases.es.md) carries the same figures, links, images and
+   generated regions as its English twin, and each carries the language switch line.
+4. The README overview shows the final model of each hazard, the opening count of each test (never «once»
+   across the board), and only references from the checked list.
 """
 import re
 import sys
@@ -23,14 +26,16 @@ pytestmark = pytest.mark.skipif(
     reason="no phase-1/3/5/6/7 results")
 
 READMES = {"en": R.REPO / "README.md", "es": R.README_ES}
+PAIRS = {"readme": (R.REPO / "README.md", R.README_ES), "phases": (R.PHASES, R.PHASES_ES)}
+SWITCH_TARGETS = {"README.es.md", "README.md", "phases.es.md", "phases.md"}
 
 
 def test_documents_match_results():
     exp = R.expected(R.load())
+    assert {R.PHASES, R.PHASES_ES} <= set(R.TARGETS), "docs/phases*.md must be checked"
     for path in R.TARGETS:
-        v, b = exp[R.lang_of(path)]
         text = path.read_text()
-        assert R.render(text, v, b) == text, f"{path.name} is stale: run scripts/render_readme.py"
+        assert R.render_target(path, text, exp) == text, f"{path.name} is stale: run scripts/render_readme.py"
 
 
 @pytest.mark.parametrize("path", R.TARGETS, ids=lambda p: p.name)
@@ -39,22 +44,27 @@ def test_no_hand_written_figures(path):
     assert not found, f"{path.name}: figures outside generated regions: {found[:10]}"
 
 
-def test_both_readmes_share_figures_links_and_regions():
-    en, es = (READMES[k].read_text() for k in ("en", "es"))
+@pytest.mark.parametrize("pair", PAIRS, ids=str)
+def test_both_languages_share_figures_links_and_regions(pair):
+    en, es = (p.read_text() for p in PAIRS[pair])
     # same generated regions, same inline value keys, same images and links, in the same order
     assert [m[1] for m in R.BLOCK_RE.findall(en)] == [m[1] for m in R.BLOCK_RE.findall(es)]
     assert [m[1] for m in R.INLINE_RE.findall(en)] == [m[1] for m in R.INLINE_RE.findall(es)]
     link = re.compile(r"\]\(([^)#]+)\)")
-    assert [x for x in link.findall(en) if x != "README.es.md"] == [x for x in link.findall(es) if x != "README.md"]
+    norm = lambda t: [x.replace(".es.md", ".md") for x in link.findall(t) if Path(x).name not in SWITCH_TARGETS]  # noqa: E731
+    assert norm(en) == norm(es)
     # same figures (decimals only; integers inside counts differ in the thousands separator)
     dec = lambda t: re.findall(r"[-+]?\d+\.\d+", R.strip_generated(t))  # noqa: E731
     assert dec(en) == dec(es)
+    full = lambda t: re.findall(r"[-+]?\d+\.\d+", t)  # noqa: E731
+    assert full(en) == full(es)
 
 
 def test_generated_blocks_carry_the_same_decimals_in_both_languages():
     exp = R.expected(R.load())
     dec = lambda t: re.findall(r"[-+]?\d+\.\d+", t)  # noqa: E731
-    for name in ("key-results", "status", "phase3", "phase4", "phase5", "phase6", "airports", "panel"):
+    for name in ("key-results", "airports-skill", "verification", "panel-short", "limitations", "roadmap", "references",
+                 "phase1", "status", "phase2", "phase3", "phase4", "phase5", "phase6", "airports", "panel"):
         assert dec(exp["en"][1][name]) == dec(exp["es"][1][name]), name
     for key, val in exp["en"][0].items():
         assert dec(val) == dec(exp["es"][0][key]), key
@@ -63,6 +73,60 @@ def test_generated_blocks_carry_the_same_decimals_in_both_languages():
 def test_language_switch_lines():
     assert READMES["en"].read_text().splitlines()[2] == "English | [Español](README.es.md)"
     assert READMES["es"].read_text().splitlines()[2] == "[English](README.md) | Español"
+    assert R.PHASES.read_text().splitlines()[2] == "English | [Español](phases.es.md)"
+    assert R.PHASES_ES.read_text().splitlines()[2] == "[English](phases.md) | Español"
+
+
+def test_readme_layout_and_footer():
+    """The overview order: pitch, hero image, demo line and key results before any method; the footer kept."""
+    for path, footer, heads in ((READMES["en"], "Developed with the assistance of AI tools.",
+                                 ["Key results", "What it does", "How it works", "How it is verified", "The panel",
+                                  "Limitations", "What is original here"]),
+                                (READMES["es"], "Desarrollado con la ayuda de herramientas de IA.",
+                                 ["Resultados principales", "Qué hace", "Cómo funciona", "Cómo se verifica", "El panel",
+                                  "Limitaciones", "Qué es aportación propia"])):
+        text = path.read_text()
+        assert text.rstrip().splitlines()[-1] == footer
+        h2 = [x[3:] for x in text.splitlines() if x.startswith("## ")]
+        assert h2[:len(heads)] == heads, h2
+        top = text.split("\n## ")[0]
+        assert "docs/img/phase7_panel_summary.png" in top and "<!-- BEGIN demo -->" in top
+        assert "```mermaid" in text and "docs/phases" in text
+
+
+def test_overview_blocks_carry_final_models_and_openings():
+    d = R.load()
+    exp = R.expected(d)
+    en, es = exp["en"][1], exp["es"][1]
+    k = en["key-results"]
+    # final (delivered) models: wind phase 2 at LEMD/LEMG, fog X-I4-hgb, icing L2, turbulence L1, contrails L1
+    for needle in ("+0.467 [+0.427, +0.503]", "+0.593 [+0.558, +0.627]", "+0.63 [+0.35, +1.30]", "+0.200 [+0.081, +0.299]",
+                   "+0.114 [+0.063, +0.182]", "AUC 0.821 [0.794, 0.847]", "AUC 0.766 [0.747, 0.782]",
+                   "+0.307 [+0.265, +0.347]", "+0.475 [+0.376, +0.552]", "partial success"):
+        assert needle in k, needle
+    assert k.startswith("- **") and k.index("- **") < k.index("| Hazard |"), "highlights come before the table"
+    # opening counts as recorded, per evaluation; «opened once» is never global
+    ver = en["verification"]
+    for row in ("| Phase 3: fog at Madrid | once |", "| Phase 4: icing | twice |", "| Phase 5: clear-air turbulence | twice |",
+                "| Phase 6 step 1: contrails (soundings) | twice", "| Phase 6 step 2: contrails (IAGOS) | three times",
+                "| Phase 7: closed test of the ten airports | once |"):
+        assert row in ver, row
+    assert "Not every test was opened only once" in ver and "No todos los tests se abrieron una sola vez" in es["verification"]
+    # per airport: final-model cells, «not evaluable» below the minimum, GCLP fog on climatology
+    ap = en["airports-skill"]
+    assert ap.count("| ") >= 12 and "not evaluable (0 events); climatology shown" in ap and "Sevilla (LEZL)" in ap
+    assert "Descriptive" in ap and "descriptivo" in es["airports-skill"]
+    # demo line is a placeholder until DEMO_URL is set; no invented address
+    assert "coming when the repository is made public" in en["demo"] and "http" not in en["demo"]
+
+
+def test_references_are_the_checked_list():
+    refs = R.overview_references("en")
+    assert refs.count("\n- ") == len(R.REFERENCES)
+    for _, au, yr, *_rest in R.REFERENCES:
+        assert f"{au} ({yr})" in refs
+    assert all(r[7] is None or r[7].startswith("10.") for r in R.REFERENCES)
+    assert "Ellrod and Knapp" not in refs  # not read for the project: the indices come from Sharman et al. (2006)
 
 
 def test_spanish_number_format():
