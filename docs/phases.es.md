@@ -264,12 +264,26 @@ Una página estática e interactiva que se regenera cada día tras la captura pr
 
 Los colores del semáforo son umbrales de presentación sin autoridad operativa: verde por debajo del 10 %, ámbar del 10 al 40 %, rojo desde el 40 %.
 
-**Rendimiento del modelo.** Descriptivo y retrospectivo, calculado después de abrir el test 2025+ (no es un contraste del plan; la verificación confirmatoria es la ventana de 2027): habilidad frente a la climatología, por ventana de plazo (9-24, 27-48 y 51-72 h), curvas de calibración y, en viento, la comparación con el conjunto IFS ENS + GEFS en bruto como «X % menos error». Las comparaciones son solo de referencia y nunca cambian la probabilidad mostrada. En viento el modelo final tiene menos error que el conjunto en bruto en 11 de 12 aeropuertos (intervalo del 95 % por encima de cero en 8), del -0.8 % al 89.3 %; son cifras descriptivas retrospectivas, no un resultado confirmatorio, y la más alta es de un solo aeropuerto (GCXO). Una celda con menos de 5 eventos en el test dice «no evaluable»: 4 de las 23 celdas de viento y niebla. La niebla no se compara con el conjunto en bruto, que no da probabilidad de visibilidad. Fuentes: `results/phase7/panel/perf_final.json`, `vs_raw.json`, `results/phase7/descriptive_final/` y `results/phase7/descriptive_raw_ens/`.
+**Rendimiento del modelo.** Descriptivo y retrospectivo, calculado después de abrir el test 2025+ (no es un contraste del plan; la verificación confirmatoria es la ventana de 2027): habilidad frente a la climatología, por ventana de plazo (9-24, 27-48 y 51-72 h), curvas de calibración y, en viento, la comparación con el conjunto IFS ENS + GEFS en bruto como «X % menos error». Las comparaciones son solo de referencia y nunca cambian la probabilidad mostrada. En viento el modelo final tiene menos error que el conjunto en bruto en 11 de 12 aeropuertos (intervalo del 95 % por encima de cero en 8), del -0.8 % al 89.3 %; son cifras descriptivas retrospectivas, no un resultado confirmatorio, y la más alta es de un solo aeropuerto (GCXO), donde refleja sobre todo un conjunto sin corregir muy malo en ese aeropuerto. Una celda con menos de 5 eventos en el test dice «no evaluable»: 4 de las 23 celdas de viento y niebla. La niebla no se compara con el conjunto en bruto, que no da probabilidad de visibilidad. Fuentes: `results/phase7/panel/perf_final.json`, `vs_raw.json`, `results/phase7/descriptive_final/` y `results/phase7/descriptive_raw_ens/`.
 
 **Límites.** La altura solo cubre de 24 a 48 h (L48) por el tiempo de descarga; el viento en altura solo existe desde FL240; el corte vertical es un perfil típico sobre un círculo máximo, no un plan de vuelo (su terreno es la celda más alta de ETOPO 2022 de cada recuadro de 0.05 grados); el engelamiento y la turbulencia están verificados solo en EE. UU. y las estelas son una exposición modelada; el viento en nudos es de miembros sin corregir; el marcador es provisional, no confirmatorio. No es un servicio de meteorología aeronáutica.
 
 De dónde sale cada número, cómo se ejecuta (`scripts/phase7_panel.py daily/build/check/zip`; `report` escribe `<root>/build_report.json`; `scripts/phase7_panel_terrain.py` descarga el terreno) y las licencias (PNOA del IGN, CC BY 4.0; ETOPO 2022 de NOAA NCEI, dominio público; OpenFreeMap, OpenMapTiles y OpenStreetMap; Natural Earth; MapLibre; GSAP; Geist): [`docs/panel.md`](panel.md) (en inglés).
 <!-- END panel -->
+
+## Fase 7: pasadas selladas y recibos
+
+Cada pasada diaria de la ventana prospectiva se sella antes de que pueda existir la observación con la que se
+puntuará. El manifiesto de la pasada (entradas, modelos y pronósticos, con su SHA-256) se sube a un repositorio de
+recibos aparte, un commit por pasada. El recibo es el registro del propio servidor de esa subida, con su sello de
+tiempo, no la fecha del commit (la fija el autor); se guarda en el repositorio con la subida siguiente. Al abrir la
+ventana se vuelve a pedir cada recibo y se compara con el manifiesto. Como salvaguarda, si una semana después de la
+primera subida un recibo ya no se pudiera recuperar, cada manifiesto lleva además un sello de tiempo RFC 3161 de su
+SHA-256, y las pasadas anteriores sin recibo recuperable se marcan como reconstruidas. El código es `awr/receipts.py`.
+
+Los tests históricos son una verificación retrospectiva con los modelos fijados antes de cada apertura de sus datos de
+test (tabla «Cómo se verifica» del [README](../README.es.md)); las pasadas selladas son la única evidencia a ciegas por
+construcción.
 
 ## Fase 7: captura del TAF oficial (enmienda E-7)
 

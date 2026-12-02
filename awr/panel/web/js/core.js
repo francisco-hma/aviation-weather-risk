@@ -28,6 +28,16 @@
   // long names that people type are accepted too: ``#lang=es&tab=route`` is ``#l=es&s=route`` (the page writes the short ones)
   const HASH_ALIASES = { lang: 'l', tab: 's', screen: 's', airport: 'ap', risk: 'r', hour: 'h', day: 'd', model: 'm', compare: 'm' };
   const THRESHOLDS = { greenBelow: 0.1, redFrom: 0.4, zoneGreenBelow: 0.05, zoneRedFrom: 0.25 };
+  /**
+   * The visible badge of the experimental layers («Experimental over Spain — verified only with US pilot reports», label ``label.experimental_spain`` of
+   * awr.panel.labels): icing and turbulence carry it wherever they are drawn, outside any fold; the other risks get ``null``.
+   */
+  const EXPERIMENTAL_RISKS = ['icing', 'turbulence'];
+  function expBadge(risk, extra) {
+    if (!EXPERIMENTAL_RISKS.includes(risk)) return null;
+    return AWR.h('span', { class: 'exp-badge' + (extra ? ' ' + extra : ''), role: 'note', 'data-risk': risk, text: AWR.t('label.experimental_spain') });
+  }
+
   Object.assign(AWR, { SCREENS, AIRPORTS, RISKS, LANGS, MAX_H, DEFAULTS, THRESHOLDS });
 
   // =================================================================== state in the URL
@@ -447,7 +457,7 @@
   Object.assign(AWR, {
     parseHash, formatHash, sig3, playNext, fmtNumber, fmtPctNumber, fmtPctLabel, fmtPctExact, fmtValid, fmtDate, esc, fill, decodePct, decodeSigned,
     semClass, zoneClass, shapeSvg, leadIndex, windowParts, reciprocal, barbSpec, barbPath, localXY, pairRunways, sketchLayout, scaleBar,
-    shownArm, switchArm, sealOf, sealClass, tileOf, FIELD1_VARIANT, FIELD2_KEY,
+    shownArm, switchArm, sealOf, sealClass, tileOf, FIELD1_VARIANT, FIELD2_KEY, EXPERIMENTAL_RISKS, expBadge,
   });
 
   if (typeof document === 'undefined') {

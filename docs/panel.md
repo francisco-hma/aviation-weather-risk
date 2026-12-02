@@ -119,7 +119,8 @@ made up over the orthophoto.
 - **Wind aloft exists only from FL240.** The wind layer has only the flight levels of the turbulence table (FL240 to FL450);
   below FL240 nothing is drawn, and the route section shows wind along the track only where there is wind.
 - **Icing and turbulence are verified only in the US** (PIREPs of the Iowa Environmental Mesonet); over Spain they carry the
-  label «verified only in the US», and FL050 and FL450 are marked as the least supported levels. Contrails are labelled
+  visible badge «Experimental over Spain — verified only with US pilot reports» (layer controls, legend, route section and strip,
+  verification rows; Spanish: «Experimental sobre España — verificado solo con reportes de piloto de EE. UU.»), and FL050 and FL450 are marked as the least supported levels. Contrails are labelled
   «modelled exposure».
 - **The vertical section is a typical profile, not a flight plan.** Climb and descent at about 3:1, with a chosen cruise
   level, along a **great circle, not an ATS route**, for a single valid hour; flight time along the route is not computed.

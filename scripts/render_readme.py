@@ -100,6 +100,14 @@ I18N = {
     },
 }
 SITE_NAME = {"LEMD": "Madrid-Barajas (LEMD)", "LEMG": "Málaga (LEMG)"}
+# Icing and clear-air turbulence over Spain: the wording is the panel's label (awr/panel/data/i18n.*.json, label.experimental_spain)
+EXPERIMENTAL = {"en": "Experimental over Spain — verified only with US pilot reports",
+                "es": "Experimental sobre España — verificado solo con reportes de piloto de EE. UU."}
+# The one airport whose «less error than the raw ensemble» is not a feature: the raw ensemble is very poor there. Never a highlight;
+# wherever it appears in a table it carries this note (checked against the results: it must be the highest figure).
+RAW_OUTLIER = "GCXO"
+RAW_OUTLIER_NOTE = {"en": "mainly reflects a very poor uncorrected ensemble at that airport",
+                    "es": "refleja sobre todo un conjunto sin corregir muy malo en ese aeropuerto"}
 
 
 def nf(n: int, lang: str = "en") -> str:
@@ -1345,7 +1353,7 @@ PANEL_TXT = {
                  "error». Comparisons are reference only and never change the probability shown. In wind the final model has "
                  "less error than the raw ensemble at {n_pos} of {n_raw} airports (95 % interval above zero at {n_ci}), from "
                  "{lo} % to {hi} %; these are descriptive retrospective figures, not a confirmatory result, and the highest belongs "
-                 "to a single airport ({top}). A cell with fewer than {min_ev} events in the test reads «not evaluable»: {n_ne} of the "
+                 "to a single airport ({top}), where it {out_note}. A cell with fewer than {min_ev} events in the test reads «not evaluable»: {n_ne} of the "
                  "{n_cells} wind and fog cells. Fog is not compared with the raw ensemble, which gives no probability of "
                  "visibility. Sources: `results/phase7/panel/perf_final.json`, `vs_raw.json`, "
                  "`results/phase7/descriptive_final/` and `results/phase7/descriptive_raw_ens/`."),
@@ -1388,7 +1396,7 @@ PANEL_TXT = {
                  "bruto como «X % menos error». Las comparaciones son solo de referencia y nunca cambian la probabilidad "
                  "mostrada. En viento el modelo final tiene menos error que el conjunto en bruto en {n_pos} de {n_raw} "
                  "aeropuertos (intervalo del 95 % por encima de cero en {n_ci}), del {lo} % al {hi} %; son cifras descriptivas "
-                 "retrospectivas, no un resultado confirmatorio, y la más alta es de un solo aeropuerto ({top}). Una celda con menos de "
+                 "retrospectivas, no un resultado confirmatorio, y la más alta es de un solo aeropuerto ({top}), donde {out_note}. Una celda con menos de "
                  "{min_ev} eventos en el test dice «no evaluable»: {n_ne} de las {n_cells} celdas de viento y niebla. La niebla "
                  "no se compara con el conjunto en bruto, que no da probabilidad de visibilidad. Fuentes: "
                  "`results/phase7/panel/perf_final.json`, `vs_raw.json`, `results/phase7/descriptive_final/` y "
@@ -1447,9 +1455,10 @@ def p7_panel_block(d: dict, lang: str = "en") -> str:
     wc = [c for c in perf_cells.values() if c["risk"] in ("wind", "fog")]
     n_ne = sum(1 for c in wc if next(w for w in c["skill_by_window"] if w["window"] == "all")["n_events"] < PANEL_MIN_EVENTS)
     perf = t["perf"].format(n_pos=sum(1 for x in pct if x > 0), n_raw=len(raw), n_ci=sum(1 for r in raw if r["ci"][0] > 0),
-                            lo=f"{min(pct):.1f}", hi=f"{max(pct):.1f}",
+                            lo=f"{min(pct):.1f}", hi=f"{max(pct):.1f}", out_note=RAW_OUTLIER_NOTE[lang],
                             top=max((c for c in pn["vs_raw"]["cells"].values() if c["risk"] == "wind" and c["status"] == "ok"),
                                     key=lambda c: c["vs_raw"]["pct_less_error"])["zone"], min_ev=PANEL_MIN_EVENTS, n_ne=n_ne, n_cells=len(wc))
+    assert f"({RAW_OUTLIER})" in perf, f"the note on {RAW_OUTLIER} is written for the highest figure, which is another airport now"
     return (t["intro"].format(n_airports=len(airports)) + "\n\n" + imgs + "\n\n"
             + t["default"].format(k=(t["all"] + f" {n_b}") if n_b == len(sw) else f"{n_b} {t['of']} {len(sw)}",
                                   n_wind=n_by("wind"), n_fog=n_by("fog"), exceptions=exceptions) + "\n\n" + t["head"] + rows + "\n"
@@ -1753,12 +1762,16 @@ def overview_results(d: dict, lang: str = "en") -> str:
     pct = [r["pct_less_error"] for r in raw]
     rawc = d["p7"]["panel"]["vs_raw"]["cells"]
     top = max((c for c in rawc.values() if c["risk"] == "wind" and c["status"] == "ok"), key=lambda c: c["vs_raw"]["pct_less_error"])["zone"]
+    assert top == RAW_OUTLIER, f"the note on {RAW_OUTLIER} is written for the highest figure, which is now {top}"
+    pct_rest = [c["vs_raw"]["pct_less_error"] for c in rawc.values() if c["risk"] == "wind" and c["status"] == "ok" and c["zone"] != RAW_OUTLIER]
+    from awr.panel.site import AIRPORT_NAMES  # the names the panel shows, read, not copied
+    out_name = f"{AIRPORT_NAMES[RAW_OUTLIER]}"
     fv = figure_values(d)
     w_md, w_mg = fv["wind_vs_raw"]["values"]["LEMD"][0], fv["wind_vs_raw"]["values"]["LEMG"][0]
     a4p = _p5_auc(m4, "mog", next(iter(s4["primary"])).split("-")[0])[0]
     hl = {"mad": h["LEMD"]["all"]["bss_clim"], "mal": h["LEMG"]["all"]["bss_clim"], "fog": deliv["bss_C"],
           "ct": s6["bss_delivered_vs_best"][0], "n_pos": sum(1 for x in pct if x > 0), "n": len(raw), "max": max(pct),
-          "min": min(pct), "top": top, "w_md": w_md, "w_mg": w_mg, "yrs": yrs,
+          "min": min(pct_rest), "max_rest": max(pct_rest), "n_rest": len(pct_rest), "out": out_name, "top": top, "w_md": w_md, "w_mg": w_mg, "yrs": yrs,
           "iag": _iagos_row(d, "primary: all years", "L1")["bss"],
           "a4p": a4p, "lv4": s4["delivered_level"], "lv4p": next(iter(s4["primary"])).split("-")[0]}
     rep_of = _p7_of(next(x for x in _p7_principal(d) if x["hazard"] == "fog" and x["kind"] == "improvement")["k_of_n"], lang)
@@ -1767,15 +1780,16 @@ def overview_results(d: dict, lang: str = "en") -> str:
             f"- **Viento en pista, frente al conjunto en bruto:** en Madrid y Málaga el modelo final tiene un {hl['w_md']:.1f} % y "
             f"un {hl['w_mg']:.1f} % menos de error de Brier que el conjunto ECMWF + NOAA en bruto (test walk-forward de la fase 2, "
             f"{hl['yrs']}); Brier skill score de {hl['mad']:+.2f} y {hl['mal']:+.2f} frente a la climatología, hasta 72 h.\n"
-            f"- **Los {hl['n']} aeropuertos:** menos error que el conjunto en bruto en {hl['n_pos']} de {hl['n']}, del "
-            f"{hl['min']:.1f} % al {hl['max']:.1f} % ({hl['top']}); cifras descriptivas retrospectivas, calculadas después de "
-            "abrir el test cerrado.\n"
+            f"- **Los {hl['n']} aeropuertos:** menos error que el conjunto en bruto en {hl['n_pos']} de {hl['n']}; en los otros "
+            f"{hl['n_rest']}, del {hl['min']:.1f} % al {hl['max_rest']:.1f} % ({hl['out']} queda fuera del rango: su cifra "
+            f"{RAW_OUTLIER_NOTE['es']}, véase la tabla); cifras descriptivas retrospectivas, calculadas después de abrir el "
+            "test cerrado.\n"
             f"- **Niebla:** Brier skill score de {hl['fog']:+.2f} en Madrid para los procedimientos de baja visibilidad de la "
             f"noche siguiente; en los aeropuertos nuevos solo {rep_of} son reportables.\n"
-            f"- **Engelamiento (PIREP de EE. UU.):** AUC de {hl['a4p']:.3f} en el modelo principal ({hl['lv4p']}) y de {a4:.3f} "
+            f"- **Engelamiento (PIREP de EE. UU.)** (*{EXPERIMENTAL['es']}*): AUC de {hl['a4p']:.3f} en el modelo principal ({hl['lv4p']}) y de {a4:.3f} "
             f"en el modelo entregado ({hl['lv4']}), frente a {a4c:.3f} de la climatología; puntuación de riesgo experimental, "
             "solo habilidad de ordenación.\n"
-            f"- **Turbulencia en aire claro (PIREP de EE. UU.):** AUC de {a5:.3f} frente a {a5c:.3f} de la climatología.\n"
+            f"- **Turbulencia en aire claro (PIREP de EE. UU.)** (*{EXPERIMENTAL['es']}*): AUC de {a5:.3f} frente a {a5c:.3f} de la climatología.\n"
             f"- **Condiciones favorables a estelas persistentes:** BSS de {hl['ct']:+.2f} frente a radiosondeos de Madrid y "
             f"{hl['iag']:+.2f} frente a la humedad medida por aviones IAGOS; no se verifica ninguna estela.\n\n")
     else:
@@ -1783,13 +1797,14 @@ def overview_results(d: dict, lang: str = "en") -> str:
             f"- **Runway wind, against the raw ensemble:** at Madrid and Málaga the final model has {hl['w_md']:.1f} % and "
             f"{hl['w_mg']:.1f} % less Brier error than the raw ECMWF + NOAA ensemble (phase-2 walk-forward test, {hl['yrs']}); "
             f"Brier skill score {hl['mad']:+.2f} and {hl['mal']:+.2f} over climatology, out to 72 h.\n"
-            f"- **All {hl['n']} airports:** less error than the raw ensemble at {hl['n_pos']} of {hl['n']}, from {hl['min']:.1f} % to "
-            f"{hl['max']:.1f} % ({hl['top']}); descriptive retrospective figures, computed after the closed test was opened.\n"
+            f"- **All {hl['n']} airports:** less error than the raw ensemble at {hl['n_pos']} of {hl['n']}; at the other {hl['n_rest']}, from "
+            f"{hl['min']:.1f} % to {hl['max_rest']:.1f} % ({hl['out']} is left out of the range: its figure {RAW_OUTLIER_NOTE['en']}, "
+            "see the table); descriptive retrospective figures, computed after the closed test was opened.\n"
             f"- **Fog:** Brier skill score {hl['fog']:+.2f} at Madrid for next night's low-visibility procedures; at the new "
             f"airports only {rep_of} are reportable.\n"
-            f"- **Icing (US PIREPs):** AUC {hl['a4p']:.3f} for the primary model ({hl['lv4p']}) and {a4:.3f} for the delivered "
+            f"- **Icing (US PIREPs)** (*{EXPERIMENTAL['en']}*): AUC {hl['a4p']:.3f} for the primary model ({hl['lv4p']}) and {a4:.3f} for the delivered "
             f"model ({hl['lv4']}), against {a4c:.3f} for climatology; an experimental risk score, ranking skill only.\n"
-            f"- **Clear-air turbulence (US PIREPs):** AUC {a5:.3f} against {a5c:.3f} for climatology.\n"
+            f"- **Clear-air turbulence (US PIREPs)** (*{EXPERIMENTAL['en']}*): AUC {a5:.3f} against {a5c:.3f} for climatology.\n"
             f"- **Conditions favourable to persistent contrails:** BSS {hl['ct']:+.2f} against Madrid radiosondes and "
             f"{hl['iag']:+.2f} against IAGOS airliner humidity; no contrail is verified.\n\n")
     if es:
@@ -1804,11 +1819,11 @@ def overview_results(d: dict, lang: str = "en") -> str:
             f"siguiente; en los demás aeropuertos, de visibilidad < 800 m | METAR (Madrid {nf(p3['n'], lang)} noches) | Madrid BSS {_p3_bss(deliv)} "
             f"(noches de oct-mar, 2022-2026)<br>Otros nueve aeropuertos: ganancia media de BSS de {fi['est']} sobre el modelo anterior "
             f"({ty}, {of(fi)} reportables) | climatología; modelo anterior |",
-            f"| Engelamiento en vuelo | Puntuación de riesgo experimental (probabilidad calibrada a la muestra PIREP) de "
+            f"| Engelamiento en vuelo | **{EXPERIMENTAL['es']}.** Puntuación de riesgo experimental (probabilidad calibrada a la muestra PIREP) de "
             f"engelamiento moderado o severo por nivel de vuelo, 24-48 h | PIREP de EE. UU. "
             f"({nf(s4['n_cases'], lang)} reportes); sin verificación sobre España | AUC {ic} (modelo entregado {hl['lv4']}); "
             f"modelo principal {hl['lv4p']}: AUC {_auc(*_p5_auc(m4, 'mog', hl['lv4p']))} | climatología, AUC {icc} |",
-            f"| Turbulencia en aire claro | Puntuación de riesgo experimental de turbulencia moderada o peor, FL240-FL445, "
+            f"| Turbulencia en aire claro | **{EXPERIMENTAL['es']}.** Puntuación de riesgo experimental de turbulencia moderada o peor, FL240-FL445, "
             f"24-48 h | PIREP de EE. UU. ({nf(int(s5['n_cases']), lang)} reportes); sin verificación sobre España | AUC {tu} "
             f"(modelo principal y entregado {s5['delivered_level']}) | climatología, AUC {tuc} |",
             f"| Condiciones favorables a estelas persistentes | Probabilidad calibrada de aire sobresaturado respecto al "
@@ -1847,11 +1862,11 @@ def overview_results(d: dict, lang: str = "en") -> str:
         f"| METAR (Madrid {nf(p3['n'], lang)} nights) | Madrid BSS {_p3_bss(deliv)} (Oct-Mar nights, 2022-2026)"
         f"<br>Nine more airports: mean BSS gain of {fi['est']} over the previous model ({ty}, {of(fi)} reportable) "
         "| climatology; previous model |",
-        f"| In-flight icing | Experimental risk score (probability calibrated to the PIREP sample) of moderate or severe icing "
+        f"| In-flight icing | **{EXPERIMENTAL['en']}.** Experimental risk score (probability calibrated to the PIREP sample) of moderate or severe icing "
         f"by flight level, 24-48 h | US pilot reports, PIREP ({nf(s4['n_cases'], lang)} reports); no verification over Spain "
         f"| AUC {ic} (delivered model {hl['lv4']}); primary model {hl['lv4p']}: AUC {_auc(*_p5_auc(m4, 'mog', hl['lv4p']))} "
         f"| climatology, AUC {icc} |",
-        f"| Clear-air turbulence | Experimental risk score of moderate or worse turbulence, FL240-FL445, 24-48 h | US PIREP "
+        f"| Clear-air turbulence | **{EXPERIMENTAL['en']}.** Experimental risk score of moderate or worse turbulence, FL240-FL445, 24-48 h | US PIREP "
         f"({nf(int(s5['n_cases']), lang)} reports); no verification over Spain | AUC {tu} (primary and delivered model "
         f"{s5['delivered_level']}) | climatology, AUC {tuc} |",
         f"| Conditions favourable to persistent contrails | Calibrated probability of ice-supersaturated air (ISSR; contrails "
@@ -1930,6 +1945,35 @@ def figure_stale(d: dict) -> list[Path]:
     return [p for p in FIGURE.values() if figure_embedded(p) != want]
 
 
+def overview_opener(d: dict, lang: str = "en") -> str:
+    """README, right under the badges: three plain lines for a reader who is not a specialist (what it is, what it is for, one
+    key result). The result is the phase-2 walk-forward figure of Madrid (the same as the first line of «Key results»)."""
+    fv = figure_values(d)
+    less = round(fv["wind_vs_raw"]["values"]["LEMD"][0])
+    years = d["p2"]["summary"]["configs_run"][d["p2"]["post"]["primary_config"]]
+    yrs = f"{years[0]}-{years[-1]}"
+    if lang == "es":
+        return (
+            "**Qué es.** Un proyecto de investigación que convierte pronósticos meteorológicos de conjunto europeos y "
+            "estadounidenses en estimaciones de riesgo para la aviación en 12 aeropuertos españoles y en el espacio aéreo "
+            "español: viento cruzado en pista, niebla, engelamiento en vuelo y turbulencia (estos dos, "
+            f"{EXPERIMENTAL['es'][0].lower() + EXPERIMENTAL['es'][1:]}) y condiciones para estelas persistentes.\n\n"
+            "**Para qué sirve.** Para comprobar con honestidad si esos pronósticos se pueden hacer más fiables que la salida "
+            "en bruto de los modelos. Es un proyecto de investigación y divulgación: no sirve para planificar vuelos.\n\n"
+            f"**Resultado clave.** Predice, con un {less} % menos de error que los pronósticos de conjunto europeo y "
+            "estadounidense sin corregir, si el viento cruzado superará el límite de la pista en Madrid-Barajas (test "
+            f"walk-forward de {yrs}: cada año se predice usando solo los anteriores).\n")
+    return (
+        "**What it is.** A research project that turns European and American ensemble weather forecasts into risk estimates "
+        "for aviation at 12 Spanish airports and in Spanish airspace: runway crosswind, fog, in-flight icing and turbulence "
+        f"(these two, {EXPERIMENTAL['en'][0].lower() + EXPERIMENTAL['en'][1:]}) and conditions for persistent contrails.\n\n"
+        "**What it is for.** To find out, and to check honestly, whether these forecasts can be made more reliable than the "
+        "raw output of the models. It is a research and educational project: not for flight planning.\n\n"
+        f"**Key result.** It predicts, with {less} % less error than the raw European and American ensemble forecasts, "
+        "whether the crosswind will exceed the runway limit at Madrid-Barajas (walk-forward test over "
+        f"{yrs}: each year is predicted using only the earlier ones).\n")
+
+
 def overview_airports(d: dict, lang: str = "en") -> str:
     """README: the final model of each surface cell of the panel, per airport (perf_final.json, vs_raw.json)."""
     from awr.panel.site import AIRPORT_NAMES  # the names the panel shows, read, not copied
@@ -1939,7 +1983,7 @@ def overview_airports(d: dict, lang: str = "en") -> str:
     perf, raw = pn["perf"]["cells"], pn["vs_raw"]["cells"]
     allw = lambda c: next(w for w in c["skill_by_window"] if w["window"] == "all")  # noqa: E731
     ev_word = (lambda n: "evento" if n == 1 else "eventos") if es else (lambda n: "event" if n == 1 else "events")
-    rows, e6, raw_p2 = [], [], []
+    rows, e6, raw_p2, outlier_name = [], [], [], ""
     for icao, name in AIRPORT_NAMES.items():
         w = perf[f"{icao}|wind"]
         a = allw(w)
@@ -1949,6 +1993,9 @@ def overview_airports(d: dict, lang: str = "en") -> str:
         if raw[f"{icao}|wind"]["vs_raw"].get("source") == "phase_2":
             raw_p2.append(icao)
             vr += " ²"
+        if icao == RAW_OUTLIER:
+            outlier_name = name
+            vr += " ⁴"
         f = perf.get(f"{icao}|fog")
         if f is None:
             fog = "sin pronóstico ³" if es else "not forecast ³"
@@ -1977,7 +2024,7 @@ def overview_airports(d: dict, lang: str = "en") -> str:
                  f"ventana prospectiva. Una celda con menos de {PANEL_MIN_EVENTS} eventos en el periodo dice «no evaluable».\n\n")
         notes = (f"¹ {' y '.join(e6)} no entraron en el test cerrado (solo prospectivos): sus cifras están fuera de la muestra "
                  f"del modelo, pero no a ciegas. ² Del test de la fase 2 ({raw_period}). ³ LEZL entrenó el modelo de niebla "
-                 "de la fase 3, así que no tiene pronóstico de niebla propio.\n")
+                 f"de la fase 3, así que no tiene pronóstico de niebla propio. ⁴ {outlier_name}: la cifra {RAW_OUTLIER_NOTE['es']}.\n")
     else:
         head = ("| Airport | Wind: BSS vs climatology | Wind: less error than the raw ensemble "
                 "| Fog (visibility < 800 m, next night): BSS vs climatology |\n|---|---|---|---|\n")
@@ -1986,7 +2033,7 @@ def overview_airports(d: dict, lang: str = "en") -> str:
                  f"with fewer than {PANEL_MIN_EVENTS} events in the period reads «not evaluable».\n\n")
         notes = (f"¹ {' and '.join(e6)} were not in the closed test (prospective only): their figures are out of sample for "
                  f"the model but not blind. ² From the phase-2 test ({raw_period}). ³ LEZL trained the phase-3 fog model, so "
-                 "it has no fog forecast of its own.\n")
+                 f"it has no fog forecast of its own. ⁴ {outlier_name}: the figure {RAW_OUTLIER_NOTE['en']}.\n")
     return intro + head + "\n".join(rows) + "\n\n" + notes
 
 
@@ -2011,6 +2058,10 @@ def overview_verification(d: dict, lang: str = "en") -> str:
     sha = hashlib.sha256(TAF_PROTOCOL.read_bytes()).hexdigest()
     if lang == "es":
         return (
+            "- **Qué es y qué no es esta evidencia.** El proyecto se construyó en pocos días, con implementación asistida por "
+            "IA. Los tests históricos son una verificación retrospectiva, con los modelos fijados antes de cada apertura de "
+            "sus datos de test; no son un preregistro a ciegas. La única evidencia realmente a ciegas es la ventana "
+            f"prospectiva que empieza el {day0.date().isoformat()}: sus recibos permiten comprobarlo.\n"
             "- **Congelado antes de puntuar.** Cada modelo, su referencia y su regla de éxito se fijaron, con su SHA-256, "
             "antes de mirar el periodo de test, salvo en las fases 1 y 2 (tests walk-forward sin reserva sellada ni "
             "registro de aperturas). No todos los tests se abrieron una sola vez: cuando una revisión obligó a "
@@ -2025,14 +2076,17 @@ def overview_verification(d: dict, lang: str = "en") -> str:
             "del test cerrado.\n"
             "- **Muestra mínima.** Una celda por debajo de la muestra mínima declarada sale como «n/r», sin p-valor; en el "
             f"panel, una celda con menos de {PANEL_MIN_EVENTS} eventos dice «no evaluable», no «sin habilidad».\n"
-            f"- **Ventana prospectiva** (en marcha desde el {day0.date().isoformat()}). Cada pasada diaria queda sellada antes "
-            "de que exista su observación: el SHA-256 de su manifiesto lleva un sello de tiempo RFC 3161 y se sube a un "
-            f"repositorio de recibos aparte. Viento: {pc.WINDOW_WEEKS} semanas, hasta el {wind_end}. Niebla: hasta el "
-            f"{fog_end}, con una sola apertura, no antes del {fog_open}.\n"
+            f"- **Ventana prospectiva** (en marcha desde el {day0.date().isoformat()}). Viento: {pc.WINDOW_WEEKS} semanas, hasta "
+            f"el {wind_end}. Niebla: hasta el {fog_end}, con una sola apertura, no antes del {fog_open}. Cada pasada diaria "
+            "se sella con un recibo antes de que exista su observación ([cómo](docs/phases.es.md#fase-7-pasadas-selladas-y-recibos)).\n"
             "- **Frente a los predictores.** Se captura cada hora el TAF oficial de los 12 aeropuertos. El protocolo de "
             "comparación se fijó antes de comparar nada ([`docs/taf_comparison_protocol.md`](docs/taf_comparison_protocol.md), "
-            f"SHA-256 `{sha[:16]}…`, sello RFC 3161); la comparación se abre en 2027.\n\n" + overview_openings(d, lang))
+            f"SHA-256 `{sha[:16]}…`); la comparación se abre en 2027.\n\n" + overview_openings(d, lang))
     return (
+        "- **What this evidence is, and is not.** The project was built in a few days, with AI-assisted implementation. The "
+        "historical tests are retrospective verification, with the models fixed before each opening of their test data; they "
+        "are not a blind pre-registration. The only truly blind evidence is the prospective window that starts on "
+        f"{day0.date().isoformat()}: its receipts make that checkable.\n"
         "- **Frozen before scoring.** Each model, its reference and its success rule were fixed, with their SHA-256, before "
         "the test period was looked at, except in phases 1 and 2 (walk-forward tests with no sealed holdout and no "
         "opening registry). Not every test was opened only once: where a review forced a reopening, this is "
@@ -2045,12 +2099,12 @@ def overview_verification(d: dict, lang: str = "en") -> str:
         f"{b['block_days_sensitivity']}-day blocks as a sensitivity; Holm correction on the four headlines of the closed test.\n"
         "- **Minimum sample.** A cell below the declared minimum sample is reported as «n/r», with no p-value; on the panel, "
         f"a cell with fewer than {PANEL_MIN_EVENTS} events reads «not evaluable», not «no skill».\n"
-        f"- **Prospective window** (running since {day0.date().isoformat()}). Each daily pass is sealed before its "
-        "observation exists: the SHA-256 of its manifest is time-stamped (RFC 3161) and pushed to a separate receipts "
-        f"repository. Wind: {pc.WINDOW_WEEKS} weeks, to {wind_end}. Fog: to {fog_end}, opened once, not before {fog_open}.\n"
+        f"- **Prospective window** (running since {day0.date().isoformat()}). Wind: {pc.WINDOW_WEEKS} weeks, to {wind_end}. Fog: to "
+        f"{fog_end}, opened once, not before {fog_open}. Each daily pass is sealed with a receipt before its observation "
+        "exists ([how](docs/phases.md#phase-7-sealed-passes-and-receipts)).\n"
         "- **Against forecasters.** The official TAF of the 12 airports is captured every hour. The comparison protocol was "
         "fixed before any comparison ([`docs/taf_comparison_protocol.md`](docs/taf_comparison_protocol.md), SHA-256 "
-        f"`{sha[:16]}…`, RFC 3161 time stamp); the comparison opens in 2027.\n\n" + overview_openings(d, lang))
+        f"`{sha[:16]}…`); the comparison opens in 2027.\n\n" + overview_openings(d, lang))
 
 
 def overview_openings(d: dict, lang: str = "en") -> str:
@@ -2415,6 +2469,7 @@ def blocks(d: dict, v: dict, lang: str = "en") -> dict[str, str]:
     # README (overview)
     b["key-results"] = overview_results(d, lang)
     b["airports-skill"] = overview_airports(d, lang)
+    b["opener"] = overview_opener(d, lang)
     b["verification"] = overview_verification(d, lang)
     b["panel-short"] = overview_panel(d, lang)
     b["limitations"] = overview_limitations(d, lang)

@@ -371,7 +371,8 @@
       onclick: () => focusPhase(ph.id) },
     h('span', { class: 'ph-icon', html: phIcon(ph.id) }),
     h('span', { class: 'ph-head' }, h('span', { class: 'ph-title', text: tx('ph.' + ph.id) }), ph.where ? h('span', { class: 'ph-where mono', text: ph.where }) : null),
-    h('span', { class: 'ph-vals' }, ph.items.map(valueChip)))));
+    h('span', { class: 'ph-vals' }, ph.items.map(valueChip)),
+    ...ph.items.map((it) => AWR.expBadge(String(it.key).replace('risk.', ''), 'sm')))));
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', tx('ph.strip'));
   }
@@ -544,7 +545,7 @@
     const plot = h('div', { class: 'rt-plot' }, canvas, svg);
     const cruiseSegs = h('div', { class: 'segs', role: 'group', 'aria-label': tx('route.cruise') }, UP.CRUISE_LEVELS.map((fl) => h('button', { type: 'button', class: 'seg' + (fl === cruise ? ' on' : ''), 'aria-pressed': fl === cruise ? 'true' : 'false', text: 'FL' + fl,
       onclick: () => { UP.ex.cr = fl; UP.writeHash(); routeChanged(true); } })));
-    const head = h('div', { class: 'rt-sec-head' }, h('h2', { text: `${t('risk.' + risk)}` }), h('span', { class: 'muted' }, tx('route.cruise')), cruiseSegs,
+    const head = h('div', { class: 'rt-sec-head' }, h('h2', { text: `${t('risk.' + risk)}` }), AWR.expBadge(risk), h('span', { class: 'muted' }, tx('route.cruise')), cruiseSegs,
       h('span', { class: 'rt-note muted', text: tx('route.profile') }));
     box.replaceChildren(head, plot, ui.readout, tableTwin(model, rows));
     drawCursor();

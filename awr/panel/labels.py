@@ -199,6 +199,7 @@ LABELS: dict[str, Label] = {x.id: x for x in (
     _l("fog_reportable", "fog_reportable"),
     _l("lemg_no_skill", "lemg_no_skill"),
     _l("lezl_descriptive", "lezl_descriptive"),
+    _l("experimental_spain", kind="D"),  # the visible badge of icing and turbulence (decision of 2 Dec 2026)
     _l("icing_us", "icing_us"),
     _l("icing_fraction", kind="D"),
     _l("icing_fl050", kind="D"),
@@ -221,8 +222,8 @@ LABELS: dict[str, Label] = {x.id: x for x in (
 
 # Mandatory labels per screen and risk (plan 4.3).  "*" = every risk of the screen.  A label that is specific to
 # some airports is in AIRPORT_LABELS and is required where that airport appears.
-_ICING = ("icing_us", "us_only", "icing_fraction", "icing_fl050", "outside_lead")
-_TURB = ("turb_us", "us_only", "turb_fraction", "turb_fl450", "outside_lead")
+_ICING = ("experimental_spain", "icing_us", "us_only", "icing_fraction", "icing_fl050", "outside_lead")
+_TURB = ("experimental_spain", "turb_us", "us_only", "turb_fraction", "turb_fl450", "outside_lead")
 _CONTRAILS = ("modelled_exposure", "issr_station", "outside_lead")
 _WIND_SURFACE = ("wind_a0", "aip_backwards", "lead_range_wind")
 _FOG_SURFACE = ("next_night", "fog_reportable")
@@ -230,7 +231,8 @@ _FOG_SURFACE = ("next_night", "fog_reportable")
 REQUIRED: dict[str, dict[str, tuple[str, ...]]] = {
     "summary": {"*": ("footer", "map_attribution", "presentation_thresholds", "twelve_of_14"),
                 "wind": ("wind_a0", "lead_range_wind"), "fog": _FOG_SURFACE,
-                "icing": ("icing_us", "icing_fraction"), "turbulence": ("turb_us", "turb_fraction"),
+                "icing": ("experimental_spain", "icing_us", "icing_fraction"),
+                "turbulence": ("experimental_spain", "turb_us", "turb_fraction"),
                 "contrails": ("modelled_exposure",)},
     "airport": {"*": ("footer", "map_attribution", "runway_sketch"),
                 "wind": _WIND_SURFACE, "fog": ("next_night",)},  # B is the default now; "only 2 of 9 airports are reportable" is a note of the test: Summary and Verification

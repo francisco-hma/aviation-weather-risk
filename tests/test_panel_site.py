@@ -300,6 +300,16 @@ def test_the_summary_carries_every_mandatory_label_in_both_languages(pages, lang
 
 
 @needs_chrome
+@pytest.mark.parametrize("fragment,min_badges", [("s=summary&l={l}", 1), ("s=verification&l={l}", 2)])
+@pytest.mark.parametrize("lang", ["en", "es"])
+def test_summary_and_verification_show_the_visible_experimental_badge(pages, fragment, min_badges, lang):
+    """Icing and turbulence: «Experimental over Spain — verified only with US pilot reports» outside the folded notes (map legend; aloft rows and reliability blocks)."""
+    dom, _ = pages(fragment.format(l=lang))
+    assert dom.count('class="exp-badge"') + dom.count('class="exp-badge sm"') >= min_badges
+    assert 'data-risk="contrails"' not in "".join(re.findall(r'<span class="exp-badge[^>]*>', dom))
+
+
+@needs_chrome
 @pytest.mark.parametrize("lang,risk,icao", [("en", "wind", "GCLP"), ("es", "wind", "GCLP"), ("en", "wind", "LEBL"), ("en", "fog", "LEMD"),
                                             ("es", "fog", "LEMD"), ("en", "fog", "LEMG"), ("en", "fog", "LEZL")])
 def test_the_airport_detail_carries_its_mandatory_labels(pages, lang, risk, icao):

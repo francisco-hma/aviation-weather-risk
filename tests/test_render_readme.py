@@ -106,6 +106,41 @@ def test_readme_layout_and_footer():
         assert "What is original here" not in text and "Qué es aportación propia" not in text
 
 
+def test_opener_is_plain_and_its_number_comes_from_the_results():
+    d = R.load()
+    exp = R.expected(d)
+    less = round(R.figure_values(d)["wind_vs_raw"]["values"]["LEMD"][0])
+    en, es = exp["en"][1]["opener"], exp["es"][1]["opener"]
+    assert f"with {less} % less error than the raw European and American ensemble forecasts" in en and "walk-forward" in en
+    assert f"con un {less} % menos de error" in es and "walk-forward" in es
+    for blk in (en, es):
+        assert blk.count("\n\n") == 2  # three short paragraphs
+        for jargon in ("BSS", "AUC", "EMOS", "Brier", "CI"):
+            assert jargon not in blk, jargon
+    assert R.EXPERIMENTAL["en"].lower() in en.lower() and R.EXPERIMENTAL["es"].lower() in es.lower()
+    # the opener sits right under the badges, before the demo line and the hero image
+    for path in READMES.values():
+        text = path.read_text()
+        assert text.index("<!-- END badges -->") < text.index("<!-- BEGIN opener -->") < text.index("<!-- BEGIN demo -->") < text.index("phase7_panel_summary.png")
+
+
+def test_honest_framing_experimental_label_and_one_line_receipts():
+    exp = R.expected(R.load())
+    for lang, needles in (("en", ("built in a few days, with AI-assisted implementation", "not a blind pre-registration", "only truly blind evidence", "its receipts make that checkable")),
+                          ("es", ("se construyó en pocos días, con implementación asistida por IA", "no son un preregistro a ciegas", "única evidencia realmente a ciegas", "sus recibos permiten comprobarlo"))):
+        ver = exp[lang][1]["verification"]
+        for n in needles:
+            assert n in ver, (lang, n)
+        assert "RFC 3161" not in ver  # the stamps are in docs/phases*.md, one line of receipts here
+        assert sum(1 for line in ver.splitlines() if "recibo" in line.lower() or "receipt" in line.lower()) == 2  # the framing line and the one receipts line
+        k = exp[lang][1]["key-results"]
+        assert k.count(R.EXPERIMENTAL[lang]) == 4, lang  # highlights (icing, turbulence) and the two table rows
+    for path, needle in ((R.PHASES, "RFC 3161"), (R.PHASES_ES, "RFC 3161")):
+        assert needle in path.read_text() and "awr/receipts.py" in path.read_text()
+    for path in READMES.values():
+        assert R.EXPERIMENTAL[R.lang_of(path)] in " ".join(R.strip_generated(path.read_text()).split()), path.name  # What it does / intro, next to icing and turbulence
+
+
 def test_overview_blocks_carry_final_models_and_openings():
     d = R.load()
     exp = R.expected(d)
@@ -317,11 +352,17 @@ def test_hazards_wording():
     for needle in ("Puntuación de riesgo experimental", "condiciones favorables a estelas persistentes", "modelo principal",
                    "modelo entregado", "solo 2 de 9", "no confirmatorios"):
         assert needle.lower() in es.lower(), needle
-    # the 89.3 % figure is always qualified as descriptive and retrospective
+    # the highest «less error than the raw ensemble» (GCXO) is never a highlight; where it appears in a table or in the record it carries its note
     for lang in ("en", "es"):
-        for name in ("key-results", "panel"):
-            blk = exp[lang][1][name]
-            assert "89.3" in blk and ("descriptive retrospective" in blk or "descriptivo" in blk or "descriptivas" in blk), (lang, name)
+        note = R.RAW_OUTLIER_NOTE[lang]
+        top = max(c["vs_raw"]["pct_less_error"] for c in R.load()["p7"]["panel"]["vs_raw"]["cells"].values()
+                  if c["risk"] == "wind" and c["status"] == "ok")
+        top_s = f"{top:.1f}"
+        b = exp[lang][1]
+        assert top_s not in b["key-results"] and top_s not in b["opener"], (lang, "the outlier is not a highlight")
+        assert note in b["key-results"], lang  # the highlight says why the range leaves GCXO out
+        assert top_s in b["airports-skill"] and "⁴ " in b["airports-skill"] and note in b["airports-skill"], lang
+        assert top_s in b["panel"] and note in b["panel"] and ("descriptive retrospective" in b["panel"] or "descriptivas" in b["panel"]), lang
     for path in (*READMES.values(), R.PHASES, R.PHASES_ES):
         text = path.read_text()
         for banned in ("physics-informed", "Calibrated 72-hour", "Probabilidades calibradas a 72", "open source", "open-source",
@@ -343,10 +384,10 @@ def test_badges_state_only_checkable_facts():
 
 def test_author_section_and_contact_slot(monkeypatch):
     for path, needles in ((READMES["en"], ("Universidad Politécnica de Madrid (UPM)", "not directed, funded or endorsed by UPM",
-                                           "Claude (implementation) and OpenAI Codex (code review and methodological audit)",
+                                           "Design, decisions and scientific judgement are the author's. Implementation was assisted by AI tools (Claude), with review by OpenAI Codex.",
                                            "**Contact:** [GitHub](https://github.com/francisco-hma)")),
                           (READMES["es"], ("Universidad Politécnica de Madrid (UPM)", "no lo dirige, no lo financia ni lo respalda",
-                                           "Claude (implementación) y OpenAI Codex (revisión de código y auditoría metodológica)",
+                                           "El diseño, las decisiones y el criterio científico son del autor. La implementación se hizo con ayuda de herramientas de IA (Claude), con revisión de OpenAI Codex.",
                                            "**Contacto:** [GitHub](https://github.com/francisco-hma)"))):
         text = path.read_text()
         tail = text[text.index("\n## About the author" if path.name == "README.md" else "\n## Sobre el autor"):]

@@ -95,8 +95,8 @@
   const BY_RISK = {
     wind: ['wind_a0', 'aip_backwards', 'lead_range_wind'],
     fog: ['next_night', 'fog_reportable', 'approx_lvp', 'lemg_no_skill', 'lezl_descriptive'],
-    icing: ['icing_us', 'us_only', 'icing_fraction', 'icing_fl050', 'outside_lead'],
-    turbulence: ['turb_us', 'us_only', 'turb_fraction', 'turb_fl450', 'outside_lead'],
+    icing: ['experimental_spain', 'icing_us', 'us_only', 'icing_fraction', 'icing_fl050', 'outside_lead'],
+    turbulence: ['experimental_spain', 'turb_us', 'us_only', 'turb_fraction', 'turb_fl450', 'outside_lead'],
     contrails: ['modelled_exposure', 'issr_station', 'outside_lead'],
   };
   let gen = 0;

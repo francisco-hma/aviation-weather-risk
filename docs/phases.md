@@ -261,12 +261,26 @@ A static, interactive page regenerated every day after the prospective capture a
 
 Traffic-light colours are presentation thresholds with no operational authority: green below 10 %, amber 10 to 40 %, red from 40 %.
 
-**Model performance.** Descriptive and retrospective, computed after the 2025+ test was opened (not a contrast of the plan; the confirmatory verification is the 2027 window): skill against climatology, by lead window (9-24, 27-48 and 51-72 h), calibration curves, and, in wind, the comparison with the raw IFS ENS + GEFS ensemble as «X % less error». Comparisons are reference only and never change the probability shown. In wind the final model has less error than the raw ensemble at 11 of 12 airports (95 % interval above zero at 8), from -0.8 % to 89.3 %; these are descriptive retrospective figures, not a confirmatory result, and the highest belongs to a single airport (GCXO). A cell with fewer than 5 events in the test reads «not evaluable»: 4 of the 23 wind and fog cells. Fog is not compared with the raw ensemble, which gives no probability of visibility. Sources: `results/phase7/panel/perf_final.json`, `vs_raw.json`, `results/phase7/descriptive_final/` and `results/phase7/descriptive_raw_ens/`.
+**Model performance.** Descriptive and retrospective, computed after the 2025+ test was opened (not a contrast of the plan; the confirmatory verification is the 2027 window): skill against climatology, by lead window (9-24, 27-48 and 51-72 h), calibration curves, and, in wind, the comparison with the raw IFS ENS + GEFS ensemble as «X % less error». Comparisons are reference only and never change the probability shown. In wind the final model has less error than the raw ensemble at 11 of 12 airports (95 % interval above zero at 8), from -0.8 % to 89.3 %; these are descriptive retrospective figures, not a confirmatory result, and the highest belongs to a single airport (GCXO), where it mainly reflects a very poor uncorrected ensemble at that airport. A cell with fewer than 5 events in the test reads «not evaluable»: 4 of the 23 wind and fog cells. Fog is not compared with the raw ensemble, which gives no probability of visibility. Sources: `results/phase7/panel/perf_final.json`, `vs_raw.json`, `results/phase7/descriptive_final/` and `results/phase7/descriptive_raw_ens/`.
 
 **Limits.** Altitude covers 24 to 48 h only (L48) because of the download time; wind aloft exists only from FL240; the vertical section is a typical profile along a great circle, not a flight plan (its terrain is the highest ETOPO 2022 cell of each 0.05 degree box); icing and turbulence are verified only in the US and contrails are a modelled exposure; wind in knots is uncorrected members; the scoreboard is provisional, not confirmatory. Not an aeronautical meteorological service.
 
 Where each number comes from, how to run it (`scripts/phase7_panel.py daily/build/check/zip`; `report` writes `<root>/build_report.json`; `scripts/phase7_panel_terrain.py` downloads the terrain) and the licences (PNOA of the IGN, CC BY 4.0; ETOPO 2022 of NOAA NCEI, public domain; OpenFreeMap, OpenMapTiles and OpenStreetMap; Natural Earth; MapLibre; GSAP; Geist): [`docs/panel.md`](panel.md).
 <!-- END panel -->
+
+## Phase 7: sealed passes and receipts
+
+Every daily pass of the prospective window is sealed before the observation it will be scored against can exist. The
+manifest of the pass (its inputs, models and forecasts, with their SHA-256) is committed and pushed to a separate
+receipts repository, one commit per pass. The receipt is the server's own record of that push, with its time stamp, not
+the commit date (the author sets that date); it is kept in the repository with the next push. When the window is
+opened, each receipt is requested again and compared with the manifest. As a safeguard, if a receipt could no longer be
+retrieved a week after the first push, every manifest also carries an RFC 3161 time stamp of its SHA-256, and the
+earlier passes without a recoverable receipt are marked as reconstructed. The code is `awr/receipts.py`.
+
+The historical tests are retrospective verification with the models fixed before each opening of their test data
+(table «How it is verified» of the [README](../README.md)); the sealed passes are the only evidence that is blind by
+construction.
 
 ## Phase 7: official TAF capture (amendment E-7)
 

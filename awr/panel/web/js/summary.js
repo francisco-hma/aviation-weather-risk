@@ -234,8 +234,8 @@
     return h('section', { class: 'notes', 'aria-label': t('summary.notes') }, h('h2', { text: t('summary.notes') }),
       block(t('risk.wind'), [t('label.wind_a0'), t('label.aip_backwards'), t('label.lead_range_wind')]),
       block(t('risk.fog'), [t('label.next_night'), t('label.fog_reportable'), ap('LEMG', t('label.lemg_no_skill')), ap('LEZL', t('label.lezl_descriptive'))]),
-      block(t('risk.icing'), [t('label.icing_us'), t('label.icing_fraction'), t('label.us_only')]),
-      block(t('risk.turbulence'), [t('label.turb_us'), t('label.turb_fraction')]),
+      block(t('risk.icing'), [h('li', {}, AWR.expBadge('icing')), t('label.icing_us'), t('label.icing_fraction'), t('label.us_only')]),
+      block(t('risk.turbulence'), [h('li', {}, AWR.expBadge('turbulence')), t('label.turb_us'), t('label.turb_fraction')]),
       block(t('risk.contrails'), [t('label.modelled_exposure')]),
       h('p', { class: 'small', text: t('label.twelve_of_14') }));
   }
@@ -415,7 +415,8 @@
     box.replaceChildren(...kids);
     const lg = document.getElementById('maplegend');
     if (lg) lg.replaceChildren(h('p', { text: t('summary.legend.marks') }),
-      cr.available && cr.on ? h('p', { text: t(cr.risk === 'icing' ? 'summary.legend.bg_icing' : 'summary.legend.bg_turb', { fl }) }) : null);
+      cr.available && cr.on ? h('p', { text: t(cr.risk === 'icing' ? 'summary.legend.bg_icing' : 'summary.legend.bg_turb', { fl }) }) : null,
+      cr.available && cr.on ? AWR.expBadge(cr.risk) : null);
   }
 
   function cruiseControl(box) {

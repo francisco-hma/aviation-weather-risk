@@ -268,3 +268,9 @@ test('the film goes hour by hour, skips the hours with no product and stops at 7
   assert.equal(AWR.playNext(20, 72, 3, null), 23); // reduced motion: jumps
   assert.equal(AWR.playNext(70, 72, 1, (n) => n < 70), null);
 });
+
+// ---------------------------------------------------------------- the badge of the experimental layers
+test('only icing and turbulence carry the «Experimental over Spain» badge', () => {
+  assert.deepEqual(AWR.EXPERIMENTAL_RISKS, ['icing', 'turbulence']);
+  for (const risk of ['wind', 'fog', 'contrails', undefined]) assert.equal(AWR.expBadge(risk), null);
+});

@@ -250,6 +250,19 @@ def test_every_screen_carries_the_footer():
             assert "footer" in labels.required(screen, risk)
 
 
+def test_experimental_over_spain_badge_goes_with_icing_and_turbulence_only():
+    """Decision of 2 Dec 2026: icing and turbulence over Spain are «Experimental over Spain — verified only with US pilot reports», in both languages."""
+    assert EN["label.experimental_spain"] == "Experimental over Spain — verified only with US pilot reports"
+    assert ES["label.experimental_spain"].startswith("Experimental sobre España — verificado solo con")
+    assert labels.LABELS["experimental_spain"].kind == "D"
+    for screen in ("summary", "enroute", "route", "verification"):
+        for risk in ("icing", "turbulence"):
+            assert "experimental_spain" in labels.required(screen, risk), (screen, risk)
+        for risk in ("wind", "fog", "contrails"):
+            if risk in labels.SCREEN_RISKS[screen]:
+                assert "experimental_spain" not in labels.required(screen, risk), (screen, risk)
+
+
 def test_plan_4_3_label_per_risk():
     assert {"icing_us", "icing_fraction", "icing_fl050", "outside_lead"} <= set(labels.required("enroute", "icing"))
     assert {"turb_us", "turb_fraction", "turb_fl450"} <= set(labels.required("enroute", "turbulence"))

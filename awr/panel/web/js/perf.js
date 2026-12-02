@@ -149,7 +149,7 @@
     };
     if (sel) sel.addEventListener('change', paint);
     paint();
-    box.append(h('div', { class: 'rel-head' }, h('h3', { text: t('risk.' + risk) }), sel), body, cap);
+    box.append(h('div', { class: 'rel-head' }, h('h3', { text: t('risk.' + risk) }), AWR.expBadge(risk), sel), body, cap);
     return box;
   }
 

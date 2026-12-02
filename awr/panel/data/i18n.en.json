@@ -73,6 +73,7 @@
  "label.aip_backwards": "@import:aip_backwards",
  "label.approx_lvp": "@import:approx_lvp",
  "label.descriptive_not_test": "descriptive, not a test",
+ "label.experimental_spain": "Experimental over Spain — verified only with US pilot reports",
  "label.fog_reportable": "@import:fog_reportable",
  "label.footer": "@import:footer",
  "label.great_circle": "great circle, not an ATS route",

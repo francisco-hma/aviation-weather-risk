@@ -33,8 +33,8 @@
   // The mandatory labels of plan 4.3 per screen and risk: the same table as awr.panel.labels.REQUIRED (a test compares them).  The footer is
   // the page's; the attribution is written under the map; the rest goes in the one folded "Notes" block of each screen.
   const RISK_LABELS = {
-    icing: ['icing_us', 'us_only', 'icing_fraction', 'icing_fl050', 'outside_lead'],
-    turbulence: ['turb_us', 'us_only', 'turb_fraction', 'turb_fl450', 'outside_lead'],
+    icing: ['experimental_spain', 'icing_us', 'us_only', 'icing_fraction', 'icing_fl050', 'outside_lead'],
+    turbulence: ['experimental_spain', 'turb_us', 'us_only', 'turb_fraction', 'turb_fl450', 'outside_lead'],
     contrails: ['modelled_exposure', 'issr_station', 'outside_lead'],
   };
   const LABELS = {
@@ -491,12 +491,19 @@
     const link = h('button', { type: 'button', class: 'up-verif', title: tx('up.verification'), 'aria-label': tx('up.verification'), html: ICON_SHIELD, onclick: () => AWR.setState({ screen: 'verification' }, true) });
     return h('section', { class: 'up-legend', 'aria-label': t('legend.title') },
       h('div', { class: 'up-legend-head' }, h('h2', { text: t('legend.title') }), link),
+      h('div', { class: 'up-expslot' }, AWR.expBadge(UP.ex.lay)),
       h('div', { class: 'up-bandticks', 'aria-hidden': 'true' }, BANDS.map((v) => h('span', { style: `left:${v * 100}%`, text: AWR.num(v * 100, 0) + ' %' }))),
       h('div', { class: 'up-colorbar', style: `background:${grad}`, role: 'img', 'aria-label': t('enroute.colorbar') },
         h('i', { style: `left:${BANDS[0] * 100}%` }), h('i', { style: `left:${BANDS[1] * 100}%` })),
       h('div', { class: 'up-colorticks', 'aria-hidden': 'true' }, [0, 100].map((v) => h('span', { style: `left:${v}%`, text: AWR.num(v, 0) + ' %' }))),
       h('p', { class: 'up-hatchrow' }, h('span', { class: 'up-hatchsw', 'aria-hidden': 'true' }), t('enroute.hatched')));
   };
+
+  /** The legend is built once; its badge slot follows the layer chosen (icing and turbulence carry it, contrails do not). */
+  function syncLegendBadge(risk) {
+    if (typeof document === 'undefined') return;
+    document.querySelectorAll('.up-legend .up-expslot').forEach((slot) => { const b = AWR.expBadge(risk); slot.replaceChildren(...(b ? [b] : [])); });
+  }
 
   /** Risk buttons, level buttons, opacity and the wind switch.  ``on(what)`` is told what changed: ``risk``, ``level``, ``opacity``, ``wind``. */
   UP.layerControls = function (upper, opts, on) {
@@ -510,6 +517,7 @@
     const levelBtn = (lv) => h('button', { type: 'button', class: 'seg' + (lv === level ? ' on' : ''), 'aria-pressed': lv === level ? 'true' : 'false', text: levelText(risk, lv),
       onclick: () => { if (lv === level) return; ex.fl = lv; UP.writeHash(); on('level'); } });
     const kids = [h('div', { class: 'segs', role: 'group', 'aria-label': opts.groupLabel || t('enroute.layer') }, RISKS.map(riskBtn)),
+      AWR.expBadge(risk),
       h('div', { class: 'segs', role: 'group', 'aria-label': t('enroute.level') }, levels.map(levelBtn))];
     const windLevels = AWR.wind ? AWR.wind.levels(upper) : [];
     const hasWind = level !== null && windLevels.includes(flOf(risk, level));
@@ -520,6 +528,7 @@
       op.addEventListener('input', () => { ex.op = Number(op.value); UP.writeHash(); on('opacity'); });
       kids.push(h('label', { class: 'fld', for: 'up-opacity' }, t('enroute.opacity'), op));
     }
+    syncLegendBadge(risk);
     return kids;
   };
 

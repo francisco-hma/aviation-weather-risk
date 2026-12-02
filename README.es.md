@@ -6,6 +6,20 @@
 ![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab) ![Licencia MIT](https://img.shields.io/badge/license-MIT-green) [![CI](https://github.com/francisco-hma/aviation-weather-risk/actions/workflows/ci.yml/badge.svg)](https://github.com/francisco-hma/aviation-weather-risk/actions/workflows/ci.yml) ![Aeropuertos 12](https://img.shields.io/badge/airports-12-informational) ![Peligros 5](https://img.shields.io/badge/hazards-5-informational) ![Idiomas EN/ES](https://img.shields.io/badge/languages-EN%20%7C%20ES-informational)
 <!-- END badges -->
 
+<!-- BEGIN opener -->
+**Qué es.** Un proyecto de investigación que convierte pronósticos meteorológicos de conjunto europeos y estadounidenses en estimaciones de riesgo para la aviación en 12 aeropuertos españoles y en el espacio aéreo español: viento cruzado en pista, niebla, engelamiento en vuelo y turbulencia (estos dos, experimental sobre España — verificado solo con reportes de piloto de EE. UU.) y condiciones para estelas persistentes.
+
+**Para qué sirve.** Para comprobar con honestidad si esos pronósticos se pueden hacer más fiables que la salida en bruto de los modelos. Es un proyecto de investigación y divulgación: no sirve para planificar vuelos.
+
+**Resultado clave.** Predice, con un 30 % menos de error que los pronósticos de conjunto europeo y estadounidense sin corregir, si el viento cruzado superará el límite de la pista en Madrid-Barajas (test walk-forward de 2022-2026: cada año se predice usando solo los anteriores).
+<!-- END opener -->
+
+<!-- BEGIN demo -->
+**Demo en vivo:** llegará cuando el repositorio se haga público.
+<!-- END demo -->
+
+![El panel de 72 horas: tabla de semáforo de los 12 aeropuertos y las capas en crucero sobre España](docs/img/phase7_panel_summary.png)
+
 Proyecto de investigación independiente que combina física de la atmósfera, predicción meteorológica por conjuntos,
 post-procesado estadístico y aprendizaje automático para estimar peligros meteorológicos para la aviación en 12
 aeropuertos españoles y en el espacio aéreo español. Convierte las predicciones por conjuntos del ECMWF y de NOAA en
@@ -15,16 +29,10 @@ panel interactivo.
 El horizonte de predicción depende del peligro: viento en pista cada 3 horas hasta 72 horas, niebla la noche
 siguiente, engelamiento y turbulencia en aire claro de 24 a 48 horas vista, y condiciones favorables a estelas
 persistentes de 24 a 36 horas vista. Viento, niebla y aire sobresaturado de hielo son probabilidades calibradas;
-engelamiento y turbulencia son puntuaciones de riesgo experimentales, verificadas solo en cuanto a su capacidad de
-ordenar los casos y solo con reportes de piloto de EE. UU.
+engelamiento y turbulencia son puntuaciones de riesgo experimentales (*Experimental sobre España — verificado solo con
+reportes de piloto de EE. UU.*), verificadas solo en cuanto a su capacidad de ordenar los casos.
 
 Proyecto independiente de un estudiante de Ingeniería Aeroespacial.
-
-![El panel de 72 horas: tabla de semáforo de los 12 aeropuertos y las capas en crucero sobre España](docs/img/phase7_panel_summary.png)
-
-<!-- BEGIN demo -->
-**Demo en vivo:** llegará cuando el repositorio se haga público.
-<!-- END demo -->
 
 ![Resultados principales: error del viento frente al conjunto en bruto, AUC de engelamiento y turbulencia frente a reportes de piloto de EE. UU. y habilidad para las condiciones favorables a estelas persistentes; resultados históricos](docs/img/key_results.es.png)
 
@@ -36,18 +44,18 @@ Proyecto independiente de un estudiante de Ingeniería Aeroespacial.
 
 <!-- BEGIN key-results -->
 - **Viento en pista, frente al conjunto en bruto:** en Madrid y Málaga el modelo final tiene un 30.0 % y un 16.4 % menos de error de Brier que el conjunto ECMWF + NOAA en bruto (test walk-forward de la fase 2, 2022-2026); Brier skill score de +0.47 y +0.59 frente a la climatología, hasta 72 h.
-- **Los 12 aeropuertos:** menos error que el conjunto en bruto en 11 de 12, del -0.8 % al 89.3 % (GCXO); cifras descriptivas retrospectivas, calculadas después de abrir el test cerrado.
+- **Los 12 aeropuertos:** menos error que el conjunto en bruto en 11 de 12; en los otros 11, del -0.8 % al 38.0 % (Tenerife Norte queda fuera del rango: su cifra refleja sobre todo un conjunto sin corregir muy malo en ese aeropuerto, véase la tabla); cifras descriptivas retrospectivas, calculadas después de abrir el test cerrado.
 - **Niebla:** Brier skill score de +0.20 en Madrid para los procedimientos de baja visibilidad de la noche siguiente; en los aeropuertos nuevos solo 2 de 9 son reportables.
-- **Engelamiento (PIREP de EE. UU.):** AUC de 0.807 en el modelo principal (L1) y de 0.821 en el modelo entregado (L2), frente a 0.720 de la climatología; puntuación de riesgo experimental, solo habilidad de ordenación.
-- **Turbulencia en aire claro (PIREP de EE. UU.):** AUC de 0.766 frente a 0.637 de la climatología.
+- **Engelamiento (PIREP de EE. UU.)** (*Experimental sobre España — verificado solo con reportes de piloto de EE. UU.*): AUC de 0.807 en el modelo principal (L1) y de 0.821 en el modelo entregado (L2), frente a 0.720 de la climatología; puntuación de riesgo experimental, solo habilidad de ordenación.
+- **Turbulencia en aire claro (PIREP de EE. UU.)** (*Experimental sobre España — verificado solo con reportes de piloto de EE. UU.*): AUC de 0.766 frente a 0.637 de la climatología.
 - **Condiciones favorables a estelas persistentes:** BSS de +0.31 frente a radiosondeos de Madrid y +0.48 frente a la humedad medida por aviones IAGOS; no se verifica ninguna estela.
 
 | Peligro | Qué se pronostica | Verificado con | Habilidad del modelo final (IC 95 %) | Referencia |
 |---|---|---|---|---|
 | Viento cruzado y de cola | Probabilidad calibrada de que se supere el límite de viento cruzado o de cola de la pista según el AIP, cada 3 h hasta 72 h | METAR (Madrid 24 065 y Málaga 34 458 casos) | Madrid BSS +0.467 [+0.427, +0.503] · Málaga BSS +0.593 [+0.558, +0.627] (2022-2026)<br>Otros diez aeropuertos: ganancia media de BSS de +0.63 [+0.35, +1.30] sobre el modelo anterior (2025-26, 8 de 10 reportables) | climatología; modelo anterior |
 | Niebla y baja visibilidad | Probabilidad calibrada de procedimientos de baja visibilidad en Madrid la noche siguiente; en los demás aeropuertos, de visibilidad < 800 m | METAR (Madrid 790 noches) | Madrid BSS +0.200 [+0.081, +0.299] (noches de oct-mar, 2022-2026)<br>Otros nueve aeropuertos: ganancia media de BSS de +0.114 [+0.063, +0.182] sobre el modelo anterior (2025-26, 2 de 9 reportables) | climatología; modelo anterior |
-| Engelamiento en vuelo | Puntuación de riesgo experimental (probabilidad calibrada a la muestra PIREP) de engelamiento moderado o severo por nivel de vuelo, 24-48 h | PIREP de EE. UU. (3 979 reportes); sin verificación sobre España | AUC 0.821 [0.794, 0.847] (modelo entregado L2); modelo principal L1: AUC 0.807 [0.782, 0.834] | climatología, AUC 0.720 [0.687, 0.756] |
-| Turbulencia en aire claro | Puntuación de riesgo experimental de turbulencia moderada o peor, FL240-FL445, 24-48 h | PIREP de EE. UU. (14 148 reportes); sin verificación sobre España | AUC 0.766 [0.747, 0.782] (modelo principal y entregado L1) | climatología, AUC 0.637 [0.613, 0.661] |
+| Engelamiento en vuelo | **Experimental sobre España — verificado solo con reportes de piloto de EE. UU..** Puntuación de riesgo experimental (probabilidad calibrada a la muestra PIREP) de engelamiento moderado o severo por nivel de vuelo, 24-48 h | PIREP de EE. UU. (3 979 reportes); sin verificación sobre España | AUC 0.821 [0.794, 0.847] (modelo entregado L2); modelo principal L1: AUC 0.807 [0.782, 0.834] | climatología, AUC 0.720 [0.687, 0.756] |
+| Turbulencia en aire claro | **Experimental sobre España — verificado solo con reportes de piloto de EE. UU..** Puntuación de riesgo experimental de turbulencia moderada o peor, FL240-FL445, 24-48 h | PIREP de EE. UU. (14 148 reportes); sin verificación sobre España | AUC 0.766 [0.747, 0.782] (modelo principal y entregado L1) | climatología, AUC 0.637 [0.613, 0.661] |
 | Condiciones favorables a estelas persistentes | Probabilidad calibrada de aire sobresaturado respecto al hielo (ISSR; no se pronostican estelas) a 300, 250 y 200 hPa, 24-36 h | humedad: radiosondeos de Madrid (2 753 casos) y aviones IAGOS (1 063 tramos); ninguna estela observada | BSS +0.307 [+0.265, +0.347] (sondeos) · +0.475 [+0.376, +0.552] (IAGOS) | climatología |
 
 BSS: Brier skill score frente a la referencia (0 = no mejora a la referencia, 1 = perfecto). AUC: lo bien que la probabilidad ordena los sucesos reportados por encima de los no sucesos (0.5 = azar). Intervalos al 95 % por bootstrap por bloques. «Modelo anterior»: el procedimiento de la fase que se evaluó antes en esos aeropuertos. «Probabilidad calibrada»: se comprobó que las probabilidades pronosticadas coinciden con la frecuencia observada. «Puntuación de riesgo experimental»: solo se comprobó cómo ordena los casos, contra reportes de piloto de EE. UU.; no se afirma calibración sobre la atmósfera ni habilidad sobre España. «Modelo principal»: el declarado de antemano; «modelo entregado»: el elegido en validación.
@@ -69,13 +77,13 @@ El modelo que muestra hoy el panel, celda a celda, del 2025-01-01 al 2026-11-30.
 | Alicante-Elche (LEAL) | +0.13 [+0.07, +0.19] | 10.5 % [-2.4, 24.3] | no evaluable (1 evento) |
 | Gran Canaria (GCLP) | +0.15 [-0.04, +0.27] | 25.7 % [-3.6, 49.2] | no evaluable (0 eventos); se muestra la climatología |
 | Tenerife Sur (GCTS) | +0.00 [-0.01, +0.02] | 2.6 % [1.0, 4.4] | no evaluable (1 evento) |
-| Tenerife Norte (GCXO) | +0.09 [-0.05, +0.17] | 89.3 % [83.5, 94.0] | +0.14 [+0.10, +0.18] (86 eventos) |
+| Tenerife Norte (GCXO) | +0.09 [-0.05, +0.17] | 89.3 % [83.5, 94.0] ⁴ | +0.14 [+0.10, +0.18] (86 eventos) |
 | Valencia (LEVC) | +0.13 [+0.03, +0.21] | 9.3 % [2.0, 16.1] | no evaluable (3 eventos) |
 | Sevilla (LEZL) | +0.38 [+0.30, +0.45] | -0.8 % [-8.3, 6.2] | sin pronóstico ³ |
 | Bilbao (LEBB) | +0.40 [+0.30, +0.47] | 3.2 % [-0.6, 6.6] | +0.04 [-0.03, +0.09] (18 eventos) |
 | Ibiza (LEIB) | +0.59 [+0.55, +0.62] | 38.0 % [33.9, 41.9] | +0.01 [-0.01, +0.04] (6 eventos) |
 
-¹ LEMD y LEMG no entraron en el test cerrado (solo prospectivos): sus cifras están fuera de la muestra del modelo, pero no a ciegas. ² Del test de la fase 2 (2022-2026). ³ LEZL entrenó el modelo de niebla de la fase 3, así que no tiene pronóstico de niebla propio.
+¹ LEMD y LEMG no entraron en el test cerrado (solo prospectivos): sus cifras están fuera de la muestra del modelo, pero no a ciegas. ² Del test de la fase 2 (2022-2026). ³ LEZL entrenó el modelo de niebla de la fase 3, así que no tiene pronóstico de niebla propio. ⁴ Tenerife Norte: la cifra refleja sobre todo un conjunto sin corregir muy malo en ese aeropuerto.
 <!-- END airports-skill -->
 
 Los modelos principales preregistrados, las comparaciones de métodos y todas las salvedades, fase a fase:
@@ -116,7 +124,8 @@ Los modelos principales preregistrados, las comparaciones de métodos y todas la
 ## Qué hace
 
 - **Cinco peligros.** Viento cruzado y de cola frente a los límites de cada pista, niebla y baja visibilidad,
-  engelamiento en vuelo, turbulencia en aire claro y condiciones favorables a estelas de condensación persistentes.
+  engelamiento en vuelo y turbulencia en aire claro (ambos *Experimental sobre España — verificado solo con reportes
+  de piloto de EE. UU.*) y condiciones favorables a estelas de condensación persistentes.
 - **Dónde.** 12 aeropuertos españoles para los peligros en superficie; niveles de vuelo sobre la Península,
   Baleares y Canarias para los peligros en altura.
 - **Con cuánta antelación.** Cada 3 horas hasta 72 horas en viento, la noche siguiente en niebla, de 24 a 48
@@ -161,13 +170,14 @@ flowchart LR
 ## Cómo se verifica
 
 <!-- BEGIN verification -->
+- **Qué es y qué no es esta evidencia.** El proyecto se construyó en pocos días, con implementación asistida por IA. Los tests históricos son una verificación retrospectiva, con los modelos fijados antes de cada apertura de sus datos de test; no son un preregistro a ciegas. La única evidencia realmente a ciegas es la ventana prospectiva que empieza el 2026-12-03: sus recibos permiten comprobarlo.
 - **Congelado antes de puntuar.** Cada modelo, su referencia y su regla de éxito se fijaron, con su SHA-256, antes de mirar el periodo de test, salvo en las fases 1 y 2 (tests walk-forward sin reserva sellada ni registro de aperturas). No todos los tests se abrieron una sola vez: cuando una revisión obligó a reabrir uno, se dice, con el motivo y con los resultados de cada apertura (tabla de abajo y [`docs/phases.es.md`](docs/phases.es.md)).
 - **Fuera de muestra.** Madrid y Málaga: test walk-forward por años (2022-2026). Los otros diez aeropuertos: un test cerrado del 2025-01-01 al 2026-11-30, en custodia hasta abrirse una sola vez (2026-12-02).
 - **Referencias que hay que batir.** Climatología walk-forward (construida solo con el pasado), persistencia, el conjunto en bruto y el modelo anterior.
 - **Incertidumbre.** Bootstrap por bloques de 7 días (10 000 remuestreos), con bloques de 14 días como sensibilidad; corrección de Holm en los cuatro titulares del test cerrado.
 - **Muestra mínima.** Una celda por debajo de la muestra mínima declarada sale como «n/r», sin p-valor; en el panel, una celda con menos de 5 eventos dice «no evaluable», no «sin habilidad».
-- **Ventana prospectiva** (en marcha desde el 2026-12-03). Cada pasada diaria queda sellada antes de que exista su observación: el SHA-256 de su manifiesto lleva un sello de tiempo RFC 3161 y se sube a un repositorio de recibos aparte. Viento: 46 semanas, hasta el 2027-10-20. Niebla: hasta el 2028-03-31, con una sola apertura, no antes del 2028-04-03.
-- **Frente a los predictores.** Se captura cada hora el TAF oficial de los 12 aeropuertos. El protocolo de comparación se fijó antes de comparar nada ([`docs/taf_comparison_protocol.md`](docs/taf_comparison_protocol.md), SHA-256 `24fe1fd3173eee62…`, sello RFC 3161); la comparación se abre en 2027.
+- **Ventana prospectiva** (en marcha desde el 2026-12-03). Viento: 46 semanas, hasta el 2027-10-20. Niebla: hasta el 2028-03-31, con una sola apertura, no antes del 2028-04-03. Cada pasada diaria se sella con un recibo antes de que exista su observación ([cómo](docs/phases.es.md#fase-7-pasadas-selladas-y-recibos)).
+- **Frente a los predictores.** Se captura cada hora el TAF oficial de los 12 aeropuertos. El protocolo de comparación se fijó antes de comparar nada ([`docs/taf_comparison_protocol.md`](docs/taf_comparison_protocol.md), SHA-256 `24fe1fd3173eee62…`); la comparación se abre en 2027.
 
 | Evaluación | Veces que se abrió el test | Nota |
 |---|---|---|
@@ -359,8 +369,8 @@ UPM no lo dirige, no lo financia ni lo respalda.
 Intereses de investigación: ingeniería computacional, aviación, modelización atmosférica, aprendizaje automático y
 predicción probabilística.
 
-Desarrollado con la ayuda de herramientas de IA: Claude (implementación) y OpenAI Codex (revisión de código y
-auditoría metodológica).
+El diseño, las decisiones y el criterio científico son del autor. La implementación se hizo con ayuda de herramientas
+de IA (Claude), con revisión de OpenAI Codex.
 
 <!-- BEGIN contact -->
 **Contacto:** [GitHub](https://github.com/francisco-hma) · [LinkedIn](https://www.linkedin.com/in/francisco-heras-mart%C3%ADnez-amo-4069b93b8)

@@ -156,3 +156,10 @@ svg .hist-hit:hover, svg .hist-hit:focus-visible { fill: var(--text); fill-opaci
 .rt-section table { border-collapse: collapse; margin-top: var(--sp-2); font-family: var(--font-mono); font-size: var(--fs-xs); }
 .rt-section th, .rt-section td { padding: 2px var(--sp-3); text-align: right; border-bottom: 1px solid var(--line); }
 .rt-section th:first-child { text-align: left; }
+/* The badge of the experimental layers (icing, turbulence): a solid pill, always visible, never behind a fold (label.experimental_spain). */
+.exp-badge { display: inline-block; padding: 2px var(--sp-2); border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: var(--surface-2); color: var(--text); font-size: var(--fs-xs); font-weight: 600; line-height: 1.35; }
+.exp-badge.sm { display: block; width: fit-content; max-width: 100%; margin-top: var(--sp-1); font-size: 11px; font-weight: 500; border-radius: var(--radius-sm); }
+.up-expslot { margin: 0 0 var(--sp-2); }
+.up-expslot:empty { display: none; }
+.maplegend .exp-badge { display: block; width: fit-content; max-width: 100%; margin-top: 4px; font-size: 11px; }
+.rel-head .exp-badge { margin-left: var(--sp-1); }

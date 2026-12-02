@@ -350,7 +350,7 @@
           td = h('td', { class: 'mx', title: rawTitle(c, lang, pick(c.reason, lang)) }, h('div', { class: 'mx-c' }, aucEl(l).firstChild, h('b', { class: 'mx-n', text: num(l.shown, 2) }), h('span', { class: 'mx-chip raw', text: `${t('cmp.auc_raw')} ${num(l.raw, 2)}` }), whereChip(C.where(risk)),
             h('span', { class: 'sr-only', text: t('cmp.raw_auc', { a: num(l.shown, 2), b: num(l.raw, 2) }) })));
         } else td = h('td', { class: 'mx mx-none', title: rawTitle(c, lang, pick(c.reason, lang)) }, h('span', { class: 'mx-na', text: t('cmp.na') }));
-        altRows.push(h('tr', { 'data-risk': risk }, h('th', { scope: 'row', class: 'ap-col', text: t('risk.' + risk) + suffix }), td));
+        altRows.push(h('tr', { 'data-risk': risk }, h('th', { scope: 'row', class: 'ap-col' }, t('risk.' + risk) + suffix, AWR.expBadge(risk, 'sm')), td));
       }
     }
     const alt = h('div', { class: 'cmp-risk cmp-alt', id: 'v-alt' }, h('h3', { text: t('cmp.alt_title') }),

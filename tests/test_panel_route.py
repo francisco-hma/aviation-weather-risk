@@ -234,6 +234,23 @@ def test_the_notes_are_one_folded_block_per_screen_and_the_wind_says_when_there_
 
 
 @needs_chrome
+@pytest.mark.parametrize("lang", ["en", "es"])
+@pytest.mark.parametrize("screen,fragment", [("enroute", "s=enroute&h=30&l={l}&lay={r}"), ("route", "s=route&from=LEMD&to=GCLP&h=30&l={l}&lay={r}")])
+def test_icing_and_turbulence_wear_the_visible_experimental_badge_and_contrails_do_not(pages, screen, fragment, lang):
+    """Item 4 of 2 Dec 2026: «Experimental over Spain — verified only with US pilot reports», outside any fold, on the layer controls, the legend and (route) the section."""
+    for risk in ("icing", "turbulence", "contrails"):
+        dom, text = pages(fragment.format(l=lang, r=risk))
+        shown = dom.count('class="exp-badge"')
+        if risk == "contrails":
+            assert shown == 0 and (screen == "route" or 'class="exp-badge' not in dom), (screen, lang)  # (the route strip names icing and turbulence whatever the layer: small badges there)
+            continue
+        want = 3 if screen == "route" else 2  # controls + legend (+ the section of the route screen); the route strip adds its own small badges
+        assert shown >= want, (screen, risk, lang, shown)
+        assert f'data-risk="{risk}"' in dom
+        assert _expected("label.experimental_spain", lang) in text
+
+
+@needs_chrome
 def test_the_enroute_screen_says_when_there_is_no_field_for_the_hour(pages):
     _, text = pages("s=enroute&lay=contrails&h=60")
     assert _squash("No field for this hour") in text  # contrails are drawn around +24 h and +36 h only: nothing is drawn, never extrapolated
