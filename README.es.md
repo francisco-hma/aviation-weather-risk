@@ -169,6 +169,7 @@ Atribución exacta de cada fuente: [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.
 <!-- BEGIN roadmap -->
 - **En marcha:** la ventana prospectiva (viento hasta el 2027-10-20, niebla hasta el 2028-03-31), que decide si el modelo final pasa a ser el servido en todos los aeropuertos, y la captura del TAF oficial, para compararlo con el modelo a partir de 2027.
 - **Prevista: fase 8**, nowcasting de 0 a 6 horas, para viento y niebla, de hora en hora de +1 a +6 h y actualizado cada 30 minutos, a partir de METAR y satélite (radar si resulta viable).
+- **Después de la v1.0 (fase 8 y publicación): v2.0, estelas verificadas con estelas observadas.** Sin empezar. Tres problemas previstos: (1) el detector de estelas pasa de OpenContrails (GOES-16 ABI) a MTG FCI, así que hace falta reentrenarlo o ajustarlo con un conjunto europeo etiquetado a mano, controlando los falsos positivos en cirros naturales; (2) cada estela se atribuye a un vuelo advectando su posición teórica con el viento del modelo desde el paso del avión (OpenSky) hasta la hora de la imagen FCI, teniendo en cuenta su edad y su ensanchamiento, no con un cruce geométrico estático; (3) el sesgo de la humedad relativa respecto al hielo del IFS ENS en la alta troposfera se corrige con IAGOS 2025+ antes de alimentar CoCiP.
 <!-- END roadmap -->
 
 ## Sobre el autor

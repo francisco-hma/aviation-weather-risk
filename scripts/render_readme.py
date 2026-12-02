@@ -2740,7 +2740,7 @@ def _limitations_full(d: dict, lang: str = "en") -> str:
 
 
 def overview_roadmap(d: dict, lang: str = "en") -> str:
-    """README «Roadmap»: the prospective window, the TAF comparison and phase 8."""
+    """README «Roadmap»: the prospective window, the TAF comparison, phase 8 and the v2.0 contrail line (documented only)."""
     from awr import prospective_common as pc
 
     win = json.loads((RES7 / "prospective_windows.json").read_text())
@@ -2751,11 +2751,25 @@ def overview_roadmap(d: dict, lang: str = "en") -> str:
         return (f"- **En marcha:** la ventana prospectiva (viento hasta el {wind_end}, niebla hasta el {fog_end}), que decide si "
                 "el modelo final pasa a ser el servido en todos los aeropuertos, y la captura del TAF oficial, para "
                 "compararlo con el modelo a partir de 2027.\n"
-                f"- **Prevista: fase 8**, {NEXT_TXT['es'].split(': ', 1)[1].strip()}\n")
+                f"- **Prevista: fase 8**, {NEXT_TXT['es'].split(': ', 1)[1].strip()}\n"
+                "- **Después de la v1.0 (fase 8 y publicación): v2.0, estelas verificadas con estelas observadas.** Sin empezar. "
+                "Tres problemas previstos: (1) el detector de estelas pasa de OpenContrails (GOES-16 ABI) a MTG FCI, así que hace "
+                "falta reentrenarlo o ajustarlo con un conjunto europeo etiquetado a mano, controlando los falsos positivos en "
+                "cirros naturales; (2) cada estela se atribuye a un vuelo advectando su posición teórica con el viento del modelo "
+                "desde el paso del avión (OpenSky) hasta la hora de la imagen FCI, teniendo en cuenta su edad y su ensanchamiento, "
+                "no con un cruce geométrico estático; (3) el sesgo de la humedad relativa respecto al hielo del IFS ENS en la alta "
+                "troposfera se corrige con IAGOS 2025+ antes de alimentar CoCiP.\n")
     return (f"- **Running:** the prospective window (wind to {wind_end}, fog to {fog_end}), which decides whether the final "
             "model becomes the served model at every airport, and the official TAF capture, for the comparison with the "
             "model from 2027.\n"
-            f"- **Planned: phase 8**, {NEXT_TXT['en'].split(': ', 1)[1].strip()}\n")
+            f"- **Planned: phase 8**, {NEXT_TXT['en'].split(': ', 1)[1].strip()}\n"
+            "- **After v1.0 (phase 8 and publication): v2.0, contrails verified against observed contrails.** Not started. Three "
+            "issues planned for: (1) the contrail detector moves from OpenContrails (GOES-16 ABI) to MTG FCI, so it needs "
+            "retraining or fine-tuning on a hand-labelled European set, with false positives on natural cirrus controlled; (2) each "
+            "contrail is attributed to a flight by advecting its theoretical position with the model wind from the aircraft's "
+            "passage (OpenSky) to the FCI image time, allowing for its age and spreading, not by a static geometric match; (3) the "
+            "upper-tropospheric bias of the IFS ENS relative humidity with respect to ice is corrected with IAGOS 2025+ before "
+            "feeding CoCiP.\n")
 
 
 def overview_conclusions(d: dict, lang: str = "en") -> str:

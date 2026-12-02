@@ -168,6 +168,7 @@ does not (phase 0 audit): [`docs/data_sources.md`](docs/data_sources.md).
 <!-- BEGIN roadmap -->
 - **Running:** the prospective window (wind to 2027-10-20, fog to 2028-03-31), which decides whether the final model becomes the served model at every airport, and the official TAF capture, for the comparison with the model from 2027.
 - **Planned: phase 8**, nowcasting from 0 to 6 hours ahead, for wind and fog, hourly from +1 to +6 h and updated every 30 minutes, from METAR and satellite (radar if it proves feasible).
+- **After v1.0 (phase 8 and publication): v2.0, contrails verified against observed contrails.** Not started. Three issues planned for: (1) the contrail detector moves from OpenContrails (GOES-16 ABI) to MTG FCI, so it needs retraining or fine-tuning on a hand-labelled European set, with false positives on natural cirrus controlled; (2) each contrail is attributed to a flight by advecting its theoretical position with the model wind from the aircraft's passage (OpenSky) to the FCI image time, allowing for its age and spreading, not by a static geometric match; (3) the upper-tropospheric bias of the IFS ENS relative humidity with respect to ice is corrected with IAGOS 2025+ before feeding CoCiP.
 <!-- END roadmap -->
 
 ## About the author
