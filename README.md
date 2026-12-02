@@ -29,12 +29,22 @@ English | [Español](README.es.md)
 ## Key results
 
 <!-- BEGIN key-results -->
-- **Runway wind, against the raw ensemble:** at Madrid and Málaga the final model has 30.0 % and 16.4 % less Brier error than the raw ECMWF + NOAA ensemble (phase-2 walk-forward test, 2022-2026); Brier skill score +0.47 and +0.59 over climatology, out to 72 h.
-- **All 12 airports:** less error than the raw ensemble at 11 of 12; at the other 11, from -0.8 % to 38.0 % (Tenerife Norte is left out of the range: its figure mainly reflects a very poor uncorrected ensemble at that airport, see the [per-airport table](docs/phases.md#results-by-airport)); descriptive retrospective figures, computed after the closed test was opened.
-- **Fog:** Brier skill score +0.20 at Madrid for next night's low-visibility procedures; at the new airports only 2 of 9 are reportable.
-- **Icing (US PIREPs)** (*Experimental over Spain — verified only with US pilot reports*): AUC 0.807 for the primary model (L1) and 0.821 for the delivered model (L2), against 0.720 for climatology; an experimental risk score, ranking skill only.
-- **Clear-air turbulence (US PIREPs)** (*Experimental over Spain — verified only with US pilot reports*): AUC 0.766 against 0.637 for climatology.
-- **Conditions favourable to persistent contrails:** BSS +0.31 against Madrid radiosondes and +0.48 against IAGOS airliner humidity; no contrail is verified.
+| Hazard | Compared with | Result (95 % CI) | Verdict or status | Truth and scope |
+|---|---|---|---|---|
+| Runway wind, Madrid · Málaga | climatology (BSS) | +0.467 [+0.427, +0.503] · +0.593 [+0.558, +0.627] | walk-forward test 2022-2026, no sealed holdout | METAR |
+| Runway wind, Madrid · Málaga | raw ECMWF + NOAA ensemble (% less Brier error) | 30.0 % [27.4, 32.4] · 16.4 % [13.8, 19.1] | walk-forward test 2022-2026, no sealed holdout | METAR |
+| Runway wind, all 12 airports | raw ECMWF + NOAA ensemble (% less Brier error) | less error at 11 of 12 | descriptive | METAR |
+| Runway wind, 10 more airports | previous model A0 (mean BSS gain) | +0.63 [+0.35, +1.30]¹ | demonstrated (Holm), 8 of 10 reportable | METAR, closed test 2025-26 |
+| Fog (low-visibility procedures), Madrid | climatology (BSS) | declared L1 +0.169 [+0.081, +0.240] · delivered +0.200 [+0.081, +0.299] | success | METAR, Oct-Mar nights 2022-2026; no skill at Málaga |
+| Fog, 9 more airports | previous model A0 (mean BSS gain) | +0.114 [+0.063, +0.182] | demonstrated (Holm), 2 of 9 reportable | METAR, closed test 2025-26 |
+| In-flight icing | climatology (AUC 0.720) | primary L1 0.807 [0.782, 0.834] · delivered L2 0.821 [0.794, 0.847] | partial success | US pilot reports only (experimental over Spain) |
+| Clear-air turbulence | climatology (AUC 0.637) | 0.766 [0.747, 0.782] | success | US pilot reports only (experimental over Spain) |
+| Persistent-contrail conditions, Madrid soundings | climatology (BSS) | +0.307 [+0.265, +0.347] | success | humidity, not observed contrails |
+| Persistent-contrail conditions, IAGOS airliners | climatology (BSS) | +0.475 [+0.376, +0.552] | success | humidity, not observed contrails |
+
+¹ The mean is dominated by Gran Canaria (GCLP) and Fuerteventura (GCXO), where A0 was much worse than climatology (BSS -1.70 and -2.69): they make 91 % of the gain; without them the descriptive mean of the other 6 is +0.07.
+
+BSS: Brier skill score (0 = no better than the reference, 1 = perfect). AUC: ranking skill (0.5 = chance). Per-airport results, caveats and how each test was opened: [`docs/phases.md`](docs/phases.md#results-by-hazard).
 <!-- END key-results -->
 
 <img src="docs/img/phase2_reliability_readme.png" width="640" alt="Reliability of the probability that the wind exceeds the AIP runway-configuration criterion at Madrid and Málaga: raw ensemble against post-processed models, phase-2 test years">

@@ -29,12 +29,22 @@
 ## Resultados principales
 
 <!-- BEGIN key-results -->
-- **Viento en pista, frente al conjunto en bruto:** en Madrid y Málaga el modelo final tiene un 30.0 % y un 16.4 % menos de error de Brier que el conjunto ECMWF + NOAA en bruto (test walk-forward de la fase 2, 2022-2026); Brier skill score de +0.47 y +0.59 frente a la climatología, hasta 72 h.
-- **Los 12 aeropuertos:** menos error que el conjunto en bruto en 11 de 12; en los otros 11, del -0.8 % al 38.0 % (Tenerife Norte queda fuera del rango: su cifra refleja sobre todo un conjunto sin corregir muy malo en ese aeropuerto, véase la [tabla por aeropuerto](docs/phases.es.md#resultados-por-aeropuerto)); cifras descriptivas retrospectivas, calculadas después de abrir el test cerrado.
-- **Niebla:** Brier skill score de +0.20 en Madrid para los procedimientos de baja visibilidad de la noche siguiente; en los aeropuertos nuevos solo 2 de 9 son reportables.
-- **Engelamiento (PIREP de EE. UU.)** (*Experimental sobre España — verificado solo con reportes de piloto de EE. UU.*): AUC de 0.807 en el modelo principal (L1) y de 0.821 en el modelo entregado (L2), frente a 0.720 de la climatología; puntuación de riesgo experimental, solo habilidad de ordenación.
-- **Turbulencia en aire claro (PIREP de EE. UU.)** (*Experimental sobre España — verificado solo con reportes de piloto de EE. UU.*): AUC de 0.766 frente a 0.637 de la climatología.
-- **Condiciones favorables a estelas persistentes:** BSS de +0.31 frente a radiosondeos de Madrid y +0.48 frente a la humedad medida por aviones IAGOS; no se verifica ninguna estela.
+| Peligro | Frente a | Resultado (IC 95 %) | Veredicto o estado | Verdad y alcance |
+|---|---|---|---|---|
+| Viento en pista, Madrid · Málaga | climatología (BSS) | +0.467 [+0.427, +0.503] · +0.593 [+0.558, +0.627] | test walk-forward 2022-2026, sin reserva sellada | METAR |
+| Viento en pista, Madrid · Málaga | conjunto ECMWF + NOAA en bruto (% menos de error de Brier) | 30.0 % [27.4, 32.4] · 16.4 % [13.8, 19.1] | test walk-forward 2022-2026, sin reserva sellada | METAR |
+| Viento en pista, los 12 aeropuertos | conjunto ECMWF + NOAA en bruto (% menos de error de Brier) | menos error en 11 de 12 | descriptivo | METAR |
+| Viento en pista, otros 10 aeropuertos | modelo anterior A0 (ganancia media de BSS) | +0.63 [+0.35, +1.30]¹ | demostrada (Holm), 8 de 10 reportables | METAR, test cerrado 2025-26 |
+| Niebla (procedimientos de baja visibilidad), Madrid | climatología (BSS) | declarado L1 +0.169 [+0.081, +0.240] · entregado +0.200 [+0.081, +0.299] | éxito | METAR, noches de oct-mar 2022-2026; sin habilidad en Málaga |
+| Niebla, otros 9 aeropuertos | modelo anterior A0 (ganancia media de BSS) | +0.114 [+0.063, +0.182] | demostrada (Holm), 2 de 9 reportables | METAR, test cerrado 2025-26 |
+| Engelamiento en vuelo | climatología (AUC 0.720) | principal L1 0.807 [0.782, 0.834] · entregado L2 0.821 [0.794, 0.847] | éxito parcial | solo reportes de piloto de EE. UU. (experimental sobre España) |
+| Turbulencia en aire claro | climatología (AUC 0.637) | 0.766 [0.747, 0.782] | éxito | solo reportes de piloto de EE. UU. (experimental sobre España) |
+| Condiciones para estelas persistentes, sondeos de Madrid | climatología (BSS) | +0.307 [+0.265, +0.347] | éxito | humedad, no estelas observadas |
+| Condiciones para estelas persistentes, aviones IAGOS | climatología (BSS) | +0.475 [+0.376, +0.552] | éxito | humedad, no estelas observadas |
+
+¹ La media la dominan Gran Canaria (GCLP) y Fuerteventura (GCXO), donde A0 era mucho peor que la climatología (BSS -1.70 y -2.69): suman el 91 % de la ganancia; sin ellos, la media descriptiva de los otros 6 es +0.07.
+
+BSS: Brier skill score (0 = no mejora a la referencia, 1 = perfecto). AUC: habilidad de ordenación (0.5 = azar). Resultados por aeropuerto, salvedades y cómo se abrió cada test: [`docs/phases.es.md`](docs/phases.es.md#resultados-por-peligro).
 <!-- END key-results -->
 
 <img src="docs/img/phase2_reliability_readme.es.png" width="640" alt="Fiabilidad de la probabilidad de que el viento supere el criterio AIP de configuración de pistas en Madrid y Málaga: conjunto bruto frente a modelos post-procesados, años de test de la fase 2">

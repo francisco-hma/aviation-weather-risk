@@ -175,10 +175,11 @@ def test_honest_framing_experimental_label_and_one_line_receipts():
         assert len([ln for ln in short.splitlines() if ln.startswith("- ")]) == 6 and "Not every test" not in short  # five or six lines and a link
         assert exp[lang][1]["limitations"].count("\n- ") == 4  # five bullets; the full list is in limitations-full
         assert exp[lang][1]["limitations-full"].count("\n- ") == 8  # nine bullets
-        k = exp[lang][1]["key-results"] + exp[lang][1]["key-results-table"]
-        assert k.count(R.EXPERIMENTAL[lang]) == 4, lang  # highlights (icing, turbulence) and the two table rows
-        # the front page keeps the highlights only: the table and the verdicts are in docs/phases*.md, not repeated
-        assert exp[lang][1]["key-results"].count(R.EXPERIMENTAL[lang]) == 2 and "|---|" not in exp[lang][1]["key-results"], lang
+        assert exp[lang][1]["key-results-table"].count(R.EXPERIMENTAL[lang]) == 2, lang  # the two rows of the full table
+        # the front table: one metric per row; icing and turbulence say US only, experimental over Spain
+        front = exp[lang][1]["key-results"]
+        assert front.count("(experimental over Spain)" if lang == "en" else "(experimental sobre España)") == 2, lang
+        assert front.count("|---|---|---|---|---|") == 1 and ("Verdicts of the rules" not in front and "Veredictos de las reglas" not in front), lang
     for path, needle in ((R.PHASES, "RFC 3161"), (R.PHASES_ES, "RFC 3161")):
         assert needle in path.read_text() and "awr/receipts.py" in path.read_text()
     for path in (R.PHASES, R.PHASES_ES):
@@ -195,16 +196,22 @@ def test_overview_blocks_carry_final_models_and_openings():
                    "+0.114 [+0.063, +0.182]", "AUC 0.821 [0.794, 0.847]", "AUC 0.766 [0.747, 0.782]",
                    "+0.307 [+0.265, +0.347]", "+0.475 [+0.376, +0.552]", "partial success",
                    "primary model L1: AUC 0.807 [0.782, 0.834]", "(delivered model L2)", "Experimental risk score",
-                   "Conditions favourable to persistent contrails", "descriptive retrospective"):
+                   "Conditions favourable to persistent contrails"):
         assert needle in k, needle
-    assert k.startswith("- **") and k.index("- **") < k.index("| Hazard |"), "highlights come before the table"
-    assert "| Hazard |" not in en["key-results"] and "Verdicts of the rules" not in en["key-results"], "no duplication on the front page"
-    assert "| Peligro |" not in es["key-results"] and "Veredictos de las reglas" not in es["key-results"]
+    # the front table: one metric per row, both fog figures, the verdict words, the footnote on the wind mean
+    for needle in ("30.0 % [27.4, 32.4]", "16.4 % [13.8, 19.1]", "less error at 11 of 12", "declared L1 +0.169 [+0.081, +0.240]",
+                   "delivered +0.200 [+0.081, +0.299]", "| partial success |", "humidity, not observed contrails",
+                   "+0.63 [+0.35, +1.30]¹", "¹ The mean is dominated by Gran Canaria (GCLP) and Fuerteventura (GCXO)", "91 % of the gain"):
+        assert needle in en["key-results"], needle
+    for needle in ("| éxito parcial |", "humedad, no estelas observadas", "declarado L1 +0.169", "¹ La media la dominan"):
+        assert needle in es["key-results"], needle
+    assert "Verdicts of the rules" not in en["key-results"] and "Veredictos de las reglas" not in es["key-results"], "the verdict paragraph stays in docs"
     assert "| Hazard |" in en["key-results-table"] and "Verdicts of the rules" in en["key-results-table"]
     assert "| Peligro |" in es["key-results-table"] and "Veredictos de las reglas" in es["key-results-table"]
-    # on disk: the table and the verdicts are in docs/phases*.md and not in the README front pages
-    for path in (READMES["en"], READMES["es"]):
-        assert "|---|---|---|---|---|" not in path.read_text().split("## Research contributions")[0].split("## Key results")[-1], path.name
+    # on disk: the compact table is on the README front pages, the full table and the verdicts in docs/phases*.md
+    for path, nxt, kr in ((READMES["en"], "## How it works", "## Key results"), (READMES["es"], "## Cómo funciona", "## Resultados principales")):
+        front = path.read_text().split(nxt)[0].split(kr)[-1]
+        assert front.count("|---|---|---|---|---|") == 1 and "<!-- BEGIN key-results-table -->" not in front, path.name
     for path in (R.PHASES, R.PHASES_ES):
         assert "<!-- BEGIN key-results-table -->" in path.read_text(), path.name
     # opening counts as recorded, per evaluation; «opened once» is never global
@@ -413,7 +420,7 @@ def test_hazards_wording():
         top_s = f"{top:.1f}"
         b = exp[lang][1]
         assert top_s not in b["key-results"] and top_s not in b["opener"], (lang, "the outlier is not a highlight")
-        assert note in b["key-results"], lang  # the highlight says why the range leaves GCXO out
+        # the front table gives a count (less error at 11 of 12), not a range, so no figure of GCXO and no note there
         assert top_s in b["airports-skill"] and "⁴ " in b["airports-skill"] and note in b["airports-skill"], lang
         assert top_s in b["panel"] and note in b["panel"] and ("descriptive retrospective" in b["panel"] or "descriptivas" in b["panel"]), lang
     for path in (*READMES.values(), R.PHASES, R.PHASES_ES):

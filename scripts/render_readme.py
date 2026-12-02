@@ -1894,9 +1894,106 @@ def _results_parts(d: dict, lang: str = "en") -> tuple[str, str]:
     return highlights, head + "\n".join(rows) + "\n\n" + legend + "\n\n" + verd + "\n"
 
 
+FRONT = {
+    "en": {"head": "| Hazard | Compared with | Result (95 % CI) | Verdict or status | Truth and scope |\n|---|---|---|---|---|\n",
+           "wind": "Runway wind, Madrid · Málaga", "wind12": "Runway wind, all {n} airports", "wind10": "Runway wind, {n} more airports",
+           "fog": "Fog (low-visibility procedures), Madrid", "fog9": "Fog, {n} more airports", "ice": "In-flight icing",
+           "cat": "Clear-air turbulence", "ct1": "Persistent-contrail conditions, Madrid soundings",
+           "ct2": "Persistent-contrail conditions, IAGOS airliners",
+           "clim": "climatology (BSS)", "raw": "raw ECMWF + NOAA ensemble (% less Brier error)", "a0": "previous model A0 (mean BSS gain)",
+           "climauc": "climatology (AUC {c})",
+           "wf": "walk-forward test {y}, no sealed holdout", "desc": "descriptive", "holm": "{r} (Holm), {k} reportable",
+           "less": "less error at {a} of {n}", "decl": "declared L1 {a} · delivered {b}", "ice_v": "primary L1 {a} · delivered L2 {b}",
+           "metar": "METAR", "closed": "METAR, closed test {t}", "fogscope": "METAR, Oct-Mar nights 2022-2026; no skill at Málaga",
+           "us": "US pilot reports only (experimental over Spain)", "hum": "humidity, not observed contrails",
+           "succ": "success", "part": "partial success", "fail": "not a success",
+           "note": "¹ The mean is dominated by Gran Canaria (GCLP) and Fuerteventura (GCXO), where A0 was much worse than climatology "
+                   "(BSS {g1} and {g2}): they make {sh:.0f} % of the gain; without them the descriptive mean of the other {nr} is {rest:+.2f}.",
+           "legend": "BSS: Brier skill score (0 = no better than the reference, 1 = perfect). AUC: ranking skill (0.5 = chance). "
+                     "Per-airport results, caveats and how each test was opened: [`docs/phases.md`](docs/phases.md#results-by-hazard)."},
+    "es": {"head": "| Peligro | Frente a | Resultado (IC 95 %) | Veredicto o estado | Verdad y alcance |\n|---|---|---|---|---|\n",
+           "wind": "Viento en pista, Madrid · Málaga", "wind12": "Viento en pista, los {n} aeropuertos", "wind10": "Viento en pista, otros {n} aeropuertos",
+           "fog": "Niebla (procedimientos de baja visibilidad), Madrid", "fog9": "Niebla, otros {n} aeropuertos", "ice": "Engelamiento en vuelo",
+           "cat": "Turbulencia en aire claro", "ct1": "Condiciones para estelas persistentes, sondeos de Madrid",
+           "ct2": "Condiciones para estelas persistentes, aviones IAGOS",
+           "clim": "climatología (BSS)", "raw": "conjunto ECMWF + NOAA en bruto (% menos de error de Brier)", "a0": "modelo anterior A0 (ganancia media de BSS)",
+           "climauc": "climatología (AUC {c})",
+           "wf": "test walk-forward {y}, sin reserva sellada", "desc": "descriptivo", "holm": "{r} (Holm), {k} reportables",
+           "less": "menos error en {a} de {n}", "decl": "declarado L1 {a} · entregado {b}", "ice_v": "principal L1 {a} · entregado L2 {b}",
+           "metar": "METAR", "closed": "METAR, test cerrado {t}", "fogscope": "METAR, noches de oct-mar 2022-2026; sin habilidad en Málaga",
+           "us": "solo reportes de piloto de EE. UU. (experimental sobre España)", "hum": "humedad, no estelas observadas",
+           "succ": "éxito", "part": "éxito parcial", "fail": "sin éxito",
+           "note": "¹ La media la dominan Gran Canaria (GCLP) y Fuerteventura (GCXO), donde A0 era mucho peor que la climatología "
+                   "(BSS {g1} y {g2}): suman el {sh:.0f} % de la ganancia; sin ellos, la media descriptiva de los otros {nr} es {rest:+.2f}.",
+           "legend": "BSS: Brier skill score (0 = no mejora a la referencia, 1 = perfecto). AUC: habilidad de ordenación (0.5 = azar). "
+                     "Resultados por aeropuerto, salvedades y cómo se abrió cada test: [`docs/phases.es.md`](docs/phases.es.md#resultados-por-peligro)."},
+}
+A0_DOMINANT = ("GCLP", "GCXO")  # the two airports the footnote names; checked against the results below
+
+
+def front_results(d: dict, lang: str = "en") -> str:
+    """README «Key results»: one metric per row, final models, every figure read from results/; the full table, legend and
+    verdict paragraph stay in docs/phases*.md."""
+    t = FRONT[lang]
+    ok = lambda v: str(v).startswith("success")  # noqa: E731
+    word = lambda v: t["succ"] if ok(v) else (t["part"] if str(v).startswith("partial") else t["fail"])  # noqa: E731
+    h = d["p2"]["post"]["headline_E3"]
+    years = d["p2"]["summary"]["configs_run"][d["p2"]["post"]["primary_config"]]
+    yrs, ty = f"{years[0]}-{years[-1]}", _test_years(d)
+    bc = lambda s: _s3(h[s]["all"]["bss_clim"], h[s]["all"]["bss_clim_lo"], h[s]["all"]["bss_clim_hi"])  # noqa: E731
+    fv = figure_values(d)["wind_vs_raw"]["values"]
+    pc = lambda s: f"{fv[s][0]:.1f} % [{fv[s][1]:.1f}, {fv[s][2]:.1f}]"  # noqa: E731
+    rawc = [c for c in d["p7"]["panel"]["vs_raw"]["cells"].values() if c["risk"] == "wind" and c["status"] == "ok"]
+    n_less = sum(1 for c in rawc if c["vs_raw"]["pct_less_error"] > 0)
+    pr = {(x["hazard"], x["kind"]): x for x in _p7_principal(d)}
+    wi, fi = pr[("wind", "improvement")], pr[("fog", "improvement")]
+    of = lambda x: _p7_of(x["k_of_n"], lang)  # noqa: E731
+    n_w = sum(1 for c in d["p7"]["contrasts"]["contrast_id"] if c.startswith("seal.wind.") and c.endswith(".B-A0"))
+    n_f = sum(1 for c in d["p7"]["contrasts"]["contrast_id"] if c.startswith("seal.fog.") and c.endswith(".B-A0"))
+    # footnote: the share of the wind gain that comes from the two trade-wind airports
+    sv = d["p7"]["served"]
+    units = wi["r"]["units"].split(",")
+    w = sv[(sv["hazard"] == "wind") & (sv["icao"].isin(units))].assign(g=lambda x: x["bss_B"] - x["bss_A0"])
+    assert abs(w["g"].mean() - wi["r"]["estimate"]) < 1e-9, "the footnote recomputes the declared mean gain"
+    top2 = tuple(sorted(w.nlargest(2, "g")["icao"]))
+    assert top2 == A0_DOMINANT, f"the footnote names {A0_DOMINANT}; the two largest gains are now {top2}"
+    dom, rest = w[w["icao"].isin(A0_DOMINANT)], w[~w["icao"].isin(A0_DOMINANT)]
+    a0 = dict(zip(dom["icao"], dom["bss_A0"]))
+    note = t["note"].format(g1=f"{a0['GCLP']:+.2f}", g2=f"{a0['GCXO']:+.2f}", sh=100 * dom["g"].sum() / w["g"].sum(),
+                            nr=len(rest), rest=rest["g"].mean())
+    p3 = d["p3"]["summary"]
+    fog_l1, fog_del = _p3_bss(_p3_row(d, P3_PRIMARY, "L1")), _p3_bss(_p3_row(d, P3_PRIMARY, "X-I4-hgb", "delivered"))
+    s4, s5, s6 = d["p4"]["summary"], d["p5"]["summary"], d["p6"]["summary"]
+    m4, m5 = d["p4"]["metrics"], d["p5"]["metrics"]
+    lv4p = next(iter(s4["primary"])).split("-")[0]
+    assert (lv4p, s4["delivered_level"]) == ("L1", "L2"), "the icing row names L1 (primary) and L2 (delivered)"
+    c4, c5 = _p5_auc(m4, "mog", "C")[0], _p5_auc(m5, "TURB_MOG", "C")[0]
+    # IAGOS step 2: success = paired L1 - C interval below 0 and BSS >= 0.05 (docs/phase6_iagos_addendum.md)
+    ia = _iagos_row(d, "primary: all years", "L1")
+    iap = _iagos_pair(d, "primary: all years", "L1", "C")
+    ia_ok = "success" if (iap["d_hi"] < 0 and ia["bss"] >= 0.05) else "not"
+    rows = [
+        f"| {t['wind']} | {t['clim']} | {bc('LEMD')} · {bc('LEMG')} | {t['wf'].format(y=yrs)} | {t['metar']} |",
+        f"| {t['wind']} | {t['raw']} | {pc('LEMD')} · {pc('LEMG')} | {t['wf'].format(y=yrs)} | {t['metar']} |",
+        f"| {t['wind12'].format(n=len(rawc))} | {t['raw']} | {t['less'].format(a=n_less, n=len(rawc))} | {t['desc']} | {t['metar']} |",
+        f"| {t['wind10'].format(n=n_w)} | {t['a0']} | {wi['est']}¹ | {t['holm'].format(r=READING[lang][wi['reading']], k=of(wi))} "
+        f"| {t['closed'].format(t=ty)} |",
+        f"| {t['fog']} | {t['clim']} | {t['decl'].format(a=fog_l1, b=fog_del)} | {word(p3['verdict'])} | {t['fogscope']} |",
+        f"| {t['fog9'].format(n=n_f)} | {t['a0']} | {fi['est']} | {t['holm'].format(r=READING[lang][fi['reading']], k=of(fi))} "
+        f"| {t['closed'].format(t=ty)} |",
+        f"| {t['ice']} | {t['climauc'].format(c=f'{c4:.3f}')} | {t['ice_v'].format(a=_auc(*_p5_auc(m4, 'mog', 'L1')), b=_auc(*_p5_auc(m4, 'mog', 'L2')))} "
+        f"| {word(s4['verdict'])} | {t['us']} |",
+        f"| {t['cat']} | {t['climauc'].format(c=f'{c5:.3f}')} | {_auc(*_p5_auc(m5, 'TURB_MOG', s5['delivered_level']))} | {word(s5['verdict'])} "
+        f"| {t['us']} |",
+        f"| {t['ct1']} | {t['clim']} | {_bss(*s6['bss_delivered_vs_best'])} | {word(s6['verdict'])} | {t['hum']} |",
+        f"| {t['ct2']} | {t['clim']} | {_iagos_bss(d)} | {word(ia_ok)} | {t['hum']} |",
+    ]
+    return t["head"] + "\n".join(rows) + "\n\n" + note + "\n\n" + t["legend"] + "\n"
+
+
 def overview_results(d: dict, lang: str = "en") -> str:
-    """README «Key results»: the bullet list of highlights only (the table and the verdicts are ``overview_results_table``)."""
-    return _results_parts(d, lang)[0].rstrip("\n") + "\n"
+    """README «Key results»: the compact table of ``front_results`` (the full table and the verdicts are ``overview_results_table``)."""
+    return front_results(d, lang)
 
 
 def overview_results_table(d: dict, lang: str = "en") -> str:
