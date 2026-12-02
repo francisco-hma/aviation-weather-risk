@@ -9,7 +9,12 @@ figure comes from results/.
    generated regions as its English twin, and each carries the language switch line.
 4. The README overview shows the final model of each hazard, the opening count of each test (never «once»
    across the board), and only references from the checked list.
+5. The key-results figure (docs/img/key_results*.png) carries, in its own PNG metadata, the numbers it draws, and
+   they equal what results/ says (read here without going through render_readme).
+6. Scientific wording: calibrated probability vs experimental risk score per hazard, contrails as «conditions
+   favourable», badges that state only checkable facts, the author section.
 """
+import json
 import re
 import sys
 from pathlib import Path
@@ -51,7 +56,8 @@ def test_both_languages_share_figures_links_and_regions(pair):
     assert [m[1] for m in R.BLOCK_RE.findall(en)] == [m[1] for m in R.BLOCK_RE.findall(es)]
     assert [m[1] for m in R.INLINE_RE.findall(en)] == [m[1] for m in R.INLINE_RE.findall(es)]
     link = re.compile(r"\]\(([^)#]+)\)")
-    norm = lambda t: [x.replace(".es.md", ".md") for x in link.findall(t) if Path(x).name not in SWITCH_TARGETS]  # noqa: E731
+    norm = lambda t: [x.replace(".es.md", ".md").replace(".es.png", ".png") for x in link.findall(t)  # noqa: E731
+                      if Path(x).name not in SWITCH_TARGETS]
     assert norm(en) == norm(es)
     # same figures (decimals only; integers inside counts differ in the thousands separator)
     dec = lambda t: re.findall(r"[-+]?\d+\.\d+", R.strip_generated(t))  # noqa: E731
@@ -78,20 +84,26 @@ def test_language_switch_lines():
 
 
 def test_readme_layout_and_footer():
-    """The overview order: pitch, hero image, demo line and key results before any method; the footer kept."""
-    for path, footer, heads in ((READMES["en"], "Developed with the assistance of AI tools.",
-                                 ["Key results", "What it does", "How it works", "How it is verified", "The panel",
-                                  "Limitations", "What is original here"]),
-                                (READMES["es"], "Desarrollado con la ayuda de herramientas de IA.",
-                                 ["Resultados principales", "Qué hace", "Cómo funciona", "Cómo se verifica", "El panel",
-                                  "Limitaciones", "Qué es aportación propia"])):
+    """The overview order: badges, pitch, hero image, demo line, key-results figure and key results before any method;
+    research contributions right after the key results; the author section last, before the closing line."""
+    for path, footer, heads, fig, author in (
+            (READMES["en"], "Developed with the assistance of AI tools.",
+             ["Key results", "Research contributions", "What it does", "How it works", "How it is verified", "The panel",
+              "Limitations"], "docs/img/key_results.png", "About the author"),
+            (READMES["es"], "Desarrollado con la ayuda de herramientas de IA.",
+             ["Resultados principales", "Aportaciones", "Qué hace", "Cómo funciona", "Cómo se verifica", "El panel",
+              "Limitaciones"], "docs/img/key_results.es.png", "Sobre el autor")):
         text = path.read_text()
         assert text.rstrip().splitlines()[-1] == footer
         h2 = [x[3:] for x in text.splitlines() if x.startswith("## ")]
         assert h2[:len(heads)] == heads, h2
+        assert h2[-1] == author, h2
+        assert text.rstrip().splitlines()[-2] == "" and text.rstrip().splitlines()[-3] == "---"
         top = text.split("\n## ")[0]
-        assert "docs/img/phase7_panel_summary.png" in top and "<!-- BEGIN demo -->" in top
+        assert "docs/img/phase7_panel_summary.png" in top and "<!-- BEGIN demo -->" in top and "<!-- BEGIN badges -->" in top
+        assert top.index("<!-- END demo -->") < top.index(fig), "the key-results figure follows the demo line"
         assert "```mermaid" in text and "docs/phases" in text
+        assert "What is original here" not in text and "Qué es aportación propia" not in text
 
 
 def test_overview_blocks_carry_final_models_and_openings():
@@ -102,7 +114,9 @@ def test_overview_blocks_carry_final_models_and_openings():
     # final (delivered) models: wind phase 2 at LEMD/LEMG, fog X-I4-hgb, icing L2, turbulence L1, contrails L1
     for needle in ("+0.467 [+0.427, +0.503]", "+0.593 [+0.558, +0.627]", "+0.63 [+0.35, +1.30]", "+0.200 [+0.081, +0.299]",
                    "+0.114 [+0.063, +0.182]", "AUC 0.821 [0.794, 0.847]", "AUC 0.766 [0.747, 0.782]",
-                   "+0.307 [+0.265, +0.347]", "+0.475 [+0.376, +0.552]", "partial success"):
+                   "+0.307 [+0.265, +0.347]", "+0.475 [+0.376, +0.552]", "partial success",
+                   "primary model L1: AUC 0.807 [0.782, 0.834]", "(delivered model L2)", "Experimental risk score",
+                   "Conditions favourable to persistent contrails", "descriptive retrospective"):
         assert needle in k, needle
     assert k.startswith("- **") and k.index("- **") < k.index("| Hazard |"), "highlights come before the table"
     # opening counts as recorded, per evaluation; «opened once» is never global
@@ -256,3 +270,90 @@ def test_panel_block_and_phase7_status_row():
     assert "superseded by a decision of Francisco" in served and "E-6" in served and "V800 on night N1" in served
     for lang in ("en", "es"):
         assert "E-3" in R.p7_readme_block(d, lang)
+
+
+def test_figure_numbers_come_from_results():
+    """The numbers embedded in the key-results figures are those of results/ (read directly, not through render_readme)."""
+    res = R.REPO / "results"
+    j = lambda *p: json.loads(res.joinpath(*p).read_text())  # noqa: E731
+    p4, p5, p6 = j("phase4", "summary.json"), j("phase5", "summary.json"), j("phase6", "summary.json")
+    raw = j("phase7", "panel", "vs_raw.json")["cells"]
+    for lang, path in R.FIGURE.items():
+        emb = R.figure_embedded(path)
+        assert emb is not None, f"{path.name}: no numbers embedded: run scripts/render_key_results_figure.py"
+        for icao in ("LEMD", "LEMG"):
+            v = raw[f"{icao}|wind"]["vs_raw"]
+            assert emb["wind_vs_raw"]["values"][icao] == [round(v["pct_less_error"], 2), *(round(x, 2) for x in v["ci"])]
+        assert emb["icing"]["primary_level"] == "L1" and emb["icing"]["delivered_level"] == p4["delivered_level"]
+        assert emb["icing"]["primary"][0] == round(p4["auc"]["L1"], 4) and emb["icing"]["delivered"][0] == round(p4["auc"]["L2"], 4)
+        assert emb["icing"]["climatology"][0] == round(p4["auc"]["C"], 4) and emb["icing"]["n"] == p4["n_cases"]
+        assert emb["turbulence"]["delivered"][0] == round(p5["auc"][p5["delivered_level"]], 4)
+        assert emb["contrails"]["soundings"] == [round(x, 4) for x in p6["bss_delivered_vs_best"]]
+        assert emb["contrails"]["n_soundings"] == p6["n"]
+    # headline values as stated: icing primary 0.807, delivered 0.821; CAT 0.766; wind LEMD 30.0 %, LEMG 16.4 % less error
+    e = R.figure_embedded(R.FIGURE["en"])
+    assert [round(x, 3) for x in (e["icing"]["primary"][0], e["icing"]["delivered"][0], e["turbulence"]["delivered"][0])] \
+        == [0.807, 0.821, 0.766]
+    assert [round(e["wind_vs_raw"]["values"][k][0], 1) for k in ("LEMD", "LEMG")] == [30.0, 16.4]
+    assert R.figure_stale(R.load()) == [], "figure out of date: run scripts/render_readme.py"
+
+
+def test_figure_size_and_stale_detection(tmp_path):
+    from PIL import Image
+    for path in R.FIGURE.values():
+        with Image.open(path) as im:
+            assert max(im.size) <= 1600, (path.name, im.size)
+    assert R.figure_embedded(tmp_path / "missing.png") is None  # a missing figure counts as stale
+
+
+def test_hazards_wording():
+    """Calibrated probability vs experimental risk score; contrails are conditions, not forecast contrails; no overclaims."""
+    exp = R.expected(R.load())
+    en = exp["en"][1]["key-results"] + exp["en"][1]["limitations"] + exp["en"][1]["phase4"] + exp["en"][1]["phase6"]
+    es = exp["es"][1]["key-results"] + exp["es"][1]["limitations"] + exp["es"][1]["phase4"] + exp["es"][1]["phase6"]
+    for needle in ("Experimental risk score", "experimental risk score", "conditions favourable to persistent contrails",
+                   "primary model", "delivered model", "only 2 of 9", "not confirmatory"):
+        assert needle.lower() in en.lower(), needle
+    for needle in ("Puntuación de riesgo experimental", "condiciones favorables a estelas persistentes", "modelo principal",
+                   "modelo entregado", "solo 2 de 9", "no confirmatorios"):
+        assert needle.lower() in es.lower(), needle
+    # the 89.3 % figure is always qualified as descriptive and retrospective
+    for lang in ("en", "es"):
+        for name in ("key-results", "panel"):
+            blk = exp[lang][1][name]
+            assert "89.3" in blk and ("descriptive retrospective" in blk or "descriptivo" in blk or "descriptivas" in blk), (lang, name)
+    for path in (*READMES.values(), R.PHASES, R.PHASES_ES):
+        text = path.read_text()
+        for banned in ("physics-informed", "Calibrated 72-hour", "Probabilidades calibradas a 72", "open source", "open-source",
+                       "zenodo", "doi.org/10.5281"):
+            assert banned.lower() not in text.lower(), (path.name, banned)
+
+
+def test_badges_state_only_checkable_facts():
+    d = R.load()
+    for lang in ("en", "es"):
+        b = R.overview_badges(d, lang)
+        assert b.count("img.shields.io/badge/") == 5
+        assert "python-3.12" in b and "license-MIT" in b and "airports-12" in b and "hazards-5" in b and "languages-EN%20%7C%20ES" in b
+        assert f"github.com/{R.GITHUB_REPO}/actions/workflows/ci.yml/badge.svg" in b
+        assert "open" not in b.lower().replace("openai", "") and "doi" not in b.lower()
+    assert (R.REPO / ".github" / "workflows" / "ci.yml").is_file() and (R.REPO / "LICENSE").read_text().startswith("MIT License")
+    assert len(R.HAZARDS) == 5 and 'python-version: "3.12"' in (R.REPO / ".github" / "workflows" / "ci.yml").read_text()
+
+
+def test_author_section_and_contact_slot(monkeypatch):
+    for path, needles in ((READMES["en"], ("Universidad Politécnica de Madrid (UPM)", "not directed, funded or endorsed by UPM",
+                                           "Claude (implementation) and OpenAI Codex (code review and methodological audit)",
+                                           "**Contact:** [GitHub](https://github.com/francisco-hma)")),
+                          (READMES["es"], ("Universidad Politécnica de Madrid (UPM)", "no lo dirige, no lo financia ni lo respalda",
+                                           "Claude (implementación) y OpenAI Codex (revisión de código y auditoría metodológica)",
+                                           "**Contacto:** [GitHub](https://github.com/francisco-hma)"))):
+        text = path.read_text()
+        tail = text[text.index("\n## About the author" if path.name == "README.md" else "\n## Sobre el autor"):]
+        for n in needles:
+            assert n in tail.replace("\n", " ").replace("  ", " ") or n in tail, n
+        assert "LinkedIn" not in text and "TODO" not in text, "no placeholder shows until the profile address is set"
+    assert "LinkedIn" not in R.overview_contact("en")
+    monkeypatch.setattr(R, "LINKEDIN_URL", "https://www.linkedin.com/in/example")
+    assert "[LinkedIn](https://www.linkedin.com/in/example)" in R.overview_contact("en")
+    assert "[LinkedIn](https://www.linkedin.com/in/example)" in R.overview_contact("es")

@@ -272,8 +272,9 @@ def test_empty_group_is_an_error():
 
 # --------------------------------------------------------------------------- README blocks and static texts
 def test_readme_blocks_are_extracted_by_their_marks_and_cleaned(payload):
-    for lang, name in (("en", "README.md"), ("es", "README.es.md")):
-        raw = ver.readme_blocks((REPO / name).read_text())
+    # the blocks live in the README (key-results) or in its phase history docs/phases*.md (status, phase2-6, airports)
+    for lang, names in (("en", ("README.md", "docs/phases.md")), ("es", ("README.es.md", "docs/phases.es.md"))):
+        raw = ver.readme_blocks("\n".join((REPO / n).read_text() for n in names))
         assert set(ver.README_BLOCKS) | {"airports"} <= set(raw)
         for b in ver.README_BLOCKS:
             got = ver.for_lang(block(payload, f"readme-{b}"), lang)["text"]
@@ -349,7 +350,7 @@ def mini_root(tmp_path: Path) -> Path:
                 "results/phase7/test/cells.csv", "results/phase7/test/e1_quarantine_gefs.csv", "results/phase7/g0/event_assignment.csv",
                 "results/phase7/test_opened.json", "results/phase7/test_reservations_annulled.json",
                 "results/phase7/frozen_choices.json", "results/phase7/prospective_windows.json", "README.md", "README.es.md",
-                "docs/airports_results.md"):
+                "docs/phases.md", "docs/phases.es.md", "docs/airports_results.md"):
         dst = tmp_path / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(REPO / rel, dst)

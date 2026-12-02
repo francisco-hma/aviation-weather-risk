@@ -7,6 +7,21 @@ used to carry: the primary result declared in advance for each phase, the method
 and every caveat, in the order the work was done. Every figure is written by `scripts/render_readme.py` from
 `results/`; the detailed method of each hazard is in the document linked at the end of its section.
 
+## What each output is
+
+| Hazard | Kind of output | What is verified |
+|---|---|---|
+| Runway wind | Calibrated probability | Brier skill and reliability against METAR: Madrid and Málaga on a walk-forward test, ten more airports on a closed test |
+| Fog and low visibility | Calibrated probability | Brier skill against METAR: skill declared in advance at Madrid only; at the new airports only those with enough fog nights are reportable (see the Phase 7 section) |
+| In-flight icing | Experimental risk score: the probability is calibrated to the pilot-report sample, not to the atmosphere | Ranking skill (AUC) against US pilot reports; no skill is claimed over Spain; the primary model (declared in advance) and the delivered model (chosen on validation) are reported separately |
+| Clear-air turbulence | Experimental risk score, as for icing | Ranking skill (AUC) against US pilot reports; no skill is claimed over Spain |
+| Persistent contrails | Calibrated probability of ice-supersaturated air: *conditions favourable to persistent contrails*, not a contrail forecast | Brier skill against radiosonde and airliner humidity; no contrail is observed or verified; the traffic exposure is modelled |
+
+Freezing and test openings differ by phase: phases 1 and 2 are walk-forward tests with no sealed holdout and no
+opening registry, and the later phases were opened once, twice or three times; the table «How it is verified» of the
+[README](../README.md) gives the count and the reason for each evaluation. The per-airport comparison with the raw
+ensemble (Phase 7) is descriptive and retrospective, not a confirmatory result.
+
 ## Status by phase
 
 <!-- BEGIN status -->
@@ -246,7 +261,7 @@ A static, interactive page regenerated every day after the prospective capture a
 
 Traffic-light colours are presentation thresholds with no operational authority: green below 10 %, amber 10 to 40 %, red from 40 %.
 
-**Model performance.** Descriptive, computed after the 2025+ test was opened (not a contrast of the plan; the confirmatory verification is the 2027 window): skill against climatology, by lead window (9-24, 27-48 and 51-72 h), calibration curves, and, in wind, the comparison with the raw IFS ENS + GEFS ensemble as «X % less error». Comparisons are reference only and never change the probability shown. In wind the final model has less error than the raw ensemble at 11 of 12 airports (95 % interval above zero at 8), from -0.8 % to 89.3 %. A cell with fewer than 5 events in the test reads «not evaluable»: 4 of the 23 wind and fog cells. Fog is not compared with the raw ensemble, which gives no probability of visibility. Sources: `results/phase7/panel/perf_final.json`, `vs_raw.json`, `results/phase7/descriptive_final/` and `results/phase7/descriptive_raw_ens/`.
+**Model performance.** Descriptive and retrospective, computed after the 2025+ test was opened (not a contrast of the plan; the confirmatory verification is the 2027 window): skill against climatology, by lead window (9-24, 27-48 and 51-72 h), calibration curves, and, in wind, the comparison with the raw IFS ENS + GEFS ensemble as «X % less error». Comparisons are reference only and never change the probability shown. In wind the final model has less error than the raw ensemble at 11 of 12 airports (95 % interval above zero at 8), from -0.8 % to 89.3 %; these are descriptive retrospective figures, not a confirmatory result, and the highest belongs to a single airport (GCXO). A cell with fewer than 5 events in the test reads «not evaluable»: 4 of the 23 wind and fog cells. Fog is not compared with the raw ensemble, which gives no probability of visibility. Sources: `results/phase7/panel/perf_final.json`, `vs_raw.json`, `results/phase7/descriptive_final/` and `results/phase7/descriptive_raw_ens/`.
 
 **Limits.** Altitude covers 24 to 48 h only (L48) because of the download time; wind aloft exists only from FL240; the vertical section is a typical profile along a great circle, not a flight plan (its terrain is the highest ETOPO 2022 cell of each 0.05 degree box); icing and turbulence are verified only in the US and contrails are a modelled exposure; wind in knots is uncorrected members; the scoreboard is provisional, not confirmatory. Not an aeronautical meteorological service.
 

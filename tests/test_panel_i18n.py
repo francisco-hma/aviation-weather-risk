@@ -135,7 +135,9 @@ def test_each_imported_sentence_is_found_literally_in_its_source(name):
             continue
         if name in ("icing_us", "turb_us", "wind_a0"):
             continue  # code constants, checked above
-        src = _flat((REPO / ("README.es.md" if lang == "es" else "README.md")).read_text())
+        # the README and its phase history (docs/phases*.md), where the phase blocks live
+        src = _flat("\n".join((REPO / f).read_text() for f in (("README.es.md", "docs/phases.es.md") if lang == "es"
+                                                               else ("README.md", "docs/phases.md"))))
         if name in ("lezl_descriptive", "twelve_of_14"):
             src = _flat((REPO / "docs" / "airports_results.md").read_text())
         assert text in src, (name, lang)

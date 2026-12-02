@@ -181,7 +181,9 @@ def load_sources(root: Path | str = REPO) -> dict:
         "annulled": json.loads(_need(r7 / "test_reservations_annulled.json").read_text()),
         "frozen": json.loads(_need(r7 / "frozen_choices.json").read_text()),
         "windows": json.loads((r7 / "prospective_windows.json").read_text()) if (r7 / "prospective_windows.json").exists() else None,
-        "readme": {"en": _need(root / "README.md").read_text(), "es": _need(root / "README.es.md").read_text()},
+        # the README and its phase history (docs/phases*.md, where the phase-by-phase blocks moved): a block may live in either
+        "readme": {"en": _need(root / "README.md").read_text() + "\n" + _opt_text(root / "docs" / "phases.md"),
+                   "es": _need(root / "README.es.md").read_text() + "\n" + _opt_text(root / "docs" / "phases.es.md")},
     }
     return d
 
@@ -467,6 +469,10 @@ def _clean_md(text: str) -> str:
     text = re.sub(r"(?<!!)\[([^\]]+)\]\((?!https?://)[^)]*\)", r"\1", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip() + "\n"
+
+
+def _opt_text(path: Path) -> str:
+    return path.read_text() if path.is_file() else ""
 
 
 def readme_blocks(text: str) -> dict[str, str]:

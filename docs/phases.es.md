@@ -8,6 +8,21 @@ reaperturas y todas las salvedades, en el orden en que se hizo el trabajo. Cada 
 `scripts/render_readme.py` a partir de `results/`; el método detallado de cada peligro está en el documento
 enlazado al final de su sección (en inglés).
 
+## Qué es cada salida
+
+| Peligro | Tipo de salida | Qué se verifica |
+|---|---|---|
+| Viento en pista | Probabilidad calibrada | Brier skill y fiabilidad frente al METAR: Madrid y Málaga en un test walk-forward, diez aeropuertos más en un test cerrado |
+| Niebla y baja visibilidad | Probabilidad calibrada | Brier skill frente al METAR: habilidad declarada de antemano solo en Madrid; en los aeropuertos nuevos solo son reportables los que tienen suficientes noches de niebla (véase la sección de la fase 7) |
+| Engelamiento en vuelo | Puntuación de riesgo experimental: la probabilidad está calibrada a la muestra de reportes de piloto, no a la atmósfera | Habilidad de ordenación (AUC) frente a reportes de piloto de EE. UU.; no se afirma habilidad sobre España; el modelo principal (declarado de antemano) y el entregado (elegido en validación) se dan por separado |
+| Turbulencia en aire claro | Puntuación de riesgo experimental, como el engelamiento | Habilidad de ordenación (AUC) frente a reportes de piloto de EE. UU.; no se afirma habilidad sobre España |
+| Estelas persistentes | Probabilidad calibrada de aire sobresaturado de hielo: *condiciones favorables a estelas persistentes*, no un pronóstico de estelas | Brier skill frente a la humedad de radiosondeos y de aviones; no se observa ni se verifica ninguna estela; la exposición del tráfico es modelada |
+
+La congelación y la apertura de los tests difieren según la fase: las fases 1 y 2 son tests walk-forward sin reserva
+sellada ni registro de aperturas, y las posteriores se abrieron una, dos o tres veces; la tabla «Cómo se verifica» del
+[README](../README.es.md) da el recuento y el motivo de cada evaluación. La comparación por aeropuerto con el conjunto
+en bruto (fase 7) es descriptiva y retrospectiva, no un resultado confirmatorio.
+
 ## Estado por fase
 
 <!-- BEGIN status -->
@@ -249,7 +264,7 @@ Una página estática e interactiva que se regenera cada día tras la captura pr
 
 Los colores del semáforo son umbrales de presentación sin autoridad operativa: verde por debajo del 10 %, ámbar del 10 al 40 %, rojo desde el 40 %.
 
-**Rendimiento del modelo.** Descriptivo, calculado después de abrir el test 2025+ (no es un contraste del plan; la verificación confirmatoria es la ventana de 2027): habilidad frente a la climatología, por ventana de plazo (9-24, 27-48 y 51-72 h), curvas de calibración y, en viento, la comparación con el conjunto IFS ENS + GEFS en bruto como «X % menos error». Las comparaciones son solo de referencia y nunca cambian la probabilidad mostrada. En viento el modelo final tiene menos error que el conjunto en bruto en 11 de 12 aeropuertos (intervalo del 95 % por encima de cero en 8), del -0.8 % al 89.3 %. Una celda con menos de 5 eventos en el test dice «no evaluable»: 4 de las 23 celdas de viento y niebla. La niebla no se compara con el conjunto en bruto, que no da probabilidad de visibilidad. Fuentes: `results/phase7/panel/perf_final.json`, `vs_raw.json`, `results/phase7/descriptive_final/` y `results/phase7/descriptive_raw_ens/`.
+**Rendimiento del modelo.** Descriptivo y retrospectivo, calculado después de abrir el test 2025+ (no es un contraste del plan; la verificación confirmatoria es la ventana de 2027): habilidad frente a la climatología, por ventana de plazo (9-24, 27-48 y 51-72 h), curvas de calibración y, en viento, la comparación con el conjunto IFS ENS + GEFS en bruto como «X % menos error». Las comparaciones son solo de referencia y nunca cambian la probabilidad mostrada. En viento el modelo final tiene menos error que el conjunto en bruto en 11 de 12 aeropuertos (intervalo del 95 % por encima de cero en 8), del -0.8 % al 89.3 %; son cifras descriptivas retrospectivas, no un resultado confirmatorio, y la más alta es de un solo aeropuerto (GCXO). Una celda con menos de 5 eventos en el test dice «no evaluable»: 4 de las 23 celdas de viento y niebla. La niebla no se compara con el conjunto en bruto, que no da probabilidad de visibilidad. Fuentes: `results/phase7/panel/perf_final.json`, `vs_raw.json`, `results/phase7/descriptive_final/` y `results/phase7/descriptive_raw_ens/`.
 
 **Límites.** La altura solo cubre de 24 a 48 h (L48) por el tiempo de descarga; el viento en altura solo existe desde FL240; el corte vertical es un perfil típico sobre un círculo máximo, no un plan de vuelo (su terreno es la celda más alta de ETOPO 2022 de cada recuadro de 0.05 grados); el engelamiento y la turbulencia están verificados solo en EE. UU. y las estelas son una exposición modelada; el viento en nudos es de miembros sin corregir; el marcador es provisional, no confirmatorio. No es un servicio de meteorología aeronáutica.
 

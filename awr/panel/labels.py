@@ -46,17 +46,22 @@ def _normalised(path: Path) -> str:
     return re.sub(r"\s+", " ", text)
 
 
-def _from_file(rel: str, pattern: str) -> Callable[[], str]:
-    """A loader of the first match of ``pattern`` in the normalised text of the file ``rel`` (from the repo)."""
+def _from_file(rel: str | tuple[str, ...], pattern: str) -> Callable[[], str]:
+    """A loader of the first match of ``pattern`` in the normalised text of the file ``rel`` (from the repo).
+
+    ``rel`` may be several files (the README and the phase history ``docs/phases*.md``, where the phase blocks live):
+    they are searched one after the other, in the order given."""
+    rels = (rel,) if isinstance(rel, str) else tuple(rel)
 
     def load() -> str:
-        path = REPO / rel
-        if not path.is_file():
-            raise ImportedTextError(f"{rel}: the file this label is imported from does not exist")
-        m = re.search(pattern, _normalised(path))
-        if m is None:
-            raise ImportedTextError(f"{rel}: the sentence /{pattern}/ is no longer there")
-        return m.group(0)
+        found = [REPO / r for r in rels if (REPO / r).is_file()]
+        if not found:
+            raise ImportedTextError(f"{' / '.join(rels)}: the file this label is imported from does not exist")
+        for path in found:
+            m = re.search(pattern, _normalised(path))
+            if m is not None:
+                return m.group(0)
+        raise ImportedTextError(f"{' / '.join(rels)}: the sentence /{pattern}/ is no longer there")
 
     return load
 
@@ -87,7 +92,7 @@ class Imported:
         return None if loader is None else loader()
 
 
-_R, _RES, _AR = "README.md", "README.es.md", "docs/airports_results.md"
+_R, _RES, _AR = ("README.md", "docs/phases.md"), ("README.es.md", "docs/phases.es.md"), "docs/airports_results.md"  # README, then its phase history
 IMPORTS: dict[str, Imported] = {i.name: i for i in (
     Imported("footer",
              _from_file(_R, r"Research and educational project\. Not an aeronautical .*? not for navigation\."),
