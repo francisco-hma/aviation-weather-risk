@@ -151,8 +151,9 @@ directed, funded or endorsed by UPM.
 Research interests: computational engineering, aviation, atmospheric modelling, machine learning and probabilistic
 forecasting.
 
-Design, decisions and scientific judgement are the author's. Implementation was assisted by AI tools (Claude), with
-review by OpenAI Codex.
+Design, decisions and scientific judgement are the author's. How it was built in a short time: the author wrote the
+protocols and took the decisions, and phases ran in parallel; implementation was assisted by AI tools (Claude), with
+independent review by OpenAI Codex; heavy computation ran on Kaggle notebooks alongside a laptop.
 
 <!-- BEGIN contact -->
 **Contact:** [GitHub](https://github.com/francisco-hma) · [LinkedIn](https://www.linkedin.com/in/francisco-heras-mart%C3%ADnez-amo-4069b93b8)

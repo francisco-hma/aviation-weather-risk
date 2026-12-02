@@ -152,8 +152,10 @@ UPM no lo dirige, no lo financia ni lo respalda.
 Intereses de investigación: ingeniería computacional, aviación, modelización atmosférica, aprendizaje automático y
 predicción probabilística.
 
-El diseño, las decisiones y el criterio científico son del autor. La implementación se hizo con ayuda de herramientas
-de IA (Claude), con revisión de OpenAI Codex.
+El diseño, las decisiones y el criterio científico son del autor. Cómo se hizo en poco tiempo: el autor escribió los
+protocolos y tomó las decisiones, y las fases se ejecutaron en paralelo; la implementación se hizo con ayuda de
+herramientas de IA (Claude), con revisión independiente de OpenAI Codex; el cálculo pesado se hizo en cuadernos de
+Kaggle, junto a un portátil.
 
 <!-- BEGIN contact -->
 **Contacto:** [GitHub](https://github.com/francisco-hma) · [LinkedIn](https://www.linkedin.com/in/francisco-heras-mart%C3%ADnez-amo-4069b93b8)
