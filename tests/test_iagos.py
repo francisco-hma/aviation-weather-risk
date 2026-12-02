@@ -495,6 +495,7 @@ def test_dry_run_reads_no_label_column(monkeypatch):
     assert not set(R.BLIND_COLS) & set(R.LABEL_COLS)
 
 
+@pytest.mark.data  # reads segments_inventory.parquet from the local data folder (SCRATCH), absent on CI
 def test_freeze_check_requires_every_hash_and_checks_closing_first(monkeypatch):
     import phase6_iagos as R
 
