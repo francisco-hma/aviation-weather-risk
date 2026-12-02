@@ -1,0 +1,585 @@
+{
+ "schema": 1,
+ "amendment": "latest_model (2026-12-02); E-3 superseded; E-6",
+ "source": "mejoras-dirigidas-plan-v4.md, section 20, E-3 (post-hoc, Francisco, 2026-12-02); docs/airports_results.md, \"What is served\"; decision of Francisco 2026-12-02 (latest model by default)",
+ "rule": "Active entries (cells): the arm the panel shows by default and the other arm of the switch. reason latest_model = decision of Francisco, 2026-12-02: the latest and best model of each risk is shown by default (wind B=V5 at the ten airports of phase 7; fog B=N7 where it exists, LEMD included (its fog cell is V800 N1 like the other airports, as the capture seals it; the phase-3 LVP evidence stays as history in evidence.json); LEMG fog stays on B under E-6; the wind of LEMD and LEMG is the phase-2 model that is already served and has no entry). The switch compares with the previous model A0 or with climatology C. It is presentation only: the daily capture still seals every arm and frozen_choices.json, served.csv and results/phase7/test are untouched. superseded: E-3 (post_hoc true) is kept as history; the cells with post_hoc true (active or superseded) must be exactly where the closed test showed a served A0 worse than climatology (wind). GCLP|fog (reason b_worse_than_climatology_in_test, post_hoc true, no amendment): the only cell with this rule; B has BSS -1.97 against C in the 2025-26 test (served.csv, n/r), so climatology is shown by default. It is not part of E-3, whose cells are still derived from served.csv (wind, A0 «peor»).",
+ "cells": [
+  {
+   "cell": "LEBL|wind",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C)."
+    }
+   }
+  },
+  {
+   "cell": "LEPA|wind",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C)."
+    }
+   }
+  },
+  {
+   "cell": "LEAL|wind",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C)."
+    }
+   }
+  },
+  {
+   "cell": "GCLP|wind",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C)."
+    }
+   },
+   "supersedes": [
+    "E-3"
+   ]
+  },
+  {
+   "cell": "GCTS|wind",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C)."
+    }
+   }
+  },
+  {
+   "cell": "GCXO|wind",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C)."
+    }
+   },
+   "supersedes": [
+    "E-3"
+   ]
+  },
+  {
+   "cell": "LEVC|wind",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C)."
+    }
+   }
+  },
+  {
+   "cell": "LEZL|wind",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C)."
+    }
+   }
+  },
+  {
+   "cell": "LEBB|wind",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C)."
+    }
+   }
+  },
+  {
+   "cell": "LEIB|wind",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C)."
+    }
+   }
+  },
+  {
+   "cell": "LEBL|fog",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C)."
+    }
+   }
+  },
+  {
+   "cell": "LEPA|fog",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C)."
+    }
+   }
+  },
+  {
+   "cell": "LEAL|fog",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C)."
+    }
+   }
+  },
+  {
+   "cell": "GCLP|fog",
+   "date": "2026-12-02",
+   "reason": "b_worse_than_climatology_in_test",
+   "decided_by": "Francisco",
+   "post_hoc": true,
+   "default_arm": "C",
+   "switch_arm": "B",
+   "compare_arms": [
+    "A0",
+    "B"
+   ],
+   "texts": {
+    "en": {
+     "title": "Climatology by default (Francisco, 2026-12-02)",
+     "default": "No fog event occurred at this airport in the 2025-26 test, and the new model gave fog probability on nights without it: its Brier score was worse than climatology's (BSS -1.97, with no events to judge skill by, n/r). Climatology is shown.",
+     "switch": "Switch to see the new model (B) or the previous one (A0), both worse than climatology in the test.",
+     "frozen_rule": "the frozen rule serves A0; decision of 2026-12-02, made knowing the test"
+    },
+    "es": {
+     "title": "Climatología por defecto (Francisco, 2026-12-02)",
+     "default": "En el test 2025-26 no hubo ningún evento de niebla en este aeropuerto, y el modelo nuevo dio probabilidad de niebla en noches sin ella: su Brier fue peor que el de la climatología (BSS -1,97, sin eventos con los que juzgar la habilidad, n/r). Se muestra la climatología.",
+     "switch": "El interruptor permite ver el modelo nuevo (B) o el anterior (A0), ambos peores que la climatología en el test.",
+     "frozen_rule": "la regla congelada sirve A0; decisión del 2026-12-02, tomada conociendo el test"
+    }
+   }
+  },
+  {
+   "cell": "GCTS|fog",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C)."
+    }
+   }
+  },
+  {
+   "cell": "GCXO|fog",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C)."
+    }
+   }
+  },
+  {
+   "cell": "LEVC|fog",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C)."
+    }
+   }
+  },
+  {
+   "cell": "LEBB|fog",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C)."
+    }
+   }
+  },
+  {
+   "cell": "LEIB|fog",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C)."
+    }
+   }
+  },
+  {
+   "cell": "LEMD|fog",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C)."
+    }
+   }
+  },
+  {
+   "cell": "LEMG|fog",
+   "date": "2026-12-02",
+   "reason": "E-6",
+   "post_hoc": false,
+   "amendment": "E-6",
+   "default_arm": "B",
+   "switch_arm": "C",
+   "texts": {
+    "en": {
+     "default": "new model B: rule E-6 met (out of sample, not blind; 6 events, weak evidence)",
+     "switch": "climatology"
+    },
+    "es": {
+     "default": "modelo nuevo B: cumple la regla E-6 (fuera de muestra, no ciego; 6 eventos, evidencia débil)",
+     "switch": "climatología"
+    }
+   }
+  }
+ ],
+ "superseded": [
+  {
+   "cell": "GCLP|wind",
+   "date": "2026-12-02",
+   "amendment": "E-3",
+   "default_arm": "C",
+   "switch_arm": "B",
+   "texts": {
+    "en": {
+     "default": "the previous model has no skill here",
+     "switch": "improvement not demonstrated at this airport",
+     "frozen_rule": "the frozen rule serves A0; post-hoc decision of 2026-12-02"
+    },
+    "es": {
+     "default": "el modelo anterior no tiene habilidad aquí",
+     "switch": "mejora no demostrada en este aeropuerto",
+     "frozen_rule": "la regla congelada sirve A0; decisión post-hoc del 2026-12-02"
+    }
+   },
+   "reason": "E-3",
+   "post_hoc": true,
+   "status": "superseded",
+   "superseded_by": "latest_model",
+   "superseded_date": "2026-12-02"
+  },
+  {
+   "cell": "GCXO|wind",
+   "date": "2026-12-02",
+   "amendment": "E-3",
+   "default_arm": "C",
+   "switch_arm": "B",
+   "texts": {
+    "en": {
+     "default": "the previous model has no skill here",
+     "switch": "improvement not demonstrated at this airport",
+     "frozen_rule": "the frozen rule serves A0; post-hoc decision of 2026-12-02"
+    },
+    "es": {
+     "default": "el modelo anterior no tiene habilidad aquí",
+     "switch": "mejora no demostrada en este aeropuerto",
+     "frozen_rule": "la regla congelada sirve A0; decisión post-hoc del 2026-12-02"
+    }
+   },
+   "reason": "E-3",
+   "post_hoc": true,
+   "status": "superseded",
+   "superseded_by": "latest_model",
+   "superseded_date": "2026-12-02"
+  }
+ ]
+}
