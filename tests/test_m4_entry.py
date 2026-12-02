@@ -315,3 +315,106 @@ def test_refreeze_needs_a_reason(tmp_path):
     paths.frozen.write_text("{}")
     with pytest.raises(OT.OpeningRefused, match="--reason"):
         OT.freeze(paths)
+
+
+# --------------------------------------------------------------------------- inputs left in place (annulled opening 2026-12-02)
+SMALL = me.Window("2025-01-01", "2025-03-01", test=True)  # months 2025-01, 2025-02; warm-up 2024-09 .. 2024-12
+
+
+def _sha(b: bytes) -> str:
+    return hashlib.sha256(b).hexdigest()
+
+
+def _input_world(tmp_path, lezl_in_place=True):
+    """A miniature data directory shaped like the real one for LEZL: wind ens months in custody, ens_fog
+    2025+ months of LEZL left IN PLACE by M1 (pinned by phase 3, an exception of the manifest), METAR split."""
+    d = tmp_path / "data"
+    files, entries, exceptions = {}, {}, {}
+    body = _ens().to_parquet(index=False)
+    custody = cu.custody_dir(d)
+
+    def put(path: Path, data=body):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        return _sha(data)
+
+    for m in ("ifs", "gefs"):
+        for mo in SMALL.warmup:
+            for root in ("ens", "ens_fog"):
+                rel = f"{root}/{m}/LEZL/{mo}.parquet"
+                files[rel] = {"kind": root, "icao": "LEZL", "sha256": put(d / rel)}
+        for mo in SMALL.months:
+            rel = f"ens/{m}/LEZL/{mo}.parquet"
+            entries[rel] = {"kind": "ens", "original": {"path": rel, "sha256": put(custody / rel)}}
+            rel = f"ens_fog/{m}/LEZL/{mo}.parquet"
+            if lezl_in_place:
+                exceptions[rel] = {"sha256": put(d / rel), "pinned_by": ["results/phase3/run_manifest.json"],
+                                   "status": "left in place, not split; has rows on or after the cut"}
+    src = "metar_ext/LEZL.parquet"
+    files[f"phase7/dev/{src}"] = {"kind": "metar_dev", "icao": "LEZL", "source": src,
+                                  "sha256": put(d / "phase7/dev" / src)}
+    entries[src] = {"kind": "metar", "original": {"path": src, "sha256": put(custody / src)},
+                    "test": {"path": cu.test_part_rel(src), "sha256": put(custody / cu.test_part_rel(src))}}
+    man, al = tmp_path / "manifest.json", tmp_path / "allow.json"
+    man.write_text(json.dumps({"entries": entries, "exceptions": exceptions}))
+    al.write_text(json.dumps({"files": files}))
+    frozen = {"population": {"wind": {"airports": ["LEZL"]}, "fog": {"airports": []}}}
+    return d, man, al, frozen
+
+
+def _order(tmp_path):
+    f, o = tmp_path / "frozen.json", tmp_path / "opened.json"
+    f.write_text("{}")
+    o.write_text(json.dumps({"frozen_sha256": _sha(f.read_bytes())}))
+    return cu.authorize_opening(f, o)
+
+
+def test_input_check_finds_the_lezl_ens_fog_left_in_place(tmp_path):
+    d, man, al, frozen = _input_world(tmp_path)
+    assert me.missing_inputs(frozen, SMALL, man, al, d) == []
+    # the annulled opening: the files exist in place but the manifest does not list them -> named, before reserving
+    m = json.loads(man.read_text())
+    m["exceptions"] = {}
+    man.write_text(json.dumps(m))
+    miss = me.missing_inputs(frozen, SMALL, man, al, d)
+    assert len(miss) == 4 and all("ens_fog/" in x and "/LEZL/2025-0" in x for x in miss)
+
+
+def test_input_check_names_a_file_that_is_not_there(tmp_path):
+    d, man, al, frozen = _input_world(tmp_path)
+    (d / "ens_fog/gefs/LEZL/2025-02.parquet").unlink()
+    (cu.custody_dir(d) / "ens/ifs/LEZL/2025-01.parquet").unlink()
+    (cu.custody_dir(d) / cu.test_part_rel("metar_ext/LEZL.parquet")).unlink()
+    miss = me.missing_inputs(frozen, SMALL, man, al, d)
+    assert len(miss) == 3
+    assert any(x.startswith("ens_fog/gefs/LEZL/2025-02.parquet") for x in miss)
+    assert any(x.startswith("ens/ifs/LEZL/2025-01.parquet") for x in miss)
+    assert any(x.startswith("metar:LEZL") for x in miss)
+
+
+def test_test_reader_reads_the_in_place_files_with_the_order_and_their_hash(tmp_path):
+    d, man, al, _ = _input_world(tmp_path)
+    r = me.TestReader(_order(tmp_path), manifest=man, allowlist=al, data_dir=d)
+    assert r.months("ifs", "LEZL", "ens_fog", SMALL.months) == SMALL.months  # before the fix: [] -> concat error
+    pd.testing.assert_frame_equal(r.ens("ifs", "LEZL", "2025-01", root="ens_fog"), _ens())
+    assert r.ens("gefs", "LEZL", "2025-02").shape == _ens().shape  # a custody month
+    (d / "ens_fog/ifs/LEZL/2025-02.parquet").write_bytes(_ens(seed=5).to_parquet(index=False))
+    with pytest.raises(cu.CustodyError, match="SHA-256"):
+        r.ens("ifs", "LEZL", "2025-02", root="ens_fog")
+    with pytest.raises(me.EntryError, match="not found"):  # a missing month is an error, never a silent drop
+        r.months("ifs", "LEZL", "ens_fog", SMALL.months + ["2025-03"])
+    with pytest.raises(cu.CustodyError):
+        me.TestReader(None, manifest=man, allowlist=al, data_dir=d)
+
+
+def test_real_inputs_resolve_by_name():
+    """The real freeze: every input of the test resolves (names and stat only), including the 46 ens_fog months
+    of LEZL left in place, and the AIFS files are not an input of any arm."""
+    fr = json.loads((ROOT / "results/phase7/frozen_choices.json").read_text())
+    req = me.required_inputs(fr)
+    assert not any("/aifs/" in k for k in req)
+    assert sum(k.startswith(("ens_fog/ifs/LEZL/2025", "ens_fog/gefs/LEZL/2025", "ens_fog/ifs/LEZL/2026",
+                             "ens_fog/gefs/LEZL/2026")) for k in req) == 46
+    if not cu.MANIFEST_PATH.is_file() or not cu.ALLOWLIST_PATH.is_file():
+        pytest.skip("no custody manifest on this machine")
+    assert me.check_inputs(fr) == []

@@ -78,7 +78,7 @@ def test_dry_run_end_to_end_and_single_opening(world):
 
 
 @pytest.mark.parametrize("what", ["code", "file", "inventory", "recipe", "options", "manifest", "missing",
-                                  "entry", "mode", "schema"])
+                                  "entry", "mode", "schema", "inputs", "no_input_check"])
 def test_guard_refuses_before_any_label(world, what):
     paths, calls = world
     if what == "code":
@@ -101,6 +101,10 @@ def test_guard_refuses_before_any_label(world, what):
         _edit_frozen(paths, lambda f: f.__setitem__("mode", "final"))  # a real freeze outside results/phase7
     elif what == "schema":
         _edit_frozen(paths, lambda f: f.pop("b_is"))
+    elif what == "inputs":  # the annulled opening of 2026-12-02: an input that does not resolve fails BEFORE reserving
+        _edit_frozen(paths, lambda f: f.__setitem__("dry_missing_inputs", ["ens_fog/ifs/LEZL/2025-01.parquet"]))
+    elif what == "no_input_check":
+        _edit_frozen(paths, lambda f: f["entry_points"].pop("input_check"))
     with pytest.raises(OT.OpeningRefused):
         OT.run(paths)
     assert not paths.opened.exists() and calls["predict"] == calls["labels"] == 0

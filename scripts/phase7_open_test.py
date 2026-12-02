@@ -204,7 +204,8 @@ def guard(paths: Paths = REAL, resuming: bool = False) -> tuple[dict, bytes]:
         bad.append(f"mode {fr['mode']!r} for these paths")
     code = fr["code_sha256"]
     eps = fr["entry_points"]
-    if not {"predictor", "labeler"} <= set(eps) <= {"predictor", "labeler", "quarantine_check"}:
+    if not {"predictor", "labeler", "input_check"} <= set(eps) <= {"predictor", "labeler", "quarantine_check",
+                                                                    "input_check"}:
         bad.append("entry points")
     required = set(REQUIRED_CODE) | {f for f in (entry_module_file(e) for e in eps.values()) if f}
     bad += [f"code {k} not pinned" for k in sorted(required - set(code))]
@@ -238,6 +239,12 @@ def guard(paths: Paths = REAL, resuming: bool = False) -> tuple[dict, bytes]:
         raise OpeningRefused(f"opening refused before reading any label; mismatches: {sorted(bad)}")
     for e in eps.values():  # importable now, not after the reservation
         resolve(e, fr["mode"])
+    # every input of the predictor resolves (names, manifests and stat only; no byte read): a missing month or
+    # file fails HERE, before the reservation, not in the middle of the prediction (annulled attempt 2026-12-02)
+    missing = resolve(eps["input_check"], fr["mode"])(fr, paths.manifest, paths.allowlist)
+    if missing:
+        raise OpeningRefused(f"opening refused before the reservation: {len(missing)} inputs of the test do not "
+                             f"resolve: {missing[:20]}")
     return fr, raw
 
 
@@ -650,7 +657,7 @@ FREEZE_CODE = (
 )
 PROTOCOL = "docs/airports_protocol.md"
 ENTRY_POINTS = {"predictor": "awr.m4_entry:predict", "labeler": "awr.m4_entry:labels",
-                "quarantine_check": "awr.m4_entry:quarantine_check"}
+                "quarantine_check": "awr.m4_entry:quarantine_check", "input_check": "awr.m4_entry:check_inputs"}
 E1_USED = ("u10", "v10", "gust", "temperature_2m", "relative_humidity_2m", "total_cloud_cover_atmosphere",
            "geopotential_height_cloud_ceiling", "downward_long_wave_radiation_flux_surface",
            "precipitable_water_atmosphere", "pressure_reduced_to_mean_sea_level", "pressure_surface",
@@ -662,6 +669,15 @@ def _members(risk: str, g: str) -> list[str]:
     exp = pd.read_csv(M3_RES / "experiments.csv")
     row = exp[(exp["risk"] == risk) & (exp["candidate"] == g) & (exp["kind"] == "combination")]
     return list(json.loads(row["config"].iloc[0])["members"]) if len(row) else [g]
+
+
+def _annulled_summary(paths: Paths) -> list[dict]:
+    """The reservations annulled before their seal (no label read), as recorded in test_reservations_annulled.json."""
+    p = paths.results / "test_reservations_annulled.json"
+    if not p.is_file():
+        return []
+    return [{k: e.get(k) for k in ("opened_utc", "annulled_utc", "frozen_sha256", "annul_reason", "status")}
+            for e in json.loads(p.read_text())]
 
 
 def freeze(paths: Paths = REAL, rebuild_refs: bool = False, log=print, reason: str = "") -> dict:
@@ -765,6 +781,7 @@ def freeze(paths: Paths = REAL, rebuild_refs: bool = False, log=print, reason: s
                                          "by SHA-256 here", "n_files": len(mz.legacy_fog_inputs())},
         "previous_freeze": None if previous is None else previous["sha256"],
         "refreeze_reason": reason or None,
+        "annulled_reservations": _annulled_summary(paths),
         "freeze_history": [] if previous is None else [*previous["history"],
                                                          {"sha256": previous["sha256"], "frozen_utc": previous["frozen_utc"]}],
     }
@@ -843,6 +860,11 @@ def _dry_quarantine(order, fr):
     return {"table": table, "sensitivity_required": differs, "override": over, "n_files": 2, "n_unmatched": 0}
 
 
+def _dry_inputs(fr, manifest, allowlist):
+    """Synthetic input check: nothing is missing unless the dry freeze names a missing input."""
+    return list(fr.get("dry_missing_inputs", []))
+
+
 # --------------------------------------------------------------------------- rehearsal of the real entry points
 REHEARSAL_E1 = ("ens/gefs/LEBL/2024-06.parquet", "ens_fog/gefs/LEBL/2024-06.parquet")
 
@@ -884,9 +906,16 @@ def _rehearse_quarantine(order, fr):
     return me.quarantine_check(order, fr, qdir, mac_copy=mac)
 
 
-DRY_HOOKS = {"predict": _dry_predict, "labels": _dry_labels, "quarantine": _dry_quarantine,
+def _rehearse_inputs(fr, manifest, allowlist):
+    """The real input check on the rehearsal window (allow-list only: the rehearsal never uses the custody)."""
+    from awr import m4_entry as me
+
+    return me.missing_inputs(fr, me.REHEARSAL, manifest, allowlist)
+
+
+DRY_HOOKS = {"predict": _dry_predict, "labels": _dry_labels, "quarantine": _dry_quarantine, "inputs": _dry_inputs,
              "rehearse_predict": _rehearse_predict, "rehearse_labels": _rehearse_labels,
-             "rehearse_quarantine": _rehearse_quarantine}
+             "rehearse_quarantine": _rehearse_quarantine, "rehearse_inputs": _rehearse_inputs}
 
 
 def rehearse(root: Path) -> dict:
@@ -903,7 +932,7 @@ def rehearse(root: Path) -> dict:
     fr = json.loads(REAL.frozen.read_text())
     fr.update(mode="dry_run", note="rehearsal on 2024 learning data; not the 2025+ test",
               entry_points={"predictor": DRY + "rehearse_predict", "labeler": DRY + "rehearse_labels",
-                            "quarantine_check": DRY + "rehearse_quarantine"},
+                            "quarantine_check": DRY + "rehearse_quarantine", "input_check": DRY + "rehearse_inputs"},
               rehearsal_root=str(paths.results.parent))
     paths.frozen.write_text(json.dumps(fr, indent=1, sort_keys=True))
     return run(paths)
@@ -930,7 +959,8 @@ def dry_world(root: Path) -> Paths:
     (root / "artifacts" / "B_wind.json").write_text(json.dumps({"synthetic": True}))
     opts = {hz: {a: "G" for a in airports} for hz, airports in ct.HAZARD_AIRPORTS.items()}
     fr = freeze_record(paths, ["artifacts/B_wind.json"], opts, {"wind": "V3", "fog": "N1"},
-                       {"predictor": DRY + "predict", "labeler": DRY + "labels", "quarantine_check": DRY + "quarantine"},
+                       {"predictor": DRY + "predict", "labeler": DRY + "labels", "quarantine_check": DRY + "quarantine",
+                        "input_check": DRY + "inputs"},
                        mode="dry_run",
                        note="synthetic rehearsal; not the 2025+ test")
     paths.frozen.write_text(json.dumps(fr, indent=1))

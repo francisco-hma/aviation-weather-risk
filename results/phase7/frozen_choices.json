@@ -3,6 +3,15 @@
   "fog": "N1"
  },
  "allowlist_sha256": "c097f6c84c0bf568158100f64a50523dcbb0114df2b41ecf454d5ca6a743b6cf",
+ "annulled_reservations": [
+  {
+   "annul_reason": "ValueError: No objects to concatenate",
+   "annulled_utc": "2026-12-02T02:29:51+00:00",
+   "frozen_sha256": "b4f0a48afa9dcb57a07224fe29dbd71430d24dda0a8e070c951ab836bf39676b",
+   "opened_utc": "2026-12-02T02:28:29+00:00",
+   "status": "reserved"
+  }
+ ],
  "b_is": {
   "fog": "N7",
   "wind": "V5"
@@ -94,7 +103,7 @@
   "awr/m3_run.py": "943372dc8fbea36592957e15794b80e15147b495fb6c175a26b57fafa42391c2",
   "awr/m3_select.py": "7c4c6d5139bd1ae6fc5c0a726fb66e135ee6d716ac1c6fde63b37682f601e667",
   "awr/m3_wind.py": "f3a58f766f37118293f0e2565daae443a4fe033e10adf4737df95bc6365e6262",
-  "awr/m4_entry.py": "f5d5e40d01e2f263a18ffaf01dbc773e2f37a4bf06b8c06a215cead8ce3202cb",
+  "awr/m4_entry.py": "73f2fa5b12e1cf170d93b42b4090bc4549084ebb5aa8887d8ae3c52b6eaf0bb9",
   "awr/m4_freeze.py": "a903fe08f5bc01c9c42378d4cf146e7f0a9eced6f23fc9c3b212d881bdba4a1e",
   "awr/pipeline.py": "aa38b4fbffef2b637225da187e8ac84a6447367c35e2f48fb8ad01ae0de9203e",
   "awr/postprocess/__init__.py": "8637359fd963234c843a901f17ab001653e36c8a269a0642199fcaaa36741283",
@@ -115,7 +124,7 @@
   "awr/significance.py": "2d54e90bcbeacc7a992fcb1d1904ba862ab0aba8c340654d1491f77506ae623c",
   "awr/verify.py": "041248bd6be40a2dde107010985712b3690357be1319ad7c3f14e5b754f723f9",
   "scripts/phase1_crosswind.py": "9c6da4b4f981bc9bee23a03d39da1142b19623f1c02947bfae64021e36121f3c",
-  "scripts/phase7_open_test.py": "5d6490cfb2abcdae59394f5f86a7cfaf8e0ec40451f8b2fa2bc2cea45d75bcba"
+  "scripts/phase7_open_test.py": "6ba73ea70c9efe640c88d51651f8f1b6ffd2b6830a81ae1af185a0811b597a45"
  },
  "contrast_inventory_sha256": "a70c6b06641d285ccfb9143075715bd6a90472a7f1b59661089583dd993808a7",
  "custody_manifest_sha256": "04929d6d0093c10d712b316301b5907b06efe8e0d294eb535654d653e1b5829d",
@@ -142,6 +151,7 @@
  "e3_file": "results/phase7/g0/site_descriptors.csv",
  "e4_file": "results/phase7/g0/event_assignment.csv",
  "entry_points": {
+  "input_check": "awr.m4_entry:check_inputs",
   "labeler": "awr.m4_entry:labels",
   "predictor": "awr.m4_entry:predict",
   "quarantine_check": "awr.m4_entry:quarantine_check"
@@ -938,7 +948,7 @@
   "$AWR_DATA_DIR/phase7/m4/refs/wind_LEVC_2025_P.parquet": "a4ac7cda05d6f48d04c55e3af74e44537db667f20a926e19750f181edbaa4f04",
   "$AWR_DATA_DIR/phase7/m4/refs/wind_LEZL_2025_C.parquet": "11f1d3356e730928067e9954e4134c525393844e71fedee45bcb8259ea9445c2",
   "$AWR_DATA_DIR/phase7/m4/refs/wind_LEZL_2025_P.parquet": "946cd7ff2f75363e044443d291581e3c7b9126ab7496fe07111a416b5b8ab0c3",
-  "docs/airports_protocol.md": "71b69fca9954dc025addada1292cdf068f8b1f808d0792911d3a7b66c6693fae",
+  "docs/airports_protocol.md": "5ef4f95ce0dc8f6bad235dda5530cdce3095b804c6e7424f5d7ed3474350021a",
   "results/phase7/a0/fog_L1_S2024.json": "818bc0b64724ccd58dc26507bfb347e9baee2bebaca5a51f64f79e4d7395cdfa",
   "results/phase7/a0/reproduction_fog.json": "3fead5038f806bff97a9f65fcc52397a55b4aabfc2b1f17ef0cb3f0877fb1f50",
   "results/phase7/a0/reproduction_wind.json": "36a6f44f540d4d7363e6e35a625af84c039651e9fc0489fc9953e28d41823bac",
@@ -957,9 +967,13 @@
   {
    "frozen_utc": "2026-12-02T01:41:38+00:00",
    "sha256": "335eab747607e324f20f82f2805fe928c243a8bfa306ada262d5695a6bee87d8"
+  },
+  {
+   "frozen_utc": "2026-12-02T02:14:00+00:00",
+   "sha256": "b4f0a48afa9dcb57a07224fe29dbd71430d24dda0a8e070c951ab836bf39676b"
   }
  ],
- "frozen_utc": "2026-12-02T02:14:00+00:00",
+ "frozen_utc": "2026-12-02T02:34:18+00:00",
  "inference_sha256": {
   "A0": {
    "fog_L1_S2024": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
@@ -1700,10 +1714,10 @@
    ]
   }
  },
- "previous_freeze": "335eab747607e324f20f82f2805fe928c243a8bfa306ada262d5695a6bee87d8",
+ "previous_freeze": "b4f0a48afa9dcb57a07224fe29dbd71430d24dda0a8e070c951ab836bf39676b",
  "protocol": {
   "path": "docs/airports_protocol.md",
-  "sha256": "71b69fca9954dc025addada1292cdf068f8b1f808d0792911d3a7b66c6693fae"
+  "sha256": "5ef4f95ce0dc8f6bad235dda5530cdce3095b804c6e7424f5d7ed3474350021a"
  },
  "references": {
   "fog": {
@@ -1956,7 +1970,7 @@
    }
   }
  },
- "refreeze_reason": "G3 review 2026-12-02 (phase7-g3-review.md): F1 S5 20/10 rows at the ten airports; F2 docs/airports_protocol.md pinned; D1 not_applicable declared; D2 obs_time_max/avail_assumed per case and arm; D3 legacy fog inputs pinned; D4 awr/__init__.py and awr/postprocess/* pinned",
+ "refreeze_reason": "Apertura anulada antes del sellado el 2026-12-02 02:28 UTC con el freeze b4f0a48a (ValueError: No objects to concatenate en LEZL; sin etiquetas leidas; test_reservations_annulled.json): el lector de apertura resuelve los ens_fog/{ifs,gefs}/LEZL 2025+ dejados en su sitio por M1 (orden de apertura + SHA del manifiesto), el guard comprueba la existencia de todos los insumos antes de reservar y un mes ausente es error; protocolo v2.",
  "schema": "phase7-surface-frozen-v1",
  "serve_margin": 0.01,
  "site_l_fits": {

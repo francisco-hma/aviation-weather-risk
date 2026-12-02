@@ -1,6 +1,6 @@
 # Phase 7 protocol (frozen design): the closed 2025+ test of the Spanish airports, surface path
 
-**Version:** `phase7-airports-protocol-v1 (2026-12-02)`. Written after the G3 review of the first freeze and
+**Version:** `phase7-airports-protocol-v2 (2026-12-02)`. Written after the G3 review of the first freeze and
 before any opening; required by plan v4, section 8.1 (`awr-notes/mejoras-dirigidas-plan-v4.md`, outside the
 repo). Its SHA-256 is pinned in `results/phase7/frozen_choices.json` (`protocol`), with every code module, artefact,
 reference table, the contrast inventory and the input files. `scripts/phase7_open_test.py --final` checks all
@@ -8,7 +8,8 @@ of them before it reserves the opening or reads any label.
 
 **Status:** frozen, not opened. Nothing of 2025 or later of the ten new airports has been read for a value: their
 METAR and ensemble files from 2025-01-01 are in custody (`results/phase7/custody_manifest.json`); development
-code reads only the allow-list (`awr.custody.DevReader`).
+code reads only the allow-list (`awr.custody.DevReader`). One opening attempt was annulled before its seal, with no
+label read (section 6).
 
 ## 1. What is opened, once
 
@@ -67,7 +68,10 @@ estimate). Otherwise A0 is served and B is shown as a candidate. In fog, B - X-I
 
 ## 5. Opening procedure (`scripts/phase7_open_test.py`)
 
-1. `guard`: every pin of the freeze holds on the bytes on disk; nothing is read.
+1. `guard`: every pin of the freeze holds on the bytes on disk; then the input check (`awr.m4_entry.check_inputs`):
+   every ensemble month and METAR file the predictor will open, per airport, hazard, model and month, resolves to
+   the allow-list, a custody entry or a closed-phase file left in place, and the file exists. Names, manifests and
+   `stat` only; nothing is read. A missing input refuses the opening before the reservation.
 2. Reservation: `test_opened.json` created with `O_CREAT | O_EXCL`, naming the SHA-256 of the freeze; it is the
    opening order of `awr.custody`.
 3. Prediction (`awr.m4_entry.predict`): keys and probabilities, no label; `obs_time_max_<arm>` and
@@ -78,6 +82,10 @@ estimate). Otherwise A0 is served and B is shown as a candidate. In fog, B - X-I
    absolute difference per variable); the table `results/phase7/test/e1_quarantine_gefs.csv` is published as a
    deviation. If a used variable differs by more than 1e-6, a prediction with the Kaggle copies is sealed too and
    scored as a sensitivity (`test/sensitivity_kaggle_gefs/`).
+   The test reader opens custody files and the closed-phase files that M1 left in place with rows on or after the
+   cut (today the 46 months `ens_fog/{ifs,gefs}/LEZL/2025-01 .. 2026-11`, pinned by phase 3), only with the opening
+   order and each against the SHA-256 the custody manifest recorded for it (the manifest is pinned in the freeze).
+   A requested month that does not resolve is an error, never a silent drop of cases.
 5. Labels (`awr.m4_entry.labels`) for the sealed keys only; scoring from the sealed parquet only.
 6. A technical failure before the seal annuls the reservation with a record (`test_reservations_annulled.json`);
    after the seal, `--resume REASON` re-checks the hashes and the seal, logs the resumption and re-scores without
@@ -95,6 +103,16 @@ estimate). Otherwise A0 is served and B is shown as a candidate. In fog, B - X-I
   are training airports). The 721 files read are pinned by SHA-256 in the freeze (`files`,
   `m3_legacy_fog_inputs`).
 - **E-1.** See section 5, step 4.
+- **Annulled opening attempt (2026-12-02 02:28 UTC, freeze `b4f0a48a...`).** The predictor stopped before the seal
+  at the eighth wind airport, LEZL (`ValueError: No objects to concatenate` in the ens_fog means): the reader looked
+  for the 2025+ `ens_fog/{ifs,gefs}/LEZL` months only in the allow-list and the custody, but M1 had left them in
+  place because phase 3 pins them. The reservation was annulled with its record
+  (`results/phase7/test_reservations_annulled.json`); no `test_opened.json` remained, no prediction was sealed and
+  no label was read. Fix: the reader resolves the files left in place (opening order + recorded SHA-256), the guard
+  checks the existence of every input before reserving, and a missing month is an error. Checked for the other
+  cases: LEZL wind ensemble months are in custody; its METAR is the split `metar_ext/LEZL.parquet` (the pinned
+  `metar/LEZL.parquet` is not an input); AIFS is not an input of any arm. The freeze was renewed with this reason
+  (`previous_freeze`) and records the annulment (`annulled_reservations`).
 - **S eligibility in M3.** Option S is eligible when its training minimums hold at the origins 2023, 2024 and the
   test refit; the plan says "every origin" (2022 too). Counting 2022, LEAL, GCXO and LEZL would not be eligible in
   wind; none of them passes the filter, so no choice changes (`selection_wind.json`,

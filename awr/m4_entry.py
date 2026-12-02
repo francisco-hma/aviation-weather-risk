@@ -182,19 +182,36 @@ class TestReader:
     evaluator only: it needs the opening order.  ``override`` maps a data-relative ensemble path to another
     file (E-1 sensitivity with the Kaggle copies)."""
 
-    def __init__(self, order, override: dict[str, Path] | None = None):
+    def __init__(self, order, override: dict[str, Path] | None = None, manifest: Path | None = None,
+                 allowlist: Path | None = None, data_dir: Path | None = None):
         cu.require_opening(order, "test reader")
         self.order = order
-        self.asof = cu.AsofReader(order)
+        self.data_dir = Path(data_dir or DATA_DIR)
+        manifest = Path(manifest or cu.MANIFEST_PATH)
+        man = json.loads(manifest.read_text())
+        self.asof = cu.AsofReader(order, manifest=manifest, allowlist=Path(allowlist or cu.ALLOWLIST_PATH),
+                                  data_dir=self.data_dir)
         self.dev = self.asof.dev
-        self.entries = json.loads(cu.MANIFEST_PATH.read_text())["entries"]
-        self.files = {**self.dev.files, **{k: {} for k in self.entries}}
+        self.entries = man["entries"]
+        # files of a closed phase left IN PLACE by M1 with rows on or after the cut (never in the allow-list):
+        # today ens_fog/{ifs,gefs}/LEZL/2025-*, 2026-* (pinned by phase 3).  Read only with the opening order,
+        # each checked against the SHA-256 the custody manifest recorded for it (the manifest is pinned).
+        self.in_place = {k: v for k, v in man.get("exceptions", {}).items() if k not in self.dev.files}
+        self.files = {**self.dev.files, **{k: {} for k in self.entries}, **{k: {} for k in self.in_place}}
         self.override = {k: Path(v) for k, v in (override or {}).items()}
         self.used: set[str] = set()
 
     def custody_bytes(self, rel: str) -> bytes:
         e = self.entries[rel]
         return self.asof.read_custody(e["test"]["path"] if "test" in e else e["original"]["path"])
+
+    def in_place_bytes(self, rel: str) -> bytes:
+        """A closed-phase file left in place (see ``in_place``): opening order, then its recorded SHA-256."""
+        cu.require_opening(self.order, rel)
+        data = (self.data_dir / rel).read_bytes()
+        if hashlib.sha256(data).hexdigest() != self.in_place[rel]["sha256"]:
+            raise cu.CustodyError(f"{rel}: does not match the SHA-256 the custody manifest recorded for it")
+        return data
 
     def ens(self, model: str, icao: str, month: str, root: str = "ens") -> pd.DataFrame:
         rel = f"{root}/{model}/{icao}/{month}.parquet"
@@ -206,6 +223,8 @@ class TestReader:
             if "test" in self.entries[rel]:  # a split file: development part + closed part
                 return pd.concat([self.dev.ens(model, icao, month, root), test], ignore_index=True)
             return test
+        if rel in self.in_place:
+            return pd.read_parquet(io.BytesIO(self.in_place_bytes(rel)))
         return self.dev.ens(model, icao, month, root)
 
     def metar(self, icao: str, columns=None) -> pd.DataFrame:
@@ -213,8 +232,92 @@ class TestReader:
         return df[list(columns)].copy() if columns is not None else df.copy()
 
     def months(self, model: str, icao: str, root: str, months) -> list[str]:
-        return [m for m in months if f"{root}/{model}/{icao}/{m}.parquet" in self.files
+        """The months asked, all of them: a missing month is an error, never a silent drop of cases."""
+        have = [m for m in months if f"{root}/{model}/{icao}/{m}.parquet" in self.files
                 or f"phase7/dev/{root}/{model}/{icao}/{m}.parquet" in self.files]
+        if len(have) != len(months):
+            raise EntryError(f"{root}/{model}/{icao}: months {sorted(set(months) - set(have))} not found")
+        return have
+
+
+# =========================================================================== inputs of the opening, by name only
+def required_inputs(frozen: dict, win: Window = TEST) -> dict[str, str]:
+    """``{data-relative path: what}`` of every ensemble month the predictor of ``win`` opens (each airport,
+    model and root, exactly the months of :func:`wind_case_frame`, :func:`wind_a0` and :func:`fog_case_frame`),
+    plus ``metar:<ICAO>`` for the METAR of every airport (development part + closed part)."""
+    out: dict[str, str] = {}
+    pop = frozen["population"]
+    for icao in pop["wind"]["airports"]:
+        for m in a0.WIND_MODELS:
+            for mo in dict.fromkeys(win.warmup + win.months):
+                out[f"ens/{m}/{icao}/{mo}.parquet"] = f"wind {icao}: members ({m})"
+            for mo in win.months:
+                out[f"ens_fog/{m}/{icao}/{mo}.parquet"] = f"wind {icao}: ens_fog means ({m})"
+    for icao in pop["fog"]["airports"]:
+        for m in ("ifs", "gefs"):
+            for mo in win.warmup[-1:] + win.months:
+                out.setdefault(f"ens_fog/{m}/{icao}/{mo}.parquet", f"fog {icao}: N1 features ({m})")
+    for icao in dict.fromkeys(pop["wind"]["airports"] + pop["fog"]["airports"]):
+        out[f"metar:{icao}"] = f"METAR {icao}"
+    return out
+
+
+def missing_inputs(frozen: dict, win: Window = TEST, manifest: Path | None = None, allowlist: Path | None = None,
+                   data_dir: Path | None = None) -> list[str]:
+    """The inputs of :func:`required_inputs` that would not resolve at the opening, looking ONLY at names: the
+    allow-list, the custody manifest (its entries and the closed-phase files left in place) and the existence of
+    the file each resolves to (``stat``, no byte is read).  On a learning window (``win.test`` False) only the
+    allow-list counts, as in the rehearsal."""
+    d = Path(data_dir or DATA_DIR)
+    man = json.loads(Path(manifest or cu.MANIFEST_PATH).read_text())
+    files = json.loads(Path(allowlist or cu.ALLOWLIST_PATH).read_text())["files"]
+    entries = man.get("entries", {}) if win.test else {}
+    in_place = {k: v for k, v in man.get("exceptions", {}).items() if k not in files} if win.test else {}
+    custody = cu.custody_dir(d)
+
+    def where(rel: str) -> list[Path] | None:
+        if f"phase7/dev/{rel}" in files:
+            out = [d / "phase7" / "dev" / rel]
+            if rel in entries and "test" in entries[rel]:
+                out.append(custody / entries[rel]["test"]["path"])
+            return out
+        if rel in entries:
+            e = entries[rel]
+            return [custody / (e["test"]["path"] if "test" in e else e["original"]["path"])]
+        if rel in in_place:
+            return [d / rel]
+        if rel in files:
+            return [d / rel]
+        return None
+
+    miss = []
+    for rel, what in required_inputs(frozen, win).items():
+        if rel.startswith("metar:"):
+            icao = rel.split(":", 1)[1]
+            dev = [r for r, m in files.items() if m.get("kind") == "metar_dev" and m.get("icao") == icao]
+            if len(dev) != 1:
+                miss.append(f"{rel} ({what}): {len(dev)} development METAR files in the allow-list")
+                continue
+            paths = [d / dev[0]]
+            if win.test:
+                src = files[dev[0]].get("source")
+                if src not in entries or "test" not in entries[src]:
+                    miss.append(f"{rel} ({what}): no closed part of {src} in the custody manifest")
+                    continue
+                paths.append(custody / entries[src]["test"]["path"])
+        else:
+            paths = where(rel)
+            if paths is None:
+                miss.append(f"{rel} ({what}): neither in the allow-list nor in the custody manifest")
+                continue
+        miss += [f"{rel} ({what}): {p} does not exist" for p in paths if not p.exists()]
+    return miss
+
+
+def check_inputs(frozen: dict, manifest: Path | None = None, allowlist: Path | None = None) -> list[str]:
+    """Entry point ``input_check`` (called by the guard BEFORE the reservation): :func:`missing_inputs` of the
+    closed test.  Reads names and manifests only."""
+    return missing_inputs(frozen, TEST, manifest, allowlist)
 
 
 def _check_avail(obs_time_max, case_avail, what: str) -> None:
