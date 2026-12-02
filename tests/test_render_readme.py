@@ -436,10 +436,12 @@ def test_badges_state_only_checkable_facts():
 
 def test_author_section_and_contact_slot(monkeypatch):
     for path, needles in ((READMES["en"], ("Universidad Politécnica de Madrid (UPM)", "not directed, funded or endorsed by UPM",
-                                           "Design, decisions and scientific judgement are the author's. Implementation was assisted by AI tools (Claude), with review by OpenAI Codex.",
+                                           "Design, decisions and scientific judgement are the author's.",
+                                           "implementation was assisted by AI tools (Claude), with independent review by OpenAI Codex",
                                            "**Contact:** [GitHub](https://github.com/francisco-hma)")),
                           (READMES["es"], ("Universidad Politécnica de Madrid (UPM)", "no lo dirige, no lo financia ni lo respalda",
-                                           "El diseño, las decisiones y el criterio científico son del autor. La implementación se hizo con ayuda de herramientas de IA (Claude), con revisión de OpenAI Codex.",
+                                           "El diseño, las decisiones y el criterio científico son del autor.",
+                                           "la implementación se hizo con ayuda de herramientas de IA (Claude), con revisión independiente de OpenAI Codex",
                                            "**Contacto:** [GitHub](https://github.com/francisco-hma)"))):
         text = path.read_text()
         tail = text[text.index("\n## About the author" if path.name == "README.md" else "\n## Sobre el autor"):]
