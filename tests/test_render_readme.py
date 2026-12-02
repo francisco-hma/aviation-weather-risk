@@ -173,8 +173,10 @@ def test_honest_framing_experimental_label_and_one_line_receipts():
             assert sum(1 for line in ver.splitlines() if "recibo" in line.lower() or "receipt" in line.lower()) == 2  # the framing line and the one receipts line
         short = exp[lang][1]["verification-short"]
         assert len([ln for ln in short.splitlines() if ln.startswith("- ")]) == 6 and "Not every test" not in short  # five or six lines and a link
-        assert exp[lang][1]["limitations"].count("\n- ") == 4  # five bullets; the full list is in limitations-full
-        assert exp[lang][1]["limitations-full"].count("\n- ") == 8  # nine bullets
+        assert exp[lang][1]["limitations"].count("\n- ") == 5  # six bullets; the full list is in limitations-full
+        assert exp[lang][1]["limitations-full"].count("\n- ") == 9  # ten bullets
+        assert ("48r1" in exp[lang][1]["limitations"] and "50r1" in exp[lang][1]["limitations"]
+                and "walk-forward" in exp[lang][1]["limitations"]), lang  # model upgrades and how the walk-forward mitigates them
         assert exp[lang][1]["key-results-table"].count(R.EXPERIMENTAL[lang]) == 2, lang  # the two rows of the full table
         # the front table: one metric per row; icing and turbulence say US only, experimental over Spain
         front = exp[lang][1]["key-results"]
@@ -201,9 +203,11 @@ def test_overview_blocks_carry_final_models_and_openings():
     # the front table: one metric per row, both fog figures, the verdict words, the footnote on the wind mean
     for needle in ("30.0 % [27.4, 32.4]", "16.4 % [13.8, 19.1]", "less error at 11 of 12", "declared L1 +0.169 [+0.081, +0.240]",
                    "delivered +0.200 [+0.081, +0.299]", "| partial success |", "humidity, not observed contrails",
-                   "+0.63 [+0.35, +1.30]¹", "¹ The mean is dominated by Gran Canaria (GCLP) and Fuerteventura (GCXO)", "91 % of the gain"):
+                   "+0.63 [+0.35, +1.30]; without GCLP and GCXO, about +0.07¹",
+                   "¹ The mean is dominated by Gran Canaria (GCLP) and Tenerife Norte (GCXO)", "91 % of the gain"):
         assert needle in en["key-results"], needle
-    for needle in ("| éxito parcial |", "humedad, no estelas observadas", "declarado L1 +0.169", "¹ La media la dominan"):
+    for needle in ("| éxito parcial |", "humedad, no estelas observadas", "declarado L1 +0.169", "sin GCLP y GCXO, unos +0.07¹",
+                   "¹ La media la dominan Gran Canaria (GCLP) y Tenerife Norte (GCXO)"):
         assert needle in es["key-results"], needle
     assert "Verdicts of the rules" not in en["key-results"] and "Veredictos de las reglas" not in es["key-results"], "the verdict paragraph stays in docs"
     assert "| Hazard |" in en["key-results-table"] and "Verdicts of the rules" in en["key-results-table"]

@@ -34,7 +34,7 @@ English | [Español](README.es.md)
 | Runway wind, Madrid · Málaga | climatology (BSS) | +0.467 [+0.427, +0.503] · +0.593 [+0.558, +0.627] | walk-forward test 2022-2026, no sealed holdout | METAR |
 | Runway wind, Madrid · Málaga | raw ECMWF + NOAA ensemble (% less Brier error) | 30.0 % [27.4, 32.4] · 16.4 % [13.8, 19.1] | walk-forward test 2022-2026, no sealed holdout | METAR |
 | Runway wind, all 12 airports | raw ECMWF + NOAA ensemble (% less Brier error) | less error at 11 of 12 | descriptive | METAR |
-| Runway wind, 10 more airports | previous model A0 (mean BSS gain) | +0.63 [+0.35, +1.30]¹ | demonstrated (Holm), 8 of 10 reportable | METAR, closed test 2025-26 |
+| Runway wind, 10 more airports | previous model A0 (mean BSS gain) | +0.63 [+0.35, +1.30]; without GCLP and GCXO, about +0.07¹ | demonstrated (Holm), 8 of 10 reportable | METAR, closed test 2025-26 |
 | Fog (low-visibility procedures), Madrid | climatology (BSS) | declared L1 +0.169 [+0.081, +0.240] · delivered +0.200 [+0.081, +0.299] | success | METAR, Oct-Mar nights 2022-2026; no skill at Málaga |
 | Fog, 9 more airports | previous model A0 (mean BSS gain) | +0.114 [+0.063, +0.182] | demonstrated (Holm), 2 of 9 reportable | METAR, closed test 2025-26 |
 | In-flight icing | climatology (AUC 0.720) | primary L1 0.807 [0.782, 0.834] · delivered L2 0.821 [0.794, 0.847] | partial success | US pilot reports only (experimental over Spain) |
@@ -42,7 +42,7 @@ English | [Español](README.es.md)
 | Persistent-contrail conditions, Madrid soundings | climatology (BSS) | +0.307 [+0.265, +0.347] | success | humidity, not observed contrails |
 | Persistent-contrail conditions, IAGOS airliners | climatology (BSS) | +0.475 [+0.376, +0.552] | success | humidity, not observed contrails |
 
-¹ The mean is dominated by Gran Canaria (GCLP) and Fuerteventura (GCXO), where A0 was much worse than climatology (BSS -1.70 and -2.69): they make 91 % of the gain; without them the descriptive mean of the other 6 is +0.07.
+¹ The mean is dominated by Gran Canaria (GCLP) and Tenerife Norte (GCXO), where A0 was much worse than climatology (BSS -1.70 and -2.69): they make 91 % of the gain; without them the descriptive mean of the other 6 is +0.07.
 
 BSS: Brier skill score (0 = no better than the reference, 1 = perfect). AUC: ranking skill (0.5 = chance). Per-airport results, caveats and how each test was opened: [`docs/phases.md`](docs/phases.md#results-by-hazard).
 <!-- END key-results -->
@@ -93,6 +93,7 @@ Sources and licences are listed below; the full attribution is in [`docs/phases.
 - **Descriptive figures.** The per-airport table and the comparison with the raw ensemble were computed after the closed test was opened, or on the phase-2 walk-forward test with no sealed holdout: they are descriptive retrospective results, not confirmatory ones; the prospective window is.
 - **Fog is rare.** Madrid's test had 53 nights with LVP in 790; at the new airports only 2 of 9 are reportable; 4 of the 23 panel cells read «not evaluable», among them Gran Canaria (GCLP), with 0 fog nights in 698, which shows climatology.
 - **Canary Islands wind.** The phase-1 method fails under the trade wind (BSS vs climatology: GCLP -1.70, GCXO -2.69).
+- **Model upgrades during the period.** The IFS ENS changed cycle three times: 48r1 on 2023-06-27 (ENS 18 → 9 km), 49r1 on 2024-11-12 and 50r1 on 2026-05-12, so the link between forecasts and observations may not be stationary; the walk-forward mitigates it by refitting every year on the earlier years only, which follows an upgrade with a lag of up to one year.
 
 Every limitation, with its figures: [`docs/phases.md`](docs/phases.md#limitations-in-full).
 <!-- END limitations -->

@@ -34,7 +34,7 @@
 | Viento en pista, Madrid · Málaga | climatología (BSS) | +0.467 [+0.427, +0.503] · +0.593 [+0.558, +0.627] | test walk-forward 2022-2026, sin reserva sellada | METAR |
 | Viento en pista, Madrid · Málaga | conjunto ECMWF + NOAA en bruto (% menos de error de Brier) | 30.0 % [27.4, 32.4] · 16.4 % [13.8, 19.1] | test walk-forward 2022-2026, sin reserva sellada | METAR |
 | Viento en pista, los 12 aeropuertos | conjunto ECMWF + NOAA en bruto (% menos de error de Brier) | menos error en 11 de 12 | descriptivo | METAR |
-| Viento en pista, otros 10 aeropuertos | modelo anterior A0 (ganancia media de BSS) | +0.63 [+0.35, +1.30]¹ | demostrada (Holm), 8 de 10 reportables | METAR, test cerrado 2025-26 |
+| Viento en pista, otros 10 aeropuertos | modelo anterior A0 (ganancia media de BSS) | +0.63 [+0.35, +1.30]; sin GCLP y GCXO, unos +0.07¹ | demostrada (Holm), 8 de 10 reportables | METAR, test cerrado 2025-26 |
 | Niebla (procedimientos de baja visibilidad), Madrid | climatología (BSS) | declarado L1 +0.169 [+0.081, +0.240] · entregado +0.200 [+0.081, +0.299] | éxito | METAR, noches de oct-mar 2022-2026; sin habilidad en Málaga |
 | Niebla, otros 9 aeropuertos | modelo anterior A0 (ganancia media de BSS) | +0.114 [+0.063, +0.182] | demostrada (Holm), 2 de 9 reportables | METAR, test cerrado 2025-26 |
 | Engelamiento en vuelo | climatología (AUC 0.720) | principal L1 0.807 [0.782, 0.834] · entregado L2 0.821 [0.794, 0.847] | éxito parcial | solo reportes de piloto de EE. UU. (experimental sobre España) |
@@ -42,7 +42,7 @@
 | Condiciones para estelas persistentes, sondeos de Madrid | climatología (BSS) | +0.307 [+0.265, +0.347] | éxito | humedad, no estelas observadas |
 | Condiciones para estelas persistentes, aviones IAGOS | climatología (BSS) | +0.475 [+0.376, +0.552] | éxito | humedad, no estelas observadas |
 
-¹ La media la dominan Gran Canaria (GCLP) y Fuerteventura (GCXO), donde A0 era mucho peor que la climatología (BSS -1.70 y -2.69): suman el 91 % de la ganancia; sin ellos, la media descriptiva de los otros 6 es +0.07.
+¹ La media la dominan Gran Canaria (GCLP) y Tenerife Norte (GCXO), donde A0 era mucho peor que la climatología (BSS -1.70 y -2.69): suman el 91 % de la ganancia; sin ellos, la media descriptiva de los otros 6 es +0.07.
 
 BSS: Brier skill score (0 = no mejora a la referencia, 1 = perfecto). AUC: habilidad de ordenación (0.5 = azar). Resultados por aeropuerto, salvedades y cómo se abrió cada test: [`docs/phases.es.md`](docs/phases.es.md#resultados-por-peligro).
 <!-- END key-results -->
@@ -94,6 +94,7 @@ Las fuentes y sus licencias están más abajo; la atribución completa, en [`doc
 - **Cifras descriptivas.** La tabla por aeropuerto y la comparación con el conjunto en bruto se calcularon después de abrir el test cerrado, o sobre el test walk-forward de la fase 2 sin reserva sellada: son resultados descriptivos retrospectivos, no confirmatorios; la verificación confirmatoria es la ventana prospectiva.
 - **La niebla es rara.** El test de Madrid tuvo 53 noches con LVP en 790; en los aeropuertos nuevos solo 2 de 9 son reportables; 4 de las 23 celdas del panel dicen «no evaluable», entre ellas Gran Canaria (GCLP), con 0 noches de niebla en 698, que muestra la climatología.
 - **Viento en Canarias.** El método de la fase 1 falla con el alisio (BSS frente a la climatología: GCLP -1.70, GCXO -2.69).
+- **Cambios del modelo durante el periodo.** El IFS ENS cambió de ciclo tres veces: 48r1 el 2023-06-27 (ENS 18 → 9 km), 49r1 el 2024-11-12 y 50r1 el 2026-05-12, así que la relación entre pronóstico y observación puede no ser estacionaria; el walk-forward lo mitiga reajustando cada año solo con los años anteriores, de modo que sigue un cambio con un retraso de hasta un año.
 
 Todas las limitaciones, con sus cifras: [`docs/phases.es.md`](docs/phases.es.md#limitaciones-completas).
 <!-- END limitations -->

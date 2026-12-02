@@ -1894,7 +1894,8 @@ def _results_parts(d: dict, lang: str = "en") -> tuple[str, str]:
         rows = [
             f"| Viento cruzado y de cola | Probabilidad calibrada de que se supere el límite de viento cruzado o de cola de la "
             f"pista según el AIP, cada 3 h hasta 72 h | METAR (Madrid {n_lemd} y Málaga {n_lemg} casos) | Madrid BSS {bc('LEMD')} · Málaga BSS "
-            f"{bc('LEMG')} ({yrs})<br>Otros diez aeropuertos: ganancia media de BSS de {wi['est']} sobre el modelo anterior ({ty}, "
+            f"{bc('LEMG')} ({yrs})<br>Otros diez aeropuertos: ganancia media de BSS de {wi['est']} sobre el modelo anterior (sin {A0_DOMINANT[0]} y "
+            f"{A0_DOMINANT[1]}, unos {_wind_gain_split(d)['rest']:+.2f}; {ty}, "
             f"{of(wi)} reportables) | climatología; modelo anterior |",
             f"| Niebla y baja visibilidad | Probabilidad calibrada de procedimientos de baja visibilidad en Madrid la noche "
             f"siguiente; en los demás aeropuertos, de visibilidad < 800 m | METAR (Madrid {nf(p3['n'], lang)} noches) | Madrid BSS {_p3_bss(deliv)} "
@@ -1937,7 +1938,8 @@ def _results_parts(d: dict, lang: str = "en") -> tuple[str, str]:
     rows = [
         f"| Crosswind and tailwind | Calibrated probability that the runway's AIP crosswind or tailwind limit is exceeded, every 3 h up to 72 h "
         f"| METAR (Madrid {n_lemd} and Málaga {n_lemg} cases) | Madrid BSS {bc('LEMD')} · Málaga BSS {bc('LEMG')} ({yrs})"
-        f"<br>Ten more airports: mean BSS gain of {wi['est']} over the previous model ({ty}, {of(wi)} reportable) "
+        f"<br>Ten more airports: mean BSS gain of {wi['est']} over the previous model (without {A0_DOMINANT[0]} and "
+        f"{A0_DOMINANT[1]}, about {_wind_gain_split(d)['rest']:+.2f}; {ty}, {of(wi)} reportable) "
         "| climatology; previous model |",
         f"| Fog and low visibility | Calibrated probability of low-visibility procedures at Madrid next night; elsewhere of visibility < 800 m "
         f"| METAR (Madrid {nf(p3['n'], lang)} nights) | Madrid BSS {_p3_bss(deliv)} (Oct-Mar nights, 2022-2026)"
@@ -1987,7 +1989,8 @@ FRONT = {
            "metar": "METAR", "closed": "METAR, closed test {t}", "fogscope": "METAR, Oct-Mar nights 2022-2026; no skill at Málaga",
            "us": "US pilot reports only (experimental over Spain)", "hum": "humidity, not observed contrails",
            "succ": "success", "part": "partial success", "fail": "not a success",
-           "note": "¹ The mean is dominated by Gran Canaria (GCLP) and Fuerteventura (GCXO), where A0 was much worse than climatology "
+           "inline": "{est}; without {a} and {b}, about {rest:+.2f}¹",
+           "note": "¹ The mean is dominated by {n1} ({a}) and {n2} ({b}), where A0 was much worse than climatology "
                    "(BSS {g1} and {g2}): they make {sh:.0f} % of the gain; without them the descriptive mean of the other {nr} is {rest:+.2f}.",
            "legend": "BSS: Brier skill score (0 = no better than the reference, 1 = perfect). AUC: ranking skill (0.5 = chance). "
                      "Per-airport results, caveats and how each test was opened: [`docs/phases.md`](docs/phases.md#results-by-hazard)."},
@@ -2003,12 +2006,39 @@ FRONT = {
            "metar": "METAR", "closed": "METAR, test cerrado {t}", "fogscope": "METAR, noches de oct-mar 2022-2026; sin habilidad en Málaga",
            "us": "solo reportes de piloto de EE. UU. (experimental sobre España)", "hum": "humedad, no estelas observadas",
            "succ": "éxito", "part": "éxito parcial", "fail": "sin éxito",
-           "note": "¹ La media la dominan Gran Canaria (GCLP) y Fuerteventura (GCXO), donde A0 era mucho peor que la climatología "
+           "inline": "{est}; sin {a} y {b}, unos {rest:+.2f}¹",
+           "note": "¹ La media la dominan {n1} ({a}) y {n2} ({b}), donde A0 era mucho peor que la climatología "
                    "(BSS {g1} y {g2}): suman el {sh:.0f} % de la ganancia; sin ellos, la media descriptiva de los otros {nr} es {rest:+.2f}.",
            "legend": "BSS: Brier skill score (0 = no mejora a la referencia, 1 = perfecto). AUC: habilidad de ordenación (0.5 = azar). "
                      "Resultados por aeropuerto, salvedades y cómo se abrió cada test: [`docs/phases.es.md`](docs/phases.es.md#resultados-por-peligro)."},
 }
 A0_DOMINANT = ("GCLP", "GCXO")  # the two airports the footnote names; checked against the results below
+
+
+def _ifs_cycles() -> list[dict]:
+    """The IFS cycles in force from 2022, read from the change table of docs/crosswind.md (not retyped here)."""
+    out = []
+    for line in (DOCS / "crosswind.md").read_text().splitlines():
+        m = re.match(r"\| (\d{4}-\d{2}-\d{2}) \| IFS[^|]*\| Cycle (\w+)(.*?)\|$", line.strip())
+        if m and m.group(1) >= "2022-01-01" and "moved" not in m.group(3):
+            res = re.search(r"(\d+) km -> (\d+) km", m.group(3))
+            out.append({"date": m.group(1), "cycle": m.group(2), "res": (res.group(1), res.group(2)) if res else None})
+    assert [c["cycle"] for c in out] == ["48r1", "49r1", "50r1"], f"the cycle sentence is written for 48r1, 49r1, 50r1: {out}"
+    return out
+
+
+def _wind_gain_split(d: dict) -> dict:
+    """The declared wind mean gain B - A0, split into the two trade-wind airports and the rest (recomputed, checked)."""
+    wi = next(x for x in _p7_principal(d) if x["hazard"] == "wind" and x["kind"] == "improvement")
+    sv = d["p7"]["served"]
+    units = wi["r"]["units"].split(",")
+    w = sv[(sv["hazard"] == "wind") & (sv["icao"].isin(units))].assign(g=lambda x: x["bss_B"] - x["bss_A0"])
+    assert abs(w["g"].mean() - wi["r"]["estimate"]) < 1e-9, "the split recomputes the declared mean gain"
+    top2 = tuple(sorted(w.nlargest(2, "g")["icao"]))
+    assert top2 == A0_DOMINANT, f"the note names {A0_DOMINANT}; the two largest gains are now {top2}"
+    dom, rest = w[w["icao"].isin(A0_DOMINANT)], w[~w["icao"].isin(A0_DOMINANT)]
+    return {"a0": dict(zip(dom["icao"], dom["bss_A0"])), "share": 100 * dom["g"].sum() / w["g"].sum(),
+            "n_rest": len(rest), "rest": float(rest["g"].mean())}
 
 
 def front_results(d: dict, lang: str = "en") -> str:
@@ -2030,17 +2060,12 @@ def front_results(d: dict, lang: str = "en") -> str:
     of = lambda x: _p7_of(x["k_of_n"], lang)  # noqa: E731
     n_w = sum(1 for c in d["p7"]["contrasts"]["contrast_id"] if c.startswith("seal.wind.") and c.endswith(".B-A0"))
     n_f = sum(1 for c in d["p7"]["contrasts"]["contrast_id"] if c.startswith("seal.fog.") and c.endswith(".B-A0"))
-    # footnote: the share of the wind gain that comes from the two trade-wind airports
-    sv = d["p7"]["served"]
-    units = wi["r"]["units"].split(",")
-    w = sv[(sv["hazard"] == "wind") & (sv["icao"].isin(units))].assign(g=lambda x: x["bss_B"] - x["bss_A0"])
-    assert abs(w["g"].mean() - wi["r"]["estimate"]) < 1e-9, "the footnote recomputes the declared mean gain"
-    top2 = tuple(sorted(w.nlargest(2, "g")["icao"]))
-    assert top2 == A0_DOMINANT, f"the footnote names {A0_DOMINANT}; the two largest gains are now {top2}"
-    dom, rest = w[w["icao"].isin(A0_DOMINANT)], w[~w["icao"].isin(A0_DOMINANT)]
-    a0 = dict(zip(dom["icao"], dom["bss_A0"]))
-    note = t["note"].format(g1=f"{a0['GCLP']:+.2f}", g2=f"{a0['GCXO']:+.2f}", sh=100 * dom["g"].sum() / w["g"].sum(),
-                            nr=len(rest), rest=rest["g"].mean())
+    from awr.panel.site import AIRPORT_NAMES  # the names the panel shows, read, not copied
+    sp = _wind_gain_split(d)
+    a, b = A0_DOMINANT
+    note = t["note"].format(n1=AIRPORT_NAMES[a], n2=AIRPORT_NAMES[b], a=a, b=b, g1=f"{sp['a0'][a]:+.2f}", g2=f"{sp['a0'][b]:+.2f}",
+                            sh=sp["share"], nr=sp["n_rest"], rest=sp["rest"])
+    wind_cell = t["inline"].format(est=wi["est"], a=a, b=b, rest=sp["rest"])
     p3 = d["p3"]["summary"]
     fog_l1, fog_del = _p3_bss(_p3_row(d, P3_PRIMARY, "L1")), _p3_bss(_p3_row(d, P3_PRIMARY, "X-I4-hgb", "delivered"))
     s4, s5, s6 = d["p4"]["summary"], d["p5"]["summary"], d["p6"]["summary"]
@@ -2056,7 +2081,7 @@ def front_results(d: dict, lang: str = "en") -> str:
         f"| {t['wind']} | {t['clim']} | {bc('LEMD')} · {bc('LEMG')} | {t['wf'].format(y=yrs)} | {t['metar']} |",
         f"| {t['wind']} | {t['raw']} | {pc('LEMD')} · {pc('LEMG')} | {t['wf'].format(y=yrs)} | {t['metar']} |",
         f"| {t['wind12'].format(n=len(rawc))} | {t['raw']} | {t['less'].format(a=n_less, n=len(rawc))} | {t['desc']} | {t['metar']} |",
-        f"| {t['wind10'].format(n=n_w)} | {t['a0']} | {wi['est']}¹ | {t['holm'].format(r=READING[lang][wi['reading']], k=of(wi))} "
+        f"| {t['wind10'].format(n=n_w)} | {t['a0']} | {wind_cell} | {t['holm'].format(r=READING[lang][wi['reading']], k=of(wi))} "
         f"| {t['closed'].format(t=ty)} |",
         f"| {t['fog']} | {t['clim']} | {t['decl'].format(a=fog_l1, b=fog_del)} | {word(p3['verdict'])} | {t['fogscope']} |",
         f"| {t['fog9'].format(n=n_f)} | {t['a0']} | {fi['est']} | {t['holm'].format(r=READING[lang][fi['reading']], k=of(fi))} "
@@ -2600,13 +2625,13 @@ def overview_panel(d: dict, lang: str = "en") -> str:
 
 def overview_limitations(d: dict, lang: str = "en", short: bool = False) -> str:
     """«Limitations»: what the results do not show, with the figures that make each point. ``short`` (the README): the
-    first sentence of five of the bullets, in the same order; the full list lives in docs/phases.md."""
+    first sentence of six of the bullets, in the same order; the full list lives in docs/phases.md."""
     full = _limitations_full(d, lang)
     if not short:
         return full
     bullets = full.split("\n- ")
     bullets[0] = bullets[0][2:]  # the leading "- "
-    keep = (0, 1, 2, 4, 5)  # US-only aloft, not all calibrated, descriptive figures, fog is rare, Canary wind
+    keep = (0, 1, 2, 4, 5, 8)  # US-only aloft, not all calibrated, descriptive figures, fog is rare, Canary wind, model upgrades
     out = []
     for i in keep:
         b = bullets[i].strip()
@@ -2639,6 +2664,13 @@ def _limitations_full(d: dict, lang: str = "en") -> str:
     bc = {i: READING[lang][str(_p7_pair(d, "wind", i, "B-C")["verdict"])] for i in drag["icaos"]}
     assert len(set(bc.values())) == 1, "the Canary wind sentence assumes one reading for both airports"
     gap = d["p2"]["post"]["ifs_gust_gap"][0]
+    cy = _ifs_cycles()
+    c48 = cy[0]
+    s7 = {k: _p7_row(d, f"S7.wind.{k}_{cy[2]['date']}.B-A0") for k in ("before", "from")}
+    s7f = {k: _p7_est(r, 2) for k, r in s7.items()}
+    def cyc_list(on: str, and_: str) -> str:
+        parts = [f"{c['cycle']} {on} {c['date']}" + (f" (ENS {c['res'][0]} → {c['res'][1]} km)" if c["res"] else "") for c in cy]
+        return ", ".join(parts[:-1]) + f" {and_} " + parts[-1]
     if es:
         return (
             f"- **Engelamiento y turbulencia solo se verifican en los EE. UU. contiguos**, con reportes de piloto "
@@ -2665,6 +2697,13 @@ def _limitations_full(d: dict, lang: str = "en") -> str:
             "«Cómo se verifica»): son pasadas corregidas, no conjuntos de reserva nuevos.\n"
             f"- **Viento dependiente de la ráfaga IFS.** El archivo IFS ENS no tiene ráfaga en las pasadas del "
             f"{gap['first_run']} al {gap['last_run']}; esos casos no entran.\n"
+            f"- **Cambios del modelo durante el periodo.** El IFS ENS cambió de ciclo tres veces: {cyc_list('el', 'y')}, así que la relación entre "
+            "pronóstico y observación puede no ser estacionaria; el walk-forward lo mitiga reajustando cada año solo con los años "
+            "anteriores, de modo que sigue un cambio con un retraso de hasta un año. Los modelos congelados del test cerrado "
+            f"(entrenados antes de 2025) nunca vieron {cy[2]['cycle']}: en ese test la ganancia de viento B - A0 fue "
+            f"{s7f['before']} antes de {cy[2]['cycle']} y {s7f['from']} después, un corte descriptivo que además cambia de "
+            f"estación, así que no se atribuye solo al ciclo. En Madrid, reajustar la niebla solo con las temporadas posteriores a "
+            f"{c48['cycle']} no mejoró nada ([`docs/fog.md`](docs/fog.md)).\n"
             "- **Límites del panel.** En altura solo cubre de 24 a 48 h; el viento en altura empieza en FL240; el marcador es "
             "provisional, no confirmatorio.\n")
     return (
@@ -2690,6 +2729,12 @@ def _limitations_full(d: dict, lang: str = "en") -> str:
         "verified»): the reruns are corrected runs, not fresh holdouts.\n"
         f"- **Wind depends on the IFS gust.** The IFS ENS archive has no gust for runs {gap['first_run']} to "
         f"{gap['last_run']}; those cases are left out.\n"
+        f"- **Model upgrades during the period.** The IFS ENS changed cycle three times: {cyc_list('on', 'and')}, so the link between forecasts "
+        "and observations may not be stationary; the walk-forward mitigates it by refitting every year on the earlier years "
+        "only, which follows an upgrade with a lag of up to one year. The frozen models of the closed test (trained before "
+        f"2025) never saw {cy[2]['cycle']}: in that test the wind gain B - A0 was {s7f['before']} before {cy[2]['cycle']} and "
+        f"{s7f['from']} after it, a descriptive split that also changes season, so it is not attributed to the cycle alone. "
+        f"At Madrid, refitting fog on the seasons after {c48['cycle']} only gave no gain ([`docs/fog.md`](docs/fog.md)).\n"
         "- **Panel limits.** Aloft it covers 24 to 48 h only; wind aloft starts at FL240; the scoreboard is provisional, "
         "not confirmatory.\n")
 
