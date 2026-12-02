@@ -247,7 +247,7 @@ PROB30 or PROB40; this gives a continuous probability for the exact AIP threshol
 72 h, with or without the correction, though its top probability bin is overconfident (mean
 forecast <!--v:rel.LEMG.pool_cor.top_p-->98%<!--/v--> against <!--v:rel.LEMG.pool_cor.top_o-->88%<!--/v--> observed, corrected). At Madrid the pooled raw
 ensemble is skilful (<!--v:p.LEMD.raw-->+0.21 [+0.17, +0.27]<!--/v-->) and the walk-forward speed correction makes it
-worse (paired difference <!--v:p.LEMD.cor_minus_raw-->-0.057 [-0.091, -0.023]<!--/v-->): the pre-registered corrected headline
+worse (paired difference <!--v:p.LEMD.cor_minus_raw-->-0.057 [-0.091, -0.023]<!--/v-->): the corrected headline declared in advance
 understates what the raw pool does there. GEFS alone has no skill at Madrid (it barely has
 the airport's diurnal cycle of gusts). Replacing the one-factor correction with proper
 post-processing is exactly what phase 2 is for.
@@ -281,7 +281,7 @@ Low visibility and low ceiling trigger the Low Visibility Procedures (LVP) at Ma
 
 **Verification is Barajas and Málaga, METAR only.** Against walk-forward climatology and persistence on identical nights from October to March (test seasons 2022-23 to autumn 2026): 790 nights, 53 with approximate LVP, 117 weekly blocks for the bootstrap.
 
-> **Headline (approximate LVP at Madrid-Barajas, next night, test 2022-2026):** Brier skill score of the joint logistic L1 against climatology **+0.169 [+0.081, +0.240]**; against persistence +0.164 [+0.089, +0.227]; better than both in each of the 5 seasons. Verdict by the pre-registered rule: **success**. The delivered model, chosen on validation (X-I4-hgb), gives +0.200 [+0.081, +0.299].
+> **Headline (approximate LVP at Madrid-Barajas, next night, test 2022-2026):** Brier skill score of the joint logistic L1 against climatology **+0.169 [+0.081, +0.240]**; against persistence +0.164 [+0.089, +0.227]; better than both in each of the 5 seasons. Verdict by the rule declared in advance: **success**. The delivered model, chosen on validation (X-I4-hgb), gives +0.200 [+0.081, +0.299].
 
 **Caveats, in the order they matter:**
 
@@ -313,7 +313,7 @@ US, so skill is scored there (Iowa Environmental Mesonet PIREPs, leads 24-48 h, 
 
 **Caveats, in the order they matter:**
 
-- *Partial success by the pre-registered rule.* The ensemble adds +0.011 AUC over the same model fed only the control member (interval [+0.004, +0.017]), below the 0.02 margin fixed in the plan.
+- *Partial success by the rule declared in advance.* The ensemble adds +0.011 AUC over the same model fed only the control member (interval [+0.004, +0.017]), below the 0.02 margin fixed in the plan.
 - *The test was opened twice* (a train/validation boundary leak found by review; [`docs/icing.md`](icing.md) section 11). The primary numbers are bit-identical in both runs.
 - *The West does not beat climatology:* L1 - C -0.023 [-0.082, +0.041].
 
@@ -330,7 +330,7 @@ of moderate-or-worse turbulence from the 31-member NOAA GEFS ensemble (wind, tem
 
 **Verification is US-only.** Iowa Environmental Mesonet PIREPs are the only public, multi-year archive of turbulence reports, and they cover the contiguous US; skill is scored there (leads 24-48 h, 53 test runs, 14,148 reports: 8,572 moderate-or-worse turbulence, 5,576 explicit negatives). The route product is drawn for Spain, but **no skill is claimed over Spain**.
 
-> **Headline (US PIREP test, 2025-2026):** AUC of the ensemble logistic L1 **0.766 [0.747, 0.782]**; against the walk-forward PIREP climatology +0.129 [+0.112, +0.145]; against the same model fed only the control member +0.033 [+0.023, +0.042]. Verdict by the pre-registered rule: **success** (margin over the best reference 0.033, above the 0.02 fixed in the plan).
+> **Headline (US PIREP test, 2025-2026):** AUC of the ensemble logistic L1 **0.766 [0.747, 0.782]**; against the walk-forward PIREP climatology +0.129 [+0.112, +0.145]; against the same model fed only the control member +0.033 [+0.023, +0.042]. Verdict by the rule declared in advance: **success** (margin over the best reference 0.033, above the 0.02 fixed in the plan).
 
 **Caveats, in the order they matter:**
 
@@ -350,7 +350,7 @@ A persistent contrail lasts only where the air is ice-supersaturated (ISSR: rela
 
 **Verification is one station.** The truth is IGRA2 radiosondes at Madrid 08221 (test years 2023-2026, 2,753 cases with a sounding, 515 ISSR events, base rate 0.187, 205 seven-day blocks for the bootstrap). The maps and route sections over Spain are the same model applied elsewhere, **with no skill verified there**, and **no contrail is verified**.
 
-> **Headline (Madrid sounding test, 2023-2026):** Brier skill score of the ensemble logistic L1 against climatology **+0.307 [+0.265, +0.347]**; against persistence +0.309 [+0.267, +0.349]; AUC 0.879. Verdict by the pre-registered rule: **success**.
+> **Headline (Madrid sounding test, 2023-2026):** Brier skill score of the ensemble logistic L1 against climatology **+0.307 [+0.265, +0.347]**; against persistence +0.309 [+0.267, +0.349]; AUC 0.879. Verdict by the rule declared in advance: **success**.
 
 **Caveats, in the order they matter:**
 

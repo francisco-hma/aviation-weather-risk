@@ -41,8 +41,10 @@ def test_workflow_is_manual_only_and_publishes_the_demo_folder():
 def make_site(tmp_path: Path, extra: dict[str, str] | None = None) -> Path:
     site = tmp_path / "panel_demo" / "site"
     (site / "assets").mkdir(parents=True)
-    (site / "index.html").write_text("<html></html>")
+    (site / "index.html").write_text("<html><body></body></html>")
     (site / "assets" / "app.css").write_text("body{}")
+    (site / "data" / "days").mkdir(parents=True)
+    (site / "data" / "days" / "index.js").write_text('AWR.data["days/index"]={"days":["20261202"],"latest":"20261202"};')
     for name, text in (extra or {}).items():
         (site / name).write_text(text)
     return site
@@ -53,7 +55,17 @@ def test_export_copies_a_clean_site_and_replaces_the_destination(tmp_path):
     dest.mkdir()
     (dest / "stale.txt").write_text("old")
     n, size = E.export(site, dest, ctx=object(), problems=lambda ctx, src: [])
-    assert n == 2 and size > 0 and (dest / "assets" / "app.css").is_file() and not (dest / "stale.txt").exists()
+    assert n == 3 and size > 0 and (dest / "assets" / "app.css").is_file() and not (dest / "stale.txt").exists()
+    html = (dest / "index.html").read_text()
+    assert "Static snapshot of the 2026-12-02 pass" in html and "Foto fija de la pasada del 2026-12-02" in html
+    assert "Static snapshot" not in (site / "index.html").read_text()  # the source site is left alone
+
+
+def test_export_refuses_a_site_without_a_latest_pass(tmp_path):
+    site, dest = make_site(tmp_path), tmp_path / "dest"
+    (site / "data" / "days" / "index.js").write_text("AWR.data={};")
+    with pytest.raises(E.ExportRefusal, match="no latest pass"):
+        E.export(site, dest, ctx=object(), problems=lambda ctx, src: [])
 
 
 def test_export_refuses_on_a_panel_check_problem_and_leaves_the_destination(tmp_path):
@@ -79,6 +91,7 @@ def test_the_published_demo_folder_is_private_clean_and_small():
     if not demo.is_dir():
         pytest.skip("docs/demo not exported")
     assert (demo / "index.html").is_file() and (demo / "data" / "static" / "i18n.js").is_file()
+    assert 'id="snapshot-notice"' in (demo / "index.html").read_text()  # never published without saying it is a frozen copy
     files = E.files_of(demo)
     assert sum(len(b) for b in files.values()) < 10e6
     assert E.P.private_problems(E.make_ctx(demo), files.items()) == []

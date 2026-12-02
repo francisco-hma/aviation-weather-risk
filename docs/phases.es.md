@@ -258,7 +258,7 @@ sin la corrección, aunque su intervalo de probabilidad más alto es demasiado c
 <!--v:rel.LEMG.pool_cor.top_p-->98%<!--/v--> frente a <!--v:rel.LEMG.pool_cor.top_o-->88%<!--/v--> observado,
 corregida). En Madrid el conjunto combinado en bruto tiene habilidad (<!--v:p.LEMD.raw-->+0.21 [+0.17, +0.27]<!--/v-->)
 y la corrección de velocidad walk-forward la empeora (diferencia pareada
-<!--v:p.LEMD.cor_minus_raw-->-0.057 [-0.091, -0.023]<!--/v-->): el resultado principal corregido y preregistrado
+<!--v:p.LEMD.cor_minus_raw-->-0.057 [-0.091, -0.023]<!--/v-->): el resultado principal corregido y declarado de antemano
 subestima lo que hace allí el conjunto en bruto. GEFS por sí solo no tiene habilidad en Madrid (apenas recoge el
 ciclo diurno de rachas del aeropuerto). Sustituir la corrección de un factor por un post-procesado propiamente
 dicho es justo para lo que sirve la fase 2.
@@ -292,7 +292,7 @@ La visibilidad baja y el techo bajo activan los Procedimientos de Baja Visibilid
 
 **La verificación es de Barajas y de Málaga, solo con METAR.** Contra la climatología y la persistencia walk-forward, en las mismas noches de octubre a marzo (temporadas de test 2022-23 a otoño de 2026): 790 noches, 53 con LVP aproximado, 117 bloques semanales para el bootstrap.
 
-> **Resultado principal (LVP aproximado en Madrid-Barajas, noche siguiente, test 2022-2026):** Brier skill score de la logística conjunta L1 frente a la climatología **+0.169 [+0.081, +0.240]**; frente a la persistencia +0.164 [+0.089, +0.227]; mejor que ambas en las 5 temporadas. Veredicto de la regla preregistrada: **éxito**. El modelo entregado, elegido en validación (X-I4-hgb), da +0.200 [+0.081, +0.299].
+> **Resultado principal (LVP aproximado en Madrid-Barajas, noche siguiente, test 2022-2026):** Brier skill score de la logística conjunta L1 frente a la climatología **+0.169 [+0.081, +0.240]**; frente a la persistencia +0.164 [+0.089, +0.227]; mejor que ambas en las 5 temporadas. Veredicto de la regla declarada de antemano: **éxito**. El modelo entregado, elegido en validación (X-I4-hgb), da +0.200 [+0.081, +0.299].
 
 **Salvedades, por orden de importancia:**
 
@@ -324,7 +324,7 @@ EE. UU. contiguos, así que la habilidad se mide allí (PIREP del Iowa Environme
 
 **Salvedades, por orden de importancia:**
 
-- *Éxito parcial según la regla preregistrada.* El conjunto añade +0.011 de AUC sobre el mismo modelo alimentado solo con el miembro de control (intervalo [+0.004, +0.017]), por debajo del margen de 0.02 fijado en el plan.
+- *Éxito parcial según la regla declarada de antemano.* El conjunto añade +0.011 de AUC sobre el mismo modelo alimentado solo con el miembro de control (intervalo [+0.004, +0.017]), por debajo del margen de 0.02 fijado en el plan.
 - *El test se abrió dos veces* (una fuga en la frontera entrenamiento/validación hallada en la revisión; [`docs/icing.md`](icing.md) sección 11). Los números principales son idénticos bit a bit en ambas pasadas.
 - *El Oeste no supera a la climatología:* L1 - C -0.023 [-0.082, +0.041].
 
@@ -341,7 +341,7 @@ de turbulencia moderada o peor a partir del conjunto NOAA GEFS de 31 miembros (v
 
 **La verificación es solo de EE. UU.** Los PIREP del Iowa Environmental Mesonet son el único archivo público y plurianual de reportes de turbulencia, y cubren los EE. UU. contiguos; ahí se mide la habilidad (plazos de 24-48 h, 53 pasadas de test, 14 148 reportes: 8 572 de turbulencia moderada o peor, 5 576 negativos explícitos). El producto de ruta se dibuja para España, pero **no se afirma ninguna habilidad sobre España**.
 
-> **Resultado principal (test de PIREP de EE. UU., 2025-2026):** AUC de la logística del conjunto L1 **0.766 [0.747, 0.782]**; frente a la climatología PIREP walk-forward +0.129 [+0.112, +0.145]; frente al mismo modelo alimentado solo con el miembro de control +0.033 [+0.023, +0.042]. Veredicto de la regla preregistrada: **éxito** (margen sobre la mejor referencia 0.033, por encima de los 0.02 fijados en el plan).
+> **Resultado principal (test de PIREP de EE. UU., 2025-2026):** AUC de la logística del conjunto L1 **0.766 [0.747, 0.782]**; frente a la climatología PIREP walk-forward +0.129 [+0.112, +0.145]; frente al mismo modelo alimentado solo con el miembro de control +0.033 [+0.023, +0.042]. Veredicto de la regla declarada de antemano: **éxito** (margen sobre la mejor referencia 0.033, por encima de los 0.02 fijados en el plan).
 
 **Salvedades, por orden de importancia:**
 
@@ -361,7 +361,7 @@ Una estela persistente solo se mantiene donde el aire está sobresaturado respec
 
 **La verificación es de una sola estación.** La verdad son los radiosondeos IGRA2 de Madrid 08221 (años de test 2023-2026, 2 753 casos con sondeo, 515 sucesos ISSR, tasa base 0.187, 205 bloques de siete días para el bootstrap). Los mapas y las secciones de ruta sobre España son el mismo modelo aplicado en otros sitios, **sin habilidad verificada allí**, y **no se verifica ninguna estela**.
 
-> **Resultado principal (sondeos de Madrid, test 2023-2026):** Brier skill score de la logística del conjunto L1 frente a la climatología **+0.307 [+0.265, +0.347]**; frente a la persistencia +0.309 [+0.267, +0.349]; AUC 0.879. Veredicto de la regla preregistrada: **éxito**.
+> **Resultado principal (sondeos de Madrid, test 2023-2026):** Brier skill score de la logística del conjunto L1 frente a la climatología **+0.307 [+0.265, +0.347]**; frente a la persistencia +0.309 [+0.267, +0.349]; AUC 0.879. Veredicto de la regla declarada de antemano: **éxito**.
 
 **Salvedades, por orden de importancia:**
 

@@ -11,6 +11,7 @@ paths, the owner of the receipts repository).  Any problem refuses the export an
 from __future__ import annotations
 
 import argparse
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -46,6 +47,28 @@ def problems_of(ctx: P.Ctx, src: Path) -> list[str]:
     return P.check_site(ctx) + P.private_problems(ctx, files_of(src).items())
 
 
+def snapshot_day(site: Path) -> str:
+    """The latest pass in a site, as YYYY-MM-DD, read from data/days/index.js."""
+    text = (site / "data" / "days" / "index.js").read_text(encoding="utf-8")
+    m = re.search(r'"latest":"(\d{4})(\d{2})(\d{2})"', text)
+    if not m:
+        raise ExportRefusal(f"{site}: no latest pass in data/days/index.js")
+    return "-".join(m.groups())
+
+
+def add_snapshot_notice(index_html: Path, day: str) -> None:
+    """A visible line saying the demo is a frozen copy, so an old date does not look like a broken panel."""
+    html = index_html.read_text(encoding="utf-8")
+    notice = (
+        f'<div id="snapshot-notice" role="note" style="background:#3a2f00;color:#ffe08a;font:13px/1.4 system-ui,sans-serif;'
+        f'padding:6px 12px;text-align:center">Static snapshot of the {day} pass, not a live forecast · '
+        f'Foto fija de la pasada del {day}, no es una predicción en vivo</div>'
+    )
+    if "<body>" not in html:
+        raise ExportRefusal(f"{index_html}: no <body> to put the snapshot notice in")
+    index_html.write_text(html.replace("<body>", "<body>\n" + notice, 1), encoding="utf-8")
+
+
 def export(src: Path, dest: Path, *, ctx=None, problems=problems_of) -> tuple[int, int]:
     """Copy ``src`` to ``dest`` (replacing it) if there is no problem; returns (files, bytes)."""
     src, dest = Path(src), Path(dest)
@@ -57,6 +80,7 @@ def export(src: Path, dest: Path, *, ctx=None, problems=problems_of) -> tuple[in
     if dest.exists():
         shutil.rmtree(dest)
     shutil.copytree(src, dest, ignore=shutil.ignore_patterns(".DS_Store"))
+    add_snapshot_notice(dest / "index.html", snapshot_day(dest))
     files = files_of(dest)
     return len(files), sum(len(b) for b in files.values())
 
