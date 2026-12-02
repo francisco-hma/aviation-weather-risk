@@ -1,0 +1,203 @@
+{
+ "stage": "final (proxy verification)",
+ "truth": "supercooled-saturation proxy",
+ "n_cases": 4909,
+ "n_yes": 257,
+ "n_no": 4652,
+ "n_profiles": 1044,
+ "n_weeks": 96,
+ "first_valid": "2023-02-03 06:00:00+00:00",
+ "last_valid": "2024-12-31 18:00:00+00:00",
+ "airports": [
+  "BCN",
+  "CDG",
+  "FRA",
+  "GVA",
+  "LHR",
+  "LIS",
+  "MAD",
+  "PMI"
+ ],
+ "minimum_sample": {
+  "event_times": 150,
+  "weeks": 96,
+  "yes": 257,
+  "no": 4652,
+  "profiles": 1044,
+  "yes_profiles": 158,
+  "no_profiles": 1002,
+  "yes_weeks": 61,
+  "no_weeks": 95,
+  "met": true,
+  "nr_basic": false
+ },
+ "auc": {
+  "C_EU": {
+   "auc": 0.7716019384993191,
+   "lo": 0.7298860887941105,
+   "hi": 0.8093372317952647
+  },
+  "H": {
+   "auc": 0.9157569147281116,
+   "lo": 0.887176342076382,
+   "hi": 0.9402895046910748
+  },
+  "W": {
+   "auc": 0.6870502122847459,
+   "lo": 0.650553384187266,
+   "hi": 0.7239818320674262
+  },
+  "P": {
+   "auc": 0.9104238668946204,
+   "lo": 0.8837935331593454,
+   "hi": 0.9342358537584537
+  },
+  "L1": {
+   "auc": 0.8701031479703303,
+   "lo": 0.8354347320473517,
+   "hi": 0.9049619665028354
+  },
+  "L2": {
+   "auc": 0.8808227748577241,
+   "lo": 0.8495105004053018,
+   "hi": 0.9122641382395005
+  },
+  "D": {
+   "auc": 0.8337579585869096,
+   "lo": 0.8055322369741645,
+   "hi": 0.8611731424223729
+  },
+  "E0": {
+   "auc": 0.8943649189838436,
+   "lo": 0.8711207804443597,
+   "hi": 0.9166061614085833
+  }
+ },
+ "differences_sat": {
+  "L2-C_EU": {
+   "d": 0.10922083635840496,
+   "lo": 0.05500413623720352,
+   "hi": 0.16727648652390842,
+   "frac_a_better": 1.0,
+   "verdict": "advantage demonstrated over C_EU"
+  },
+  "L2-P": {
+   "d": -0.029601092036896315,
+   "lo": -0.04745867956033123,
+   "hi": -0.008678883820815995,
+   "frac_a_better": 0.0035,
+   "verdict": "worse than P"
+  },
+  "L2-H": {
+   "d": -0.034934139870387515,
+   "lo": -0.0623657339542575,
+   "hi": -0.0075443551583588815,
+   "frac_a_better": 0.004,
+   "verdict": "worse than H"
+  },
+  "L2-W": {
+   "d": 0.19377256257297815,
+   "lo": 0.15222678794305955,
+   "hi": 0.23850736147851798,
+   "frac_a_better": 1.0,
+   "verdict": "advantage demonstrated over W"
+  },
+  "L1-C_EU": {
+   "d": 0.09850120947101115,
+   "lo": 0.040653866143816685,
+   "hi": 0.15764641909971916,
+   "frac_a_better": 1.0,
+   "verdict": "advantage demonstrated over C_EU"
+  },
+  "L1-P": {
+   "d": -0.04032071892429012,
+   "lo": -0.05527132782783942,
+   "hi": -0.025267480420758798,
+   "frac_a_better": 0.0,
+   "verdict": "worse than P"
+  },
+  "L1-H": {
+   "d": -0.04565376675778132,
+   "lo": -0.07138050305463244,
+   "hi": -0.01920060869833115,
+   "frac_a_better": 0.0,
+   "verdict": "worse than H"
+  },
+  "L1-W": {
+   "d": 0.18305293568558434,
+   "lo": 0.1439700630531647,
+   "hi": 0.22798671381500402,
+   "frac_a_better": 1.0,
+   "verdict": "advantage demonstrated over W"
+  }
+ },
+ "controls_sat_dura": {
+  "L2-H": {
+   "d": -0.05994468637995887,
+   "lo": -0.08929928823928346,
+   "hi": -0.030456844972337055,
+   "verdict": "worse than H"
+  },
+  "L2-W": {
+   "d": 0.1682365003961528,
+   "lo": 0.12409295572623895,
+   "hi": 0.2162915053254883,
+   "verdict": "advantage demonstrated over W"
+  }
+ },
+ "headline": "advantage demonstrated over the IAGOS climatology C_EU; worse than the raw GEFS index P",
+ "verdict_allowed": true,
+ "label_C_EU": "retrospective",
+ "era5": {
+  "status": "complete",
+  "coverage_primary_case_layers": 1.0,
+  "n_primary_case_layers": 9386,
+  "n_layers_with_era5": 24549,
+  "requests_planned": 131,
+  "requests_used": 131,
+  "requests_missing_or_unverified": [],
+  "requests_unverified": [],
+  "requests_excluded": {
+   "2022-05_north": "superseded by 2022-05_north0 / north1 (the request was split to stay under 6 000 fields); its rows are dropped"
+  },
+  "expver": "0001 only, checked on pressure levels and surface separately",
+  "at": "2026-12-02T22:13:54+00:00",
+  "snapshot_sha256": "3e7463ec17c006e7dbb081110a1ade6809931f69b0daffde6b88dc6e94a33ff3",
+  "manifest_sha256": "c12cf69a58e3f0504d5c7866e0481d3fa6aea099ca20a55eb048626bfda00d54",
+  "doi_pressure_levels": "10.24381/cds.bd0915c6",
+  "doi_single_levels": "10.24381/cds.adbb2d47"
+ },
+ "refit": {
+  "n_test": 1087,
+  "n_test_yes": 57,
+  "n_trainval": 4965,
+  "delivered": "R2",
+  "auc": {
+   "L2": 0.8808124680633623,
+   "C_EU": 0.8131238289899506,
+   "R1": 0.9110373019928462,
+   "R2": 0.9282830863566683,
+   "R3": 0.9201669221597684,
+   "R4": 0.929262476579799
+  },
+  "diff_delivered_minus_L2": {
+   "d": 0.04747061829330601,
+   "lo": -0.0002882081423883508,
+   "hi": 0.09033027536809843
+  },
+  "minimum_sample": {
+   "event_times": 33,
+   "weeks": 19,
+   "yes": 57,
+   "no": 1030,
+   "profiles": 227,
+   "yes_profiles": 35,
+   "no_profiles": 215,
+   "yes_weeks": 13,
+   "no_weeks": 19,
+   "met": false,
+   "nr_basic": true
+  },
+  "label": "retrospective"
+ }
+}

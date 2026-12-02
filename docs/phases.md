@@ -320,6 +320,18 @@ US, so skill is scored there (Iowa Environmental Mesonet PIREPs, leads 24-48 h, 
 ![Phase 4 headline: ROC on the US test and the Spanish route product](img/phase4_headline.png)
 
 Details, limitations and reproduction: [`docs/icing.md`](icing.md).
+
+**European addendum (v0.4.1): the frozen models against IAGOS profiles.** *The truth is a supercooled-saturation proxy (IAGOS humidity near saturation at -20..0 degC), not observed icing, and it is circular with forecasts built from the same temperature and humidity.* L1 and L2 of `v0.4.0`, unchanged, on 4,909 layers of 850-400 hPa over a France/Germany box and Iberia, 2023-2024 (257 saturated, 1,044 profiles); Frankfurt dominates, with 2,775 layers and 158 saturated.
+
+> **Headline (rule declared in advance):** AUC of L2 **0.881 [0.850, 0.912]**. Against the IAGOS climatology (0.772 [0.730, 0.809]) +0.109 [+0.055, +0.167]: **advantage demonstrated over C_EU**. Against the raw GEFS index P (0.910 [0.884, 0.934]) -0.030 [-0.047, -0.009]: **worse than P**. Against the raw GEFS humidity H (0.916 [0.887, 0.940]) -0.035 [-0.062, -0.008]: **worse than H**.
+
+- *The PIREP-calibrated models do not improve on the GEFS fields they are built from* on this European proxy. The sign holds on the control events SAT_dura and SAT_todo; in the sensitivities, "worse than P" in 10 of 12 and "worse than H" in 8 of 12, with 1 "advantage demonstrated" over H (window -20..-5 degC).
+- *First formal scoring against real labels, not a strictly blind opening:* the exposure register (E1-E7) is in [`docs/phase4_iagos_protocol.md`](phase4_iagos_protocol.md).
+- *The IAGOS refit* (R2, retrospective) does not meet the minimum sample on its test: descriptive, no verdict.
+
+![Phase 4 European addendum: ROC of the six systems on the IAGOS layers](img/phase4_iagos_headline.png)
+
+Details and limitations: [`docs/icing_europe.md`](icing_europe.md).
 <!-- END phase4 -->
 
 ## Phase 5: clear-air turbulence

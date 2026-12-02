@@ -1,0 +1,7 @@
+event,subset,n,n_yes,n_no,event_times,n_weeks,nr,minimum_sample_met,level,auc,lo,hi,label,note
+sat,refit test 2024-09..12,1087,57,1030,33,19,True,False,L2,0.8808124680633623,0.8386388855239524,0.9263658200979968,retrospective,"secondary, descriptive (single partition: no verdict)"
+sat,refit test 2024-09..12,1087,57,1030,33,19,True,False,C_EU,0.8131238289899506,0.755640096909659,0.8580002443521971,retrospective,"secondary, descriptive (single partition: no verdict)"
+sat,refit test 2024-09..12,1087,57,1030,33,19,True,False,R1,0.9110373019928462,0.8797616340614076,0.9366266023789535,retrospective,"secondary, descriptive (single partition: no verdict)"
+sat,refit test 2024-09..12,1087,57,1030,33,19,True,False,R2,0.9282830863566683,0.9055437725299786,0.9511024940682965,retrospective,"secondary, descriptive (single partition: no verdict)"
+sat,refit test 2024-09..12,1087,57,1030,33,19,True,False,R3,0.9201669221597684,0.8931402887584836,0.9411759890823127,retrospective,"secondary, descriptive (single partition: no verdict)"
+sat,refit test 2024-09..12,1087,57,1030,33,19,True,False,R4,0.929262476579799,0.9067881405629347,0.9513429445773682,retrospective,"secondary, descriptive (single partition: no verdict)"

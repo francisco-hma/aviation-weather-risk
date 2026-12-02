@@ -1,0 +1,6 @@
+origin,train,validation,test,setting,value,label
+single partition,2022-04..2024-04,2024-05..2024-08,2024-09..2024-12,R1,"{""l2"": 0.001}",retrospective
+single partition,2022-04..2024-04,2024-05..2024-08,2024-09..2024-12,R2,"{""max_depth"": 3, ""min_samples_leaf"": 20, ""n_iter"": 117}",retrospective
+single partition,2022-04..2024-04,2024-05..2024-08,2024-09..2024-12,R3,"{""hidden"": [32, 16], ""epochs"": 31, ""best_epochs_val"": [29, 32, 31, 40, 26]}",retrospective
+single partition,2022-04..2024-04,2024-05..2024-08,2024-09..2024-12,R4,"{""rule"": ""weights"", ""weights"": [0.2, 0.8, 0.0], ""nested_wins"": [true, true]}",retrospective
+single partition,2022-04..2024-04,2024-05..2024-08,2024-09..2024-12,delivered,"{""level"": ""R2"", ""val_auc"": {""R1"": 0.9140749601275917, ""R2"": 0.9312599681020733, ""R3"": 0.9223285486443381, ""R4"": 0.9279106858054227}, ""rule"": ""simplest level unless a later one is >= 0.005 higher""}",retrospective

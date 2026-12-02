@@ -128,7 +128,11 @@ def load() -> dict:
     d["p4"] = {"summary": json.loads((RES4 / "summary.json").read_text()),
                "paired": pd.read_csv(RES4 / "paired_differences.csv"),
                "metrics": pd.read_csv(RES4 / "metrics.csv"),
-               "opened": json.loads((RES4 / "test_opened.json").read_text())}
+               "opened": json.loads((RES4 / "test_opened.json").read_text()),
+               "iagos": {"summary": json.loads((RES4 / "iagos" / "summary.json").read_text()),  # phase4_iagos.py
+                         "metrics": pd.read_csv(RES4 / "iagos" / "metrics.csv"),
+                         "sens": pd.read_csv(RES4 / "iagos" / "sensitivities.csv"),
+                         "opened": json.loads((RES4 / "iagos" / "test_opened.json").read_text())}}
     d["p3"] = {"summary": json.loads((RES3 / "summary.json").read_text()),
                "metrics": pd.read_csv(RES3 / "metrics.csv"),
                "opened": json.loads((RES3 / "test_opened.json").read_text())}
@@ -425,6 +429,82 @@ def p5_headline(d: dict, lang: str = "en") -> str:
         return "-"
     c = _p5_pair(p5["paired"], "TURB_MOG", "L1-C")
     return f"AUC {_auc(*_p5_auc(p5['metrics'], 'TURB_MOG', 'L1'))} ({US_PIREPS[lang]}; {c[0]:+.3f} {VS_CLIM[lang]})"
+
+
+def _p4i_verdict(v: str, lang: str) -> str:
+    """Pre-registered verdict of results/phase4/iagos, in the document's language."""
+    if lang != "es":
+        return v
+    for en, es in (("advantage not demonstrated over ", "ventaja no demostrada frente a "),
+                   ("advantage demonstrated over ", "ventaja demostrada frente a "), ("worse than ", "peor que ")):
+        if v.startswith(en):
+            return es + v[len(en):]
+    return v
+
+
+def phase4_iagos_text(d: dict, lang: str = "en") -> str:
+    """The European addendum (v0.4.1), every number and verdict read from results/phase4/iagos/summary.json."""
+    s = d["p4"]["iagos"]["summary"]
+    if d["p4"]["iagos"]["opened"].get("status") != "completed":
+        return ""
+    a, df = s["auc"], s["differences_sat"]
+    au = {k: _auc(a[k]["auc"], a[k]["lo"], a[k]["hi"]) for k in ("L2", "P", "H", "C_EU")}
+    dd = {k: _d(df[k]["d"], df[k]["lo"], df[k]["hi"]) for k in ("L2-C_EU", "L2-P", "L2-H")}
+    vw = {k: _p4i_verdict(df[k]["verdict"], lang) for k in ("L2-C_EU", "L2-P", "L2-H")}
+    r = s["refit"]
+    n, ny, npr = nf(s["n_cases"], lang), nf(s["n_yes"], lang), nf(s["n_profiles"], lang)
+    mt, sv = d["p4"]["iagos"]["metrics"], d["p4"]["iagos"]["sens"]
+    fra = mt[(mt["event"] == "sat") & (mt["subset"] == "airport_group=FRA") & (mt["level"] == "L2")].iloc[0]
+    f_n, f_y = nf(int(fra["n"]), lang), nf(int(fra["n_yes"]), lang)
+    sd = sv[sv["kind"] == "difference"]
+    n_sens = sd["sensitivity"].nunique()
+    worse = {k: int(sd.loc[sd["name"] == f"L2-{k}", "verdict"].str.startswith("worse").sum()) for k in ("P", "H")}
+    h_adv = sd.loc[(sd["name"] == "L2-H") & sd["verdict"].str.startswith("advantage demonstrated"), "sensitivity"]
+    h_adv_txt = ", ".join(h_adv.str.replace(" degC", " °C").str.replace("window", "ventana").tolist() if lang == "es"
+                          else h_adv.tolist())
+    if lang == "es":
+        return (
+            "\n**Añadido europeo (v0.4.1): los modelos congelados frente a perfiles IAGOS.** *La verdad es un proxy de "
+            "saturación sobreenfriada (humedad IAGOS cerca de la saturación entre -20 y 0 °C), no engelamiento "
+            "observado, y es circular con pronósticos construidos con la misma temperatura y humedad.* L1 y L2 de "
+            f"`v0.4.0`, sin cambios, en {n} capas de 850-400 hPa sobre una caja Francia/Alemania e Iberia, 2023-2024 "
+            f"({ny} saturadas, {npr} perfiles); domina Frankfurt, con {f_n} capas y {f_y} saturadas.\n\n"
+            f"> **Resultado (regla declarada de antemano):** AUC de L2 **{au['L2']}**. Frente a la climatología "
+            f"IAGOS ({au['C_EU']}) {dd['L2-C_EU']}: **{vw['L2-C_EU']}**. Frente al índice GEFS en bruto P "
+            f"({au['P']}) {dd['L2-P']}: **{vw['L2-P']}**. Frente a la humedad GEFS en bruto H ({au['H']}) "
+            f"{dd['L2-H']}: **{vw['L2-H']}**.\n\n"
+            "- *Los modelos calibrados con PIREP no mejoran los campos GEFS de los que salen* en este proxy "
+            "europeo. El signo se mantiene en los sucesos de control SAT_dura y SAT_todo; en las sensibilidades, "
+            f"«peor que P» en {worse['P']} de {n_sens} y «peor que H» en {worse['H']} de {n_sens}, con "
+            f"{len(h_adv)} «ventaja demostrada» frente a H ({h_adv_txt}).\n"
+            "- *Primera puntuación formal contra etiquetas reales, no una apertura estrictamente ciega:* el "
+            "registro de exposición (E1-E7) está en [`docs/phase4_iagos_protocol.md`](docs/phase4_iagos_protocol.md).\n"
+            f"- *El reajuste con IAGOS* ({r['delivered']}, retrospectivo) no alcanza la muestra mínima en su test: "
+            "descriptivo, sin veredicto.\n\n"
+            "![Añadido europeo de la fase 4: ROC de los seis sistemas en las capas IAGOS]"
+            "(docs/img/phase4_iagos_headline.png)\n\n"
+            "Detalles y limitaciones: [`docs/icing_europe.md`](docs/icing_europe.md).\n")
+    return (
+        "\n**European addendum (v0.4.1): the frozen models against IAGOS profiles.** *The truth is a "
+        "supercooled-saturation proxy (IAGOS humidity near saturation at -20..0 degC), not observed icing, and it "
+        "is circular with forecasts built from the same temperature and humidity.* L1 and L2 of `v0.4.0`, "
+        f"unchanged, on {n} layers of 850-400 hPa over a France/Germany box and Iberia, 2023-2024 ({ny} saturated, "
+        f"{npr} profiles); Frankfurt dominates, with {f_n} layers and {f_y} saturated.\n\n"
+        f"> **Headline (rule declared in advance):** AUC of L2 **{au['L2']}**. Against the IAGOS climatology "
+        f"({au['C_EU']}) {dd['L2-C_EU']}: **{vw['L2-C_EU']}**. Against the raw GEFS index P ({au['P']}) "
+        f"{dd['L2-P']}: **{vw['L2-P']}**. Against the raw GEFS humidity H ({au['H']}) {dd['L2-H']}: "
+        f"**{vw['L2-H']}**.\n\n"
+        "- *The PIREP-calibrated models do not improve on the GEFS fields they are built from* on this European "
+        "proxy. The sign holds on the control events SAT_dura and SAT_todo; in the sensitivities, \"worse than P\" "
+        f"in {worse['P']} of {n_sens} and \"worse than H\" in {worse['H']} of {n_sens}, with {len(h_adv)} "
+        f"\"advantage demonstrated\" over H ({h_adv_txt}).\n"
+        "- *First formal scoring against real labels, not a strictly blind opening:* the exposure register "
+        "(E1-E7) is in [`docs/phase4_iagos_protocol.md`](docs/phase4_iagos_protocol.md).\n"
+        f"- *The IAGOS refit* ({r['delivered']}, retrospective) does not meet the minimum sample on its test: "
+        "descriptive, no verdict.\n\n"
+        "![Phase 4 European addendum: ROC of the six systems on the IAGOS layers]"
+        "(docs/img/phase4_iagos_headline.png)\n\n"
+        "Details and limitations: [`docs/icing_europe.md`](docs/icing_europe.md).\n")
 
 
 def phase4_block(d: dict, lang: str = "en") -> str:
@@ -2689,7 +2769,7 @@ def blocks(d: dict, v: dict, lang: str = "en") -> dict[str, str]:
     b["status"] = status_table(d, v, lang)
     b["phase2"] = phase2_block(d, lang)
     b["phase3"] = phase3_block(d, lang)
-    b["phase4"] = phase4_block(d, lang)
+    b["phase4"] = phase4_block(d, lang) + phase4_iagos_text(d, lang)
     b["phase5"] = phase5_block(d, lang)
     b["phase6"] = phase6_block(d, lang)
     b["erratum"] = erratum_block(d)

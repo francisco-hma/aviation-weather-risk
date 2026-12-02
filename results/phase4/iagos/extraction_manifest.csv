@@ -1,0 +1,18 @@
+system,item,value
+funnel,"layers 400-850 hPa read (all dates, all boxes)",38050.0
+funnel,layers whose centre is in a box,37755.0
+funnel,"cases within +-1 h of a valid time, valid 2023-02-01..2024-12-31",9386.0
+funnel,of which SAT yes or no (rules 2 / 4),4909.0
+funnel,SAT cases with all 31 members at both levels (GEFS),4909.0
+funnel,same rows of the main table,4909.0
+GEFS,requested (SAT cases),4909.0
+GEFS,lost: run or cell missing (404),0.0
+GEFS,lost: fewer than 31 members (level absent or below terrain),0.0
+GEFS,below the control's surface pressure at 850 hPa (825 hPa layer),0.0
+ICIP,missing flag set (p > 800 hPa or terrain; part of the frozen models),111.0
+surface,surface pressure missing,0.0
+time,max |layer time - valid time| (min),60.0
+purge,cases purged at the single-partition boundaries (all events),123.0
+ERA5,main-table rows with an ERA5 point,4909.0
+ERA5,lost: not in the snapshot or no grid point,0.0
+ERA5,max |layer time - ERA5 hour| (min),30.0

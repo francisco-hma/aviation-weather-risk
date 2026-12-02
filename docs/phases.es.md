@@ -331,6 +331,18 @@ EE. UU. contiguos, así que la habilidad se mide allí (PIREP del Iowa Environme
 ![Resultado principal de la fase 4: ROC en el test de EE. UU. y el producto de ruta en España](img/phase4_headline.png)
 
 Detalles, limitaciones y reproducción: [`docs/icing.md`](icing.md).
+
+**Añadido europeo (v0.4.1): los modelos congelados frente a perfiles IAGOS.** *La verdad es un proxy de saturación sobreenfriada (humedad IAGOS cerca de la saturación entre -20 y 0 °C), no engelamiento observado, y es circular con pronósticos construidos con la misma temperatura y humedad.* L1 y L2 de `v0.4.0`, sin cambios, en 4 909 capas de 850-400 hPa sobre una caja Francia/Alemania e Iberia, 2023-2024 (257 saturadas, 1 044 perfiles); domina Frankfurt, con 2 775 capas y 158 saturadas.
+
+> **Resultado (regla declarada de antemano):** AUC de L2 **0.881 [0.850, 0.912]**. Frente a la climatología IAGOS (0.772 [0.730, 0.809]) +0.109 [+0.055, +0.167]: **ventaja demostrada frente a C_EU**. Frente al índice GEFS en bruto P (0.910 [0.884, 0.934]) -0.030 [-0.047, -0.009]: **peor que P**. Frente a la humedad GEFS en bruto H (0.916 [0.887, 0.940]) -0.035 [-0.062, -0.008]: **peor que H**.
+
+- *Los modelos calibrados con PIREP no mejoran los campos GEFS de los que salen* en este proxy europeo. El signo se mantiene en los sucesos de control SAT_dura y SAT_todo; en las sensibilidades, «peor que P» en 10 de 12 y «peor que H» en 8 de 12, con 1 «ventaja demostrada» frente a H (ventana -20..-5 °C).
+- *Primera puntuación formal contra etiquetas reales, no una apertura estrictamente ciega:* el registro de exposición (E1-E7) está en [`docs/phase4_iagos_protocol.md`](phase4_iagos_protocol.md).
+- *El reajuste con IAGOS* (R2, retrospectivo) no alcanza la muestra mínima en su test: descriptivo, sin veredicto.
+
+![Añadido europeo de la fase 4: ROC de los seis sistemas en las capas IAGOS](img/phase4_iagos_headline.png)
+
+Detalles y limitaciones: [`docs/icing_europe.md`](icing_europe.md).
 <!-- END phase4 -->
 
 ## Fase 5: turbulencia en aire claro

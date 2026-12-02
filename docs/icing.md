@@ -10,10 +10,13 @@ primary numbers are bit-identical in both runs, the first run is archived in `re
 the contiguous US against PIREPs; nothing is verified over Spain.**
 
 > **European addendum (`v0.4.1`): a proxy check, not an icing verification.** The frozen L1 and L2 of this
-> page were applied unchanged to IAGOS airliner ascents and descents near Madrid, Barcelona, Lisbon, Paris
-> and Frankfurt (2023-02..2024-12), with a humidity truth: air saturated over liquid water at -20..0 degC
+> page were applied unchanged to IAGOS airliner ascents and descents in a France/Germany box and Iberia
+> (2023-02..2024-12; airports of the sample in `results/phase4/iagos/summary.json`: BCN, CDG, FRA, GVA, LHR,
+> LIS, MAD, PMI, dominated by Frankfurt), with a humidity truth: air saturated over liquid water at -20..0 degC
 > (the "supercooled-saturation proxy"). It measures neither cloud nor ice accretion and is partly circular
-> with a forecast built from GEFS humidity. Method and frozen protocol: [`phase4_iagos_protocol.md`](phase4_iagos_protocol.md); results pending.
+> with a forecast built from GEFS humidity. Method and frozen protocol: [`phase4_iagos_protocol.md`](phase4_iagos_protocol.md). Result
+> ([`icing_europe.md`](icing_europe.md)): advantage demonstrated over the IAGOS climatology, but **worse than the
+> raw GEFS index P and the raw GEFS humidity H**.
 > The product sentence does not change: *skill measured over the US against PIREPs; not verified over Spain.*
 
 ## 1. Primary result (declared in the plan before any test number)

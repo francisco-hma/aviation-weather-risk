@@ -1,0 +1,4 @@
+canary,auc_L2,auc_C_EU,expect,auc_L2_same_rows_true,n
+reference: L2 and C_EU on the primary rows,0.8808227748577241,0.7716019384993191,,,
+truth shuffled within the C_EU stratum,0.6385484173160115,0.7959736994422716,L2 falls towards C_EU,,
+"L2 forecast of another day, same airport group and layer",0.6251049713775256,,falls,0.8808227748577241,4909.0
