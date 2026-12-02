@@ -1729,8 +1729,9 @@ def _test_years(d: dict) -> str:
     return f"{a[:4]}-{b[2:4]}"
 
 
-def overview_results(d: dict, lang: str = "en") -> str:
-    """README «Key results»: one row per hazard, final (delivered) model only, with its reference and interval."""
+def _results_parts(d: dict, lang: str = "en") -> tuple[str, str]:
+    """(highlights, table): the one-line highlights of the README front page, and the per-hazard table with its legend and the
+    verdicts of the rules declared in advance, which live in docs/phases*.md (one row per hazard, final model only)."""
     es = lang == "es"
     h = d["p2"]["post"]["headline_E3"]
     years = d["p2"]["summary"]["configs_run"][d["p2"]["post"]["primary_config"]]
@@ -1782,7 +1783,7 @@ def overview_results(d: dict, lang: str = "en") -> str:
             f"{hl['yrs']}); Brier skill score de {hl['mad']:+.2f} y {hl['mal']:+.2f} frente a la climatología, hasta 72 h.\n"
             f"- **Los {hl['n']} aeropuertos:** menos error que el conjunto en bruto en {hl['n_pos']} de {hl['n']}; en los otros "
             f"{hl['n_rest']}, del {hl['min']:.1f} % al {hl['max_rest']:.1f} % ({hl['out']} queda fuera del rango: su cifra "
-            f"{RAW_OUTLIER_NOTE['es']}, véase la tabla); cifras descriptivas retrospectivas, calculadas después de abrir el "
+            f"{RAW_OUTLIER_NOTE['es']}, véase la [tabla por aeropuerto](docs/phases.es.md#resultados-por-aeropuerto)); cifras descriptivas retrospectivas, calculadas después de abrir el "
             "test cerrado.\n"
             f"- **Niebla:** Brier skill score de {hl['fog']:+.2f} en Madrid para los procedimientos de baja visibilidad de la "
             f"noche siguiente; en los aeropuertos nuevos solo {rep_of} son reportables.\n"
@@ -1799,7 +1800,7 @@ def overview_results(d: dict, lang: str = "en") -> str:
             f"Brier skill score {hl['mad']:+.2f} and {hl['mal']:+.2f} over climatology, out to 72 h.\n"
             f"- **All {hl['n']} airports:** less error than the raw ensemble at {hl['n_pos']} of {hl['n']}; at the other {hl['n_rest']}, from "
             f"{hl['min']:.1f} % to {hl['max_rest']:.1f} % ({hl['out']} is left out of the range: its figure {RAW_OUTLIER_NOTE['en']}, "
-            "see the table); descriptive retrospective figures, computed after the closed test was opened.\n"
+            "see the [per-airport table](docs/phases.md#results-by-airport)); descriptive retrospective figures, computed after the closed test was opened.\n"
             f"- **Fog:** Brier skill score {hl['fog']:+.2f} at Madrid for next night's low-visibility procedures; at the new "
             f"airports only {rep_of} are reportable.\n"
             f"- **Icing (US PIREPs)** (*{EXPERIMENTAL['en']}*): AUC {hl['a4p']:.3f} for the primary model ({hl['lv4p']}) and {a4:.3f} for the delivered "
@@ -1850,7 +1851,7 @@ def overview_results(d: dict, lang: str = "en") -> str:
                    f"control, por debajo del margen de {s4['success_margin']:.2f} fijado en el plan)" if icing_partial else "éxito")
                 + ". Turbulencia: " + ("éxito" if ok(s5["verdict"]) else "sin éxito")
                 + ". Estelas: " + ("éxito" if ok(s6["verdict"]) else "sin éxito") + ".")
-        return highlights + head + "\n".join(rows) + "\n\n" + legend + "\n\n" + verd + "\n"
+        return highlights, head + "\n".join(rows) + "\n\n" + legend + "\n\n" + verd + "\n"
     head = ("| Hazard | What is forecast | Verified against | Skill of the final model (95 % CI) | Reference |\n"
             "|---|---|---|---|---|\n")
     rows = [
@@ -1890,7 +1891,18 @@ def overview_results(d: dict, lang: str = "en") -> str:
                f"below the {s4['success_margin']:.2f} margin set in the plan)" if icing_partial else "success")
             + ". Turbulence: " + ("success" if ok(s5["verdict"]) else "not a success")
             + ". Contrails: " + ("success" if ok(s6["verdict"]) else "not a success") + ".")
-    return highlights + head + "\n".join(rows) + "\n\n" + legend + "\n\n" + verd + "\n"
+    return highlights, head + "\n".join(rows) + "\n\n" + legend + "\n\n" + verd + "\n"
+
+
+def overview_results(d: dict, lang: str = "en") -> str:
+    """README «Key results»: the bullet list of highlights only (the table and the verdicts are ``overview_results_table``)."""
+    return _results_parts(d, lang)[0].rstrip("\n") + "\n"
+
+
+def overview_results_table(d: dict, lang: str = "en") -> str:
+    """docs/phases*.md «Results by hazard»: one row per hazard, final (delivered) model, reference and interval; the legend
+    and the verdicts of the rules declared in advance."""
+    return _results_parts(d, lang)[1]
 
 
 # --------------------------------------------------------------------------- key-results figure
@@ -2230,7 +2242,11 @@ def overview_openings(d: dict, lang: str = "en") -> str:
     return head + "".join(f"| {a} | {b} | {c} |\n" for a, b, c in rows)
 
 
-DEMO_URL: str | None = None  # set to the public address of the panel once the repository is public
+# GitHub Pages demo (.github/workflows/pages.yml, content docs/demo/ from scripts/export_pages_demo.py). Set PAGES_LIVE to True only
+# once the repository is public, Pages is enabled and the workflow has run: until then the README says «coming when public».
+PAGES_URL = "https://francisco-hma.github.io/aviation-weather-risk/"
+PAGES_LIVE = False
+DEMO_URL: str | None = PAGES_URL if PAGES_LIVE else None
 
 
 GITHUB_REPO = "francisco-hma/aviation-weather-risk"
@@ -2266,9 +2282,10 @@ def overview_contact(lang: str = "en") -> str:
     return ("**Contacto:** " if lang == "es" else "**Contact:** ") + " · ".join(links) + "\n"
 
 
-def overview_demo(lang: str = "en") -> str:
-    if DEMO_URL:
-        return (f"**Demo en vivo:** <{DEMO_URL}>\n" if lang == "es" else f"**Live demo:** <{DEMO_URL}>\n")
+def overview_demo(lang: str = "en", live: bool | None = None) -> str:
+    """README demo line: the real link only when ``PAGES_LIVE`` (or ``live``) says the Pages site exists."""
+    if PAGES_LIVE if live is None else live:
+        return (f"**Demo en vivo:** <{PAGES_URL}>\n" if lang == "es" else f"**Live demo:** <{PAGES_URL}>\n")
     return ("**Demo en vivo:** llegará cuando el repositorio se haga público.\n" if lang == "es"
             else "**Live demo:** coming when the repository is made public.\n")
 
@@ -2519,14 +2536,48 @@ def overview_roadmap(d: dict, lang: str = "en") -> str:
             f"- **Planned: phase 8**, {NEXT_TXT['en'].split(': ', 1)[1].strip()}\n")
 
 
+def overview_conclusions(d: dict, lang: str = "en") -> str:
+    """README «Conclusions and future work»: the three lines of the project, every figure read from results/."""
+    s6 = d["p6"]["summary"]
+    ct, ia = _bss(*s6["bss_delivered_vs_best"]), _iagos_bss(d)
+    fv = figure_values(d)["wind_vs_raw"]["values"]
+    w_md, w_mg = fv["LEMD"][0], fv["LEMG"][0]
+    fog = next(x for x in _p7_principal(d) if x["hazard"] == "fog" and x["kind"] == "improvement")
+    rep = _p7_of(fog["k_of_n"], lang)
+    if lang == "es":
+        return (
+            f"- **La línea más prometedora son las condiciones favorables a estelas persistentes.** Muestra una habilidad clara "
+            f"(BSS frente a la climatología {ct} con radiosondeos de Madrid y {ia} con la humedad medida por aviones "
+            "IAGOS) y es la de mayor relevancia: evitar estelas es una palanca de bajo coste sobre el impacto climático de la aviación "
+            "distinto del CO2. Trabajo futuro: verificar contra estelas realmente observadas en imágenes de satélite, extender "
+            "a todo el espacio aéreo europeo y estimar el impacto climático evitable con pequeños cambios de ruta.\n"
+            f"- **Segunda: el posprocesado del viento en pista**, con valor operativo claro: un {w_md:.1f} % y un {w_mg:.1f} % menos "
+            "de error de Brier que el conjunto en bruto en Madrid y Málaga.\n"
+            f"- **Con honestidad:** la niebla (suceso raro; solo {rep} aeropuertos nuevos son reportables) y el engelamiento y la "
+            "turbulencia sobre España (verificados solo con reportes de piloto de EE. UU.) necesitan más datos o una "
+            "verificación europea antes de poder afirmar habilidad.\n")
+    return (
+        f"- **The most promising line is conditions favourable to persistent contrails.** It shows clear skill "
+        f"(BSS against climatology {ct} with Madrid radiosondes and {ia} with IAGOS airliner humidity) and has the greatest "
+        "relevance: contrail avoidance is a low-cost lever on aviation's non-CO2 climate impact. Future work: verify against "
+        "contrails actually observed in satellite imagery, extend to European airspace and estimate the climate impact "
+        "that small re-routings could avoid.\n"
+        f"- **Second: runway-wind post-processing**, with clear operational value: {w_md:.1f} % and {w_mg:.1f} % less Brier "
+        "error than the raw ensemble at Madrid and Málaga.\n"
+        f"- **Honestly:** fog (a rare event; only {rep} new airports are reportable) and icing and turbulence over Spain "
+        "(verified only with US pilot reports) need more data or a European verification before skill can be claimed.\n")
+
+
 def blocks(d: dict, v: dict, lang: str = "en") -> dict[str, str]:
     b = {f"table:{k}": t + "\n" for k, t in d["tables"].items()}
     # README (overview)
     b["key-results"] = overview_results(d, lang)
+    b["key-results-table"] = overview_results_table(d, lang)  # docs/phases*.md, «Results by hazard»
     b["airports-skill"] = overview_airports(d, lang)
     b["opener"] = overview_opener(d, lang)
     b["verification-short"] = overview_verification_short(d, lang)
     b["limitations"] = overview_limitations(d, lang, short=True)
+    b["conclusions"] = overview_conclusions(d, lang)
     # docs/phases.md: the long versions and the sections that left the README front page
     b["verification"] = overview_verification(d, lang)
     b["panel-short"] = overview_panel(d, lang)

@@ -216,8 +216,8 @@ def test_breakdown_function_reproduces_the_published_mean():
     bss = served[(served["hazard"] == "wind") & served["icao"].isin(icaos)]["bss_A0"]
     assert mean == pytest.approx(bss.sum() / 6)
     assert mean == pytest.approx(0.18202060770260284)
-    # the README of both languages say the same figure
-    for name in ("README.md", "README.es.md"):
+    # the phase history of both languages (docs/phases*.md, where the per-hazard table now lives) says the same figure
+    for name in ("docs/phases.md", "docs/phases.es.md"):
         assert f"{published}" in (REPO / name).read_text()
 
 

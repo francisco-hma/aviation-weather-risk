@@ -77,6 +77,24 @@ flowchart LR
    Nothing from a test period is used to fit or to choose.
 4. **Panel.** A daily job captures the run, seals the forecasts and writes a static page that opens from disk.
 
+## Results by hazard
+
+The final model of each hazard, with its reference and its interval; the highlights are on the [README](../README.md#key-results).
+
+<!-- BEGIN key-results-table -->
+| Hazard | What is forecast | Verified against | Skill of the final model (95 % CI) | Reference |
+|---|---|---|---|---|
+| Crosswind and tailwind | Calibrated probability that the runway's AIP crosswind or tailwind limit is exceeded, every 3 h up to 72 h | METAR (Madrid 24,065 and Málaga 34,458 cases) | Madrid BSS +0.467 [+0.427, +0.503] · Málaga BSS +0.593 [+0.558, +0.627] (2022-2026)<br>Ten more airports: mean BSS gain of +0.63 [+0.35, +1.30] over the previous model (2025-26, 8 of 10 reportable) | climatology; previous model |
+| Fog and low visibility | Calibrated probability of low-visibility procedures at Madrid next night; elsewhere of visibility < 800 m | METAR (Madrid 790 nights) | Madrid BSS +0.200 [+0.081, +0.299] (Oct-Mar nights, 2022-2026)<br>Nine more airports: mean BSS gain of +0.114 [+0.063, +0.182] over the previous model (2025-26, 2 of 9 reportable) | climatology; previous model |
+| In-flight icing | **Experimental over Spain — verified only with US pilot reports.** Experimental risk score (probability calibrated to the PIREP sample) of moderate or severe icing by flight level, 24-48 h | US pilot reports, PIREP (3,979 reports); no verification over Spain | AUC 0.821 [0.794, 0.847] (delivered model L2); primary model L1: AUC 0.807 [0.782, 0.834] | climatology, AUC 0.720 [0.687, 0.756] |
+| Clear-air turbulence | **Experimental over Spain — verified only with US pilot reports.** Experimental risk score of moderate or worse turbulence, FL240-FL445, 24-48 h | US PIREP (14,148 reports); no verification over Spain | AUC 0.766 [0.747, 0.782] (primary and delivered model L1) | climatology, AUC 0.637 [0.613, 0.661] |
+| Conditions favourable to persistent contrails | Calibrated probability of ice-supersaturated air (ISSR; contrails are not forecast) at 300, 250 and 200 hPa, 24-36 h | humidity: Madrid radiosondes (2,753 cases) and IAGOS airliners (1,063 segments); no contrail observed | BSS +0.307 [+0.265, +0.347] (soundings) · +0.475 [+0.376, +0.552] (IAGOS) | climatology |
+
+BSS: Brier skill score against the reference (0 = no better than the reference, 1 = perfect). AUC: how well the probability ranks reported events above non-events (0.5 = chance). Intervals are 95 % block-bootstrap intervals. «Previous model»: the procedure of the phase that was scored earlier at those airports. «Calibrated probability»: the forecast probabilities were checked against how often the event was observed. «Experimental risk score»: only how well it ranks cases was checked, against US pilot reports; calibration to the atmosphere and skill over Spain are not claimed. «Primary model»: the one declared in advance; «delivered model»: the one chosen on validation.
+
+**Verdicts of the rules declared in advance.** Wind: the phase-1 primary test beats climatology at Madrid and at Málaga; at the other airports the improvement is demonstrated (Holm). Fog: success at Madrid, no skill at Málaga; improvement demonstrated at the other airports. Icing: partial success (in the primary model the ensemble adds only +0.011 [+0.004, +0.017] AUC over the control member, below the 0.02 margin set in the plan). Turbulence: success. Contrails: success.
+<!-- END key-results-table -->
+
 ## Results by airport
 
 <!-- BEGIN airports-skill -->

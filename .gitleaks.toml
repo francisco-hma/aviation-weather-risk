@@ -14,3 +14,10 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 paths = ['''^results/.*\.jsonl?$''']
 regexes = ['''^[0-9a-f]{24}$''', '''^[0-9a-f]{64}$''']
+
+[[allowlists]]
+description = "Label identifiers (e.g. verification.served-e3) after a *_key field in the exported demo panel"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^docs/demo/data/.*\.js$''']
+regexes = ['''^[a-z0-9_.\-]+$''']

@@ -85,6 +85,24 @@ flowchart LR
 4. **Panel.** Un proceso diario captura la pasada, sella los pronósticos y escribe una página estática que se
    abre desde disco.
 
+## Resultados por peligro
+
+El modelo final de cada peligro, con su referencia y su intervalo; los titulares están en el [README](../README.es.md#resultados-principales).
+
+<!-- BEGIN key-results-table -->
+| Peligro | Qué se pronostica | Verificado con | Habilidad del modelo final (IC 95 %) | Referencia |
+|---|---|---|---|---|
+| Viento cruzado y de cola | Probabilidad calibrada de que se supere el límite de viento cruzado o de cola de la pista según el AIP, cada 3 h hasta 72 h | METAR (Madrid 24 065 y Málaga 34 458 casos) | Madrid BSS +0.467 [+0.427, +0.503] · Málaga BSS +0.593 [+0.558, +0.627] (2022-2026)<br>Otros diez aeropuertos: ganancia media de BSS de +0.63 [+0.35, +1.30] sobre el modelo anterior (2025-26, 8 de 10 reportables) | climatología; modelo anterior |
+| Niebla y baja visibilidad | Probabilidad calibrada de procedimientos de baja visibilidad en Madrid la noche siguiente; en los demás aeropuertos, de visibilidad < 800 m | METAR (Madrid 790 noches) | Madrid BSS +0.200 [+0.081, +0.299] (noches de oct-mar, 2022-2026)<br>Otros nueve aeropuertos: ganancia media de BSS de +0.114 [+0.063, +0.182] sobre el modelo anterior (2025-26, 2 de 9 reportables) | climatología; modelo anterior |
+| Engelamiento en vuelo | **Experimental sobre España — verificado solo con reportes de piloto de EE. UU..** Puntuación de riesgo experimental (probabilidad calibrada a la muestra PIREP) de engelamiento moderado o severo por nivel de vuelo, 24-48 h | PIREP de EE. UU. (3 979 reportes); sin verificación sobre España | AUC 0.821 [0.794, 0.847] (modelo entregado L2); modelo principal L1: AUC 0.807 [0.782, 0.834] | climatología, AUC 0.720 [0.687, 0.756] |
+| Turbulencia en aire claro | **Experimental sobre España — verificado solo con reportes de piloto de EE. UU..** Puntuación de riesgo experimental de turbulencia moderada o peor, FL240-FL445, 24-48 h | PIREP de EE. UU. (14 148 reportes); sin verificación sobre España | AUC 0.766 [0.747, 0.782] (modelo principal y entregado L1) | climatología, AUC 0.637 [0.613, 0.661] |
+| Condiciones favorables a estelas persistentes | Probabilidad calibrada de aire sobresaturado respecto al hielo (ISSR; no se pronostican estelas) a 300, 250 y 200 hPa, 24-36 h | humedad: radiosondeos de Madrid (2 753 casos) y aviones IAGOS (1 063 tramos); ninguna estela observada | BSS +0.307 [+0.265, +0.347] (sondeos) · +0.475 [+0.376, +0.552] (IAGOS) | climatología |
+
+BSS: Brier skill score frente a la referencia (0 = no mejora a la referencia, 1 = perfecto). AUC: lo bien que la probabilidad ordena los sucesos reportados por encima de los no sucesos (0.5 = azar). Intervalos al 95 % por bootstrap por bloques. «Modelo anterior»: el procedimiento de la fase que se evaluó antes en esos aeropuertos. «Probabilidad calibrada»: se comprobó que las probabilidades pronosticadas coinciden con la frecuencia observada. «Puntuación de riesgo experimental»: solo se comprobó cómo ordena los casos, contra reportes de piloto de EE. UU.; no se afirma calibración sobre la atmósfera ni habilidad sobre España. «Modelo principal»: el declarado de antemano; «modelo entregado»: el elegido en validación.
+
+**Veredictos de las reglas declaradas de antemano.** Viento: el test principal de la fase 1 supera a la climatología en Madrid y en Málaga; en los otros aeropuertos la mejora queda demostrada (Holm). Niebla: éxito en Madrid, sin habilidad en Málaga; mejora demostrada en los otros aeropuertos. Engelamiento: éxito parcial (en el modelo principal el conjunto solo añade +0.011 [+0.004, +0.017] de AUC sobre el miembro de control, por debajo del margen de 0.02 fijado en el plan). Turbulencia: éxito. Estelas: éxito.
+<!-- END key-results-table -->
+
 ## Resultados por aeropuerto
 
 <!-- BEGIN airports-skill -->

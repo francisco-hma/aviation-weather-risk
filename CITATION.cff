@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software or its verification results, please cite it as below."
+type: software
+title: "Aviation Weather Risk"
+abstract: "A research project that turns ECMWF and NOAA ensemble forecasts into verified probabilistic risk estimates for aviation (runway crosswind, fog, in-flight icing, clear-air turbulence and conditions favourable to persistent contrails) at 12 Spanish airports and in Spanish airspace."
+authors:
+  - family-names: "Heras Martínez-Amo"
+    given-names: "Francisco"
+license: MIT
+repository-code: "https://github.com/francisco-hma/aviation-weather-risk"
+version: "0.1.0"
+date-released: "2026-12-02"
+keywords:
+  - aviation
+  - meteorology
+  - ensemble forecasting
+  - probabilistic forecasting
+  - machine learning

@@ -30,26 +30,14 @@ English | [Español](README.es.md)
 
 <!-- BEGIN key-results -->
 - **Runway wind, against the raw ensemble:** at Madrid and Málaga the final model has 30.0 % and 16.4 % less Brier error than the raw ECMWF + NOAA ensemble (phase-2 walk-forward test, 2022-2026); Brier skill score +0.47 and +0.59 over climatology, out to 72 h.
-- **All 12 airports:** less error than the raw ensemble at 11 of 12; at the other 11, from -0.8 % to 38.0 % (Tenerife Norte is left out of the range: its figure mainly reflects a very poor uncorrected ensemble at that airport, see the table); descriptive retrospective figures, computed after the closed test was opened.
+- **All 12 airports:** less error than the raw ensemble at 11 of 12; at the other 11, from -0.8 % to 38.0 % (Tenerife Norte is left out of the range: its figure mainly reflects a very poor uncorrected ensemble at that airport, see the [per-airport table](docs/phases.md#results-by-airport)); descriptive retrospective figures, computed after the closed test was opened.
 - **Fog:** Brier skill score +0.20 at Madrid for next night's low-visibility procedures; at the new airports only 2 of 9 are reportable.
 - **Icing (US PIREPs)** (*Experimental over Spain — verified only with US pilot reports*): AUC 0.807 for the primary model (L1) and 0.821 for the delivered model (L2), against 0.720 for climatology; an experimental risk score, ranking skill only.
 - **Clear-air turbulence (US PIREPs)** (*Experimental over Spain — verified only with US pilot reports*): AUC 0.766 against 0.637 for climatology.
 - **Conditions favourable to persistent contrails:** BSS +0.31 against Madrid radiosondes and +0.48 against IAGOS airliner humidity; no contrail is verified.
-
-| Hazard | What is forecast | Verified against | Skill of the final model (95 % CI) | Reference |
-|---|---|---|---|---|
-| Crosswind and tailwind | Calibrated probability that the runway's AIP crosswind or tailwind limit is exceeded, every 3 h up to 72 h | METAR (Madrid 24,065 and Málaga 34,458 cases) | Madrid BSS +0.467 [+0.427, +0.503] · Málaga BSS +0.593 [+0.558, +0.627] (2022-2026)<br>Ten more airports: mean BSS gain of +0.63 [+0.35, +1.30] over the previous model (2025-26, 8 of 10 reportable) | climatology; previous model |
-| Fog and low visibility | Calibrated probability of low-visibility procedures at Madrid next night; elsewhere of visibility < 800 m | METAR (Madrid 790 nights) | Madrid BSS +0.200 [+0.081, +0.299] (Oct-Mar nights, 2022-2026)<br>Nine more airports: mean BSS gain of +0.114 [+0.063, +0.182] over the previous model (2025-26, 2 of 9 reportable) | climatology; previous model |
-| In-flight icing | **Experimental over Spain — verified only with US pilot reports.** Experimental risk score (probability calibrated to the PIREP sample) of moderate or severe icing by flight level, 24-48 h | US pilot reports, PIREP (3,979 reports); no verification over Spain | AUC 0.821 [0.794, 0.847] (delivered model L2); primary model L1: AUC 0.807 [0.782, 0.834] | climatology, AUC 0.720 [0.687, 0.756] |
-| Clear-air turbulence | **Experimental over Spain — verified only with US pilot reports.** Experimental risk score of moderate or worse turbulence, FL240-FL445, 24-48 h | US PIREP (14,148 reports); no verification over Spain | AUC 0.766 [0.747, 0.782] (primary and delivered model L1) | climatology, AUC 0.637 [0.613, 0.661] |
-| Conditions favourable to persistent contrails | Calibrated probability of ice-supersaturated air (ISSR; contrails are not forecast) at 300, 250 and 200 hPa, 24-36 h | humidity: Madrid radiosondes (2,753 cases) and IAGOS airliners (1,063 segments); no contrail observed | BSS +0.307 [+0.265, +0.347] (soundings) · +0.475 [+0.376, +0.552] (IAGOS) | climatology |
-
-BSS: Brier skill score against the reference (0 = no better than the reference, 1 = perfect). AUC: how well the probability ranks reported events above non-events (0.5 = chance). Intervals are 95 % block-bootstrap intervals. «Previous model»: the procedure of the phase that was scored earlier at those airports. «Calibrated probability»: the forecast probabilities were checked against how often the event was observed. «Experimental risk score»: only how well it ranks cases was checked, against US pilot reports; calibration to the atmosphere and skill over Spain are not claimed. «Primary model»: the one declared in advance; «delivered model»: the one chosen on validation.
-
-**Verdicts of the rules declared in advance.** Wind: the phase-1 primary test beats climatology at Madrid and at Málaga; at the other airports the improvement is demonstrated (Holm). Fog: success at Madrid, no skill at Málaga; improvement demonstrated at the other airports. Icing: partial success (in the primary model the ensemble adds only +0.011 [+0.004, +0.017] AUC over the control member, below the 0.02 margin set in the plan). Turbulence: success. Contrails: success.
 <!-- END key-results -->
 
-Per-airport results, the times each test was opened and the phase-by-phase record: [`docs/phases.md`](docs/phases.md#results-by-airport).
+The skill table by hazard, the verdicts of the rules declared in advance, per-airport results, the times each test was opened and the phase-by-phase record: [`docs/phases.md`](docs/phases.md#results-by-hazard).
 
 ## Research contributions
 
@@ -139,6 +127,14 @@ repository. The command of every phase, the stack and the repository layout:
 
 Exact attribution for each source: [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md). What exists and what
 does not (phase 0 audit): [`docs/data_sources.md`](docs/data_sources.md).
+
+## Conclusions and future work
+
+<!-- BEGIN conclusions -->
+- **The most promising line is conditions favourable to persistent contrails.** It shows clear skill (BSS against climatology +0.307 [+0.265, +0.347] with Madrid radiosondes and +0.475 [+0.376, +0.552] with IAGOS airliner humidity) and has the greatest relevance: contrail avoidance is a low-cost lever on aviation's non-CO2 climate impact. Future work: verify against contrails actually observed in satellite imagery, extend to European airspace and estimate the climate impact that small re-routings could avoid.
+- **Second: runway-wind post-processing**, with clear operational value: 30.0 % and 16.4 % less Brier error than the raw ensemble at Madrid and Málaga.
+- **Honestly:** fog (a rare event; only 2 of 9 new airports are reportable) and icing and turbulence over Spain (verified only with US pilot reports) need more data or a European verification before skill can be claimed.
+<!-- END conclusions -->
 
 ## Roadmap
 

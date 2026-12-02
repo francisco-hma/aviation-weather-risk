@@ -69,8 +69,8 @@ def test_both_languages_share_figures_links_and_regions(pair):
 def test_generated_blocks_carry_the_same_decimals_in_both_languages():
     exp = R.expected(R.load())
     dec = lambda t: re.findall(r"[-+]?\d+\.\d+", t)  # noqa: E731
-    for name in ("key-results", "airports-skill", "verification", "verification-short", "panel-short", "limitations",
-                 "limitations-full", "roadmap", "references", "phase1", "status", "phase2", "phase3", "phase4", "phase5", "phase6", "airports", "panel"):
+    for name in ("key-results", "key-results-table", "airports-skill", "verification", "verification-short", "panel-short", "limitations",
+                 "limitations-full", "conclusions", "roadmap", "references", "phase1", "status", "phase2", "phase3", "phase4", "phase5", "phase6", "airports", "panel"):
         assert dec(exp["en"][1][name]) == dec(exp["es"][1][name]), name
     for key, val in exp["en"][0].items():
         assert dec(val) == dec(exp["es"][0][key]), key
@@ -91,10 +91,10 @@ def test_readme_layout_and_footer():
     for path, footer, heads, tour, fig in (
             (READMES["en"], "Developed with the assistance of AI tools.",
              ["Key results", "Research contributions", "Limitations", "How it is verified", "Run it", "Data and licences",
-              "Roadmap", "About the author", "References"], "docs/img/panel_tour.gif", "docs/img/key_results.png"),
+              "Conclusions and future work", "Roadmap", "About the author", "References"], "docs/img/panel_tour.gif", "docs/img/key_results.png"),
             (READMES["es"], "Desarrollado con la ayuda de herramientas de IA.",
              ["Resultados principales", "Aportaciones", "Limitaciones", "Cómo se verifica", "Cómo ejecutarlo", "Datos y licencias",
-              "Hoja de ruta", "Sobre el autor", "Referencias"], "docs/img/panel_tour.es.gif", "docs/img/key_results.es.png")):
+              "Conclusiones y trabajo futuro", "Hoja de ruta", "Sobre el autor", "Referencias"], "docs/img/panel_tour.es.gif", "docs/img/key_results.es.png")):
         text = path.read_text()
         assert text.rstrip().splitlines()[-1] == footer
         h2 = [x[3:] for x in text.splitlines() if x.startswith("## ")]
@@ -110,15 +110,15 @@ def test_readme_layout_and_footer():
         # the short sections are short: the folded ones (data, references) are the only long blocks
         short = R.strip_generated(text)
         assert len(short.split()) < 900, (path.name, len(short.split()))
-    for path, heads in ((R.PHASES, ["What it does", "How it works", "Results by airport", "How it is verified", "Limitations in full",
+    for path, heads in ((R.PHASES, ["What it does", "How it works", "Results by hazard", "Results by airport", "How it is verified", "Limitations in full",
                                     "The panel", "What comes from others", "Repository layout", "Reproduce each phase"]),
-                        (R.PHASES_ES, ["Qué hace", "Cómo funciona", "Resultados por aeropuerto", "Cómo se verifica", "Limitaciones completas",
+                        (R.PHASES_ES, ["Qué hace", "Cómo funciona", "Resultados por peligro", "Resultados por aeropuerto", "Cómo se verifica", "Limitaciones completas",
                                        "El panel", "Tomado de otros", "Estructura del repositorio", "Reproducir cada fase"])):
         text = path.read_text()
         h2 = [x[3:] for x in text.splitlines() if x.startswith("## ")]
         assert all(h in h2 for h in heads), (path.name, [h for h in heads if h not in h2])
         assert "```mermaid" in text, path.name
-        for block in ("airports-skill", "verification", "limitations-full", "panel-short"):
+        for block in ("key-results-table", "airports-skill", "verification", "limitations-full", "panel-short"):
             assert f"<!-- BEGIN {block} -->" in text, (path.name, block)
 
 
@@ -174,8 +174,10 @@ def test_honest_framing_experimental_label_and_one_line_receipts():
         assert len([ln for ln in short.splitlines() if ln.startswith("- ")]) == 6 and "Not every test" not in short  # five or six lines and a link
         assert exp[lang][1]["limitations"].count("\n- ") == 4  # five bullets; the full list is in limitations-full
         assert exp[lang][1]["limitations-full"].count("\n- ") == 8  # nine bullets
-        k = exp[lang][1]["key-results"]
+        k = exp[lang][1]["key-results"] + exp[lang][1]["key-results-table"]
         assert k.count(R.EXPERIMENTAL[lang]) == 4, lang  # highlights (icing, turbulence) and the two table rows
+        # the front page keeps the highlights only: the table and the verdicts are in docs/phases*.md, not repeated
+        assert exp[lang][1]["key-results"].count(R.EXPERIMENTAL[lang]) == 2 and "|---|" not in exp[lang][1]["key-results"], lang
     for path, needle in ((R.PHASES, "RFC 3161"), (R.PHASES_ES, "RFC 3161")):
         assert needle in path.read_text() and "awr/receipts.py" in path.read_text()
     for path in (R.PHASES, R.PHASES_ES):
@@ -186,7 +188,7 @@ def test_overview_blocks_carry_final_models_and_openings():
     d = R.load()
     exp = R.expected(d)
     en, es = exp["en"][1], exp["es"][1]
-    k = en["key-results"]
+    k = en["key-results"] + en["key-results-table"]
     # final (delivered) models: wind phase 2 at LEMD/LEMG, fog X-I4-hgb, icing L2, turbulence L1, contrails L1
     for needle in ("+0.467 [+0.427, +0.503]", "+0.593 [+0.558, +0.627]", "+0.63 [+0.35, +1.30]", "+0.200 [+0.081, +0.299]",
                    "+0.114 [+0.063, +0.182]", "AUC 0.821 [0.794, 0.847]", "AUC 0.766 [0.747, 0.782]",
@@ -195,6 +197,15 @@ def test_overview_blocks_carry_final_models_and_openings():
                    "Conditions favourable to persistent contrails", "descriptive retrospective"):
         assert needle in k, needle
     assert k.startswith("- **") and k.index("- **") < k.index("| Hazard |"), "highlights come before the table"
+    assert "| Hazard |" not in en["key-results"] and "Verdicts of the rules" not in en["key-results"], "no duplication on the front page"
+    assert "| Peligro |" not in es["key-results"] and "Veredictos de las reglas" not in es["key-results"]
+    assert "| Hazard |" in en["key-results-table"] and "Verdicts of the rules" in en["key-results-table"]
+    assert "| Peligro |" in es["key-results-table"] and "Veredictos de las reglas" in es["key-results-table"]
+    # on disk: the table and the verdicts are in docs/phases*.md and not in the README front pages
+    for path in (READMES["en"], READMES["es"]):
+        assert "|---|---|---|---|---|" not in path.read_text().split("## Research contributions")[0].split("## Key results")[-1], path.name
+    for path in (R.PHASES, R.PHASES_ES):
+        assert "<!-- BEGIN key-results-table -->" in path.read_text(), path.name
     # opening counts as recorded, per evaluation; «opened once» is never global
     ver = en["verification"]
     for row in ("| Phase 3: fog at Madrid | once |", "| Phase 4: icing | twice |", "| Phase 5: clear-air turbulence | twice |",
@@ -385,8 +396,8 @@ def test_figure_size_and_stale_detection(tmp_path):
 def test_hazards_wording():
     """Calibrated probability vs experimental risk score; contrails are conditions, not forecast contrails; no overclaims."""
     exp = R.expected(R.load())
-    en = exp["en"][1]["key-results"] + exp["en"][1]["limitations"] + exp["en"][1]["phase4"] + exp["en"][1]["phase6"]
-    es = exp["es"][1]["key-results"] + exp["es"][1]["limitations"] + exp["es"][1]["phase4"] + exp["es"][1]["phase6"]
+    en = exp["en"][1]["key-results"] + exp["en"][1]["key-results-table"] + exp["en"][1]["limitations"] + exp["en"][1]["phase4"] + exp["en"][1]["phase6"]
+    es = exp["es"][1]["key-results"] + exp["es"][1]["key-results-table"] + exp["es"][1]["limitations"] + exp["es"][1]["phase4"] + exp["es"][1]["phase6"]
     for needle in ("Experimental risk score", "experimental risk score", "conditions favourable to persistent contrails",
                    "primary model", "delivered model", "only 2 of 9", "not confirmatory"):
         assert needle.lower() in en.lower(), needle

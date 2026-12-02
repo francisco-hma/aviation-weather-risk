@@ -30,26 +30,14 @@
 
 <!-- BEGIN key-results -->
 - **Viento en pista, frente al conjunto en bruto:** en Madrid y Málaga el modelo final tiene un 30.0 % y un 16.4 % menos de error de Brier que el conjunto ECMWF + NOAA en bruto (test walk-forward de la fase 2, 2022-2026); Brier skill score de +0.47 y +0.59 frente a la climatología, hasta 72 h.
-- **Los 12 aeropuertos:** menos error que el conjunto en bruto en 11 de 12; en los otros 11, del -0.8 % al 38.0 % (Tenerife Norte queda fuera del rango: su cifra refleja sobre todo un conjunto sin corregir muy malo en ese aeropuerto, véase la tabla); cifras descriptivas retrospectivas, calculadas después de abrir el test cerrado.
+- **Los 12 aeropuertos:** menos error que el conjunto en bruto en 11 de 12; en los otros 11, del -0.8 % al 38.0 % (Tenerife Norte queda fuera del rango: su cifra refleja sobre todo un conjunto sin corregir muy malo en ese aeropuerto, véase la [tabla por aeropuerto](docs/phases.es.md#resultados-por-aeropuerto)); cifras descriptivas retrospectivas, calculadas después de abrir el test cerrado.
 - **Niebla:** Brier skill score de +0.20 en Madrid para los procedimientos de baja visibilidad de la noche siguiente; en los aeropuertos nuevos solo 2 de 9 son reportables.
 - **Engelamiento (PIREP de EE. UU.)** (*Experimental sobre España — verificado solo con reportes de piloto de EE. UU.*): AUC de 0.807 en el modelo principal (L1) y de 0.821 en el modelo entregado (L2), frente a 0.720 de la climatología; puntuación de riesgo experimental, solo habilidad de ordenación.
 - **Turbulencia en aire claro (PIREP de EE. UU.)** (*Experimental sobre España — verificado solo con reportes de piloto de EE. UU.*): AUC de 0.766 frente a 0.637 de la climatología.
 - **Condiciones favorables a estelas persistentes:** BSS de +0.31 frente a radiosondeos de Madrid y +0.48 frente a la humedad medida por aviones IAGOS; no se verifica ninguna estela.
-
-| Peligro | Qué se pronostica | Verificado con | Habilidad del modelo final (IC 95 %) | Referencia |
-|---|---|---|---|---|
-| Viento cruzado y de cola | Probabilidad calibrada de que se supere el límite de viento cruzado o de cola de la pista según el AIP, cada 3 h hasta 72 h | METAR (Madrid 24 065 y Málaga 34 458 casos) | Madrid BSS +0.467 [+0.427, +0.503] · Málaga BSS +0.593 [+0.558, +0.627] (2022-2026)<br>Otros diez aeropuertos: ganancia media de BSS de +0.63 [+0.35, +1.30] sobre el modelo anterior (2025-26, 8 de 10 reportables) | climatología; modelo anterior |
-| Niebla y baja visibilidad | Probabilidad calibrada de procedimientos de baja visibilidad en Madrid la noche siguiente; en los demás aeropuertos, de visibilidad < 800 m | METAR (Madrid 790 noches) | Madrid BSS +0.200 [+0.081, +0.299] (noches de oct-mar, 2022-2026)<br>Otros nueve aeropuertos: ganancia media de BSS de +0.114 [+0.063, +0.182] sobre el modelo anterior (2025-26, 2 de 9 reportables) | climatología; modelo anterior |
-| Engelamiento en vuelo | **Experimental sobre España — verificado solo con reportes de piloto de EE. UU..** Puntuación de riesgo experimental (probabilidad calibrada a la muestra PIREP) de engelamiento moderado o severo por nivel de vuelo, 24-48 h | PIREP de EE. UU. (3 979 reportes); sin verificación sobre España | AUC 0.821 [0.794, 0.847] (modelo entregado L2); modelo principal L1: AUC 0.807 [0.782, 0.834] | climatología, AUC 0.720 [0.687, 0.756] |
-| Turbulencia en aire claro | **Experimental sobre España — verificado solo con reportes de piloto de EE. UU..** Puntuación de riesgo experimental de turbulencia moderada o peor, FL240-FL445, 24-48 h | PIREP de EE. UU. (14 148 reportes); sin verificación sobre España | AUC 0.766 [0.747, 0.782] (modelo principal y entregado L1) | climatología, AUC 0.637 [0.613, 0.661] |
-| Condiciones favorables a estelas persistentes | Probabilidad calibrada de aire sobresaturado respecto al hielo (ISSR; no se pronostican estelas) a 300, 250 y 200 hPa, 24-36 h | humedad: radiosondeos de Madrid (2 753 casos) y aviones IAGOS (1 063 tramos); ninguna estela observada | BSS +0.307 [+0.265, +0.347] (sondeos) · +0.475 [+0.376, +0.552] (IAGOS) | climatología |
-
-BSS: Brier skill score frente a la referencia (0 = no mejora a la referencia, 1 = perfecto). AUC: lo bien que la probabilidad ordena los sucesos reportados por encima de los no sucesos (0.5 = azar). Intervalos al 95 % por bootstrap por bloques. «Modelo anterior»: el procedimiento de la fase que se evaluó antes en esos aeropuertos. «Probabilidad calibrada»: se comprobó que las probabilidades pronosticadas coinciden con la frecuencia observada. «Puntuación de riesgo experimental»: solo se comprobó cómo ordena los casos, contra reportes de piloto de EE. UU.; no se afirma calibración sobre la atmósfera ni habilidad sobre España. «Modelo principal»: el declarado de antemano; «modelo entregado»: el elegido en validación.
-
-**Veredictos de las reglas declaradas de antemano.** Viento: el test principal de la fase 1 supera a la climatología en Madrid y en Málaga; en los otros aeropuertos la mejora queda demostrada (Holm). Niebla: éxito en Madrid, sin habilidad en Málaga; mejora demostrada en los otros aeropuertos. Engelamiento: éxito parcial (en el modelo principal el conjunto solo añade +0.011 [+0.004, +0.017] de AUC sobre el miembro de control, por debajo del margen de 0.02 fijado en el plan). Turbulencia: éxito. Estelas: éxito.
 <!-- END key-results -->
 
-Resultados por aeropuerto, las veces que se abrió cada test y el registro fase a fase: [`docs/phases.es.md`](docs/phases.es.md#resultados-por-aeropuerto).
+La tabla de habilidad por peligro, los veredictos de las reglas declaradas de antemano, los resultados por aeropuerto, las veces que se abrió cada test y el registro fase a fase: [`docs/phases.es.md`](docs/phases.es.md#resultados-por-peligro).
 
 ## Aportaciones
 
@@ -140,6 +128,14 @@ repositorio. El comando de cada fase, el stack y la estructura del repositorio:
 
 Atribución exacta de cada fuente: [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md). Qué existe y qué no
 (auditoría de la fase 0): [`docs/data_sources.md`](docs/data_sources.md).
+
+## Conclusiones y trabajo futuro
+
+<!-- BEGIN conclusions -->
+- **La línea más prometedora son las condiciones favorables a estelas persistentes.** Muestra una habilidad clara (BSS frente a la climatología +0.307 [+0.265, +0.347] con radiosondeos de Madrid y +0.475 [+0.376, +0.552] con la humedad medida por aviones IAGOS) y es la de mayor relevancia: evitar estelas es una palanca de bajo coste sobre el impacto climático de la aviación distinto del CO2. Trabajo futuro: verificar contra estelas realmente observadas en imágenes de satélite, extender a todo el espacio aéreo europeo y estimar el impacto climático evitable con pequeños cambios de ruta.
+- **Segunda: el posprocesado del viento en pista**, con valor operativo claro: un 30.0 % y un 16.4 % menos de error de Brier que el conjunto en bruto en Madrid y Málaga.
+- **Con honestidad:** la niebla (suceso raro; solo 2 de 9 aeropuertos nuevos son reportables) y el engelamiento y la turbulencia sobre España (verificados solo con reportes de piloto de EE. UU.) necesitan más datos o una verificación europea antes de poder afirmar habilidad.
+<!-- END conclusions -->
 
 ## Hoja de ruta
 

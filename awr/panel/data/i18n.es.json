@@ -259,6 +259,7 @@
  "verification.prospective-coverage": "@import:verification.prospective-coverage",
  "verification.provenance": "@import:verification.provenance",
  "verification.readme-key-results": "@import:verification.readme-key-results",
+ "verification.readme-key-results-table": "@import:verification.readme-key-results-table",
  "verification.readme-phase2": "@import:verification.readme-phase2",
  "verification.readme-phase3": "@import:verification.readme-phase3",
  "verification.readme-phase4": "@import:verification.readme-phase4",

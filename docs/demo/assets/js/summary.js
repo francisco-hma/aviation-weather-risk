@@ -1,0 +1,590 @@
+/* Phase 7 panel, task T10 (redesign): the summary screen (plan 3.1).
+ *
+ * Each cell carries only the probability, big, on the colour of its band (10 % and 40 %) with the shape of its class.  What the
+ * panel knows about how far a cell can be trusted (the seal of cells.json) is a small icon in its own narrow column and, in full,
+ * on hover.  The percentages are those of the model shown; the line under the table says which model that is.
+ */
+(function (root) {
+  'use strict';
+  const AWR = root.AWR;
+  if (!AWR || typeof document === 'undefined') return;
+  const h = AWR.h, t = (k, p) => AWR.t(k, p);
+  const DAY_KEYS = ['day.today', 'day.tomorrow', 'day.after'];
+  // the presentation thresholds of ``tile.clim_band`` (``awr.panel.surface.CLIM_ABOVE`` and ``CLIM_BELOW``; a test keeps them equal)
+  const CLIM_ABOVE = 1.5, CLIM_BELOW = 0.67;
+  /** The level of the zone strip as the file gives it: contrails in hPa (a pressure, not converted), icing and turbulence in flight levels. */
+  const levelLabel = (risk, level) => (risk === 'contrails' ? `${level} hPa` : 'FL' + String(level).padStart(3, '0'));
+  const ZONES = [['iberia_baleares', 'zone.peninsula'], ['canarias', 'zone.canarias']];
+  const UPPER = [['icing', 'risk.icing'], ['turbulence', 'risk.turbulence'], ['contrails', 'risk.contrails']];
+  // verification status of a seal: a small icon in its own column (✓ verified, ◐ procedure verified, ○ pending the 2027 window)
+  const STATUS = {
+    demonstrated: { icon: '✓', cls: 'ok', key: 'summary.status.verified' },
+    procedure_verified: { icon: '◐', cls: 'proc', key: 'summary.status.procedure' },
+    not_demonstrated: { icon: '○', cls: 'pend', key: 'summary.status.pending' },
+    worse: { icon: '▼', cls: 'worse', key: 'summary.status.worse' },
+    nr: { icon: '○', cls: 'pend', key: 'summary.status.pending' },
+    sensitivity: { icon: '○', cls: 'pend', key: 'summary.status.pending' },
+    no_evidence: { icon: '○', cls: 'pend', key: 'summary.status.pending' },
+  };
+  let mapState = null;
+  let gen = 0;
+  let lastP = {}; // probability shown in each cell before the last redraw: the numbers count from it to the new one
+
+  AWR.verifStatus = statusOf;
+  /** Name of the model behind an arm in a cell: phase 2, frozen A0, new B of phase 7 or climatology (``static/models``, from served.json). */
+  function modelClassOf(icao, risk, arm) {
+    if (arm === 'C') return 'clim';
+    const m = AWR.data['static/models'];
+    const c = m && m.cells && m.cells[`${icao}|${risk}`];
+    const cls = (c && c[arm]) || (arm === 'B' ? 'b' : 'a0');
+    return cls === 'a0' && risk === 'fog' ? 'a0fog' : cls; // the A0 of fog is the L1 model of phase 3, not the wind procedure of phase 7
+  }
+  AWR.modelClassOf = modelClassOf;
+  AWR.armName = (icao, risk, arm) => t({ phase2: 'summary.model.phase2', a0: 'summary.model.a0', a0fog: 'summary.model.a0fog', b: 'summary.model.improved', clim: 'arm.C' }[modelClassOf(icao, risk, arm)]);
+  /**
+   * What the surface file says of a day besides the probability: the hours of highest risk (``tile.peak_h``, ``tile.windows_h``), the expected
+   * peak crosswind or tailwind of the members against the limit of the event (``members.day_peak``, uncorrected members), and the words for
+   * the ratio to the climatology (``tile.clim_band``).  Lines ``{k, text, tag?, title?}``; nothing is made up: a missing field gives no line.
+   */
+  /**
+   * "ECMWF 30 % · NOAA 10 %": the share of the raw members of each model that meet the event (``members.by_model``).  It is the spread of the ensembles, NOT a confidence interval (the
+   * intervals are those of the Model performance tab).  At the slider hour (``idx``) where that hour has members, else for the day.  Lines ``[{k, text, tag?, title, cls?}]``; none when the file
+   * has no members of either model.  A tag marks the models in disagreement (more than 25 points apart).
+   */
+  AWR.agreementLines = function (cv, dayIdx, idx) {
+    const bm = cv && cv.risk === 'wind' && cv.block.members && cv.block.members.by_model;
+    if (!bm) return [];
+    const pick = (m) => {
+      if (!m) return { frac: null, n: 0 };
+      if (idx !== undefined && idx >= 0 && m.frac[idx] !== null && m.frac[idx] !== undefined) return { frac: m.frac[idx], n: m.n[idx], hour: true };
+      const f = m.day_frac ? m.day_frac[dayIdx] : null;
+      return f === null || f === undefined ? { frac: null, n: 0 } : { frac: f, n: m.day_n[dayIdx], hour: false };
+    };
+    const a = pick(bm.ifs), b = pick(bm.gefs);
+    if (a.frac === null && b.frac === null) return [];
+    const fmt = (x) => (x.frac === null ? '\u2013' : AWR.pct(x.frac));
+    const perDay = !(a.hour || b.hour);
+    const tip = [['ifs', a], ['gefs', b]].map(([k, x]) => (x.frac === null ? `${t('members.by_model.' + k)}: ${t('members.by_model.none')}` : t('members.by_model.line', { model: t('members.by_model.' + k), pct: AWR.pct(x.frac), n: x.n }))).join(' | ')
+      + (perDay ? ` (${t('members.by_model.day')})` : '') + '. ' + t('members.by_model.note');
+    const disagree = a.frac !== null && b.frac !== null && Math.abs(a.frac - b.frac) > 0.25;
+    return [{ k: 'agree', text: t('members.by_model.short', { a: fmt(a), b: fmt(b) }) + (perDay ? ` (${t('members.by_model.day')})` : ''), tag: disagree ? t('members.by_model.disagree') : null, title: tip },
+      { k: 'agree_note', text: t('members.by_model.note'), cls: 'muted small', title: t('members.by_model.title') }];
+  };
+
+  AWR.dayLines = function (cv, dayIdx, idx) {
+    if (!cv) return [];
+    const lines = [];
+    const tl = AWR.tileOf(cv.block, cv.arm, dayIdx, AWR.day().leads);
+    const init = AWR.day().init_time, win = AWR.windowParts(tl.windows_h, init ? new Date(Date.parse(init)).getUTCHours() : 0);
+    if (win.length) { // leads are hours after the pass: the clock hour is (pass hour + lead) in UTC
+      const short = (w) => (w.single ? `${w.a} UTC` : `${w.a}-${w.b} UTC`);
+      lines.push({ k: 'window', title: t('tile.window.note', { frac: 10 }),
+        text: win.map((w, i) => (i ? short(w) : w.single ? t('tile.window.at', { a: w.a }) : t('tile.window.range', { a: w.a, b: w.b }))).join('; ') });
+    }
+    const dp = cv.risk === 'wind' && cv.block.members && cv.block.members.day_peak ? cv.block.members.day_peak.find((r) => r.day === dayIdx) : null;
+    if (dp && dp.n > 0 && dp.med !== null && dp.p90 !== null) {
+      lines.push({ k: 'peak', text: t('peak.' + dp.quantity, { med: AWR.num(dp.med, 0), high: AWR.num(dp.p90, 0), limit: dp.limit_kt === null ? '' : AWR.num(dp.limit_kt, 0) }),
+        tag: t('peak.tag'), title: t('peak.basis.' + dp.basis) + ' ' + t('peak.scope.' + dp.scope) });
+    }
+    const note = t('tile.clim.note', { above: AWR.num(CLIM_ABOVE, 1), below: AWR.num(CLIM_BELOW, 2) });
+    if (tl.clim_band) lines.push({ k: 'clim', text: t('tile.clim.' + tl.clim_band), title: note });
+    const usual = AWR.tileOf(cv.block, 'C', dayIdx, AWR.day().leads).max_p; // the usual frequency of the season: a description of the day, not a comparison of models
+    if (usual !== null && usual !== undefined) lines.push({ k: 'usual', text: t('tile.clim.usual', { p: AWR.pct(usual, usual < 0.1 ? 1 : 0) }), title: note });
+    lines.push(...AWR.agreementLines(cv, dayIdx, idx));
+    return lines;
+  };
+
+  const airportName = (icao) => AWR.airportMeta(icao).name || icao;
+  const dayOfSlider = () => Math.min(2, Math.floor(AWR.state.h / 24));
+
+  function statusOf(cv) {
+    if (!cv || cv.seal.kind === 'reference') return { icon: '–', cls: 'none', key: 'summary.status.none' };
+    return STATUS[cv.seal.labelKey] || STATUS.no_evidence;
+  }
+
+  // ------------------------------------------------------------------ the probability cell: only the number
+  function tipOf(cv, icao, risk, tile, whenKey, dayIdx) {
+    const p = tile.max_p;
+    const head = `<p class="tip-h"><b>${AWR.esc(icao)}</b> · ${AWR.esc(airportName(icao))} · ${AWR.esc(t('risk.' + risk))} · ${AWR.esc(t(whenKey))}</p>`;
+    const val = p === null || p === undefined ? AWR.esc(t('app.no_data'))
+      : `<b>${AWR.esc(t('tile.prob', { p: AWR.pct(p) }))}</b>`;
+    const extra = AWR.dayLines(cv, dayIdx).map((l) => `<p class="xl${l.cls ? ' ' + AWR.esc(l.cls) : ''}"${l.title ? ` title="${AWR.esc(l.title)}"` : ''}>${AWR.esc(l.text)}${l.tag ? ` <span class="xtag" title="${AWR.esc(l.title)}">${AWR.esc(l.tag)}</span>` : ''}</p>`).join('');
+    return `${head}<p>${val}</p>${extra}<p class="muted">${AWR.esc(t('airport.event', { event: cv.block.event_id }))} · ${AWR.esc(t('arm.shown', { arm: AWR.armName(icao, risk, cv.arm) }))}</p>${AWR.sealHtml(cv, false)}`;
+  }
+
+  function probCell(icao, risk, dayIdx, whenKey, current) {
+    const cv = AWR.cellView(icao, risk);
+    if (!cv) {
+      const a = AWR.day().airports[icao];
+      const reason = a && a.status === 'no_data' && a.reason ? a.reason : t('app.not_in_manifest');
+      const el = h('span', { class: 'tile nodata' + (current ? ' now' : ''), 'aria-label': `${icao}, ${t('risk.' + risk)}, ${t(whenKey)}: ${t('app.no_data')}`, text: '–' });
+      AWR.tip.bind(el, () => `<p class="tip-h"><b>${AWR.esc(icao)}</b> · ${AWR.esc(t('risk.' + risk))}</p><p>${AWR.esc(t('app.no_data'))}: ${AWR.esc(reason)}</p>`);
+      return el;
+    }
+    const tl = AWR.tileOf(cv.block, cv.arm, dayIdx, AWR.day().leads);
+    const p = tl.max_p === undefined ? null : tl.max_p;
+    const cls = AWR.sem(p);
+    const el = h('button', {
+      type: 'button', class: `tile sem-${cls}` + (current ? ' now' : ''), title: p === null ? null : AWR.pctExact(p) || null,
+      'aria-label': p === null ? `${icao}, ${t('risk.' + risk)}, ${t(whenKey)}: ${t('app.no_data')}`
+        : t('tile.aria', { airport: icao, risk: t('risk.' + risk), when: t(whenKey), p: AWR.pct(p), cls: t('legend.class.' + cls), seal: t(statusOf(cv).key) }),
+    }, h('span', { html: AWR.shapeSvg(cls, 16) }), h('b', { class: 't-p', text: p === null ? '–' : AWR.pct(p) }), p === null ? null : h('span', { class: 't-pc', text: '%' }));
+    el.dataset.key = `${icao}|${risk}|${dayIdx}`;
+    if (p !== null) el.dataset.p = String(p);
+    AWR.tip.bind(el, () => tipOf(cv, icao, risk, { max_p: p, x_clim: tl.x_clim }, whenKey, dayIdx));
+    return el;
+  }
+
+  function statusCell(icao, risk) {
+    const cv = AWR.cellView(icao, risk);
+    const st = statusOf(cv);
+    const el = h('span', { class: `vs vs-${st.cls}`, 'aria-label': `${icao}, ${t('risk.' + risk)}: ${t(st.key)}` }, h('span', { 'aria-hidden': 'true', text: st.icon }));
+    if (cv) AWR.tip.bind(el, () => `<p class="tip-h"><b>${AWR.esc(icao)}</b> · ${AWR.esc(t('risk.' + risk))}: ${AWR.esc(t(st.key))}</p>${AWR.sealHtml(cv, false)}`);
+    else { el.setAttribute('tabindex', '-1'); el.classList.add('vs-none'); }
+    return el;
+  }
+
+  // ------------------------------------------------------------------ the table of the 12 airports
+  function airportTable() {
+    const cur = dayOfSlider();
+    const head1 = h('tr', {}, h('th', { rowspan: '2', scope: 'col', class: 'ap-col', text: t('table.airport') }),
+      h('th', { colspan: '4', scope: 'colgroup', class: 'grp', text: t('summary.head.wind') }),
+      h('th', { colspan: '2', scope: 'colgroup', class: 'grp', text: t('summary.head.fog') }));
+    const head2 = h('tr', {}, ...DAY_KEYS.map((k, i) => h('th', { scope: 'col', class: i === cur ? 'now' : '', text: t(k) })),
+      h('th', { scope: 'col', class: 'vs-h', text: t('summary.col.status') }), h('th', { scope: 'col', text: t('night.next') }), h('th', { scope: 'col', class: 'vs-h', text: t('summary.col.status') }));
+    const body = AWR.AIRPORTS.map((icao) => h('tr', { 'data-icao': icao },
+      h('th', { scope: 'row', class: 'ap-col' }, h('button', { type: 'button', class: 'apbtn', title: t('airport.select') + ': ' + icao, onclick: () => AWR.setState({ screen: 'airport', ap: icao }, true) },
+        h('b', { text: icao }), h('span', { class: 'apname', text: airportName(icao) }))),
+      ...DAY_KEYS.map((k, i) => h('td', { class: i === cur ? 'now' : '' }, probCell(icao, 'wind', i, k, i === cur))),
+      h('td', { class: 'vs-c' }, statusCell(icao, 'wind')),
+      h('td', {}, probCell(icao, 'fog', 0, 'night.next', false)),
+      h('td', { class: 'vs-c' }, statusCell(icao, 'fog'))));
+    return h('table', { class: 'grid main', id: 'ap-table' }, h('caption', { class: 'sr-only', text: t('table.caption') }), h('thead', {}, head1, head2), h('tbody', {}, body));
+  }
+
+  function modelLine() {
+    const groups = { phase2: {}, a0: {}, a0fog: {}, b: {}, clim: {} };
+    for (const icao of AWR.AIRPORTS) for (const risk of ['wind', 'fog']) {
+      const cv = AWR.cellView(icao, risk);
+      if (!cv) continue;
+      const g = modelClassOf(icao, risk, cv.arm);
+      (groups[g][risk] = groups[g][risk] || []).push(icao);
+    }
+    const text = (g) => ['wind', 'fog'].filter((r) => groups[g][r]).map((r) => `${groups[g][r].join(', ')} (${t('risk.' + r)})`).join('; ');
+    const rows = [['phase2', 'summary.model.phase2'], ['a0', 'summary.model.a0'], ['a0fog', 'summary.model.a0fog'], ['b', 'summary.model.improved'], ['clim', 'summary.model.clim']].filter(([g]) => text(g));
+    return h('div', { class: 'modelline' }, h('p', { class: 'small', text: t('summary.calibrated') }),
+      h('ul', {}, rows.map(([g, k]) => h('li', {}, h('b', { text: t(k) + ': ' }), text(g)))));
+  }
+
+  // ------------------------------------------------------------------ the en-route strip (by zone, P8)
+  function thresholdsText(key, zone) {
+    const th = AWR.thresholds();
+    return zone ? t(key, { green: AWR.num(th.zoneGreenBelow * 100, 0), red: AWR.num(th.zoneRedFrom * 100, 0) })
+      : t(key, { green: AWR.num(th.greenBelow * 100, 0), red: AWR.num(th.redFrom * 100, 0) });
+  }
+
+  function zoneTile(zoneRow, risk, zoneName, dayIdx) {
+    const rows = zoneRow && zoneRow[risk];
+    const r = rows && rows.find((x) => x.day === dayIdx);
+    const share = r ? r.area_share : null;
+    const cls = AWR.zone(share);
+    const el = h('span', { class: `tile small sem-${cls}` + (dayIdx === dayOfSlider() ? ' now' : ''),
+      'aria-label': `${t(zoneName)}, ${t('risk.' + risk)}, ${t(DAY_KEYS[dayIdx])}: ${share === null ? t('app.no_data') : AWR.pct(share) + ' %'}`, title: share === null ? null : AWR.pctExact(share) || null },
+    h('span', { html: AWR.shapeSvg(cls, 12) }), h('b', { text: share === null ? '–' : AWR.pct(share) }), share === null ? null : h('span', { class: 't-pc', text: '%' }));
+    AWR.tip.bind(el, () => `<p class="tip-h"><b>${AWR.esc(t(zoneName))}</b> · ${AWR.esc(t('risk.' + risk))} · ${AWR.esc(t(DAY_KEYS[dayIdx]))}</p>`
+      + `<p>${AWR.esc(share === null ? t('app.no_data') : t('zones.strip.share', { p: AWR.pct(share) }))}${r && r.worst_level ? ' · ' + AWR.esc(levelLabel(risk, r.worst_level)) : ''}</p>`
+      + `<p class="muted">${AWR.esc(thresholdsText('zones.strip.legend', true))}</p>`);
+    return el;
+  }
+
+  function zoneStrip(upper) {
+    const wrap = h('section', { class: 'strip', 'aria-labelledby': 'strip-h' }, h('h2', { id: 'strip-h', text: t('zones.strip.title') }));
+    const cur = dayOfSlider();
+    const head1 = h('tr', {}, h('th', { rowspan: '2', scope: 'col', text: '' }), ...UPPER.map(([, k]) => h('th', { colspan: '3', scope: 'colgroup', class: 'grp', text: t(k) })));
+    const head2 = h('tr', {}, ...UPPER.flatMap(() => DAY_KEYS.map((k, i) => h('th', { scope: 'col', class: i === cur ? 'now' : '', text: t(k) }))));
+    const rows = ZONES.map(([zone, zk]) => h('tr', {}, h('th', { scope: 'row', class: 'ap-col', text: t(zk) }),
+      ...UPPER.flatMap(([risk]) => [0, 1, 2].map((i) => h('td', {}, zoneTile(upper && upper.zones[zone], risk, zk, i))))));
+    wrap.appendChild(h('table', { class: 'grid zones' }, h('thead', {}, head1, head2), h('tbody', {}, rows)));
+    wrap.appendChild(h('p', { class: 'muted small', text: thresholdsText('zones.strip.legend', true) }));
+    return wrap;
+  }
+
+  // ------------------------------------------------------------------ legend and notes
+  function legend() {
+    const th = AWR.thresholds();
+    const band = (cls) => h('li', { class: 'lg' }, h('span', { class: `chip sem-${cls}`, html: AWR.shapeSvg(cls, 14) }),
+      h('span', { text: cls === 'none' ? t('legend.none') : `${t('legend.class.' + cls)}: ` + (cls === 'green' ? t('legend.green', { p: AWR.num(th.greenBelow * 100, 0) })
+        : cls === 'amber' ? t('legend.amber', { lo: AWR.num(th.greenBelow * 100, 0), hi: AWR.num(th.redFrom * 100, 0) }) : t('legend.red', { p: AWR.num(th.redFrom * 100, 0) })) }));
+    const stat = ['demonstrated', 'procedure_verified', 'worse', 'nr'].map((k) => h('li', { class: 'lg' }, h('span', { class: `vs vs-${STATUS[k].cls}`, 'aria-hidden': 'true', text: STATUS[k].icon }), h('span', { text: t(STATUS[k].key + '.long') })));
+    return h('section', { class: 'legend', 'aria-label': t('legend.title') }, h('h2', { text: t('legend.title') }),
+      h('ul', {}, ['green', 'amber', 'red', 'none'].map(band)), h('ul', { class: 'status-legend' }, stat),
+      h('ul', { class: 'cases-legend small', 'aria-label': t('summary.cases') }, // the four ways of having no number: told apart by shape and by words
+        h('li', {}, h('b', { class: 'case-low', text: '<1 %' }), ' ', t('summary.case.low')),
+        h('li', {}, h('b', { class: 'case-nodata', text: '\u2013' }), ' ', t('summary.case.nodata')),
+        h('li', {}, h('i', { class: 'case-hatch', 'aria-hidden': 'true' }), ' ', t('summary.case.hatch')),
+        h('li', {}, h('i', { class: 'case-noprod', 'aria-hidden': 'true' }), ' ', t('summary.case.noprod'))),
+      h('p', { class: 'muted small', text: t('legend.shapes') }),
+      h('p', { class: 'small', text: thresholdsText('label.presentation_thresholds', false) }),
+      h('p', { class: 'muted small', text: t('a11y.color_not_alone') }));
+  }
+
+  function notes() {
+    const block = (title, lines) => h('div', { class: 'note-block' }, h('h3', { text: title }), h('ul', {}, lines.filter(Boolean).map((l) => (typeof l === 'string' ? h('li', { text: l }) : l))));
+    const ap = (icaos, text) => h('li', {}, h('b', { text: icaos + ': ' }), text);
+    return h('section', { class: 'notes', 'aria-label': t('summary.notes') }, h('h2', { text: t('summary.notes') }),
+      block(t('risk.wind'), [t('label.wind_a0'), t('label.aip_backwards'), t('label.lead_range_wind')]),
+      block(t('risk.fog'), [t('label.next_night'), t('label.fog_reportable'), ap('LEMG', t('label.lemg_no_skill')), ap('LEZL', t('label.lezl_descriptive'))]),
+      block(t('risk.icing'), [h('li', {}, AWR.expBadge('icing')), t('label.icing_us'), t('label.icing_fraction'), t('label.us_only')]),
+      block(t('risk.turbulence'), [h('li', {}, AWR.expBadge('turbulence')), t('label.turb_us'), t('label.turb_fraction')]),
+      block(t('risk.contrails'), [t('label.modelled_exposure')]),
+      h('p', { class: 'small', text: t('label.twelve_of_14') }));
+  }
+
+  // ------------------------------------------------------------------ map
+  /** What the map shows for one airport at the slider hour: the wind cell of the day and the fog cell of the next night, and the surface wind. */
+  function markState(icao) {
+    const d = AWR.day(), day = dayOfSlider();
+    const cell = (risk, dayIdx) => {
+      const cv = AWR.cellView(icao, risk);
+      if (!cv) return { cls: 'none', p: null, x: null };
+      const tl = AWR.tileOf(cv.block, cv.arm, dayIdx, d.leads);
+      const p = tl.max_p === undefined ? null : tl.max_p;
+      return { cls: AWR.sem(p), p, x: tl.x_clim || null, band: tl.clim_band || null };
+    };
+    const wind = cell('wind', day), fog = cell('fog', 0);
+    const worst = [wind, fog].filter((c) => c.p !== null).sort((x, y) => y.p - x.p)[0] || { cls: 'none', p: null };
+    let arrow = null;
+    const cv = AWR.cellView(icao, 'wind');
+    const idx = AWR.leadIndex(d.leads, AWR.state.h);
+    if (cv && cv.block.members && idx >= 0) arrow = { dir: cv.block.members.dir_deg[idx], kt: cv.block.members.speed_kt.med[idx] };
+    return { wind, fog, worst, arrow };
+  }
+
+  const HEX = (c) => { const n = parseInt(String(c).slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  /** The halo: its size and colour follow the higher of the two risks. */
+  function haloOf(st) {
+    const pal = AWR.palette(), fill = pal && pal.semaphore ? pal.semaphore[st.worst.cls].fill : '#7d8995';
+    if (st.worst.p === null) return { scale: 0.5, color: 'rgba(125,137,149,0)' };
+    const [r, g, b] = HEX(fill);
+    return { scale: 0.55 + 1.15 * Math.min(1, st.worst.p / 0.6), color: `rgba(${r},${g},${b},${st.worst.cls === 'red' ? 0.42 : 0.3})` };
+  }
+
+  function arrowSvg(arrow) {
+    if (!arrow || !Number.isFinite(arrow.dir)) return '';
+    const len = Math.max(9, Math.min(17, 6 + arrow.kt * 0.7));
+    // the wind comes FROM ``dir``: the arrow points the way it goes
+    return `<svg class="warr" width="34" height="34" viewBox="-17 -17 34 34" aria-hidden="true"><g transform="rotate(${arrow.dir + 180})"><path d="M0 ${len} L0 ${-len} M-4.5 ${-len + 6} L0 ${-len} L4.5 ${-len + 6}"/></g></svg>`;
+  }
+
+  function buildMark(icao) {
+    const el = h('button', { type: 'button', class: 'mk2', 'data-icao': icao },
+      h('span', { class: 'halo' }), h('span', { class: 'arrow' }),
+      h('span', { class: 'badge' }, h('span', { class: 'half hw' }), h('span', { class: 'half hf' })),
+      h('span', { class: 'mk2-l', text: icao }), h('span', { class: 'mk-hover' }));
+    el.addEventListener('click', (ev) => { ev.stopPropagation(); openCard(icao); });
+    return el;
+  }
+
+  function fillHalf(half, c, label) {
+    half.className = 'half ' + half.className.split(' ').filter((x) => x === 'hw' || x === 'hf').join(' ') + ` sem-${c.cls}`;
+    half.innerHTML = AWR.shapeSvg(c.cls, 12) + `<b class="pp">${c.p === null ? '' : AWR.esc(AWR.pct(c.p))}</b>`;
+    half.title = `${label}: ${c.p === null ? t('app.no_data') : AWR.pct(c.p) + ' %' + (AWR.pctExact(c.p) ? ' (' + AWR.pctExact(c.p) + ')' : '')}`;
+  }
+
+  function refreshMarkers(animate) {
+    if (!mapState) return;
+    for (const [icao, el] of Object.entries(mapState.markers)) {
+      const st = markState(icao);
+      fillHalf(el.querySelector('.hw'), st.wind, t('risk.wind'));
+      fillHalf(el.querySelector('.hf'), st.fog, t('risk.fog'));
+      el.querySelector('.arrow').innerHTML = arrowSvg(st.arrow);
+      const halo = el.querySelector('.halo'), hv = haloOf(st);
+      el.classList.toggle('pulse', st.worst.cls === 'red');
+      if (AWR.motion && AWR.motion.enabled() && animate !== false && root.gsap) root.gsap.to(halo, { scale: hv.scale, backgroundColor: hv.color, duration: 0.45, ease: 'power3.out', overwrite: 'auto' });
+      else if (root.gsap) root.gsap.set(halo, { scale: hv.scale, backgroundColor: hv.color });
+      el.querySelector('.mk-hover').innerHTML = `<b>${AWR.esc(icao)}</b>`
+        + `<span>${AWR.esc(t('risk.wind'))}: ${st.wind.p === null ? '–' : AWR.esc(AWR.pct(st.wind.p)) + ' %'}</span>`
+        + `<span>${AWR.esc(t('risk.fog'))}: ${st.fog.p === null ? '–' : AWR.esc(AWR.pct(st.fog.p)) + ' %'}</span>`;
+      el.setAttribute('aria-label', `${icao}: ${t('risk.wind')} ${st.wind.p === null ? t('app.no_data') : AWR.pct(st.wind.p) + ' %'}; ${t('risk.fog')} ${st.fog.p === null ? t('app.no_data') : AWR.pct(st.fog.p) + ' %'}`);
+    }
+  }
+
+  function cardExtras(icao) {
+    const cv = AWR.cellView(icao, 'wind');
+    return AWR.dayLines(cv, dayOfSlider()).map((l) => h('p', { class: 'xl small', title: l.title }, l.text, l.tag ? h('span', { class: 'xtag', text: l.tag, title: l.title }) : null));
+  }
+
+  /** The floating card of an airport: both percentages and the link to its sheet. */
+  function openCard(icao) {
+    if (!mapState) return;
+    if (mapState.popup) { mapState.popup.remove(); mapState.popup = null; }
+    const m = AWR.airportMeta(icao), st = markState(icao);
+    const row = (risk, c, whenKey) => h('div', { class: 'crow' }, h('span', { class: `tile small sem-${c.cls}`, html: AWR.shapeSvg(c.cls, 12) + `<b>${c.p === null ? '–' : AWR.esc(AWR.pct(c.p))}</b>${c.p === null ? '' : '<span class="t-pc">%</span>'}` }),
+      h('span', { class: 'ct' }, h('b', { text: t('risk.' + risk) }), h('span', { class: 'muted small', text: t(whenKey) + (c.band ? ' · ' + t('tile.clim.' + c.band) : '') })));
+    const body = h('div', { class: 'mk-card' }, h('p', { class: 'ch' }, h('b', { text: icao }), h('span', { class: 'muted', text: ' ' + m.name })),
+      row('wind', st.wind, DAY_KEYS[dayOfSlider()]), row('fog', st.fog, 'night.next'),
+      ...cardExtras(icao),
+      st.arrow ? h('p', { class: 'muted small', text: t('airport.wind_arrow', { speed: AWR.num(st.arrow.kt, 0), dir: AWR.num(st.arrow.dir, 0) }) }) : null,
+      h('button', { type: 'button', class: 'open', onclick: () => AWR.setState({ screen: 'airport', ap: icao }, true) }, t('summary.card.open'), h('span', { 'aria-hidden': 'true', text: ' →' })));
+    const map = AWR.airportMeta(icao).zone === 'canarias' && mapState.inset ? mapState.inset : mapState.map;
+    if (!map) return;
+    mapState.popup = map.flat ? map.card(body, m.lon, m.lat) : new root.maplibregl.Popup({ offset: 26, closeButton: true, maxWidth: '300px', className: 'mkpop' }).setLngLat([m.lon, m.lat]).setDOMContent(body).addTo(map);
+  }
+
+  const IBERIA = [[-10.4, 35.5], [5.2, 44.3]];
+  const CANARIAS = [[-17.35, 27.55], [-14.95, 28.85]];
+
+  function addMarkers(map, icaos) {
+    for (const icao of icaos) {
+      const m = AWR.airportMeta(icao);
+      if (!Number.isFinite(m.lon)) continue;
+      const el = buildMark(icao);
+      if (map.flat) map.add(el, m.lon, m.lat); else new root.maplibregl.Marker({ element: el }).setLngLat([m.lon, m.lat]).addTo(map);
+      mapState.markers[icao] = el;
+    }
+  }
+
+  /**
+   * The background of the map: the altitude, at cruise.  On by default: wind particles and the zones of the risk (turbulence, or icing for
+   * climb and descent) at one flight level, both faint so that the airport marks (the surface) stay in front.  The zones are T11's
+   * ``AWR.zoneLayer`` with the ``danger`` profile (nothing below 10 %, a faint stain to 40 %, stronger fill and contour from 40 %); the particles
+   * are ``AWR.windLayer``.  Both follow the slider; one control: the chip, the risk, the level and an off button.
+   */
+  const CRUISE_RISKS = [['turbulence', 'risk.turbulence'], ['icing', 'risk.icing']];
+  const CRUISE_DEFAULT = { turbulence: 340, icing: 140 };
+
+  function cruiseLevels(risk) {
+    const up = AWR.upper();
+    const all = up && AWR.up ? AWR.up.levelsOf(up, risk) : [];
+    const sel = risk === 'turbulence' ? all.filter((l) => [300, 340, 390].includes(l)) : all.filter((l) => l >= 100 && l <= 240);
+    return sel.length ? sel : all;
+  }
+
+  function cruisePick(risk, want) {
+    const lv = cruiseLevels(risk);
+    if (!lv.length) return null;
+    if (want !== undefined && lv.includes(want)) return want;
+    const d = CRUISE_DEFAULT[risk];
+    return lv.reduce((best, l) => (Math.abs(l - d) < Math.abs(best - d) ? l : best), lv[0]);
+  }
+
+  function dropBackground() {
+    if (!mapState || !mapState.cr) return;
+    for (const k of ['zones', 'wind']) {
+      const hd = mapState.cr[k];
+      if (hd && hd.remove) { try { hd.remove(); } catch (e) { /* the map is gone */ } }
+      mapState.cr[k] = null;
+    }
+  }
+
+  /** (Re)build the two layers for the risk and level in ``mapState.cr``: the old ones are removed first, one set at a time. */
+  function applyBackground() {
+    const cr = mapState && mapState.cr, up = AWR.upper();
+    if (!cr) return;
+    dropBackground();
+    if (!cr.on || !up || cr.level === null) return;
+    const h0 = AWR.state.h;
+    // DOM marks sit above the map canvas, so the layers are always under their halos; the particles are dimmed in CSS
+    if (AWR.zoneLayer) cr.zones = AWR.zoneLayer(mapState.map, { upper: up, risk: cr.risk, level: cr.level, h: h0, opacity: 70, day: AWR.state.day, profile: 'danger' });
+    if (AWR.windLayer && cr.level >= 240) cr.wind = AWR.windLayer(mapState.map, { upper: up, fl: cr.level, h: h0 });
+  }
+
+  function cruiseSetHour(hr) {
+    const cr = mapState && mapState.cr;
+    if (!cr) return;
+    if (cr.zones && cr.zones.setHour) cr.zones.setHour(hr); // the layers cross-fade (GSAP) when the hour changes
+    if (cr.wind && cr.wind.setHour) cr.wind.setHour(hr);
+  }
+
+  function renderCruise() {
+    const box = document.getElementById('cruise-box');
+    if (!box || !mapState) return;
+    const cr = mapState.cr, fl = cr.level === null ? '' : AWR.up.levelText(cr.risk, cr.level);
+    const seg = (items, cur, onpick, label) => h('div', { class: 'segs small', role: 'group', 'aria-label': label },
+      items.map(([key, text]) => h('button', { type: 'button', class: 'seg' + (key === cur ? ' on' : ''), 'aria-pressed': key === cur ? 'true' : 'false', text, onclick: () => onpick(key) })));
+    const set = (patch) => { Object.assign(cr, patch); applyBackground(); renderCruise(); };
+    let kids;
+    if (!cr.available) kids = [h('span', { class: 'chip-t muted', text: t('summary.bg.noupper') })];
+    else if (!cr.on) kids = [h('span', { class: 'chip-t muted', text: t('summary.cruise.off') }), h('button', { type: 'button', class: 'zoombtn', text: t('summary.cruise.turnon'), onclick: () => set({ on: true }) })];
+    else {
+      kids = [h('span', { class: 'chip-t' }, h('i', { class: 'dot', 'aria-hidden': 'true' }), t(cr.risk === 'icing' ? 'summary.cruise.chip_icing' : 'summary.cruise.chip', { fl })),
+        seg(CRUISE_RISKS.map(([k, l]) => [k, t(l)]), cr.risk, (k) => set({ risk: k, level: cruisePick(k) }), t('summary.bg.label')),
+        seg(cruiseLevels(cr.risk).map((l) => [l, AWR.up.levelText(cr.risk, l)]), cr.level, (l) => set({ level: l }), t('enroute.level')),
+        h('button', { type: 'button', class: 'zoombtn', text: t('summary.cruise.turnoff'), onclick: () => set({ on: false }) })];
+    }
+    box.replaceChildren(...kids);
+    const lg = document.getElementById('maplegend');
+    if (lg) lg.replaceChildren(h('p', { text: t('summary.legend.marks') }),
+      cr.available && cr.on ? h('p', { text: t(cr.risk === 'icing' ? 'summary.legend.bg_icing' : 'summary.legend.bg_turb', { fl }) }) : null,
+      cr.available && cr.on ? AWR.expBadge(cr.risk) : null);
+  }
+
+  function cruiseControl(box) {
+    const meta = AWR.meta();
+    const hasUpper = !!(meta && meta.files && meta.files.upper) && !!AWR.up;
+    mapState.cr = { on: true, risk: 'turbulence', level: null, available: hasUpper, zones: null, wind: null };
+    box.appendChild(h('div', { class: 'cruise', id: 'cruise-box', role: 'group', 'aria-label': t('summary.bg.label') }));
+    box.appendChild(h('div', { class: 'maplegend', id: 'maplegend' }));
+    renderCruise();
+    if (!hasUpper) return;
+    const my = gen;
+    AWR.load('days/' + AWR.state.day + '/upper').then(() => {
+      if (my !== gen || !mapState) return;
+      const cr = mapState.cr;
+      cr.level = cruisePick('turbulence');
+      if (cr.level === null) { cr.risk = 'icing'; cr.level = cruisePick('icing'); }
+      applyBackground();
+      renderCruise();
+    }).catch(() => { if (mapState) { mapState.cr.available = false; renderCruise(); } });
+  }
+
+  /**
+   * A flat map for when WebGL is not there (a capture without a GPU, an old browser): the embedded coastline as SVG and the same marks, placed by
+   * a plain projection that keeps the proportions.  It has the three things the marks need: ``add(el, lon, lat)``, ``card(body, lon, lat)`` and
+   * ``remove()``.  No altitude layers (they are MapLibre layers): the marks, the table and the cards are all there.
+   */
+  function flatMap(el, bounds) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'flat-coast');
+    svg.setAttribute('aria-hidden', 'true');
+    el.appendChild(svg);
+    const items = [];
+    let card = null, project = null;
+    const k = Math.cos(((bounds[0][1] + bounds[1][1]) / 2) * Math.PI / 180);
+    function layout() {
+      const W = el.clientWidth || 600, H = el.clientHeight || 400;
+      const dx = (bounds[1][0] - bounds[0][0]) * k, dy = bounds[1][1] - bounds[0][1];
+      const sc = Math.min(W / dx, H / dy) * 0.94, ox = (W - dx * sc) / 2, oy = (H - dy * sc) / 2;
+      project = (lon, lat) => ({ x: ox + (lon - bounds[0][0]) * k * sc, y: oy + (bounds[1][1] - lat) * sc });
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      const coast = AWR.data['static/coast'];
+      svg.replaceChildren();
+      for (const f of (coast && coast.features) || []) {
+        const d = f.geometry.coordinates.map(([lo, la], i) => { const p = project(lo, la); return (i ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1); }).join('');
+        const path = document.createElementNS(NS, 'path');
+        path.setAttribute('d', d);
+        svg.appendChild(path);
+      }
+      for (const it of items) { const p = project(it.lon, it.lat); it.el.style.left = p.x + 'px'; it.el.style.top = p.y + 'px'; }
+    }
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(layout) : null;
+    if (ro) ro.observe(el);
+    AWR.tryLoad('static/coast').then(layout);
+    layout();
+    return {
+      flat: true,
+      add(m, lon, lat) { m.style.position = 'absolute'; el.appendChild(m); items.push({ el: m, lon, lat }); layout(); },
+      card(body, lon, lat) {
+        if (card) card.remove();
+        const p = project(lon, lat);
+        const c = h('div', { class: 'mk-card flat-card', role: 'dialog' }, h('button', { type: 'button', class: 'x', 'aria-label': t('a11y.close'), text: '×', onclick: () => c.remove() }), body);
+        c.style.left = Math.max(8, Math.min(el.clientWidth - 280, p.x - 130)) + 'px';
+        c.style.top = Math.max(8, Math.min(el.clientHeight - 300, p.y + 20)) + 'px';
+        el.appendChild(c);
+        card = c;
+        return { remove() { c.remove(); } };
+      },
+      remove() { if (ro) ro.disconnect(); },
+    };
+  }
+
+  function buildMap(box) {
+    const el = h('div', { class: 'map big', id: 'sum-map', role: 'region', 'aria-label': t('a11y.map') });
+    box.appendChild(el);
+    box.appendChild(AWR.attribution());
+    let map = AWR.makeMap(el, { center: [-3.5, 40], zoom: 5 }, () => {});
+    if (!map && AWR.state.map) { // no WebGL: the flat map; with ``map=0`` (tests) there is no map at all, as before
+      el.querySelectorAll('.map-note').forEach((n) => n.remove());
+      el.classList.add('flat');
+      map = flatMap(el, IBERIA);
+      mapState = { map, inset: null, markers: {}, popup: null, cr: null };
+      addMarkers(map, AWR.AIRPORTS.filter((i) => AWR.airportMeta(i).zone !== 'canarias'));
+      const frame = h('div', { class: 'inset flat' }, h('div', { class: 'inset-map', id: 'sum-inset' }), h('p', { class: 'inset-t', text: t('zone.canarias') }));
+      el.appendChild(frame);
+      mapState.inset = flatMap(frame.firstChild, CANARIAS);
+      addMarkers(mapState.inset, AWR.AIRPORTS.filter((i) => AWR.airportMeta(i).zone === 'canarias'));
+      el.appendChild(h('div', { class: 'maplegend', id: 'maplegend' }, h('p', { text: t('summary.legend.marks') }), h('p', { text: t('app.offline_gl') })));
+      refreshMarkers(false);
+      if (AWR.motion) AWR.motion.enter(el.querySelectorAll('.mk2 .badge'), { y: 0, scale: 0.4, amount: 0.5, delay: 0.25 });
+      return;
+    }
+    if (!map) return;
+    mapState = { map, inset: null, markers: {}, popup: null, cr: null };
+    map.fitBounds(IBERIA, { padding: 40, animate: false });
+    addMarkers(map, AWR.AIRPORTS.filter((i) => AWR.airportMeta(i).zone !== 'canarias'));
+    // the Canary Islands are 1,700 km away: a framed inset, as on the maps of Spain, keeps their three airports apart
+    const frame = h('div', { class: 'inset' }, h('div', { class: 'inset-map', id: 'sum-inset' }), h('p', { class: 'inset-t', text: t('zone.canarias') }));
+    el.appendChild(frame);
+    const inset = AWR.makeMap(frame.firstChild, { center: [-16.1, 28.2], zoom: 7 }, () => {});
+    if (inset) {
+      mapState.inset = inset;
+      inset.fitBounds(CANARIAS, { padding: 22, animate: false });
+      addMarkers(inset, AWR.AIRPORTS.filter((i) => AWR.airportMeta(i).zone === 'canarias'));
+    }
+    const zoomed = () => el.classList.toggle('zoomed', map.getZoom() >= 6.4); // the percentages appear on the marks with zoom
+    map.on('zoom', zoomed);
+    cruiseControl(el);
+    refreshMarkers(false);
+    if (AWR.motion) AWR.motion.enter(el.querySelectorAll('.mk2 .badge'), { y: 0, scale: 0.4, amount: 0.5, delay: 0.25 }); // not the marker itself: MapLibre positions it with its transform
+  }
+
+  // ------------------------------------------------------------------ screen
+  function fillLeft(sum, first) {
+    AWR.tip.hide();
+    const left = sum.querySelector('.sum-left'), below = sum.querySelector('.sum-below');
+    left.replaceChildren(h('h2', { class: 'sr-only', text: t('tab.summary') }), h('div', { class: 'table-wrap' }, airportTable()));
+    below.replaceChildren(h('div', { class: 'below-a' }, modelLine(), legend()), h('div', { class: 'below-b' }, h('div', { id: 'strip-slot' }), notes()));
+    fillStrip(AWR.upper());
+    const tiles = Array.from(left.querySelectorAll('#ap-table button.tile'));
+    const now = {};
+    tiles.forEach((el) => { if (el.dataset.p !== undefined) now[el.dataset.key] = Number(el.dataset.p); });
+    if (AWR.motion) {
+      if (first) AWR.motion.enter(left.querySelectorAll('#ap-table .tile'), { y: 6, amount: 0.45 });
+      else tiles.forEach((el) => { if (el.dataset.key in now && el.dataset.key in lastP) AWR.motion.count(el.querySelector('.t-p'), lastP[el.dataset.key], now[el.dataset.key], (v) => AWR.pct(v)); });
+    }
+    lastP = now;
+  }
+
+  function fillStrip(upper) {
+    const slot = document.getElementById('strip-slot');
+    if (slot) slot.replaceChildren(zoneStrip(upper));
+  }
+
+  function loadUpper(my) {
+    const meta = AWR.meta();
+    if (!meta || !meta.files || !meta.files.upper) return;
+    AWR.load('days/' + AWR.state.day + '/upper').then(() => { if (my === gen) fillStrip(AWR.upper()); }).catch(() => {});
+  }
+
+  AWR.registerScreen('summary', {
+    render(view) {
+      gen += 1;
+      const sum = h('div', { class: 'summary' }, h('div', { class: 'sum-right' }), h('div', { class: 'sum-left' }), h('div', { class: 'sum-below' }));
+      view.appendChild(sum);
+      fillLeft(sum, true);
+      buildMap(sum.querySelector('.sum-right'));
+      loadUpper(gen);
+      const my = gen;
+      AWR.load('static/models').then(() => { if (my === gen) { const ml = sum.querySelector('.modelline'); if (ml) ml.replaceWith(modelLine()); } }).catch(() => {});
+    },
+    update(view, changed) {
+      const sum = view.querySelector('.summary');
+      if (!sum) return;
+      if (changed.some((k) => ['h', 'model', 'cand'].includes(k)) || changed.length === 0) {
+        fillLeft(sum);
+        refreshMarkers();
+        cruiseSetHour(AWR.state.h); // the layers follow the slider
+      }
+    },
+    destroy() {
+      gen += 1;
+      lastP = {};
+      if (mapState) {
+        dropBackground();
+        for (const m of [mapState.map, mapState.inset]) if (m) { try { m.remove(); } catch (e) { /* gone */ } }
+      }
+      mapState = null;
+    },
+  });
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -55,7 +55,7 @@ FOG_MAIN = '{"event": "V800", "night": 1}'
 CANARY = ("GCLP", "GCTS", "GCXO")  # the Canary Islands airports of the test (``schema.CANARY_AIRPORTS``)
 E3_EXCLUDED = ("GCLP", "GCXO")  # wind: the two airports where the frozen rule serves an A0 that is «peor» than C (E-3)
 LABEL_KEYS = ("demostrado", "peor", "no demostrado", "n/r", "no aplica")
-README_BLOCKS = ("key-results", "status", "phase2", "phase3", "phase4", "phase5", "phase6")
+README_BLOCKS = ("key-results", "key-results-table", "status", "phase2", "phase3", "phase4", "phase5", "phase6")
 LIMITS_MARKER = {"en": "**Limitations, first:**", "es": "**Limitaciones, primero:**"}
 BLOCK_RE = re.compile(r"<!-- BEGIN (\S+) -->\n(.*?)<!-- END \1 -->", re.S)
 
@@ -137,6 +137,7 @@ TITLES = {
     "breakdown": {"en": "Peninsula + Balearics against the Canary Islands (post-hoc)",
                   "es": "Península + Baleares frente a Canarias (post-hoc)"},
     "readme-key-results": {"en": "Headlines of phases 1 to 6: key results", "es": "Titulares de las fases 1 a 6: resultados clave"},
+    "readme-key-results-table": {"en": "Key results by hazard: table and verdicts", "es": "Resultados clave por peligro: tabla y veredictos"},
     "readme-status": {"en": "Headlines of phases 1 to 6: status", "es": "Titulares de las fases 1 a 6: estado"},
     "readme-phase2": {"en": "Phase 2", "es": "Fase 2"},
     "readme-phase3": {"en": "Phase 3", "es": "Fase 3"},
