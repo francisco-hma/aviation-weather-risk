@@ -1,0 +1,21 @@
+{
+ "frozen_utc": "2026-12-01T13:49:54+00:00",
+ "addendum_sha256": "68251055acbfb4f9862bd0ac8b9c857ad7b08ad9b850673c1938f985f5f9e9df",
+ "step1_frozen_sha256": "90cd8b239209048ae5183dcc77cf7b6e92a945939fe17b0e093a34d439bb0632",
+ "code_sha256": {
+  "awr/sources/iagos.py": "bf8846c26f1b0b791c00c69a605ab935e1ce93c0f6c3712e3a4ea94797d2b280",
+  "scripts/phase6_iagos.py": "5c2239c5e3c98b34b07b5325726bb368c1cf00f98bb0595dbbdf2a9187beb5a1"
+ },
+ "inventory_sha256": {
+  "inventory_flights.csv": "40c1c2070e64496d24401b3b0a3652aa21801c060254bef7fabbd70d900ebda3",
+  "inventory_segments.csv": "c38780c977e887ab937602c33b283df318ab85c232139db3d1549dd4a26e5baf"
+ },
+ "mode": {
+  "mode": "verification",
+  "segments": 1063,
+  "days": 99,
+  "expected_event_days": 31.8,
+  "blocks7": 64
+ },
+ "note": "addendum written from the blind inventory (flags only); dry run on seeded noise passed; no IAGOS humidity read"
+}

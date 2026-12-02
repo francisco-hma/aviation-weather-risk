@@ -1,0 +1,2 @@
+n_segments,valid_times,iagos_rhi_mean,sonde_rhi_std_mean,bias_sonde_std_minus_iagos,corr,iagos_any_ge100,sonde_issr_window,agree_flags,gefs_rhi_mean
+6,2,0.9947728499043916,0.5544490213724816,-0.44032382853191,-0.12037260287119368,0.8333333333333334,0.6666666666666666,0.5,0.83236665
