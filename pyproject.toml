@@ -23,6 +23,7 @@ dependencies = [
     "requests>=2.34,<3",
     "certifi>=2026.11",
     "matplotlib>=3.11,<4",
+    "h5py>=3.16,<4",  # IAGOS NetCDF-4 files (phases 4.1 and 6)
 ]
 
 [project.optional-dependencies]

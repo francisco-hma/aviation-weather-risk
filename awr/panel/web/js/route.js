@@ -209,7 +209,7 @@
 
   /** ``static/terrain`` as ``{domain, z: Int16Array}`` (metres, row 0 the northern row, int16 little endian), decoded once. */
   function decodeTerrain(file) {
-    if (!file) return null;
+    if (!file || file.available === false || !file.z) return null; // the ETOPO subset was not downloaded: no terrain
     let t = terrainCache.get(file);
     if (!t) {
       const b = bytesOf(file.z), n = b.length >> 1, z = new Int16Array(n);

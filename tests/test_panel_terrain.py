@@ -125,3 +125,12 @@ def test_javascript_samples_the_terrain_as_python_does_and_the_profile_never_cut
             assert c["worst"] >= -0.5, (o, d, c)  # the profile never cuts the terrain
             assert abs(c["start"]) < 0.5 and abs(c["end"]) < 0.5, (o, d, c)  # it starts and ends on the aerodrome
             assert abs(c["tp0"]) < 5e-3 and abs(c["tp1"]) < 5e-3  # the terrain is pinned to the aerodrome elevation at both ends
+
+
+def test_without_the_etopo_subset_the_site_still_writes_a_terrain_file_that_the_page_ignores(tmp_path):
+    # CI has no ETOPO download: the page must not ask for a missing script (a failed load is an error of the page)
+    assert T.terrain_static(tmp_path / "no-etopo") is None
+    src = (REPO / "awr" / "panel" / "site.py").read_text()
+    assert '"available": False' in src
+    js = (WEB / "route.js").read_text()
+    assert "file.available === false" in js

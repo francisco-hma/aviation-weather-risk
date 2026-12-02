@@ -693,8 +693,8 @@ def write_site(out: Path | str, files: Mapping[str, dict], *, paths=None, data_d
     from awr.panel import terrain
 
     terr = terrain.terrain_static(_etopo_dir(data_dir))  # the terrain of the Route section; without the download the section has none
-    if terr is not None:
-        static["static/terrain"] = terr
+    # always written, so the page never asks for a file that is not there (a failed script load counts as an error of the page)
+    static["static/terrain"] = terr if terr is not None else {"schema": 1, "kind": "terrain", "available": False}
     for key, obj in static.items():
         schema.assert_public(obj, key)
     manifest: dict[str, str] = {}
