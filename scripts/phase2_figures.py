@@ -188,6 +188,46 @@ def reliability(rel: pd.DataFrame, out: Path, config: str, events=("E3", "E2_20"
     _save(fig, out)
 
 
+README_TEXT = {
+    "en": {"title": "Do the probabilities mean what they say? Runway wind, test years {y0}-{y1}",
+           "sites": {"LEMD": "Madrid-Barajas", "LEMG": "Málaga"}, "x": "Forecast probability", "y": "Observed frequency",
+           "diag": "perfect calibration",
+           "levels": {"L0": "Raw ensemble", "L1": "Post-processed (logistic / EMOS)", "L2": "Post-processed (neural network)"}},
+    "es": {"title": "¿Significan las probabilidades lo que dicen? Viento en pista, años de test {y0}-{y1}",
+           "sites": {"LEMD": "Madrid-Barajas", "LEMG": "Málaga"}, "x": "Probabilidad pronosticada", "y": "Frecuencia observada",
+           "diag": "calibración perfecta",
+           "levels": {"L0": "Conjunto bruto", "L1": "Post-procesado (logística / EMOS)", "L2": "Post-procesado (red neuronal)"}},
+}
+
+
+def reliability_readme(rel: pd.DataFrame, years: pd.DataFrame, out: Path, config: str, lang: str = "en") -> None:
+    """The README version of the E3 reliability diagram: plain labels; the method (CORP, isotonic) goes in the caption."""
+    t_ = README_TEXT[lang]
+    d = rel[(rel["config"] == config) & (rel["event"] == "E3")]
+    yrs = years[years["config"] == config]["issue_year"]
+    sites = sorted(d["site"].unique())
+    fig, axes = plt.subplots(1, len(sites), figsize=(4.3 * len(sites), 4.4), squeeze=False)
+    for j, site in enumerate(sites):
+        ax = axes[0, j]
+        ax.plot([0, 1], [0, 1], color=INK2, lw=0.8)
+        for lv in ("L0", "L1", "L2"):
+            t = d[(d["site"] == site) & (d["level"] == lv)].sort_values("p")
+            ax.plot(t["p"], t["recalibrated"], "-", color=C[lv], lw=2)
+        ax.set_xlim(0, 1)
+        ax.set_ylim(0, 1)
+        ax.set_aspect("equal")
+        ax.set_title(t_["sites"].get(site, site), loc="left")
+        ax.set_xlabel(t_["x"])
+        if j == 0:
+            ax.set_ylabel(t_["y"])
+    h = [plt.Line2D([], [], color=C[lv], marker="o", lw=2, ms=6, label=t_["levels"][lv]) for lv in ("L0", "L1", "L2")]
+    h.append(plt.Line2D([], [], color=INK2, lw=0.8, label=t_["diag"]))  # the diagonal, named in the legend so no label covers a curve
+    fig.legend(handles=h, loc="upper center", ncol=4, fontsize=8.5, bbox_to_anchor=(0.5, 0.0), frameon=False)
+    fig.suptitle(t_["title"].format(y0=int(yrs.min()), y1=int(yrs.max())), x=0.02, ha="left", y=1.02, fontsize=11)
+    fig.tight_layout()
+    _save(fig, out)
+
+
 # --------------------------------------------------------------------------- learning
 def learning(monthly: pd.DataFrame, curve: pd.DataFrame, step: pd.DataFrame, out: Path, config: str) -> None:
     d = monthly[monthly["config"] == config]
@@ -307,6 +347,9 @@ def make_all(res: Path, img: Path) -> None:
     tails(_read(res, "tails.csv"), img / "phase2_tails.png", config)
     reliability(_read(res, "reliability.csv"), img / "phase2_reliability.png", config)
     reliability(_read(res, "reliability.csv"), img / "phase2_reliability_e3.png", config, events=("E3",))  # README
+    for lang, suffix in (("en", ""), ("es", ".es")):  # README front page
+        reliability_readme(_read(res, "reliability.csv"), _read(res, "cases_by_year.csv"), img / f"phase2_reliability_readme{suffix}.png",
+                           config, lang)
     learning(_read(res, "learning_monthly.csv"), _read(res, "learning_curve.csv"), _read(res, "emos_step_response.csv"),
              img, config)
     importance(_read(res, "permutation_importance.csv"), img / "phase2_importance.png", config)

@@ -37,9 +37,9 @@
 - **Condiciones favorables a estelas persistentes:** BSS de +0.31 frente a radiosondeos de Madrid y +0.48 frente a la humedad medida por aviones IAGOS; no se verifica ninguna estela.
 <!-- END key-results -->
 
-<img src="docs/img/phase2_reliability_e3.png" width="640" alt="Fiabilidad de la probabilidad de que el viento supere el criterio AIP de configuración de pistas en Madrid y Málaga: conjunto bruto frente a modelos post-procesados, años de test de la fase 2">
+<img src="docs/img/phase2_reliability_readme.es.png" width="640" alt="Fiabilidad de la probabilidad de que el viento supere el criterio AIP de configuración de pistas en Madrid y Málaga: conjunto bruto frente a modelos post-procesados, años de test de la fase 2">
 
-*Viento por encima del criterio AIP de configuración de pistas (E3), años de test de la fase 2: las probabilidades post-procesadas (naranja, verde) quedan más cerca de la diagonal que el conjunto bruto (azul), sobre todo en Madrid.*
+*Viento por encima del criterio AIP de configuración de pistas (E3) en Madrid y Málaga, años de test de la fase 2: las probabilidades post-procesadas quedan más cerca de la diagonal que el conjunto bruto, sobre todo en Madrid. La frecuencia observada se estima con CORP (recalibración isotónica, sin intervalos).*
 
 La tabla de habilidad por peligro, los veredictos de las reglas declaradas de antemano, los resultados por aeropuerto, las veces que se abrió cada test y el registro fase a fase: [`docs/phases.es.md`](docs/phases.es.md#resultados-por-peligro).
 

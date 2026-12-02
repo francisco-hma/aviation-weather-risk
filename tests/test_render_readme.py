@@ -104,7 +104,7 @@ def test_readme_layout_and_footer():
         assert "<!-- BEGIN demo -->" in top and "<!-- BEGIN badges -->" in top
         assert top.index("<!-- END demo -->") < top.index(tour) < top.index(fig), "demo line, then the tour, then the key-results figure"
         assert "docs/img/phase7_panel_summary.png" not in text  # the tour replaces the static summary image
-        assert text.count("```mermaid") == 1 and "docs/img/phase2_reliability_e3.png" in text  # one diagram, one reliability figure
+        assert text.count("```mermaid") == 1 and "docs/img/phase2_reliability_readme" in text  # one diagram, one reliability figure
         assert "What is original here" not in text and "Qué es aportación propia" not in text
         # the sections that left the front page are linked, not lost
         assert "docs/phases" in text and ("#how-it-is-verified" in text or "#cómo-se-verifica" in text)
