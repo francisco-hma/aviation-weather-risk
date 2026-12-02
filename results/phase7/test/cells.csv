@@ -1,0 +1,128 @@
+hazard,icao,subset,reportable,units_with,units_without,blocks,weeks_with,weeks_without,n_cases
+wind,LEBL,"{""event"": ""main""}",False,833,2938,100,97,4,10601
+wind,LEPA,"{""event"": ""main""}",True,589,4999,100,81,20,15349
+wind,LEAL,"{""event"": ""main""}",True,50,5537,100,33,68,15346
+wind,GCLP,"{""event"": ""main""}",True,40,5548,100,18,83,15349
+wind,GCTS,"{""event"": ""main""}",True,51,5535,100,29,72,15344
+wind,GCXO,"{""event"": ""main""}",True,60,5523,100,24,77,15336
+wind,LEVC,"{""event"": ""main""}",True,91,5497,100,47,54,15349
+wind,LEZL,"{""event"": ""main""}",True,114,5473,100,33,68,15346
+wind,LEBB,"{""event"": ""main""}",True,348,5232,100,61,40,15330
+wind,LEIB,"{""event"": ""main""}",False,1854,3734,100,98,3,15349
+wind,LEBL,"{""event"": ""common_20_10""}",True,177,5410,100,67,34,15347
+wind,LEPA,"{""event"": ""common_20_10""}",True,104,5484,100,37,64,15349
+wind,LEAL,"{""event"": ""common_20_10""}",True,50,5537,100,33,68,15346
+wind,GCLP,"{""event"": ""common_20_10""}",True,40,5548,100,18,83,15349
+wind,GCTS,"{""event"": ""common_20_10""}",True,51,5535,100,29,72,15344
+wind,GCXO,"{""event"": ""common_20_10""}",True,60,5523,100,24,77,15336
+wind,LEVC,"{""event"": ""common_20_10""}",True,91,5497,100,47,54,15349
+wind,LEZL,"{""event"": ""common_20_10""}",True,114,5473,100,33,68,15346
+wind,LEBB,"{""event"": ""common_20_10""}",True,348,5232,100,61,40,15330
+wind,LEIB,"{""event"": ""common_20_10""}",True,197,5391,100,47,54,15349
+wind,LEBL,"{""event"": ""common_15_10""}",False,627,4960,100,96,5,15347
+wind,LEPA,"{""event"": ""common_15_10""}",True,204,5384,100,52,49,15349
+wind,LEAL,"{""event"": ""common_15_10""}",True,109,5478,100,44,57,15346
+wind,GCLP,"{""event"": ""common_15_10""}",True,112,5476,100,39,62,15349
+wind,GCTS,"{""event"": ""common_15_10""}",True,80,5506,100,34,67,15344
+wind,GCXO,"{""event"": ""common_15_10""}",True,177,5406,100,46,55,15336
+wind,LEVC,"{""event"": ""common_15_10""}",True,180,5408,100,58,43,15349
+wind,LEZL,"{""event"": ""common_15_10""}",True,195,5392,100,51,50,15346
+wind,LEBB,"{""event"": ""common_15_10""}",True,472,5108,100,72,29,15330
+wind,LEIB,"{""event"": ""common_15_10""}",True,294,5294,100,58,43,15349
+wind,LEBL,"{""event"": ""main"", ""lead_h"": [6, 24]}",False,716,2359,100,97,4,3075
+wind,LEPA,"{""event"": ""main"", ""lead_h"": [6, 24]}",True,510,3683,100,80,21,4193
+wind,LEAL,"{""event"": ""main"", ""lead_h"": [6, 24]}",True,47,4145,100,32,69,4192
+wind,GCLP,"{""event"": ""main"", ""lead_h"": [6, 24]}",True,36,4157,100,17,84,4193
+wind,GCTS,"{""event"": ""main"", ""lead_h"": [6, 24]}",True,44,4148,100,25,76,4192
+wind,GCXO,"{""event"": ""main"", ""lead_h"": [6, 24]}",True,52,4138,100,23,78,4190
+wind,LEVC,"{""event"": ""main"", ""lead_h"": [6, 24]}",True,82,4111,100,46,55,4193
+wind,LEZL,"{""event"": ""main"", ""lead_h"": [6, 24]}",True,100,4092,100,33,68,4192
+wind,LEBB,"{""event"": ""main"", ""lead_h"": [6, 24]}",True,272,3918,100,60,41,4190
+wind,LEIB,"{""event"": ""main"", ""lead_h"": [6, 24]}",False,1568,2625,100,97,4,4193
+wind,LEBL,"{""event"": ""main"", ""lead_h"": [24, 48]}",False,831,2935,100,97,4,3766
+wind,LEPA,"{""event"": ""main"", ""lead_h"": [24, 48]}",True,589,4993,100,81,20,5582
+wind,LEAL,"{""event"": ""main"", ""lead_h"": [24, 48]}",True,50,5531,100,33,68,5581
+wind,GCLP,"{""event"": ""main"", ""lead_h"": [24, 48]}",True,40,5542,100,18,83,5582
+wind,GCTS,"{""event"": ""main"", ""lead_h"": [24, 48]}",True,51,5529,100,29,72,5580
+wind,GCXO,"{""event"": ""main"", ""lead_h"": [24, 48]}",True,60,5517,100,24,77,5577
+wind,LEVC,"{""event"": ""main"", ""lead_h"": [24, 48]}",True,91,5491,100,47,54,5582
+wind,LEZL,"{""event"": ""main"", ""lead_h"": [24, 48]}",True,114,5467,100,33,68,5581
+wind,LEBB,"{""event"": ""main"", ""lead_h"": [24, 48]}",True,348,5226,100,61,40,5574
+wind,LEIB,"{""event"": ""main"", ""lead_h"": [24, 48]}",False,1850,3732,100,97,4,5582
+wind,LEBL,"{""event"": ""main"", ""lead_h"": [48, 72]}",False,829,2931,100,97,4,3760
+wind,LEPA,"{""event"": ""main"", ""lead_h"": [48, 72]}",True,589,4985,100,81,20,5574
+wind,LEAL,"{""event"": ""main"", ""lead_h"": [48, 72]}",True,50,5523,100,33,68,5573
+wind,GCLP,"{""event"": ""main"", ""lead_h"": [48, 72]}",True,40,5534,100,18,83,5574
+wind,GCTS,"{""event"": ""main"", ""lead_h"": [48, 72]}",True,51,5521,100,29,72,5572
+wind,GCXO,"{""event"": ""main"", ""lead_h"": [48, 72]}",True,60,5509,100,24,77,5569
+wind,LEVC,"{""event"": ""main"", ""lead_h"": [48, 72]}",True,91,5483,100,47,54,5574
+wind,LEZL,"{""event"": ""main"", ""lead_h"": [48, 72]}",True,114,5459,100,33,68,5573
+wind,LEBB,"{""event"": ""main"", ""lead_h"": [48, 72]}",True,348,5218,100,61,40,5566
+wind,LEIB,"{""event"": ""main"", ""lead_h"": [48, 72]}",False,1850,3724,100,97,4,5574
+wind,LEBL,"{""event"": ""main"", ""init_before"": ""2026-05-12""}",False,637,2093,71,69,3,7665
+wind,LEPA,"{""event"": ""main"", ""init_before"": ""2026-05-12""}",True,457,3524,71,59,13,10910
+wind,LEAL,"{""event"": ""main"", ""init_before"": ""2026-05-12""}",True,40,3940,71,27,45,10907
+wind,GCLP,"{""event"": ""main"", ""init_before"": ""2026-05-12""}",True,40,3941,71,18,54,10910
+wind,GCTS,"{""event"": ""main"", ""init_before"": ""2026-05-12""}",True,38,3942,71,21,51,10907
+wind,GCXO,"{""event"": ""main"", ""init_before"": ""2026-05-12""}",True,53,3925,71,18,54,10901
+wind,LEVC,"{""event"": ""main"", ""init_before"": ""2026-05-12""}",True,69,3912,71,34,38,10910
+wind,LEZL,"{""event"": ""main"", ""init_before"": ""2026-05-12""}",True,96,3884,71,26,46,10907
+wind,LEBB,"{""event"": ""main"", ""init_before"": ""2026-05-12""}",True,304,3672,71,46,26,10898
+wind,LEIB,"{""event"": ""main"", ""init_before"": ""2026-05-12""}",False,1330,2651,71,69,3,10910
+wind,LEBL,"{""event"": ""main"", ""init_from"": ""2026-05-12""}",False,199,851,30,29,1,2936
+wind,LEPA,"{""event"": ""main"", ""init_from"": ""2026-05-12""}",False,132,1489,30,22,8,4439
+wind,LEAL,"{""event"": ""main"", ""init_from"": ""2026-05-12""}",False,12,1609,30,7,23,4439
+wind,GCLP,"{""event"": ""main"", ""init_from"": ""2026-05-12""}",False,0,1621,30,0,30,4439
+wind,GCTS,"{""event"": ""main"", ""init_from"": ""2026-05-12""}",False,13,1607,30,8,22,4437
+wind,GCXO,"{""event"": ""main"", ""init_from"": ""2026-05-12""}",False,7,1612,30,6,24,4435
+wind,LEVC,"{""event"": ""main"", ""init_from"": ""2026-05-12""}",True,23,1598,30,14,16,4439
+wind,LEZL,"{""event"": ""main"", ""init_from"": ""2026-05-12""}",False,18,1603,30,7,23,4439
+wind,LEBB,"{""event"": ""main"", ""init_from"": ""2026-05-12""}",True,44,1574,30,15,15,4432
+wind,LEIB,"{""event"": ""main"", ""init_from"": ""2026-05-12""}",False,525,1096,30,30,0,4439
+wind,LEBL,"{""event"": ""night""}",True,154,1662,100,67,34,4746
+wind,LEIB,"{""event"": ""nogust""}",False,1835,3753,100,98,3,15349
+fog,LEBL,"{""event"": ""V800"", ""night"": 1}",False,8,690,100,6,95,698
+fog,LEPA,"{""event"": ""V800"", ""night"": 1}",True,20,678,100,14,87,698
+fog,LEAL,"{""event"": ""V800"", ""night"": 1}",False,1,697,100,1,100,698
+fog,GCLP,"{""event"": ""V800"", ""night"": 1}",False,0,698,100,0,101,698
+fog,GCTS,"{""event"": ""V800"", ""night"": 1}",False,1,697,100,1,100,698
+fog,GCXO,"{""event"": ""V800"", ""night"": 1}",True,86,611,100,55,46,697
+fog,LEVC,"{""event"": ""V800"", ""night"": 1}",False,3,695,100,3,98,698
+fog,LEBB,"{""event"": ""V800"", ""night"": 1}",False,18,676,100,16,85,694
+fog,LEIB,"{""event"": ""V800"", ""night"": 1}",False,6,692,100,6,95,698
+fog,LEBL,"{""event"": ""V800"", ""init_before"": ""2026-05-12"", ""night"": 1}",False,7,489,71,5,67,496
+fog,LEPA,"{""event"": ""V800"", ""init_before"": ""2026-05-12"", ""night"": 1}",False,17,479,71,11,61,496
+fog,LEAL,"{""event"": ""V800"", ""init_before"": ""2026-05-12"", ""night"": 1}",False,1,495,71,1,71,496
+fog,GCLP,"{""event"": ""V800"", ""init_before"": ""2026-05-12"", ""night"": 1}",False,0,496,71,0,72,496
+fog,GCTS,"{""event"": ""V800"", ""init_before"": ""2026-05-12"", ""night"": 1}",False,0,496,71,0,72,496
+fog,GCXO,"{""event"": ""V800"", ""init_before"": ""2026-05-12"", ""night"": 1}",True,58,438,71,39,33,496
+fog,LEVC,"{""event"": ""V800"", ""init_before"": ""2026-05-12"", ""night"": 1}",False,3,493,71,3,69,496
+fog,LEBB,"{""event"": ""V800"", ""init_before"": ""2026-05-12"", ""night"": 1}",False,17,477,71,15,57,494
+fog,LEIB,"{""event"": ""V800"", ""init_before"": ""2026-05-12"", ""night"": 1}",False,5,491,71,5,67,496
+fog,LEBL,"{""event"": ""V800"", ""init_from"": ""2026-05-12"", ""night"": 1}",False,1,201,30,1,29,202
+fog,LEPA,"{""event"": ""V800"", ""init_from"": ""2026-05-12"", ""night"": 1}",False,3,199,30,3,27,202
+fog,LEAL,"{""event"": ""V800"", ""init_from"": ""2026-05-12"", ""night"": 1}",False,0,202,30,0,30,202
+fog,GCLP,"{""event"": ""V800"", ""init_from"": ""2026-05-12"", ""night"": 1}",False,0,202,30,0,30,202
+fog,GCTS,"{""event"": ""V800"", ""init_from"": ""2026-05-12"", ""night"": 1}",False,1,201,30,1,29,202
+fog,GCXO,"{""event"": ""V800"", ""init_from"": ""2026-05-12"", ""night"": 1}",True,28,173,30,16,14,201
+fog,LEVC,"{""event"": ""V800"", ""init_from"": ""2026-05-12"", ""night"": 1}",False,0,202,30,0,30,202
+fog,LEBB,"{""event"": ""V800"", ""init_from"": ""2026-05-12"", ""night"": 1}",False,1,199,30,1,29,200
+fog,LEIB,"{""event"": ""V800"", ""init_from"": ""2026-05-12"", ""night"": 1}",False,1,201,30,1,29,202
+fog,LEBL,"{""event"": ""V1500"", ""months"": [10, 11, 12, 1, 2, 3], ""night"": 1}",False,9,323,49,7,44,332
+fog,LEPA,"{""event"": ""V1500"", ""months"": [10, 11, 12, 1, 2, 3], ""night"": 1}",False,18,314,49,12,39,332
+fog,LEAL,"{""event"": ""V1500"", ""months"": [10, 11, 12, 1, 2, 3], ""night"": 1}",False,2,330,49,2,49,332
+fog,GCLP,"{""event"": ""V1500"", ""months"": [10, 11, 12, 1, 2, 3], ""night"": 1}",False,1,331,49,1,50,332
+fog,GCTS,"{""event"": ""V1500"", ""months"": [10, 11, 12, 1, 2, 3], ""night"": 1}",False,2,330,49,2,49,332
+fog,GCXO,"{""event"": ""V1500"", ""months"": [10, 11, 12, 1, 2, 3], ""night"": 1}",True,58,274,49,34,17,332
+fog,LEVC,"{""event"": ""V1500"", ""months"": [10, 11, 12, 1, 2, 3], ""night"": 1}",False,2,330,49,2,49,332
+fog,LEBB,"{""event"": ""V1500"", ""months"": [10, 11, 12, 1, 2, 3], ""night"": 1}",False,10,321,49,7,44,331
+fog,LEIB,"{""event"": ""V1500"", ""months"": [10, 11, 12, 1, 2, 3], ""night"": 1}",False,8,324,49,8,43,332
+fog,LEBL,"{""event"": ""V800"", ""months"": [10, 11, 12, 1, 2, 3], ""night"": 1}",False,6,326,49,4,47,332
+fog,LEPA,"{""event"": ""V800"", ""months"": [10, 11, 12, 1, 2, 3], ""night"": 1}",False,17,315,49,11,40,332
+fog,LEAL,"{""event"": ""V800"", ""months"": [10, 11, 12, 1, 2, 3], ""night"": 1}",False,1,331,49,1,50,332
+fog,GCLP,"{""event"": ""V800"", ""months"": [10, 11, 12, 1, 2, 3], ""night"": 1}",False,0,332,49,0,51,332
+fog,GCTS,"{""event"": ""V800"", ""months"": [10, 11, 12, 1, 2, 3], ""night"": 1}",False,1,331,49,1,50,332
+fog,GCXO,"{""event"": ""V800"", ""months"": [10, 11, 12, 1, 2, 3], ""night"": 1}",True,44,288,49,29,22,332
+fog,LEVC,"{""event"": ""V800"", ""months"": [10, 11, 12, 1, 2, 3], ""night"": 1}",False,1,331,49,1,50,332
+fog,LEBB,"{""event"": ""V800"", ""months"": [10, 11, 12, 1, 2, 3], ""night"": 1}",False,6,325,49,6,45,331
+fog,LEIB,"{""event"": ""V800"", ""months"": [10, 11, 12, 1, 2, 3], ""night"": 1}",False,5,327,49,5,46,332

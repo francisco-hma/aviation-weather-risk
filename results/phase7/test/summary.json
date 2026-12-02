@@ -1,0 +1,48 @@
+{
+ "frozen_sha256": "2aee8be0284e9f90aad6fda4cb3250348e863c1a91363096e2942fb518e47f35",
+ "which": "main",
+ "predictions_sha256": "6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2",
+ "labels_sha256": "a22e7fec0766b96ab172451dc3969a52b2c13c674c1632e70d18362d3d221780",
+ "n_cases": {
+  "wind": 475684,
+  "fog": 12554
+ },
+ "reportable": {
+  "wind": "8 de 10",
+  "fog": "2 de 9"
+ },
+ "principal": {
+  "principal.wind.transfer": "peor",
+  "principal.wind.improvement": "demostrado",
+  "principal.fog.transfer": "no demostrado",
+  "principal.fog.improvement": "demostrado"
+ },
+ "served": {
+  "fog": {
+   "A0": 8,
+   "B": 1
+  },
+  "wind": {
+   "A0": 7,
+   "B": 3
+  }
+ },
+ "bootstrap": {
+  "n_boot": 10000,
+  "n_boot_se": 2000,
+  "seed": 20261201,
+  "block_days": 7,
+  "block_days_sensitivity": 14,
+  "test_anchor": "2025-01-01T00:00:00+00:00",
+  "validation_anchor": "2023-01-01T00:00:00+00:00",
+  "ci": 0.95,
+  "power": 0.8,
+  "prospective_blocks": 46
+ },
+ "e1": {
+  "n_files": 114,
+  "n_unmatched": 0,
+  "sensitivity_required": false,
+  "table_sha256": "b47bcee248251586cdc87faa6a6626ddc409119c042af5e5fda56353b80ad0e1"
+ }
+}

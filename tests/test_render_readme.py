@@ -18,8 +18,9 @@ sys.path.insert(0, str(REPO / "scripts"))
 import render_readme as R  # noqa: E402
 
 pytestmark = pytest.mark.skipif(
-    not all((r / "summary.json").is_file() for r in (R.RES, R.RES2, R.RES3, R.RES5, R.RES6, R.RES6 / "iagos", R.RES6 / "opensky")),
-    reason="no phase-1/3/5/6 results")
+    not all((r / "summary.json").is_file() for r in (R.RES, R.RES2, R.RES3, R.RES5, R.RES6, R.RES6 / "iagos", R.RES6 / "opensky",
+                                                      R.RES7 / "test")),
+    reason="no phase-1/3/5/6/7 results")
 
 READMES = {"en": R.REPO / "README.md", "es": R.README_ES}
 
@@ -53,7 +54,7 @@ def test_both_readmes_share_figures_links_and_regions():
 def test_generated_blocks_carry_the_same_decimals_in_both_languages():
     exp = R.expected(R.load())
     dec = lambda t: re.findall(r"[-+]?\d+\.\d+", t)  # noqa: E731
-    for name in ("key-results", "status", "phase3", "phase4", "phase5", "phase6"):
+    for name in ("key-results", "status", "phase3", "phase4", "phase5", "phase6", "airports"):
         assert dec(exp["en"][1][name]) == dec(exp["es"][1][name]), name
     for key, val in exp["en"][0].items():
         assert dec(val) == dec(exp["es"][0][key]), key
@@ -109,6 +110,52 @@ def test_phase2_status_row_and_block():
         assert cond in row and "docs/phase2_results.md" in row
         block = exp[lang][1]["phase2"]
         assert cond in block and "L1c" in block and "docs/phase2_results.md" in block
+
+
+def test_airports_headlines_as_declared():
+    """Phase 7 (closed 2025+ test): the four headlines, as declared, with their denominators."""
+    d = R.load()
+    pr = {(h["hazard"], h["kind"]): h for h in R._p7_principal(d)}
+    assert [pr[k]["reading"] for k in (("wind", "transfer"), ("wind", "improvement"), ("fog", "transfer"), ("fog", "improvement"))] \
+        == ["peor", "demostrado", "no demostrado", "demostrado"]
+    assert pr[("wind", "transfer")]["est"] == "-0.41 [-1.11, -0.12]" and pr[("wind", "improvement")]["est"] == "+0.63 [+0.35, +1.30]"
+    assert pr[("fog", "transfer")]["est"] == "-0.001 [-0.066, +0.053]" and pr[("fog", "improvement")]["est"] == "+0.114 [+0.063, +0.182]"
+    assert pr[("wind", "transfer")]["k_of_n"] == "8 de 10" and pr[("fog", "transfer")]["k_of_n"] == "2 de 9"
+    assert R._p7_reportable(d, "fog") == ["LEPA", "GCXO"]
+    for lang, of in (("en", "8 of 10"), ("es", "8 de 10")):
+        assert of in R.p7_headline_table(d, lang)
+
+
+def test_airports_served_and_means_agree_with_headlines():
+    d = R.load()
+    sw, sf = R._p7_served(d, "wind"), R._p7_served(d, "fog")
+    assert list(sw[sw["served"] == "B"]["icao"]) == ["LEPA", "LEZL", "LEBB"] and list(sf[sf["served"] == "B"]["icao"]) == ["GCXO"]
+    # the headline means are the means of the published per-airport BSS over the reportable airports
+    for hz, s in (("wind", sw), ("fog", sf)):
+        rep = s[s["icao"].isin(R._p7_reportable(d, hz))]
+        r = R._p7_row(d, f"principal.{hz}.transfer")
+        assert abs(rep["bss_A0"].mean() - r["estimate"]) < 1e-9
+        r = R._p7_row(d, f"principal.{hz}.improvement")
+        assert abs((rep["bss_B"] - rep["bss_A0"]).mean() - r["estimate"]) < 1e-9
+    assert R._p7_drag(d)["icaos"] == ["GCLP", "GCXO"]
+    # the three seals of an airport are paired on the same cases
+    for hz in ("wind", "fog"):
+        for i in R._p7_served(d, hz)["icao"]:
+            assert len({int(R._p7_pair(d, hz, i, p)["n_cases"]) for p in ("A0-C", "B-C", "B-A0")}) == 1
+
+
+def test_airports_note_and_limitations_are_present():
+    d = R.load()
+    served = R.p7_served_block(d)
+    assert "serves A0 at GCLP and GCXO (wind)" in served and "demonstrably worse than climatology" in served
+    assert "post-hoc" in served and "not changed after the opening" in served
+    lim = R.p7_limits_block(d)
+    for needle in ("only 2 of 9", "GCLP (-1.70) and GCXO (-2.69)", "-1052.46", "GCRR", "2026 AIP", "latency", "IFS gust",
+                   "annulled", "114 of 114 files equal, 0 unmatched", "Validation figures are not quoted"):
+        assert needle in lim, needle
+    for lang in ("en", "es"):
+        block = R.p7_readme_block(d, lang)
+        assert "docs/airports_results.md" in block and "post-hoc" in block
 
 
 def test_erratum_block_comes_from_results():

@@ -203,6 +203,30 @@ Una estela persistente solo se mantiene donde el aire está sobresaturado respec
 Detalles, limitaciones y reproducción: [`docs/contrails.md`](docs/contrails.md) (paso 1), [`docs/contrails_iagos.md`](docs/contrails_iagos.md) (paso 2) y [`docs/contrails_opensky.md`](docs/contrails_opensky.md) (paso 3).
 <!-- END phase6 -->
 
+## Qué aportan los nuevos aeropuertos españoles (test cerrado 2025+)
+
+<!-- BEGIN airports -->
+Los aeropuertos españoles añadidos después de la fase 1 (diez en viento, nueve en niebla) se puntuaron en un test cerrado de 2025 a 2026, abierto una sola vez. Cuatro titulares declarados de antemano, con corrección de Holm. Casos del test sellado: viento 475 684, niebla 12 554.
+
+| Peligro | Titular | Estimación | Intervalo al 95 % (nominal, sin corregir) | p de Holm | Lectura | Aeropuertos reportables |
+|---|---|---|---|---|---|---|
+| Viento | Transferencia: BSS medio de A0 frente a la climatología C | -0.41 | [-1.11, -0.12] | 0.0030 | «peor» | 8 de 10 |
+| Viento | Mejora: BSS(B) - BSS(A0) medio | +0.63 | [+0.35, +1.30] | 0.0004 | «demostrado» | 8 de 10 |
+| Niebla | Transferencia: BSS medio de A0 frente a la climatología C | -0.001 | [-0.066, +0.053] | 0.9310 | «no demostrado» | 2 de 9 |
+| Niebla | Mejora: BSS(B) - BSS(A0) medio | +0.114 | [+0.063, +0.182] | 0.0004 | «demostrado» | 2 de 9 |
+
+Las lecturas son las etiquetas declaradas de antemano: «demostrado» (p corregido por Holm de 0.05 o menos, estimación del lado bueno), «peor» (lo mismo, del lado malo), «no demostrado» (lo demás) y «n/r» (celda por debajo de la muestra mínima, p = 1). BSS es el Brier skill score frente a la climatología; A0 es el procedimiento de la fase 1 y B el nuevo modelo global. El intervalo es un bootstrap por bloques de 7 días y no decide la lectura.
+
+**Limitaciones, primero:**
+
+- *En niebla solo hay 2 de 9 aeropuertos reportables* (LEPA, GCXO): el resto no llega a la muestra mínima de noches con y sin niebla.
+- *En viento A0 no transfiere a las Canarias con alisio.* La media de BSS de A0 frente a C la arrastran GCLP -1.70, GCXO -2.69; sin ellos, la media descriptiva de los otros 6 es +0.18.
+- *La regla congelada sirve A0 en GCLP y GCXO (viento), donde A0 es demostrablemente peor que la climatología.* Es una consecuencia de la regla, que no se cambia tras abrir el test; qué hacer en el panel queda como decisión pendiente, marcada como post-hoc.
+- Se sirve B en LEPA, LEZL, LEBB (viento) y en GCXO (niebla); A0 en el resto.
+
+Tabla completa por aeropuerto, resto de limitaciones (lista que no es el top 12, AIP de 2026 aplicado hacia atrás, latencia de METAR asumida, dependencia de la ráfaga IFS, intento de apertura anulado antes del sellado) y desviaciones: [`docs/airports_results.md`](docs/airports_results.md); diseño: [`docs/airports_protocol.md`](docs/airports_protocol.md).
+<!-- END airports -->
+
 ## Datos
 
 | Fuente | Uso | Licencia |

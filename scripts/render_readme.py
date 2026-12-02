@@ -1,4 +1,4 @@
-"""Fill every number in README.md, README.es.md and docs/crosswind.md from results/.
+"""Fill every number in README.md, README.es.md, docs/crosswind.md and docs/airports_results.md from results/.
 
 The Markdown files are their own templates. Generated parts are delimited by HTML
 comments, invisible on GitHub:
@@ -42,7 +42,7 @@ RES3 = REPO / "results" / "phase3"
 RES5 = REPO / "results" / "phase5"
 RES6 = REPO / "results" / "phase6"
 README_ES = REPO / "README.es.md"
-TARGETS = [REPO / "README.md", README_ES, REPO / "docs" / "crosswind.md"]
+TARGETS = [REPO / "README.md", README_ES, REPO / "docs" / "crosswind.md", REPO / "docs" / "airports_results.md"]
 
 
 def lang_of(path: Path) -> str:
@@ -134,6 +134,7 @@ def load() -> dict:
                          "opened": json.loads((RES6 / "iagos" / "opened.json").read_text())},
                "opensky": {"summary": json.loads((RES6 / "opensky" / "summary.json").read_text()),
                            "boot": pd.read_csv(RES6 / "opensky" / "hour_bootstrap.csv")}}
+    d["p7"] = load_p7()  # results/phase7: the closed 2025+ test of the Spanish airports
     return d
 
 
@@ -1098,6 +1099,388 @@ def erratum_block(d: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+# --------------------------------------------------------------------------- phase 7: the Spanish airports, closed 2025+ test
+# Every figure comes from results/phase7/test/ (summary.json, contrasts.csv, served.csv, cells.csv,
+# e1_quarantine_gefs.csv), results/phase7/test_opened.json, results/phase7/test_reservations_annulled.json and
+# results/phase7/g0/event_assignment.csv (effective event). Nothing is recomputed that changes a published number;
+# the only arithmetic is a descriptive mean of published per-airport BSS (checked against the headline in the tests).
+RES7 = REPO / "results" / "phase7"
+P7_WIND_MAIN = '{"event": "main"}'
+P7_FOG_MAIN = '{"event": "V800", "night": 1}'
+P7_LABEL = {"demostrado": "«demostrado»", "peor": "«peor»", "no demostrado": "«no demostrado»",
+            "n/r": "«n/r»", "no aplica": "«no aplica»"}
+
+
+def load_p7() -> dict:
+    t = RES7 / "test"
+    return {"summary": json.loads((t / "summary.json").read_text()),
+            "contrasts": pd.read_csv(t / "contrasts.csv"),
+            "served": pd.read_csv(t / "served.csv"),
+            "cells": pd.read_csv(t / "cells.csv"),
+            "e1": pd.read_csv(t / "e1_quarantine_gefs.csv"),
+            "opened": json.loads((RES7 / "test_opened.json").read_text()),
+            "annulled": json.loads((RES7 / "test_reservations_annulled.json").read_text()),
+            "events": pd.read_csv(RES7 / "g0" / "event_assignment.csv").set_index("icao")}
+
+
+def _p7_of(s: str, lang: str) -> str:
+    """'8 de 10' (summary.json) -> '8 of 10' / '8 de 10'."""
+    k, n = re.fullmatch(r"(\d+) de (\d+)", s).groups()
+    return f"{k} {'de' if lang == 'es' else 'of'} {n}"
+
+
+def _p7_row(d: dict, cid: str) -> pd.Series:
+    c = d["p7"]["contrasts"]
+    r = c[c["contrast_id"] == cid]
+    if len(r) != 1:
+        raise KeyError(f"phase 7 contrast {cid}: {len(r)} rows")
+    return r.iloc[0]
+
+
+def _p7_est(r: pd.Series, prec: int) -> str:
+    return f"{r['estimate']:+.{prec}f} [{r['ci_lo']:+.{prec}f}, {r['ci_hi']:+.{prec}f}]"
+
+
+def _p7_cell(d: dict, hazard: str, icao: str) -> pd.Series:
+    c = d["p7"]["cells"]
+    sub = P7_WIND_MAIN if hazard == "wind" else P7_FOG_MAIN
+    r = c[(c["hazard"] == hazard) & (c["icao"] == icao) & (c["subset"] == sub)]
+    if len(r) != 1:
+        raise KeyError(f"phase 7 cell {hazard}/{icao}: {len(r)} rows")
+    return r.iloc[0]
+
+
+def _p7_served(d: dict, hazard: str) -> pd.DataFrame:
+    s = d["p7"]["served"]
+    return s[s["hazard"] == hazard].reset_index(drop=True)
+
+
+def _p7_reportable(d: dict, hazard: str) -> list[str]:
+    s = _p7_served(d, hazard)
+    return [i for i in s["icao"] if bool(_p7_cell(d, hazard, i)["reportable"])]
+
+
+def _p7_principal(d: dict) -> list[dict]:
+    """The four declared headlines, in the declared order."""
+    rep = d["p7"]["summary"]["reportable"]
+    out = []
+    for hz, prec in (("wind", 2), ("fog", 3)):
+        for kind in ("transfer", "improvement"):
+            r = _p7_row(d, f"principal.{hz}.{kind}")
+            out.append({"hazard": hz, "kind": kind, "r": r, "est": _p7_est(r, prec), "p": f"{r['p_adj']:.4f}",
+                        "reading": str(r["verdict"]), "k_of_n": rep[hz], "prec": prec,
+                        "same14": str(r["verdict"]) == str(r["verdict_14d"])})
+    return out
+
+
+P7_TXT = {
+    "en": {"hz": {"wind": "Wind", "fog": "Fog"},
+           "kind": {"transfer": "Transfer: mean BSS of A0 against climatology C",
+                    "improvement": "Improvement: mean BSS(B) - BSS(A0)"},
+           "head": "| Hazard | Headline | Estimate | 95 % interval (nominal, uncorrected) | Holm p | Reading | Reportable airports |\n"
+                   "|---|---|---|---|---|---|---|\n",
+           "legend": ("Readings are the labels declared in advance: «demostrado» (Holm-corrected p of 0.05 or less, estimate on the "
+                      "good side), «peor» (the same, on the bad side), «no demostrado» (anything else) and «n/r» (cell below the "
+                      "minimum sample, p = 1). BSS is the Brier skill score against climatology; A0 is the phase-1 procedure and "
+                      "B the new global model. The interval is a 7-day block bootstrap and does not decide the reading."),
+           "reportable": "reportable"},
+    "es": {"hz": {"wind": "Viento", "fog": "Niebla"},
+           "kind": {"transfer": "Transferencia: BSS medio de A0 frente a la climatología C",
+                    "improvement": "Mejora: BSS(B) - BSS(A0) medio"},
+           "head": "| Peligro | Titular | Estimación | Intervalo al 95 % (nominal, sin corregir) | p de Holm | Lectura | Aeropuertos reportables |\n"
+                   "|---|---|---|---|---|---|---|\n",
+           "legend": ("Las lecturas son las etiquetas declaradas de antemano: «demostrado» (p corregido por Holm de 0.05 o menos, "
+                      "estimación del lado bueno), «peor» (lo mismo, del lado malo), «no demostrado» (lo demás) y «n/r» (celda por "
+                      "debajo de la muestra mínima, p = 1). BSS es el Brier skill score frente a la climatología; A0 es el "
+                      "procedimiento de la fase 1 y B el nuevo modelo global. El intervalo es un bootstrap por bloques de 7 días y "
+                      "no decide la lectura."),
+           "reportable": "reportables"},
+}
+
+
+def p7_headline_table(d: dict, lang: str = "en") -> str:
+    t = P7_TXT[lang]
+    rows = []
+    for h in _p7_principal(d):
+        r = h["r"]
+        lo, hi = (f"{r['ci_lo']:+.{h['prec']}f}", f"{r['ci_hi']:+.{h['prec']}f}")
+        rows.append(f"| {t['hz'][h['hazard']]} | {t['kind'][h['kind']]} | {r['estimate']:+.{h['prec']}f} "
+                    f"| [{lo}, {hi}] | {h['p']} | {P7_LABEL[h['reading']]} | {_p7_of(h['k_of_n'], lang)} |")
+    return t["head"] + "\n".join(rows) + "\n"
+
+
+def _p7_drag(d: dict) -> dict:
+    """Wind: the reportable airports where A0 is 'peor' than climatology, and the descriptive mean of the rest."""
+    s = _p7_served(d, "wind")
+    rep = _p7_reportable(d, "wind")
+    s = s[s["icao"].isin(rep)]
+    worse = s[s["verdict_A0_C"] == "peor"]
+    rest = s[s["verdict_A0_C"] != "peor"]
+    return {"icaos": list(worse["icao"]), "bss": dict(zip(worse["icao"], worse["bss_A0"])),
+            "rest_mean": float(rest["bss_A0"].mean()), "n_rest": len(rest)}
+
+
+def _p7_pair(d: dict, hazard: str, icao: str, pair: str) -> pd.Series:
+    return _p7_row(d, f"seal.{hazard}.{icao}.{pair}")
+
+
+def p7_readme_block(d: dict, lang: str = "en") -> str:
+    """README section: the four declared headlines, the labels and the three limits that matter most."""
+    p7 = d["p7"]
+    fog_rep = _p7_reportable(d, "fog")
+    drag = _p7_drag(d)
+    sv_wind = _p7_served(d, "wind")
+    sv_fog = _p7_served(d, "fog")
+    b_wind = ", ".join(sv_wind[sv_wind["served"] == "B"]["icao"])
+    b_fog = ", ".join(sv_fog[sv_fog["served"] == "B"]["icao"])
+    a0_bad = [i for i in sv_wind[(sv_wind["served"] == "A0") & (sv_wind["verdict_A0_C"] == "peor")]["icao"]]
+    n_wind, n_fog = p7["summary"]["n_cases"]["wind"], p7["summary"]["n_cases"]["fog"]
+    fog_k = _p7_of(p7["summary"]["reportable"]["fog"], lang)
+    bss = ", ".join(f"{i} {drag['bss'][i]:+.2f}" for i in drag["icaos"])
+    head = p7_headline_table(d, lang) + "\n" + P7_TXT[lang]["legend"] + "\n\n"
+    if lang == "es":
+        return (
+            "Los aeropuertos españoles añadidos después de la fase 1 (diez en viento, nueve en niebla) se puntuaron en un test "
+            "cerrado de 2025 a 2026, abierto una sola vez. Cuatro titulares declarados de antemano, con corrección de Holm. "
+            f"Casos del test sellado: viento {nf(n_wind, lang)}, niebla {nf(n_fog, lang)}.\n\n" + head
+            + "**Limitaciones, primero:**\n\n"
+            f"- *En niebla solo hay {fog_k} aeropuertos reportables* ({', '.join(fog_rep)}): el resto no llega a la muestra "
+            "mínima de noches con y sin niebla.\n"
+            f"- *En viento A0 no transfiere a las Canarias con alisio.* La media de BSS de A0 frente a C la arrastran {bss}; "
+            f"sin ellos, la media descriptiva de los otros {drag['n_rest']} es {drag['rest_mean']:+.2f}.\n"
+            f"- *La regla congelada sirve A0 en {' y '.join(a0_bad)} (viento), donde A0 es demostrablemente peor que la "
+            "climatología.* Es una consecuencia de la regla, que no se cambia tras abrir el test; qué hacer en el panel queda "
+            "como decisión pendiente, marcada como post-hoc.\n"
+            f"- Se sirve B en {b_wind} (viento) y en {b_fog} (niebla); A0 en el resto.\n\n"
+            "Tabla completa por aeropuerto, resto de limitaciones (lista que no es el top 12, AIP de 2026 aplicado hacia atrás, "
+            "latencia de METAR asumida, dependencia de la ráfaga IFS, intento de apertura anulado antes del sellado) y "
+            "desviaciones: [`docs/airports_results.md`](docs/airports_results.md); diseño: "
+            "[`docs/airports_protocol.md`](docs/airports_protocol.md).\n")
+    return (
+        "The Spanish airports added after phase 1 (ten for wind, nine for fog) were scored on a closed 2025-2026 test, "
+        "opened once. Four headlines declared in advance, Holm-corrected. "
+        f"Cases of the sealed test: wind {nf(n_wind, lang)}, fog {nf(n_fog, lang)}.\n\n" + head
+        + "**Limitations, first:**\n\n"
+        f"- *In fog only {fog_k} airports are reportable* ({', '.join(fog_rep)}): the rest do not reach the minimum sample of "
+        "nights with and without fog.\n"
+        f"- *In wind, A0 does not transfer to the trade-wind Canary Islands.* The mean BSS of A0 against C is dragged down by "
+        f"{bss}; without them, the descriptive mean of the other {drag['n_rest']} is {drag['rest_mean']:+.2f}.\n"
+        f"- *The frozen rule serves A0 at {' and '.join(a0_bad)} (wind), where A0 is demonstrably worse than climatology.* It is a "
+        "consequence of the rule, which is not changed after the opening; what to do in the panel is a pending decision, "
+        "marked post-hoc.\n"
+        f"- B is served at {b_wind} (wind) and {b_fog} (fog); A0 everywhere else.\n\n"
+        "Full per-airport table, the other limitations (list that is not the top 12, 2026 AIP applied backwards, assumed METAR "
+        "latency, dependence on the IFS gust, opening attempt annulled before the seal) and deviations: "
+        "[`docs/airports_results.md`](docs/airports_results.md); design: "
+        "[`docs/airports_protocol.md`](docs/airports_protocol.md).\n")
+
+
+def _join_and(xs: list[str]) -> str:
+    return ", ".join(xs[:-1]) + " and " + xs[-1] if len(xs) > 1 else xs[0]
+
+
+def p7_limits_block(d: dict) -> str:
+    p7 = d["p7"]
+    s = p7["summary"]
+    drag = _p7_drag(d)
+    fog_rep = _p7_reportable(d, "fog")
+    fog_cell = _p7_cell(d, "fog", "GCLP")
+    sv_fog = _p7_served(d, "fog").set_index("icao")
+    gclp = sv_fog.loc["GCLP"]
+    ev = p7["events"]
+    aip_icaos = [i for i in ev.index if str(ev.loc[i, "evento_efectivo"]).startswith("aip_")]
+    ann = p7["annulled"][0]
+    k_fog = _p7_of(s["reportable"]["fog"], "en")
+    bss = " and ".join(f"{i} ({drag['bss'][i]:+.2f})" for i in drag["icaos"])
+    e1 = p7["e1"]
+    return (
+        f"1. **Fog: only {k_fog} airports are reportable** ({' and '.join(fog_rep)}). Every other fog cell is below the minimum "
+        "sample (20 nights with and 20 without the event, 30 blocks, 10 weeks with and 10 without) and is shown as «n/r», "
+        "without a p-value. The fog headlines are therefore means over two airports, and the fog verdicts say little about the "
+        f"other {int(s['reportable']['fog'].split(' de ')[1]) - len(fog_rep)}.\n"
+        f"2. **In wind, the mean BSS of A0 against C is dragged down by {bss}.** The phase-1 procedure does not transfer to the "
+        "Canary Islands with the trade wind. Without them the descriptive arithmetic mean of the other "
+        f"{drag['n_rest']} reportable airports is {drag['rest_mean']:+.2f} (published per-airport BSS, no interval, not a "
+        "test). The frozen rule therefore serves A0 at these two airports (see «What is served»).\n"
+        f"3. **GCLP, fog: the extreme BSS values (A0 {gclp['bss_A0']:+.2f}, B {gclp['bss_B']:+.2f}) come from an almost "
+        f"empty event class** ({int(fog_cell['units_with'])} nights with the event of {int(fog_cell['n_cases'])} cases), and the cell is "
+        "«n/r». They are shown in the table with an asterisk and are not to be read; the same holds for every starred value.\n"
+        "4. **The airport list is not the 2025 top 12 of Aena.** Lanzarote (GCRR, 11th) is not in it and Bilbao (LEBB, 13th) "
+        "is; the frozen list is kept and published as «12 of the first 14» (amendment E-2, "
+        "[`sources_phase7_airports.md`](sources_phase7_airports.md)). LEMD and LEMG are prospective only and are not part "
+        "of this test.\n"
+        f"5. **The 2026 AIP is applied backwards.** The effective event of {_join_and(aip_icaos)} comes from the AIP rules "
+        "in force in November 2026, applied to the whole period including the cases before they were published; "
+        "editions are not reconstructed.\n"
+        "6. **METAR latency is assumed, not measured.** The METAR used as input of the arms are read with an assumed 10-minute "
+        "latency after the observation time (plan section 2.3); the archive gives observation times, not arrival times. The "
+        "assumed availability is stored per case and checked against the case availability.\n"
+        "7. **Dependence on the IFS gust.** As in phases 1 and 2, the wind results inherit the dependence on the IFS ensemble "
+        "gust being available ([`phase2_results.md`](phase2_results.md)).\n"
+        f"8. **An opening attempt was annulled before the seal, with no label read.** Reserved {ann['opened_utc']}, annulled "
+        f"{ann['annulled_utc']} (`{ann['annul_reason']}`: the reader did not look for the months of the LEZL fog ensemble that "
+        "phase 3 had left in place). No prediction was sealed. The freeze was renewed with this reason and the test was "
+        f"then opened once ({p7['opened']['opened_utc']}, status `{p7['opened']['status']}`). Record: "
+        "`results/phase7/test_reservations_annulled.json`.\n"
+        f"9. **E-1, quarantined GEFS copies.** The {len(e1)} Kaggle copies of GEFS 2026-06 to 2026-11 differ byte by byte "
+        "from the custodied Mac copies, but they agree in values: "
+        f"{int((e1['status'] == 'equal').sum())} of {len(e1)} files equal, {s['e1']['n_unmatched']} unmatched, the maximum "
+        f"absolute difference of the used variables is {e1['max_abs_diff_used'].max():.1f}. The Kaggle sensitivity was "
+        f"{'required' if s['e1']['sensitivity_required'] else 'not required'}. Table: "
+        "`results/phase7/test/e1_quarantine_gefs.csv`.\n"
+        "10. **LEZL in fog is descriptive.** It is a fog training airport of phase 3 (labels seen in training); it is outside "
+        "every family, mean and table of this test, and no figure for it is published here.\n"
+        "11. **Validation figures are not quoted.** The 2023-2024 validation (model selection, minimum detectable effect) was "
+        "used to choose and to plan; it is not a result and none of its figures appears in this document.\n"
+        "12. **Case coverage per arm** is not published in the result files used here. What is published: every contrast of an "
+        "airport is paired on the same cases (the three seals of an airport carry the same case count).\n")
+
+
+def p7_headlines_block(d: dict) -> str:
+    s = d["p7"]["summary"]
+    b = s["bootstrap"]
+    lines = [p7_headline_table(d, "en"), P7_TXT["en"]["legend"] + "\n"]
+    pr = {(h["hazard"], h["kind"]): h for h in _p7_principal(d)}
+    for hz in ("wind", "fog"):
+        t, i = pr[(hz, "transfer")], pr[(hz, "improvement")]
+        lines.append(
+            f"- **{P7_TXT['en']['hz'][hz]}, {_p7_of(t['k_of_n'], 'en')} airports reportable** "
+            f"({nf(int(t['r']['n_cases']))} paired cases). Transfer (A0 − C): {t['est']}, "
+            f"Holm p {t['p']}, {P7_LABEL[t['reading']]}. Improvement (B − A0): {i['est']}, Holm p {i['p']}, "
+            f"{P7_LABEL[i['reading']]}. The airports in the mean: {t['r']['units']}.")
+    same = all(h["same14"] for h in _p7_principal(d))
+    lines.append("")
+    lines.append(
+        f"Bootstrap: {nf(b['n_boot'])} resamples, seed {b['seed']}, blocks of {b['block_days']} days anchored at "
+        f"{b['test_anchor'][:10]}; the {b['block_days_sensitivity']}-day block sensitivity "
+        f"{'gives the same reading in the four headlines' if same else 'changes a headline reading (see the table)'}. "
+        "A0 in wind is the phase-1 pooled IFS + GEFS ensemble with the «procedimiento congelado con adaptación causal de 90 "
+        "días»; its sensitivity without the correction is in the secondary table below. B is the global model chosen on "
+        "validation (wind V5; fog N7), applied at every airport.")
+    return "\n".join(lines) + "\n"
+
+
+def _p7_airport_table(d: dict, hazard: str) -> str:
+    p7 = d["p7"]
+    sv = _p7_served(d, hazard)
+    unit = "hours" if hazard == "wind" else "nights"
+    ev_col = "Effective event" if hazard == "wind" else "Event"
+    head = (f"| Airport | {ev_col} | Cases | {unit.capitalize()} with / without event | Reportable | A0 − C | B − C | B − A0 "
+            "| BSS A0 | BSS B | Served | Why B is not served |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n")
+    rows = []
+    for _, r in sv.iterrows():
+        i = r["icao"]
+        c = _p7_cell(d, hazard, i)
+        rep = bool(c["reportable"])
+        star = "" if rep else " *"
+        ev = f"`{p7['events'].loc[i, 'evento_efectivo']}`" if hazard == "wind" else "`V800`"
+        v = [P7_LABEL[str(_p7_pair(d, hazard, i, pair)["verdict"])] for pair in ("A0-C", "B-C", "B-A0")]
+        served = str(r["served"]) + (" (B candidate)" if str(r["candidate"]) == "B" else "")
+        why = "-" if str(r["served"]) == "B" else str(r["reasons"]).replace(" - ", " − ")
+        rows.append(f"| {i} | {ev} | {nf(int(c['n_cases']))} | {nf(int(c['units_with']))} / {nf(int(c['units_without']))} "
+                    f"| {'yes' if rep else 'no'} | {v[0]} | {v[1]} | {v[2]} | {r['bss_A0']:+.3f}{star} | {r['bss_B']:+.3f}{star} "
+                    f"| {served} | {why} |")
+    return head + "\n".join(rows) + "\n"
+
+
+def p7_tables_block(d: dict) -> str:
+    n_w, n_f = (len(_p7_served(d, h)) for h in ("wind", "fog"))
+    rep_w, rep_f = (len(_p7_reportable(d, h)) for h in ("wind", "fog"))
+    return (
+        f"**Wind** ({n_w} airports, {rep_w} reportable; headline event: the effective event of each airport; `aip_*` is the "
+        "airport's own AIP rule, `comun_20_10` the common indicator of 20 kt crosswind or 10 kt tailwind):\n\n"
+        + _p7_airport_table(d, "wind")
+        + f"\n**Fog** ({n_f} airports, {rep_f} reportable; headline event V800 on night N1; LEZL is descriptive and is not here):\n\n"
+        + _p7_airport_table(d, "fog")
+        + "\n\\* Cell «n/r» (below the minimum sample): the BSS is shown because it is in `served.csv` and is not to be read. "
+        "A0 − C, B − C and B − A0 are the Brier-score seals of each airport (Holm over 30 wind and 27 fog contrasts, 7-day "
+        "blocks); a negative difference favours the first model. «Cases» are paired cases of the headline event; the "
+        "same cases are used by the three seals. The full contrasts, with estimates and intervals, are in "
+        "`results/phase7/test/contrasts.csv`.\n")
+
+
+def p7_served_block(d: dict) -> str:
+    s = d["p7"]["summary"]
+    sv_w, sv_f = _p7_served(d, "wind"), _p7_served(d, "fog")
+    by = lambda sv, m: ", ".join(sv[sv["served"] == m]["icao"])  # noqa: E731
+    n = lambda sv, m: int((sv["served"] == m).sum())  # noqa: E731
+    assert s["served"]["wind"] == {"A0": n(sv_w, "A0"), "B": n(sv_w, "B")}
+    assert s["served"]["fog"] == {"A0": n(sv_f, "A0"), "B": n(sv_f, "B")}
+    bad = sv_w[(sv_w["served"] == "A0") & (sv_w["verdict_A0_C"] == "peor")]
+    items = []
+    for _, r in bad.iterrows():
+        a = _p7_pair(d, "wind", r["icao"], "A0-C")
+        bc = _p7_pair(d, "wind", r["icao"], "B-C")
+        ba = _p7_pair(d, "wind", r["icao"], "B-A0")
+        items.append(
+            f"{r['icao']}: A0 − C {a['estimate']:+.4f} [{a['ci_lo']:+.4f}, {a['ci_hi']:+.4f}] in Brier score, Holm p "
+            f"{a['p_adj']:.4f}, {P7_LABEL[str(a['verdict'])]}; BSS of A0 {r['bss_A0']:+.2f}; B − A0 {P7_LABEL[str(ba['verdict'])]}, "
+            f"but B − C {P7_LABEL[str(bc['verdict'])]}, so the rule does not serve B")
+    return (
+        "The frozen rule (plan section 8.5, protocol section 4) serves B at an airport only if B − C and B − A0 are "
+        "«demostrado» and BSS(B) − BSS(A0) is at least 0.01 as a point estimate; otherwise it serves A0 and shows B as a "
+        f"candidate. Result: wind, B at {by(sv_w, 'B')} and A0 at {by(sv_w, 'A0')} ({n(sv_w, 'B')} B, {n(sv_w, 'A0')} A0); "
+        f"fog, B at {by(sv_f, 'B')} and A0 at {by(sv_f, 'A0')} ({n(sv_f, 'B')} B, {n(sv_f, 'A0')} A0). "
+        "In fog the comparison with X-I4-hgb does not decide (plan section 8.5).\n\n"
+        f"> **The frozen rule serves A0 at {' and '.join(bad['icao'])} (wind), where A0 is demonstrably worse than "
+        "climatology.**\n"
+        + "".join(f"> - {x}.\n" for x in items)
+        + ">\n> This is a consequence of the rule, which is not changed after the opening. What the panel does at these airports "
+        "is a pending decision, marked **post-hoc**: whatever is chosen after seeing these results is not a pre-declared "
+        "choice and will be labelled as such.\n")
+
+
+def p7_secondary_block(d: dict) -> str:
+    c = d["p7"]["contrasts"]
+    s = c[c["family"] == "secondary"]
+    s1 = s[s["contrast_id"].str.startswith("S1.")]
+    rest = s[~s["contrast_id"].str.startswith("S1.")]
+    na = rest[rest["verdict"] == "no aplica"]
+    shown = rest[rest["verdict"] != "no aplica"]
+    rows = []
+    for _, r in shown.iterrows():
+        if pd.isna(r["estimate"]):
+            est, p = "-", f"{r['p_adj']:.4f}"
+        else:
+            big = max(abs(r["estimate"]), abs(r["ci_lo"]), abs(r["ci_hi"]))
+            prec = 2 if big >= 0.5 else (3 if big >= 0.05 else 4)
+            est, p = _p7_est(r, prec), f"{r['p_adj']:.4f}"
+        note = str(r["note"]) if isinstance(r["note"], str) else ""
+        rows.append(f"| `{r['contrast_id']}` | {est} | {p} | {P7_LABEL[str(r['verdict'])]} | {nf(int(r['n_cases']))} | {note} |")
+    counts = s1["verdict"].value_counts().to_dict()
+    cnt = ", ".join(f"{P7_LABEL[k]} {counts[k]}" for k in ("demostrado", "peor", "no demostrado", "n/r") if k in counts)
+    wnc = shown[shown["contrast_id"] == "S4.wind.A0nocorr-C"].iloc[0]
+    return (
+        "Secondary contrasts S2 to S8 (closed list, Benjamini-Hochberg at q = 0.05 over 72 contrasts; the estimate is a "
+        "difference of BSS for the means and of Brier score for the rest, as in the plan; 95 % intervals nominal). "
+        f"The sensitivity of A0 in wind without the correction (S4) reads {P7_LABEL[str(wnc['verdict'])]} against climatology "
+        f"({_p7_est(wnc, 2)}).\n\n"
+        "| Contrast | Estimate | BH p | Reading | Cases | Note |\n|---|---|---|---|---|---|\n" + "\n".join(rows) + "\n\n"
+        f"{len(na)} secondary contrasts are «no aplica» (declared before the opening: B and the star are fitted on the effective "
+        "event only; no arm is predicted on fog night N2; no X-I4-hgb artefact), with p = 1. "
+        f"S1 (A0 − P and B − P per airport, {len(s1)} contrasts): {cnt}. "
+        "The two readings marked «sensible a la longitud de bloque» change with the 14-day block; the seal follows the 7-day "
+        "block.\n")
+
+
+def p7_provenance_block(d: dict) -> str:
+    s = d["p7"]["summary"]
+    o = d["p7"]["opened"]
+    return (
+        f"- Freeze: `{s['frozen_sha256'][:16]}...`; predictions `{s['predictions_sha256'][:16]}...`; labels "
+        f"`{s['labels_sha256'][:16]}...`. Opened once, {o['opened_utc']}, completed {o['completed_utc']}.\n"
+        f"- Cases of the sealed predictions: wind {nf(s['n_cases']['wind'])}, fog {nf(s['n_cases']['fog'])}.\n"
+        "- Inputs of this document: `results/phase7/test/` (`summary.json`, `contrasts.csv`, `served.csv`, `cells.csv`, "
+        "`e1_quarantine_gefs.csv`), `results/phase7/test_opened.json`, `results/phase7/test_reservations_annulled.json` and, "
+        "for the effective event, `results/phase7/g0/event_assignment.csv`.\n")
+
+
+def airports_blocks(d: dict) -> dict[str, str]:
+    return {"airports-limits": p7_limits_block(d), "airports-headlines": p7_headlines_block(d),
+            "airports-tables": p7_tables_block(d), "airports-served": p7_served_block(d),
+            "airports-secondary": p7_secondary_block(d), "airports-provenance": p7_provenance_block(d)}
+
+
 def blocks(d: dict, v: dict, lang: str = "en") -> dict[str, str]:
     b = {f"table:{k}": t + "\n" for k, t in d["tables"].items()}
     b["key-results"] = key_results(d, v, lang)
@@ -1108,6 +1491,8 @@ def blocks(d: dict, v: dict, lang: str = "en") -> dict[str, str]:
     b["phase5"] = phase5_block(d, lang)
     b["phase6"] = phase6_block(d, lang)
     b["erratum"] = erratum_block(d)
+    b["airports"] = p7_readme_block(d, lang)
+    b.update(airports_blocks(d))  # docs/airports_results.md (English only)
     return b
 
 

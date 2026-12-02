@@ -200,6 +200,30 @@ A persistent contrail lasts only where the air is ice-supersaturated (ISSR: rela
 Details, limitations and reproduction: [`docs/contrails.md`](docs/contrails.md) (step 1), [`docs/contrails_iagos.md`](docs/contrails_iagos.md) (step 2) and [`docs/contrails_opensky.md`](docs/contrails_opensky.md) (step 3).
 <!-- END phase6 -->
 
+## What the new Spanish airports add (closed 2025+ test)
+
+<!-- BEGIN airports -->
+The Spanish airports added after phase 1 (ten for wind, nine for fog) were scored on a closed 2025-2026 test, opened once. Four headlines declared in advance, Holm-corrected. Cases of the sealed test: wind 475,684, fog 12,554.
+
+| Hazard | Headline | Estimate | 95 % interval (nominal, uncorrected) | Holm p | Reading | Reportable airports |
+|---|---|---|---|---|---|---|
+| Wind | Transfer: mean BSS of A0 against climatology C | -0.41 | [-1.11, -0.12] | 0.0030 | «peor» | 8 of 10 |
+| Wind | Improvement: mean BSS(B) - BSS(A0) | +0.63 | [+0.35, +1.30] | 0.0004 | «demostrado» | 8 of 10 |
+| Fog | Transfer: mean BSS of A0 against climatology C | -0.001 | [-0.066, +0.053] | 0.9310 | «no demostrado» | 2 of 9 |
+| Fog | Improvement: mean BSS(B) - BSS(A0) | +0.114 | [+0.063, +0.182] | 0.0004 | «demostrado» | 2 of 9 |
+
+Readings are the labels declared in advance: «demostrado» (Holm-corrected p of 0.05 or less, estimate on the good side), «peor» (the same, on the bad side), «no demostrado» (anything else) and «n/r» (cell below the minimum sample, p = 1). BSS is the Brier skill score against climatology; A0 is the phase-1 procedure and B the new global model. The interval is a 7-day block bootstrap and does not decide the reading.
+
+**Limitations, first:**
+
+- *In fog only 2 of 9 airports are reportable* (LEPA, GCXO): the rest do not reach the minimum sample of nights with and without fog.
+- *In wind, A0 does not transfer to the trade-wind Canary Islands.* The mean BSS of A0 against C is dragged down by GCLP -1.70, GCXO -2.69; without them, the descriptive mean of the other 6 is +0.18.
+- *The frozen rule serves A0 at GCLP and GCXO (wind), where A0 is demonstrably worse than climatology.* It is a consequence of the rule, which is not changed after the opening; what to do in the panel is a pending decision, marked post-hoc.
+- B is served at LEPA, LEZL, LEBB (wind) and GCXO (fog); A0 everywhere else.
+
+Full per-airport table, the other limitations (list that is not the top 12, 2026 AIP applied backwards, assumed METAR latency, dependence on the IFS gust, opening attempt annulled before the seal) and deviations: [`docs/airports_results.md`](docs/airports_results.md); design: [`docs/airports_protocol.md`](docs/airports_protocol.md).
+<!-- END airports -->
+
 ## Data
 
 | Source | Use | Licence |
