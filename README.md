@@ -37,7 +37,23 @@ English | [Español](README.es.md)
 - **Conditions favourable to persistent contrails:** BSS +0.31 against Madrid radiosondes and +0.48 against IAGOS airliner humidity; no contrail is verified.
 <!-- END key-results -->
 
+<img src="docs/img/phase2_reliability_e3.png" width="640" alt="Reliability of the probability that the wind exceeds the AIP runway-configuration criterion at Madrid and Málaga: raw ensemble against post-processed models, phase-2 test years">
+
+*Wind beyond the AIP runway-configuration criterion (E3), phase-2 test years: the post-processed probabilities (orange, green) lie closer to the diagonal than the raw ensemble (blue), most visibly at Madrid.*
+
 The skill table by hazard, the verdicts of the rules declared in advance, per-airport results, the times each test was opened and the phase-by-phase record: [`docs/phases.md`](docs/phases.md#results-by-hazard).
+
+## How it works
+
+```mermaid
+flowchart LR
+  A["ECMWF IFS ENS + NOAA GEFS<br/>82 members, 00 UTC run"] --> B["Physics for each member<br/>by runway and by flight level"]
+  B --> C["Statistical post-processing<br/>raw → logistic / EMOS → network,<br/>chosen on validation"]
+  C --> D["Calibrated probability<br/>(experimental score for icing and turbulence)"]
+  D --> E["72-hour panel"]
+  O["Observations<br/>METAR, US pilot reports,<br/>radiosondes, IAGOS airliners"] -.-> V["Verification<br/>walk-forward, frozen tests,<br/>sealed prospective window"]
+  D -.-> V
+```
 
 ## Research contributions
 

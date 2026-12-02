@@ -306,6 +306,7 @@ def make_all(res: Path, img: Path) -> None:
     pit_histograms(_read(res, "pit.csv"), img / "phase2_pit.png", config)
     tails(_read(res, "tails.csv"), img / "phase2_tails.png", config)
     reliability(_read(res, "reliability.csv"), img / "phase2_reliability.png", config)
+    reliability(_read(res, "reliability.csv"), img / "phase2_reliability_e3.png", config, events=("E3",))  # README
     learning(_read(res, "learning_monthly.csv"), _read(res, "learning_curve.csv"), _read(res, "emos_step_response.csv"),
              img, config)
     importance(_read(res, "permutation_importance.csv"), img / "phase2_importance.png", config)

@@ -85,15 +85,15 @@ def test_language_switch_lines():
 
 def test_readme_layout_and_footer():
     """The front page, in order: title and badges, the three-line opener, the demo line, the animated tour and the key-results
-    figure, Key results, Research contributions, Limitations, How it is verified, Run it, Data and licences, Roadmap, About the
+    figure, Key results (with the wind reliability figure), How it works (one Mermaid diagram), Research contributions, Limitations, How it is verified, Run it, Data and licences, Roadmap, About the
     author, References and the closing line. Everything else (by airport, test openings, how it works, the panel, the layout)
     is in docs/phases*.md."""
     for path, footer, heads, tour, fig in (
             (READMES["en"], "Developed with the assistance of AI tools.",
-             ["Key results", "Research contributions", "Limitations", "How it is verified", "Run it", "Data and licences",
+             ["Key results", "How it works", "Research contributions", "Limitations", "How it is verified", "Run it", "Data and licences",
               "Conclusions and future work", "Roadmap", "About the author", "References"], "docs/img/panel_tour.gif", "docs/img/key_results.png"),
             (READMES["es"], "Desarrollado con la ayuda de herramientas de IA.",
-             ["Resultados principales", "Aportaciones", "Limitaciones", "Cómo se verifica", "Cómo ejecutarlo", "Datos y licencias",
+             ["Resultados principales", "Cómo funciona", "Aportaciones", "Limitaciones", "Cómo se verifica", "Cómo ejecutarlo", "Datos y licencias",
               "Conclusiones y trabajo futuro", "Hoja de ruta", "Sobre el autor", "Referencias"], "docs/img/panel_tour.es.gif", "docs/img/key_results.es.png")):
         text = path.read_text()
         assert text.rstrip().splitlines()[-1] == footer
@@ -104,7 +104,8 @@ def test_readme_layout_and_footer():
         assert "<!-- BEGIN demo -->" in top and "<!-- BEGIN badges -->" in top
         assert top.index("<!-- END demo -->") < top.index(tour) < top.index(fig), "demo line, then the tour, then the key-results figure"
         assert "docs/img/phase7_panel_summary.png" not in text  # the tour replaces the static summary image
-        assert "```mermaid" not in text and "What is original here" not in text and "Qué es aportación propia" not in text
+        assert text.count("```mermaid") == 1 and "docs/img/phase2_reliability_e3.png" in text  # one diagram, one reliability figure
+        assert "What is original here" not in text and "Qué es aportación propia" not in text
         # the sections that left the front page are linked, not lost
         assert "docs/phases" in text and ("#how-it-is-verified" in text or "#cómo-se-verifica" in text)
         # the short sections are short: the folded ones (data, references) are the only long blocks
