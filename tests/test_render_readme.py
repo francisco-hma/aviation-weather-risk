@@ -352,7 +352,9 @@ def test_author_section_and_contact_slot(monkeypatch):
         tail = text[text.index("\n## About the author" if path.name == "README.md" else "\n## Sobre el autor"):]
         for n in needles:
             assert n in tail.replace("\n", " ").replace("  ", " ") or n in tail, n
-        assert "LinkedIn" not in text and "TODO" not in text, "no placeholder shows until the profile address is set"
+        assert "TODO" not in text
+        assert ("LinkedIn" in tail) == bool(R.LINKEDIN_URL), "the LinkedIn link shows only when the profile address is set"
+    monkeypatch.setattr(R, "LINKEDIN_URL", None)
     assert "LinkedIn" not in R.overview_contact("en")
     monkeypatch.setattr(R, "LINKEDIN_URL", "https://www.linkedin.com/in/example")
     assert "[LinkedIn](https://www.linkedin.com/in/example)" in R.overview_contact("en")

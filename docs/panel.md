@@ -167,7 +167,7 @@ with the raw ensemble: it gives no probability of visibility. Sources: `results/
   the generator writes (page, assets, data by key) and runs the same privacy check as `check` before writing.
 - The site is written under `$AWR_DATA_DIR/panel/site/` (outside the repository); open `index.html`. The zip is written
   under `$AWR_DATA_DIR/panel/export/` and opens from a clean folder.
-- **Scheduling.** `scripts/launchd/com.francisco.awr-panel.plist` is a launchd **template that is not loaded**: install it with the
+- **Scheduling.** `scripts/launchd/com.francisco.awr-panel.plist` is a launchd **template** (installed on the author's Mac since 2026-12-02): install it with the
   `sed` given in its header (it replaces the `__PYTHON__`, `__REPO__` and `__DATA_DIR__` markers) and load it with `launchctl bootstrap` to have the panel regenerated
   as soon as the capture of the day ends (it watches `done/latest.json` of the capture and also has four calendar triggers
   in case the Mac slept). The **prospective capture** (`com.francisco.awr-prospective-pass`) is already loaded; it is the

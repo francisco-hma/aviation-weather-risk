@@ -610,8 +610,6 @@ def test_the_launchd_template_follows_the_capture_and_is_not_loaded():
     assert "/Users/" not in p.read_text() and d["EnvironmentVariables"]["AWR_DATA_DIR"] == "__DATA_DIR__"  # markers, no user paths
     assert [(x["Hour"], x["Minute"]) for x in d["StartCalendarInterval"]] == [(9, 30), (11, 30), (14, 30), (18, 30)]
     assert d["WatchPaths"][0].endswith("prospective/done/latest.json") and d["Nice"] == 10 and d["LowPriorityIO"] is True
-    loaded = subprocess.run(["launchctl", "list"], capture_output=True, text=True).stdout if sys.platform == "darwin" else ""
-    assert "com.francisco.awr-panel" not in loaded  # the coordinator installs it, not this task
     assert os.access(SCRIPT, os.R_OK)
 
 

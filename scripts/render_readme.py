@@ -2127,7 +2127,7 @@ DEMO_URL: str | None = None  # set to the public address of the panel once the r
 
 GITHUB_REPO = "francisco-hma/aviation-weather-risk"
 GITHUB_PROFILE = "https://github.com/francisco-hma"
-LINKEDIN_URL = None  # set to the profile address and the «About the author» contact line gains its link; nothing shows until then
+LINKEDIN_URL = "https://www.linkedin.com/in/francisco-heras-mart%C3%ADnez-amo-4069b93b8"  # set to the profile address and the «About the author» contact line gains its link; nothing shows until then
 HAZARDS = ("wind", "fog", "icing", "turbulence", "contrails")
 
 

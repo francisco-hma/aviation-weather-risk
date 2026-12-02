@@ -363,7 +363,7 @@ Desarrollado con la ayuda de herramientas de IA: Claude (implementación) y Open
 auditoría metodológica).
 
 <!-- BEGIN contact -->
-**Contacto:** [GitHub](https://github.com/francisco-hma)
+**Contacto:** [GitHub](https://github.com/francisco-hma) · [LinkedIn](https://www.linkedin.com/in/francisco-heras-mart%C3%ADnez-amo-4069b93b8)
 <!-- END contact -->
 
 ---

@@ -351,7 +351,7 @@ Developed with the assistance of AI tools: Claude (implementation) and OpenAI Co
 audit).
 
 <!-- BEGIN contact -->
-**Contact:** [GitHub](https://github.com/francisco-hma)
+**Contact:** [GitHub](https://github.com/francisco-hma) · [LinkedIn](https://www.linkedin.com/in/francisco-heras-mart%C3%ADnez-amo-4069b93b8)
 <!-- END contact -->
 
 ---
