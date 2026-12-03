@@ -1,0 +1,56 @@
+{
+  "data_dir": "AWR_DATA_DIR",
+  "metar": {
+    "GCLP": {
+      "path": "phase7/custody/metar/GCLP.from2025-01-01.parquet",
+      "sha256": "17ed0d5b754500111e71124c78e15533bf95989bf2f0999a174801687a880fba"
+    },
+    "GCTS": {
+      "path": "phase7/custody/metar/GCTS.from2025-01-01.parquet",
+      "sha256": "6883443f4fd17f18585edf3c058a3f290d23a6acc0c9925c91de5efe4b068feb"
+    },
+    "GCXO": {
+      "path": "phase7/custody/metar/GCXO.from2025-01-01.parquet",
+      "sha256": "4fb9dbc2d21438f86c4ca535565e6fcb5ae4c8dc22ebf607bd13045b223498af"
+    },
+    "LEAL": {
+      "path": "phase7/custody/metar/LEAL.from2025-01-01.parquet",
+      "sha256": "1f09bdee6931638ac24eb5510b9e168b2a8f1008c6a67963f15090f61530cf49"
+    },
+    "LEBB": {
+      "path": "phase7/custody/metar/LEBB.from2025-01-01.parquet",
+      "sha256": "a5a496145084ecd577c964c8ae2ea0f18c1190338674fd2a9a2a5fd55d5ae37f"
+    },
+    "LEBL": {
+      "path": "phase7/custody/metar/LEBL.from2025-01-01.parquet",
+      "sha256": "3a14e19e92727964e302debc7477dc9b058bbfcde19bb76dc6797bc200e72bda"
+    },
+    "LEIB": {
+      "path": "phase7/custody/metar/LEIB.from2025-01-01.parquet",
+      "sha256": "edf83e9749e501fd694bccdf9d372c95ebf9cc99e9a1696e69ddb9ce32185ee4"
+    },
+    "LEMD": {
+      "dev_sha256": "52c65330b2be17611c302a9ae1748faac19ba5c79252b2d9cec9a8bfeb5d6983",
+      "path": "phase8/custody/metar/LEMD.parquet",
+      "sha256": "bd5eb5544ff81b2915bb8b75ac93253960d00e9fab24adf6308ff96bb2fe5c13"
+    },
+    "LEMG": {
+      "dev_sha256": "80bcc927dbd3fca964c9f8c225ef3dacdb064ae31bad5614ce843f4232696572",
+      "path": "phase8/custody/metar/LEMG.parquet",
+      "sha256": "ac7fedd30411712cc351eaa2def6e05cb2e39f60968cc30cbd3731999865ccc8"
+    },
+    "LEPA": {
+      "path": "phase7/custody/metar/LEPA.from2025-01-01.parquet",
+      "sha256": "eab551a50a7a825104d6a1aa5ff2ae3e73f05a31044d1e528e409c455a78c959"
+    },
+    "LEVC": {
+      "path": "phase7/custody/metar/LEVC.from2025-01-01.parquet",
+      "sha256": "62c61c501474b226ae754baa6c6143d3d1c2de70790b6a258dd104ce70733fa4"
+    },
+    "LEZL": {
+      "path": "phase7/custody/metar_ext/LEZL.from2025-01-01.parquet",
+      "sha256": "d86bc301affff8fce9cb0981c6a5040e090570e4ce97ec2123e852d9d6934738"
+    }
+  },
+  "test_start": "2025-01-01T00:00:00+00:00"
+}

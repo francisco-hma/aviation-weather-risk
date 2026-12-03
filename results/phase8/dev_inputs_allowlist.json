@@ -1,0 +1,65 @@
+{
+  "data_dir": "AWR_DATA_DIR",
+  "files": {
+    "phase7/dev/metar/GCLP.parquet": {
+      "icao": "GCLP",
+      "kind": "metar_dev",
+      "sha256": "5c72f42c53d34a1a6b37f4f0683f1e3ce0b638eab579bb9e6394309440ae0584"
+    },
+    "phase7/dev/metar/GCTS.parquet": {
+      "icao": "GCTS",
+      "kind": "metar_dev",
+      "sha256": "8750fef8165baeb10b0a49847cd0a315a66c114f741006801c55266cfd415a25"
+    },
+    "phase7/dev/metar/GCXO.parquet": {
+      "icao": "GCXO",
+      "kind": "metar_dev",
+      "sha256": "5b8f2521190216b38bee2eb9009d561df1cf9cfae628a90733d529dd04a23f00"
+    },
+    "phase7/dev/metar/LEAL.parquet": {
+      "icao": "LEAL",
+      "kind": "metar_dev",
+      "sha256": "ca2e41bcf08f1d2983389a8d7d258a59f1690d5b0883a47f3ed1fcf9ad853916"
+    },
+    "phase7/dev/metar/LEBB.parquet": {
+      "icao": "LEBB",
+      "kind": "metar_dev",
+      "sha256": "36dbaa9292cb04e7490e7f5852563b59570a757e4fe67d03284ff69e9c41aa16"
+    },
+    "phase7/dev/metar/LEBL.parquet": {
+      "icao": "LEBL",
+      "kind": "metar_dev",
+      "sha256": "448380b7c0660b27709429ff2150b18c9ce6ae7ce858eb06fcb8a2059d354e41"
+    },
+    "phase7/dev/metar/LEIB.parquet": {
+      "icao": "LEIB",
+      "kind": "metar_dev",
+      "sha256": "5905d4b9556bd6e150fdb4047065c1392a2a7758b9c81ae73b38fafa39e0ee5d"
+    },
+    "phase7/dev/metar/LEPA.parquet": {
+      "icao": "LEPA",
+      "kind": "metar_dev",
+      "sha256": "0f1b49b8fdd0782487747dd4dc5041f84c8dd5098bbb5cae944c21cfe9a723ea"
+    },
+    "phase7/dev/metar/LEVC.parquet": {
+      "icao": "LEVC",
+      "kind": "metar_dev",
+      "sha256": "eb6944b6d366570c5a27e9ee4423564523e3b18071f93b1e25d37d51d4ee3629"
+    },
+    "phase7/dev/metar_ext/LEZL.parquet": {
+      "icao": "LEZL",
+      "kind": "metar_dev",
+      "sha256": "5f18cf7db9e87976123175ec4050bea308fa36e2b83453d5a0ab173b9469de5d"
+    },
+    "phase8/dev/metar/LEMD.parquet": {
+      "icao": "LEMD",
+      "kind": "metar_dev",
+      "sha256": "52c65330b2be17611c302a9ae1748faac19ba5c79252b2d9cec9a8bfeb5d6983"
+    },
+    "phase8/dev/metar/LEMG.parquet": {
+      "icao": "LEMG",
+      "kind": "metar_dev",
+      "sha256": "80bcc927dbd3fca964c9f8c225ef3dacdb064ae31bad5614ce843f4232696572"
+    }
+  }
+}
