@@ -44,7 +44,7 @@ English | [Español](README.es.md)
 
 ¹ The mean is dominated by Gran Canaria (GCLP) and Tenerife Norte (GCXO), where A0 was much worse than climatology (BSS -1.70 and -2.69): they make 91 % of the gain; without them the descriptive mean of the other 6 is +0.07.
 
-BSS: Brier skill score (0 = no better than the reference, 1 = perfect). AUC: ranking skill (0.5 = chance). Per-airport results, caveats and how each test was opened: [`docs/phases.md`](docs/phases.md#results-by-hazard).
+BSS: Brier skill score (0 = no better than the reference, 1 = perfect). AUC: ranking skill (0.5 = chance).
 <!-- END key-results -->
 
 <img src="docs/img/phase2_reliability_readme.png" width="640" alt="Reliability of the probability that the wind exceeds the AIP runway-configuration criterion at Madrid and Málaga: raw ensemble against post-processed models, phase-2 test years">
@@ -168,7 +168,11 @@ does not (phase 0 audit): [`docs/data_sources.md`](docs/data_sources.md).
 <!-- BEGIN roadmap -->
 - **Running:** the prospective window (wind to 2027-10-20, fog to 2028-03-31), which decides whether the final model becomes the served model at every airport, and the official TAF capture, for the comparison with the model from 2027.
 - **Planned: phase 8**, nowcasting from 0 to 6 hours ahead, for wind and fog, hourly from +1 to +6 h and updated every 30 minutes, from METAR and satellite (radar if it proves feasible).
-- **After v1.0 (phase 8 and publication): v2.0, contrails verified against observed contrails.** Not started. Three points planned: (1) as truth, published contrail detections on Meteosat FCI imagery (candidate: Google's Contrails API, under a non-commercial licence: its data would be kept outside this MIT repository, as dated, hashed snapshots); plan B, an own detector adapted from OpenContrails (GOES-16 ABI) to FCI with a hand-labelled European set and false positives on natural cirrus controlled; (2) each contrail is attributed to a flight by advecting its theoretical position with the model wind from the aircraft's passage (OpenSky) to the FCI image time, allowing for its age and spreading, not by a static geometric match; (3) the upper-tropospheric bias of the IFS ENS relative humidity with respect to ice is corrected with IAGOS 2025+ before feeding CoCiP; (4) baseline to beat: the persistent-contrail formation probability grids published by the same API, against our ensemble-calibrated probabilities.
+- **After v1.0 (phase 8 and publication): v2.0, contrails verified against observed contrails.** Not started.
+  - Truth: published Meteosat FCI detections (candidate: Google's Contrails API; non-commercial, kept outside the MIT repository as dated, hashed snapshots). Plan B: OpenContrails adapted to FCI.
+  - Flight attribution by advecting each contrail (aircraft passage in OpenSky → FCI image time).
+  - IFS ENS RHi bias corrected with IAGOS 2025+ before feeding CoCiP.
+  - Baseline to beat: the same API's formation probability grids.
 <!-- END roadmap -->
 
 ## About the author
