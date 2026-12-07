@@ -5,6 +5,7 @@ made to carry a ``Time stamp:`` line ahead of the real one, and ``openssl ts -ve
 :func:`awr.receipts.timestamp_time` (phase 7, not touched) reads that text; phase 8 reads the token."""
 from __future__ import annotations
 
+import re
 import subprocess
 import tempfile
 from datetime import datetime
@@ -28,4 +29,11 @@ def timestamp_time(response: bytes, openssl: str = "openssl") -> pd.Timestamp:
     if len(lines) != 1:
         raise ProspectiveError(f"{len(lines)} time stamps in the token")
     raw = lines[0].split(":", 1)[1].strip().removesuffix(" GMT")
-    return pd.Timestamp(datetime.strptime(raw, "%b %d %H:%M:%S %Y")).tz_localize("UTC")
+    found = re.fullmatch(r"(.*:\d\d)(?:\.(\d+))?( \d{4})", raw)  # a TSA may give fractions of a second
+    if not found:
+        raise ProspectiveError(f"unreadable time stamp {raw!r}")
+    whole = pd.Timestamp(datetime.strptime(found[1] + found[3], "%b %d %H:%M:%S %Y")).tz_localize("UTC")
+    digits = found[2] or ""
+    # to the nanosecond, rounding up what is left: a stamp is never moved earlier
+    extra = int(digits[:9].ljust(9, "0")) + bool(digits[9:].strip("0"))
+    return whole + pd.Timedelta(extra, unit="ns")

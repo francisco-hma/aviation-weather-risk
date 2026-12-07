@@ -196,6 +196,7 @@ def remote_indexes(repo: Path, cfg: nc.Config, branch: str, http_get=None) -> tu
         doc = json.loads(data)
         digest = hashlib.sha256(data).hexdigest()
         paths = [f["path"] for f in doc["files"]]
+        own = [nc.stamp_rel(name, tsa.name) for tsa in cfg.tsas]
         stamped, versions = [], {}
         for tsa in cfg.tsas:
             blob = nc.git(repo, "cat-file", "blob", f"{commit}:{nc.stamp_rel(name, tsa.name)}", check=False)
@@ -208,8 +209,9 @@ def remote_indexes(repo: Path, cfg: nc.Config, branch: str, http_get=None) -> tu
             problem = f"the commit holds the stamps of {stamped} only"
         elif nc._blob_digests(repo, commit, paths) != [f["sha256"] for f in doc["files"]]:
             problem = "a listed blob is missing or differs"
-        elif nc._blob_digests(repo, head, [name, *paths]) != [digest, *(f["sha256"] for f in doc["files"])]:
-            problem = "the index or a listed blob was changed later"
+        elif (nc._blob_digests(repo, head, [name, *paths, *own])
+              != [digest, *(f["sha256"] for f in doc["files"]), *nc._blob_digests(repo, commit, own)]):
+            problem = "the index, one of its stamps or a listed blob was changed later"
         elif seen & set(paths):
             problem = "it lists a file an earlier index lists"
         else:
@@ -348,7 +350,8 @@ def check(repo: Path | str, live_root: Path | str, cfg: nc.Config, attempt: Mapp
     satellite = [r["satellite_s"] for r in mine if r.get("satellite_s") is not None]
     metar = _metar_latencies(repo, slots)
     rss = max((r["rss_mb"] for r in mine), default=None)
-    swap = [r["swap_used_gb"] for r in mine if r["swap_used_gb"] is not None]
+    swap = [r["swap_used_gb"] for r in mine if r.get("swap_used_gb") is not None]
+    unmeasured = [s for s in slots if runs.get(s, {}).get("swap_used_gb") is None]
     growth = max(swap) - swap[0] if swap else None
     disk = min((r["free_disk_gb"] for r in mine), default=None)
     parity_path = live_root / "parity.json"
@@ -379,7 +382,8 @@ def check(repo: Path | str, live_root: Path | str, cfg: nc.Config, attempt: Mapp
                 [r["sat_publication_min"] for r in mine if r.get("sat_publication_min") is not None])),
         "p95_seconds": criterion(complete and seconds <= P95_LIMIT_S, value=seconds, runs=len(mine)),
         "rss_mb": criterion(complete and rss <= RSS_LIMIT_MB, value=rss),
-        "swap_growth_gb": criterion(growth is not None and growth <= SWAP_GROWTH_LIMIT_GB, value=growth),
+        "swap_growth_gb": criterion(not unmeasured and growth <= SWAP_GROWTH_LIMIT_GB, value=growth,
+                                    pending=bool(unmeasured), unmeasured=unmeasured),
         "free_disk_gb": criterion(disk is not None and disk >= live.MIN_DISK_GB, value=disk),
         "parity": criterion(found and found["share"] <= PARITY_LIMIT, share=found and found["share"],
                             pending=found is None),

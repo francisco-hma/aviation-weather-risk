@@ -100,8 +100,8 @@ class Day:
         def seal_job(until):
             while jobs and jobs[0] < until:
                 when = jobs.pop(0)
+                status = env.seal(when)  # the order of the job: inventory, then retries
                 env.retry(when)
-                status = env.seal(when)
                 self.log("seal_runs.jsonl", status=status, branch=attempt["branch"], code=attempt["code"],
                          seal_code=attempt["seal_code"], config_sha256=attempt["config_sha256"])
 
@@ -184,6 +184,12 @@ def test_a_clean_day_passes_and_each_piece_of_evidence_counts(tmp_path, authorit
                          ({"code": "other"}, "one_attempt"), ({"config_sha256": "other"}, "one_attempt"),
                          ({"sat_anchor": "other"}, "one_attempt")):
         assert with_runs(change) == [name], (change, name)
+    # one measure of swap out of 48 is not enough: every emission needs its own
+    with_runs({"swap_used_gb": None})
+    found = day.check()
+    assert found["bad"] == ["swap_growth_gb"]
+    swap = found["criteria"]["swap_growth_gb"]
+    assert swap["pending"] and swap["unmeasured"] and swap["value"] <= 1
     assert with_runs({}) == []
     day.parity(attempt="of another attempt")
     assert day.check()["bad"] == ["parity"]
@@ -244,6 +250,31 @@ def test_a_stamp_that_made_the_first_index_is_not_the_late_case(tmp_path, author
     assert not criteria["late_stamp_after_index_still_confirmatory"]["ok"]
 
 
+@pytest.mark.parametrize("change", ["deleted", "replaced"])
+def test_an_index_whose_stamp_was_later_removed_from_the_remote_does_not_count(tmp_path, authorities, monkeypatch,
+                                                                               change):
+    env = Env(tmp_path, authorities, monkeypatch)
+    env.after(env.emit(T0))
+    assert env.seal("2027-01-13 00:35Z") == "sealed"
+
+    def activity(url, headers, params):
+        return 200, {}, [{"after": c, "activity_type": "push"} for c in git(env.bare, "rev-list", "main").split()]
+
+    good, errors = rh.remote_indexes(env.repo, env.cfg, "main", activity)
+    assert list(good) == ["20270112"] and not errors
+    other = tmp_path / "other"
+    nc.git(tmp_path, "clone", "-q", "-b", "main", str(env.bare), str(other))
+    stamp = other / "stamps/two/index/20270112.tsr"
+    if change == "deleted":
+        stamp.unlink()
+    else:
+        stamp.write_bytes((other / "stamps/one/index/20270112.tsr").read_bytes())
+    nc.git(other, "commit", "-q", "-am", change)
+    nc.git(other, "push", "-q", "origin", "main")
+    good, errors = rh.remote_indexes(env.repo, env.cfg, "main", activity)
+    assert not good and "changed later" in errors["20270112"]
+
+
 @pytest.mark.parametrize("damage", ["amendment", "pre", "a1", "two", "unpushed"])
 def test_a_rehearsal_needs_amendment_a2_sealed_by_both_and_pushed(tmp_path, authorities, monkeypatch, damage):
     env = Env(tmp_path, authorities, monkeypatch)
@@ -295,7 +326,7 @@ def test_init_and_render(tmp_path, authorities, monkeypatch):
     emit = plistlib.loads((tmp_path / "out/com.francisco.awr-nowcast.plist").read_bytes())
     seal = plistlib.loads((tmp_path / "out/com.francisco.awr-nowcast-seal.plist").read_bytes())
     assert [i["Minute"] for i in emit["StartCalendarInterval"]] == [12, 42] and emit["RunAtLoad"]
-    assert [i["Minute"] for i in seal["StartCalendarInterval"]] == [5, 15, 25, 35, 45, 55]
+    assert [i["Minute"] for i in seal["StartCalendarInterval"]] == [0, 10, 20, 30, 40, 50]
 
     def value(plist, flag):
         args = plist["ProgramArguments"]

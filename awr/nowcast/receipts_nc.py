@@ -246,10 +246,11 @@ def _pace(repo: Path, tsa: Tsa, deadline: pd.Timestamp | None, now: Callable[[],
 
 def attempt(repo: Path, relative: str, tsa: Tsa, post: HttpPost | None = None,
             now: Callable[[], pd.Timestamp] = _now) -> bool:
-    """One request for the bytes of ``relative`` as they are on disk.  Stores the response only if it verifies."""
+    """One request for the bytes of ``relative`` as they are on disk.  Stores the response only if it verifies.
+
+    A stored stamp counts only if it still verifies.  One that does not is set aside and asked again over the same
+    bytes, unless it is under custody (committed or listed in an index): then :class:`ReceiptsError`."""
     target = repo / stamp_rel(relative, tsa.name)
-    if target.is_file():
-        return True
     # One request at a time for this file and authority, across processes: otherwise an answer with a later genTime
     # that arrives first would take the name and the earlier one would be thrown away.
     lock = repo / ".locks" / (stamp_rel(relative, tsa.name).replace("/", "_") + ".lock")
@@ -257,10 +258,23 @@ def attempt(repo: Path, relative: str, tsa: Tsa, post: HttpPost | None = None,
     with open(lock, "w") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)  # the holder is bounded by the wall limit of its request
         if target.is_file():
-            return True
+            if verified_at_gentime(repo, tsa, target.read_bytes(), file_sha256(repo / relative)) is not None:
+                return True
+            _set_aside(repo, target)
         t0 = slot_t0(relative) if relative.startswith("manifest/") else None
         _pace(repo, tsa, t0 if t0 is not None and now() < t0 else None, now)
         return _request(repo, relative, tsa, target, post)
+
+
+def _set_aside(repo: Path, target: Path) -> None:
+    """Move a stamp that does not verify out of the evidence, keeping its bytes in ``.quarantine/``."""
+    name = target.relative_to(repo).as_posix()
+    if not git(repo, "ls-files", "--error-unmatch", "--", name, check=False).returncode or name in listed(repo):
+        raise ReceiptsError(f"integrity: {name} is under custody and does not verify")
+    kept = repo / ".quarantine" / f"{name.replace('/', '_')}.{file_sha256(target)[:12]}"
+    kept.parent.mkdir(exist_ok=True)
+    os.replace(target, kept)
+    _append(repo / ".stamps.log", {"at": _iso(_now()), "file": name, "set_aside": kept.name})
 
 
 def _request(repo: Path, relative: str, tsa: Tsa, target: Path, post: HttpPost | None) -> bool:
@@ -289,12 +303,17 @@ def burst(repo: Path, relative: str, tsas: Sequence[Tsa], *, until: pd.Timestamp
     for tsa in tsas:
         tsa.chain(repo)  # a wrong certificate is an error of this step, not a silent failure of a thread
     openssl3()
+    errors: list[ReceiptsError] = []
 
     def one(tsa):
         for i in range(attempts):
             if i and now() >= until:
                 return
-            if attempt(repo, relative, tsa, post, now):
+            try:
+                if attempt(repo, relative, tsa, post, now):
+                    return
+            except ReceiptsError as error:
+                errors.append(error)
                 return
 
     threads = [threading.Thread(target=one, args=(tsa,)) for tsa in tsas]
@@ -302,24 +321,30 @@ def burst(repo: Path, relative: str, tsas: Sequence[Tsa], *, until: pd.Timestamp
         thread.start()
     for thread in threads:
         thread.join()
+    if errors:
+        raise errors[0]
 
 
-def verified_at_gentime(repo: Path, tsa: Tsa, response: bytes, sha256_hex: str) -> int | None:
-    """``openssl ts -verify`` of a response with the verification time set to its signed ``genTime`` (A2.2).  Returns
-    the version of the pinned chain it verifies against, or None."""
+def verify_at_gentime(response: bytes, sha256_hex: str, ca: Path | str, untrusted: Path | str) -> bool:
+    """``openssl ts -verify`` with OpenSSL 3 and the verification time set to the signed ``genTime`` (A2.2)."""
     openssl = openssl3()
     try:
         at = str(int(_signed_at(response, openssl).timestamp()))
     except Exception:  # noqa: BLE001 - not a time-stamp response
-        return None
+        return False
     with tempfile.TemporaryDirectory() as folder:
         reply = Path(folder) / "reply.tsr"
         reply.write_bytes(response)
-        for version, (ca, untrusted) in zip(tsa.versions(), tsa.chains(repo), strict=True):
-            command = [openssl, "ts", "-verify", "-digest", sha256_hex, "-in", str(reply), "-CAfile", str(ca),
-                       "-untrusted", str(untrusted), "-attime", at]
-            if subprocess.run(command, capture_output=True, timeout=60).returncode == 0:
-                return version
+        command = [openssl, "ts", "-verify", "-digest", sha256_hex, "-in", str(reply), "-CAfile", str(ca),
+                   "-untrusted", str(untrusted), "-attime", at]
+        return subprocess.run(command, capture_output=True, timeout=60).returncode == 0
+
+
+def verified_at_gentime(repo: Path, tsa: Tsa, response: bytes, sha256_hex: str) -> int | None:
+    """The version of the pinned chain ``response`` verifies against at its ``genTime``, or None."""
+    for version, (ca, untrusted) in zip(tsa.versions(), tsa.chains(repo), strict=True):
+        if verify_at_gentime(response, sha256_hex, ca, untrusted):
+            return version
     return None
 
 
@@ -552,14 +577,18 @@ def seal(repo: Path | str, cfg: Config, *, branch: str | None = None, now: Calla
         waiting = [day for day, _ in indexes(repo) if day not in done]
         if waiting:
             return _finish(repo, waiting[0], cfg, branch, post, now, http_get)
-        for day, commit in sorted(done.items())[-3:]:  # an activity entry that was not there yet
-            _store_activity(repo, day, commit, cfg, http_get)
+        def missing_activity():  # an activity entry that was not there yet
+            for earlier, commit in sorted(done.items())[-3:]:
+                _store_activity(repo, earlier, commit, cfg, http_get)
+
         at = utc(now())
         day = f"{(at - SEAL_AFTER).normalize() - pd.Timedelta(days=1):%Y%m%d}"
         if (repo / f"index/{day}.json").exists():
+            missing_activity()
             return "nothing_due"
         found = _locked_inventory(repo)
         at = utc(now())  # the inventory is the one just taken
+        missing_activity()
         old = listed(repo)
         pending = [p for p in found if p not in old]
         if not any(_file_day(p) <= day for p in pending):  # nothing of a day that has ended
@@ -646,6 +675,7 @@ def after(result, *, cfg: Config | None = None, post: HttpPost | None = None,
         return
     cfg = cfg or Config.load()
     repo = _checked(Path(result.handoff[0]).parents[2])
+    errors = []
     for path in reversed(result.handoff):  # the newest first: it is the one a lead may still depend on
         relative = Path(path).relative_to(repo).as_posix()
         if not relative.startswith("manifest/") or deferred(repo, relative):
@@ -653,8 +683,13 @@ def after(result, *, cfg: Config | None = None, post: HttpPost | None = None,
         t0 = slot_t0(relative)
         if now() > t0 + RETRY_FOR:
             continue
-        burst(repo, relative, cfg.tsas, until=t0, post=post, now=now,
-              attempts=BURST_ATTEMPTS if now() < t0 else 1)
+        try:
+            burst(repo, relative, cfg.tsas, until=t0, post=post, now=now,
+                  attempts=BURST_ATTEMPTS if now() < t0 else 1)
+        except ReceiptsError as error:  # an older one must not keep the rest without a stamp
+            errors.append(error)
+    if errors:
+        raise errors[0]
 
 
 def retry(repo: Path | str, cfg: Config, *, now: Callable[[], pd.Timestamp] = _now,
@@ -667,10 +702,14 @@ def retry(repo: Path | str, cfg: Config, *, now: Callable[[], pd.Timestamp] = _n
     found = [p.relative_to(repo).as_posix() for d in days for p in repo.glob(f"manifest/{d}/*.json")]
     wanted = [r for r in sorted(found, reverse=True) if at - RETRY_FOR <= slot_t0(r) and not deferred(repo, r)]
     missing = [0] * len(cfg.tsas)
+    errors: list[ReceiptsError] = []
 
     def one(i, tsa):
         for relative in wanted:
-            missing[i] += not attempt(repo, relative, tsa, post, now)
+            try:
+                missing[i] += not attempt(repo, relative, tsa, post, now)
+            except ReceiptsError as error:
+                errors.append(error)
 
     for tsa in cfg.tsas:
         tsa.chain(repo)
@@ -680,6 +719,8 @@ def retry(repo: Path | str, cfg: Config, *, now: Callable[[], pd.Timestamp] = _n
         thread.start()
     for thread in threads:
         thread.join()
+    if errors:
+        raise errors[0]
     return sum(missing)
 
 

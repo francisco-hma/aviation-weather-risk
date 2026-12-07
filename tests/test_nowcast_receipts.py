@@ -4,6 +4,7 @@ Nothing leaves the machine.  The ``genTime`` the code reads is replaced by the t
 """
 import hashlib
 import json
+import plistlib
 import shutil
 import subprocess
 import sys
@@ -732,3 +733,161 @@ def test_the_sealed_configuration_has_digicert_and_sectigo_and_needs_two(authori
         nc.Config("o", "r", cfg.tsas[:1])
     code = "".join((Path(nc.__file__).parent / f"{m}.py").read_text() for m in ("receipts_nc", "live_sources"))
     assert "freetsa" not in code and "digicert" not in code and "sectigo" not in code
+
+
+# --------------------------------------------------------------------------- a stored stamp that does not verify
+STAMP = "stamps/one/20270112/0920.tsr"
+
+
+def test_a_damaged_stamp_outside_custody_is_set_aside_and_asked_again(env):
+    env.after(env.emit(T0))
+    good = (env.repo / STAMP).read_bytes()
+    (env.repo / STAMP).write_bytes(good[:100])
+    asked = env.tsas.count("one")
+    assert env.retry(T0 + HOUR) == 0 and env.tsas.count("one") == asked + 1
+    assert set(nc.valid_stamps(env.repo, MANIFEST, env.cfg.tsas)) == {"one", "two"}
+    assert [p.read_bytes() for p in (env.repo / ".quarantine").iterdir()] == [good[:100]]
+    # a pending index recovers the same way, over the same bytes
+    env.tsas.down = {"two"}
+    assert env.seal(NEXT_DAY) == "unstamped"
+    own = env.repo / "stamps/one/index/20270112.tsr"
+    own.write_bytes(b"rubbish")
+    env.tsas.down = set()
+    data = (env.repo / "index/20270112.json").read_bytes()
+    assert env.seal("2027-01-13 00:50Z") == "sealed"
+    assert (env.repo / "index/20270112.json").read_bytes() == data and own.read_bytes() != b"rubbish"
+
+
+@pytest.mark.parametrize("custody", ["listed", "committed"])
+def test_a_damaged_stamp_under_custody_is_an_integrity_error(env, custody):
+    env.after(env.emit(T0))
+    if custody == "listed":
+        env.tsas.down = {"one", "two"}
+        assert env.seal(NEXT_DAY) == "unstamped"  # the index lists the stamp and is not committed
+        env.tsas.down = set()
+    else:
+        git(env.repo, "add", STAMP)
+    (env.repo / STAMP).write_bytes(b"rubbish")
+    asked = len(env.tsas.sent)
+    for step in (lambda: nc.attempt(env.repo, MANIFEST, env.cfg.tsas[0], env.tsas.post),
+                 lambda: env.retry(T0 + HOUR)):
+        with pytest.raises(nc.ReceiptsError, match="integrity"):
+            step()
+    assert len(env.tsas.sent) == asked and (env.repo / STAMP).read_bytes() == b"rubbish"
+
+
+def test_one_damaged_stamp_does_not_leave_the_others_unasked(env):
+    env.after(env.emit(T0))
+    git(env.repo, "add", STAMP)
+    (env.repo / STAMP).write_bytes(b"rubbish")
+    env.emit(T0 + HALF)  # not stamped yet
+    with pytest.raises(nc.ReceiptsError, match="integrity"):
+        env.retry(T0 + HOUR)
+    assert set(nc.valid_stamps(env.repo, "manifest/20270112/0950.json", env.cfg.tsas)) == {"one", "two"}
+
+
+# --------------------------------------------------------------------------- the seal job: 00:30 UTC
+def seal_script():
+    import importlib.util
+
+    path = Path(__file__).resolve().parent.parent / "scripts/phase8_seal.py"
+    spec = importlib.util.spec_from_file_location("phase8_seal_job", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_job_takes_the_inventory_before_its_retries(env, tmp_path, monkeypatch):
+    monkeypatch.setattr(nc.Config, "load", classmethod(lambda cls, path=None: env.cfg))
+    config_file = tmp_path / "config.json"
+    config_file.write_text("{}")
+    env.tsas.down = {"two"}
+    env.after(env.emit(T0 + 29 * HALF))  # 23:50: stamped by one authority only
+    env.tsas.down = set()
+    env.clock.now = utc("2027-01-13 00:30Z")
+    argv = ["--live-root", str(tmp_path / "live"), "--repo-root", str(env.repo), "--config", str(config_file)]
+    seal_script().main(argv, token=lambda name: None, post=env.tsas.post, http_get=no_activity, now=env.clock)
+    assert set(env.paths("20270112")) == {"manifest/20270112/2350.json", "inputs/20270112/2350.json",
+                                          "stamps/one/20270112/2350.tsr"}  # what was there at 00:30
+    assert (env.repo / "stamps/two/20270112/2350.tsr").is_file()  # brought by the retries of the same run
+    # something under custody does not verify: the run says so, and still retries the emissions
+    (env.repo / "stamps/one/20270112/2350.tsr").write_bytes(b"rubbish")
+    env.emit(T0 + 30 * HALF)
+    code = seal_script().main(argv, token=lambda name: None, post=env.tsas.post, http_get=no_activity, now=env.clock)
+    row = json.loads((tmp_path / "live/seal_runs.jsonl").read_text().splitlines()[-1])
+    assert code == 1 and any("integrity" in e or "altered" in e for e in row["errors"])
+    assert len(nc.valid_stamps(env.repo, "manifest/20270113/0020.json", env.cfg.tsas)) == 2
+
+
+@pytest.mark.parametrize("zone", ["UTC", "Europe/Madrid", "Asia/Kolkata", "America/St_Johns"])
+def test_the_seal_job_has_a_run_at_0030_utc_in_any_zone(zone):
+    text = (Path(__file__).resolve().parent.parent / "scripts/launchd/com.francisco.awr-nowcast-seal.plist").read_bytes()
+    minutes = {entry["Minute"] for entry in plistlib.loads(text)["StartCalendarInterval"]}
+    for day in ("2027-01-15", "2027-07-15"):
+        assert pd.Timestamp(f"{day} 00:30Z").tz_convert(zone).minute in minutes
+    assert not minutes & {12, 42}
+
+
+# --------------------------------------------------------------------------- fractions of a second
+def test_a_gentime_with_a_fraction_is_read_and_kept(tmp_path):
+    folder = tmp_path / "fine"
+    _authority(folder, "fine")
+    with open(folder / "tsa.cnf", "a") as handle:
+        handle.write("clock_precision_digits = 6\n")
+    repo = tmp_path / "repo"
+    (repo / "tsa").mkdir(parents=True)
+    shutil.copyfile(folder / "tsa.crt", repo / "tsa/a.pem")
+    digest = _sha(folder / "tsa.crt")
+    tsa = nc.Tsa("fine", "https://tsa.invalid/fine", "tsa/a.pem", "tsa/a.pem", digest, digest)
+    (repo / MANIFEST).parent.mkdir(parents=True)
+    (repo / MANIFEST).write_text("{}\n")
+    assert nc.attempt(repo, MANIFEST, tsa, Tsas(tmp_path, lambda: None).post)
+    signed = nc.valid_stamps(repo, MANIFEST, [tsa])["fine"]
+    assert signed.microsecond or signed.nanosecond
+    t0 = signed.floor("s")  # the limit of lead 1, a fraction of a second before the stamp
+    assert nc.confirmatory_leads(t0, signed) == (2, 3, 4, 5, 6)
+    assert nc.confirmatory_leads(signed, signed) == (1, 2, 3, 4, 5, 6)
+
+
+# --------------------------------------------------------------------------- the guard of the fit
+def test_the_fit_guard_verifies_at_gentime_with_the_pinned_versions(tmp_path, capsys):
+    short, newer = tmp_path / "short", tmp_path / "newer"
+    _authority(short, "short")
+    _authority(newer, "newer")
+    end = pd.Timestamp.now("UTC") + pd.Timedelta(seconds=6)
+    subprocess.run(["openssl", "req", "-x509", "-key", str(short / "tsa.key"), "-out", str(short / "tsa.crt"),
+                    "-subj", "/CN=short", "-addext", "extendedKeyUsage=critical,timeStamping", "-not_before",
+                    "20260101000000Z", "-not_after", f"{end:%Y%m%d%H%M%S}Z"], check=True, capture_output=True)
+    repo = tmp_path / "receipts"
+    for name in ("tsa", "preregistration", "amendments/A1", "stamps/digicert"):
+        (repo / name).mkdir(parents=True)
+    shutil.copyfile(short / "tsa.crt", repo / "tsa/old.pem")
+    shutil.copyfile(newer / "tsa.crt", repo / "tsa/new.pem")
+    protocol, amendment = tmp_path / "protocol.md", tmp_path / "amendment.md"
+    protocol.write_text("p\n")
+    amendment.write_text("a\n")
+    pre = repo / "preregistration/manifest.json"
+    pre.write_text(json.dumps({"files": {"nowcast_protocol.md": _sha(protocol)}}))
+    a1 = repo / "amendments/A1/manifest.json"
+    a1.write_text(json.dumps({"files": {"nowcast_protocol_amendment_01.md": _sha(amendment)},
+                              "preregistration_manifest_sha256": _sha(pre)}))
+    for manifest, stem in ((pre, "preregistration"), (a1, "amendment_A1")):
+        response = Tsas(tmp_path, lambda: None).post("https://tsa.invalid/short", rc.timestamp_query(_sha(manifest)), {})
+        (repo / f"stamps/digicert/{stem}.tsr").write_bytes(response)
+    old = {"version": 1, "ca_file": "tsa/old.pem", "untrusted": "tsa/old.pem", "ca_sha256": _sha(repo / "tsa/old.pem"),
+           "untrusted_sha256": _sha(repo / "tsa/old.pem")}
+    entry = {"name": "digicert", "chain_version": 2, "ca_file": "tsa/new.pem", "untrusted": "tsa/new.pem",
+             "ca_sha256": _sha(repo / "tsa/new.pem"), "untrusted_sha256": _sha(repo / "tsa/new.pem"),
+             "extra_chains": [old]}
+    config_file = tmp_path / "config.json"
+    config_file.write_text(json.dumps({"preregistration": {"manifest_sha256": _sha(pre)},
+                                       "amendment_A1": {"manifest_sha256": _sha(a1)}, "tsas": [entry]}))
+    scripts = str(Path(__file__).resolve().parent.parent / "scripts")
+    sys.path.insert(0, scripts)
+    try:
+        import phase8_refs
+    finally:
+        sys.path.remove(scripts)
+    time.sleep(max((end - pd.Timestamp.now("UTC")).total_seconds(), 0) + 1.5)  # the signing certificate has expired
+    assert phase8_refs.check_seal(protocol, config_file, repo, amendment=amendment) == _sha(protocol)
+    assert "chain version 1" in capsys.readouterr().err
