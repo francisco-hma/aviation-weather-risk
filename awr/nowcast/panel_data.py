@@ -357,6 +357,7 @@ def _manifests(repo: Path) -> list[Path]:
 
 def publish_after(
     repo: Path, root: Path, *, now: pd.Timestamp, results: Path | None = None, daily=live_daily.current_run,
+    images: Iterable[Image] = (),
 ) -> Published:
     """:func:`publish` as the step after an emission calls it: the seals of a completed opening and the frozen D_B
     maps, both from ``results`` (``results/phase8``), and the daily pass of ``daily(risk, t_cut)``."""
@@ -365,7 +366,7 @@ def publish_after(
     maps = {}
     if fitted.is_file():
         maps = {m["risk"]: m for name, m in json.loads(fitted.read_text()).items() if name.startswith("D_B_")}
-    return publish(repo, root, now=now, seals=read_served(results), daily=daily, maps=maps or None)
+    return publish(repo, root, now=now, seals=read_served(results), daily=daily, maps=maps or None, images=images)
 
 
 def publish(

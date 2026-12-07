@@ -229,3 +229,9 @@ test('the chosen hour travels in the # so that a page reload keeps it', () => {
   assert.equal(nc.stampMs('20270112T1620'), ms('2027-01-12T16:20:00Z'));
   assert.equal(nc.stamp(ms('2027-01-12T16:20:00Z')), '20270112T1620');
 });
+
+test('an EUMETView image is credited with a translated text and the year of its scan', () => {
+  const image = { source: 'eumetview', slot_end: '2027-01-12T09:12:30Z', attribution: 'EUMETSAT, CC BY 4.0' };
+  assert.deepEqual(nc.credit(image), { key: 'nowcast.credit.eumetview', params: { year: '2027' } });
+  assert.deepEqual(nc.credit({ ...image, source: 'clm_cth' }), { text: 'EUMETSAT, CC BY 4.0' });
+});

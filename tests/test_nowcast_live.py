@@ -1,9 +1,11 @@
 """Live emission without network (T12a): synthetic reports, a fake artefact, a clock under the test's control."""
+import dataclasses
 import errno
 import hashlib
 import importlib.util
 import json
 import os
+import signal
 import subprocess
 import sys
 import threading
@@ -823,6 +825,19 @@ def working_copy(repo, branch):
     subprocess.run(["git", "-C", str(repo), "symbolic-ref", "HEAD", f"refs/heads/{branch}"], check=True)
 
 
+def child(code):
+    """``images_command`` that runs ``code`` in a child instead of ``sat_image``: no test reaches the network.  ``code``
+    finds the live root in ``live``."""
+    def command(repo, root, now):
+        return [sys.executable, "-c", f"import pathlib, sys, time; live = pathlib.Path(sys.argv[1]); {code}",
+                str(root.parent / "live")]
+
+    return command
+
+
+ANSWER = """print('{"status": "published", "error": null}')"""
+
+
 def emission_script(tmp_path, monkeypatch, hook, branch="main"):
     spec = importlib.util.spec_from_file_location("phase8_emit", Path(__file__).parents[1] / "scripts/phase8_emit.py")
     script = importlib.util.module_from_spec(spec)
@@ -832,6 +847,7 @@ def emission_script(tmp_path, monkeypatch, hook, branch="main"):
     monkeypatch.setattr(live, "free_resources", lambda path: (8.0, 50.0))
     monkeypatch.setattr(features, "airport_elevations", lambda: dict.fromkeys(PHASE7_AIRPORTS, 10.0))
     monkeypatch.setattr(panel_data, "RESULTS", tmp_path / "results")
+    monkeypatch.setattr(script, "images_command", child(ANSWER))  # a test of the images gives its own
     if branch:
         working_copy(tmp_path / "repo", branch)
     argv = ["--live-root", str(tmp_path / "live"), "--repo-root", str(tmp_path / "repo"), "--artifact", "art:f",
@@ -842,6 +858,10 @@ def emission_script(tmp_path, monkeypatch, hook, branch="main"):
 
 def last_run(tmp_path):
     return json.loads((tmp_path / "live/runs.jsonl").read_text().splitlines()[-1])
+
+
+def last_images(tmp_path):
+    return json.loads((tmp_path / "live/images.jsonl").read_text().splitlines()[-1])
 
 
 def handed(tmp_path):
@@ -910,6 +930,87 @@ def test_a_rehearsal_never_writes_in_the_panel(tmp_path, monkeypatch):
     assert script.main(argv, now=Clock(at(T0))) == 0
     assert not (tmp_path / "panel").exists()
     assert (tmp_path / "live/panel_ensayo/site/data/nowcast/latest.js").is_file()
+
+
+def test_the_images_are_asked_for_once_the_run_is_recorded(tmp_path, monkeypatch):
+    script, argv = emission_script(tmp_path, monkeypatch, lambda result: None)
+    recorded = "assert (live / 'runs.jsonl').read_text().count(chr(10)) == 1; "
+    monkeypatch.setattr(script, "images_command", child(recorded + ANSWER))
+    assert script.main(argv, now=Clock(at(T0))) == 0
+    assert (last_images(tmp_path)["images"], last_images(tmp_path)["images_error"]) == ("published", None)
+    assert last_images(tmp_path)["slot"] == "20270112T0920" and last_run(tmp_path)["panel"] == "published"
+
+
+def test_the_child_of_the_script_is_the_module_of_the_images(tmp_path):
+    spec = importlib.util.spec_from_file_location("phase8_emit", Path(__file__).parents[1] / "scripts/phase8_emit.py")
+    real = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(real)
+    empty = tmp_path / "empty"  # no manifest: it asks nothing of the network
+    done = subprocess.run(real.images_command(empty, tmp_path / "panel", utc("2027-01-12 09:12")), cwd=real.CODE_ROOT,
+                          capture_output=True, text=True, timeout=120)
+    assert done.returncode == 0, done.stderr[-2000:]
+    assert json.loads(done.stdout) == {"status": "empty", "error": None}
+
+
+@pytest.mark.parametrize("case", ["no_panel_root", "no_hook", "other_branch", "panel_failed"])
+def test_without_a_published_panel_nothing_is_asked_of_the_network(tmp_path, monkeypatch, case):
+    script, argv = emission_script(tmp_path, monkeypatch, lambda result: None,
+                                   branch="prueba" if case == "other_branch" else "main")
+    asked = []
+    monkeypatch.setattr(script, "images_command", lambda *args: asked.append(args))
+    if case == "no_panel_root":
+        argv = argv[:argv.index("--panel-root")]
+    if case == "no_hook":
+        del argv[argv.index("--after"):argv.index("--after") + 2]
+    if case == "panel_failed":
+        monkeypatch.setattr(panel_data, "publish_after", lambda *a, **k: 1 / 0)
+    assert script.main(argv, now=Clock(at(T0))) == 0
+    assert asked == [] and not (tmp_path / "live/images.jsonl").exists()
+
+
+@pytest.mark.parametrize("case, code, error", [
+    ("error", "sys.exit(3)", "ChildError: exit 3"),
+    ("killed", "import os, signal; os.kill(os.getpid(), signal.SIGKILL)", "ChildError: exit -9"),
+    ("garbage", "print('no')", "JSONDecodeError"),
+    ("hang", "time.sleep(60)", "TimeoutError"),
+])
+@pytest.mark.parametrize("status, code_of_the_run", [("emitted", 0), ("missed", 1)])
+def test_whatever_the_images_do_the_exit_code_is_that_of_the_emission(
+        tmp_path, monkeypatch, case, code, error, status, code_of_the_run):
+    stamped = []
+    script, argv = emission_script(tmp_path, monkeypatch, lambda result: stamped.append(result.handoff))
+    run_once = live.run_once
+    monkeypatch.setattr(live, "run_once", lambda emitter: dataclasses.replace(run_once(emitter), status=status))
+    monkeypatch.setattr(script, "images_command", child(code))
+    if case == "hang":
+        monkeypatch.setattr(script, "IMAGES_LIMIT_S", 0.5)
+    started = time.monotonic()
+    assert script.main(argv, now=Clock(at(T0))) == code_of_the_run
+    assert time.monotonic() - started < 30
+    assert stamped[0] and handed(tmp_path) == "20270112T0920"
+    assert last_run(tmp_path)["panel"] == "published"
+    assert last_images(tmp_path)["images"] is None and last_images(tmp_path)["images_error"].startswith(error)
+
+
+def test_an_emission_that_ends_just_before_its_watchdog_is_not_killed_by_the_images(tmp_path, monkeypatch):
+    script, argv = emission_script(tmp_path, monkeypatch, lambda result: None)
+    monkeypatch.setattr(script, "images_command", child("time.sleep(1.6); " + ANSWER))
+    log_run = script.log_run
+
+    def last_second(*args):
+        log_run(*args)
+        signal.alarm(1)  # what is left of the watchdog of the emission
+
+    monkeypatch.setattr(script, "log_run", last_second)
+    fired = []
+    previous = signal.signal(signal.SIGALRM, lambda *a: fired.append(True))  # the real one kills the process
+    try:
+        assert script.main(argv, now=Clock(at(T0))) == 0
+        assert signal.alarm(0) == 0 and not fired
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, previous)
+    assert last_images(tmp_path)["images"] == "published"
 
 
 def detach(repo):

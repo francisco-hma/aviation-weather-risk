@@ -18,6 +18,11 @@ refused); ``--sat-anchor`` is the scan end of one satellite slot (without it the
 Every run adds one line to ``<live>/runs.jsonl`` (seconds from start to the end of ``--after`` and of the
 publication, its ``panel`` status or ``panel_error``, peak RSS, swap and free disk): the budgets of protocol 15.1, measured in the rehearsal.
 
+Last of all, once that line is written and only if the panel data were published, the view-only satellite images are
+added to them by a child process (``awr.nowcast.sat_image``).  The watchdog of the emission is called off first and the
+child has its own hard limit, ``IMAGES_LIMIT_S``, after which it is killed: whatever happens there is recorded in
+``<live>/images.jsonl`` and the exit code stays that of the emission.
+
 Exit code: 0 emitted, already closed or another run holds the lock; 1 the slot was lost or could not be emitted.
 """
 from __future__ import annotations
@@ -38,7 +43,8 @@ from pathlib import Path
 
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+CODE_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(CODE_ROOT))
 
 from awr.nowcast import live  # noqa: E402
 from awr.nowcast import receipts_nc as nc  # noqa: E402
@@ -47,6 +53,7 @@ from awr.nowcast.tramo import utc  # noqa: E402
 
 WATCHDOG_S = 900  # launchd starts no other run while one hangs; the next one records the slot
 PANEL_LIMIT_S = 60  # the publication is abandoned past this: it must not hold back the next run and its stamps
+IMAGES_LIMIT_S = 45  # the child that adds the satellite images is killed past this
 
 
 def swap_used_gb() -> float | None:
@@ -85,39 +92,80 @@ def warn(message: str) -> None:
     say(message, sys.stderr)
 
 
-def publish_panel(repo: Path, live_root: Path, panel_root: Path, config: Path | None,
-                  now: Callable[[], pd.Timestamp]) -> tuple[str | None, str | None]:
-    """``(status, error)`` of the publication of the panel data; never raises."""
+def bounded(work: Callable[[], tuple[str, str | None]], limit_s: float) -> tuple[str | None, str | None]:
+    """``(status, error)`` of ``work()``, abandoned after ``limit_s``; never raises."""
     done: list = []
 
-    def work():
+    def guarded():
         try:
-            from awr.nowcast import panel_data  # here, so that not even its import can cost a stamp
-
-            if not (repo / ".git").exists():  # git would answer for whatever working copy holds the folder
-                raise nc.ReceiptsError(f"{repo} is not a working copy: nothing is published")
-            branch = nc.branch_of(repo)  # raises on a detached HEAD
-            production = nc.Config.load(config or nc.CONFIG_PATH).branch
-            if branch.startswith("ensayo/"):
-                root = live_root / "panel_ensayo"
-            elif branch == production:
-                root = panel_root
-            else:
-                raise nc.ReceiptsError(f"branch {branch!r} is neither {production!r} nor ensayo/: nothing is published")
-            done.append((panel_data.publish_after(repo, root, now=now()).status, None))
+            done.append(work())
         except Exception as error:  # noqa: BLE001 - recorded in runs.jsonl
             done.append((None, f"{type(error).__name__}: {error}"))
 
     try:
-        worker = threading.Thread(target=work, daemon=True)  # every file is renamed whole: it can be left behind
+        worker = threading.Thread(target=guarded, daemon=True)  # every file is renamed whole: it can be left behind
         worker.start()
-        worker.join(PANEL_LIMIT_S)
-        status, error = done[0] if done else (None, f"TimeoutError: not finished in {PANEL_LIMIT_S} s")
+        worker.join(limit_s)
+        return done[0] if done else (None, f"TimeoutError: not finished in {limit_s} s")
     except Exception as failure:  # noqa: BLE001 - a thread that cannot start
-        status, error = None, f"{type(failure).__name__}: {failure}"
+        return None, f"{type(failure).__name__}: {failure}"
+
+
+def publish_panel(repo: Path, live_root: Path, panel_root: Path, config: Path | None,
+                  now: Callable[[], pd.Timestamp]) -> tuple[str | None, str | None, Path | None]:
+    """``(status, error, root written)`` of the publication of the panel data; never raises."""
+    written: list = []
+
+    def work():
+        from awr.nowcast import panel_data  # here, so that not even its import can cost a stamp
+
+        if not (repo / ".git").exists():  # git would answer for whatever working copy holds the folder
+            raise nc.ReceiptsError(f"{repo} is not a working copy: nothing is published")
+        branch = nc.branch_of(repo)  # raises on a detached HEAD
+        production = nc.Config.load(config or nc.CONFIG_PATH).branch
+        if branch.startswith("ensayo/"):
+            root = live_root / "panel_ensayo"
+        elif branch == production:
+            root = panel_root
+        else:
+            raise nc.ReceiptsError(f"branch {branch!r} is neither {production!r} nor ensayo/: nothing is published")
+        written.append(root)
+        return panel_data.publish_after(repo, root, now=now()).status, None
+
+    status, error = bounded(work, PANEL_LIMIT_S)
     if error:
         warn(f"panel publication failed: {error}")
-    return status, error
+    return status, error, written[0] if written else None
+
+
+def images_command(repo: Path, root: Path, now: pd.Timestamp) -> list[str]:
+    return [sys.executable, "-m", "awr.nowcast.sat_image", "--repo", str(repo.resolve()), "--root",
+            str(root.expanduser().resolve()), "--now", now.isoformat()]
+
+
+def add_images(paths: live.Paths, slot: str | None, root: Path, now: Callable[[], pd.Timestamp]) -> None:
+    """The last step of a run, once its outcome is recorded and its locks released; never raises."""
+    try:
+        signal.alarm(0)  # the watchdog is for the emission: it is over, and a child past its limit is killed
+        done = subprocess.run(images_command(paths.repo, root, now()), cwd=CODE_ROOT, capture_output=True, text=True,
+                              timeout=IMAGES_LIMIT_S)
+        if done.returncode:
+            status, error = None, f"ChildError: exit {done.returncode}: {done.stderr.strip()[-300:]}"
+        else:
+            answer = json.loads(done.stdout.strip().splitlines()[-1])
+            status, error = answer["status"], answer["error"]
+    except subprocess.TimeoutExpired:
+        status, error = None, f"TimeoutError: not finished in {IMAGES_LIMIT_S} s"
+    except Exception as failure:  # noqa: BLE001 - recorded below
+        status, error = None, f"{type(failure).__name__}: {failure}"
+    if error:
+        warn(f"satellite images failed: {error}")
+    try:
+        with open(paths.live / "images.jsonl", "a") as handle:
+            handle.write(json.dumps({"at": pd.Timestamp.now("UTC").isoformat(), "slot": slot, "images": status,
+                                     "images_error": error}) + "\n")
+    except Exception as failure:  # noqa: BLE001
+        warn(f"images line not written: {type(failure).__name__}: {failure}")
 
 
 def main(argv: Sequence[str] | None = None, now: Callable[[], pd.Timestamp] | None = None) -> int:
@@ -161,10 +209,9 @@ def main(argv: Sequence[str] | None = None, now: Callable[[], pd.Timestamp] | No
         say(json.dumps({"status": result.status, "slot": result.slot, "cause": result.cause,
                         "records": [str(path) for path in result.records], "unacknowledged": len(result.handoff)}),
             sys.stdout)
-        panel = (None, None)
+        panel, clock = (None, None, None), now or (lambda: pd.Timestamp.now("UTC"))
         if after and args.panel_root:
-            panel = publish_panel(emitter.paths.repo, emitter.paths.live, args.panel_root, args.config,
-                                  now or (lambda: pd.Timestamp.now("UTC")))
+            panel = publish_panel(emitter.paths.repo, emitter.paths.live, args.panel_root, args.config, clock)
         try:
             emitter.paths.live.mkdir(parents=True, exist_ok=True)
             satellite = getattr(used[-1], "last_satellite", None) if used else None
@@ -175,6 +222,8 @@ def main(argv: Sequence[str] | None = None, now: Callable[[], pd.Timestamp] | No
                 "sat_publication_min": getattr(satellite, "publication_min", None)})
         except Exception as error:  # noqa: BLE001 - e.g. no space left: the result and any error of --after stand
             warn(f"run line not written: {type(error).__name__}: {error}")
+        if panel[0] in ("published", "staged"):
+            add_images(emitter.paths, result.slot, panel[2], clock)
     return 1 if result.status in ("missed", "failed") else 0
 
 

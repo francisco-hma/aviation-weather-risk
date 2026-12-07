@@ -87,4 +87,15 @@ The status is `published`, `staged`, `empty` or `skipped`: the batch would leave
 needs 2 GB) or does not fit in the 100 MB of the pending area. The files of the turns are written again when the seals
 or the writing code change.
 
-`images`: `panel_data.Image(zone, slot_end, png_bytes, source)`. Nothing fetches or paints them yet.
+`images`: `panel_data.Image(zone, slot_end, png_bytes, source)`.
+
+## Satellite images (`awr/nowcast/sat_image.py`)
+
+Last of all, once the run line is written and only if the panel data were published, `phase8_emit.py` calls off its
+watchdog and runs `python -m awr.nowcast.sat_image` as a child process, killed after 45 s. The outcome goes to
+`<live>/images.jsonl` (`images`, `images_error`); the exit code stays that of the emission. Two `GetMap` requests to the
+public EUMETView WMS (`https://view.eumetsat.int/geoserver/wms`, no key): layer `msg_fes:ir108` under
+`backgrounds:ne_10m_coastline` and `backgrounds:ne_boundary_lines_land` (Natural Earth, public domain), `CRS:84`, the boxes of
+`upper_site.ZONE_BOXES`, `TIME` = nominal time of the last scan the model read (end of scan - 12 min 30 s), or of the
+last one it could have read if it had none. An answer that is not a PNG of the size asked for, at most 2 MB, is
+discarded. Airports, end of scan and credit are painted on the image, which is then published with `publish_after`.
