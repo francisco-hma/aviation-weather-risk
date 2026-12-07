@@ -6,7 +6,10 @@ import hashlib
 import json
 import shutil
 import subprocess
+import sys
 import threading
+import time
+from dataclasses import replace
 from pathlib import Path
 
 import pandas as pd
@@ -77,12 +80,12 @@ def _sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def config(authorities):
+def config(authorities, **kw):
     tsas = tuple(
         nc.Tsa(name, f"https://tsa.invalid/{name}", f"tsa/{name}.pem", f"tsa/{name}.crt",
                _sha(authorities / name / "tsa.crt"), _sha(authorities / name / "tsa.crt"))
         for name in ("one", "two"))
-    return nc.Config("owner", "repo", tsas)
+    return nc.Config("owner", "repo", tsas, **kw)
 
 
 def git(repo, *args):
@@ -97,11 +100,11 @@ class Env:
     def __init__(self, tmp_path, authorities, monkeypatch, branch="main"):
         self.clock = Clock(at(T0))
         self.tsas = Tsas(authorities, self.clock)
-        monkeypatch.setattr(nc, "timestamp_time", lambda response: self.tsas.times[response])
-        self.cfg = config(authorities)
+        monkeypatch.setattr(nc, "timestamp_time", lambda response, openssl="openssl": self.tsas.times[response])
         self.tmp = tmp_path
         self.repo = tmp_path / "repo"
         self.bare = tmp_path / "remote.git"
+        self.cfg = config(authorities, test_remote=str(self.bare))
         subprocess.run(["git", "init", "-q", "--bare", str(self.bare)], check=True, capture_output=True)
         (self.repo / "tsa").mkdir(parents=True)
         for name in ("one", "two"):
@@ -125,7 +128,8 @@ class Env:
     def seal(self, when=None, **kw):
         if when is not None:
             self.clock.now = utc(when)
-        return nc.seal(self.repo, self.cfg, now=self.clock, post=self.tsas.post, http_get=no_activity, **kw)
+        kw.setdefault("http_get", no_activity)
+        return nc.seal(self.repo, self.cfg, branch=self.branch, now=self.clock, post=self.tsas.post, **kw)
 
     def retry(self, when):
         self.clock.now = utc(when)
@@ -307,6 +311,7 @@ def test_a_stamp_during_or_after_the_index_goes_to_the_next_and_nothing_is_liste
     assert env.seal("2027-01-14 00:35Z") == "sealed"
     second = env.paths("20270113")
     assert {late, "stamps/one/20270112/0950.tsr", "stamps/one/index/20270112.tsr"} <= set(second)
+    assert env.index("20270112")["inventory_at"] == "2027-01-13T00:35:00Z"
     assert not set(second) & set(env.paths("20270112"))
     assert env.index("20270113")["previous"] == {"path": "index/20270112.json",
                                                  "sha256": _sha(env.repo / "index/20270112.json")}
@@ -341,20 +346,31 @@ def test_a_listed_file_altered_before_the_push_is_an_error(env):
         env.seal()
 
 
-def test_without_any_stamp_the_index_is_not_committed_with_one_it_is(env):
+def test_an_index_waits_on_the_same_bytes_for_both_authorities_and_no_other_is_built(env):
     env.after(env.emit(T0))
-    env.tsas.down = {"one", "two"}
+    env.tsas.down = {"two"}
     assert env.seal(NEXT_DAY) == "unstamped"
-    assert subprocess.run(["git", "-C", str(env.repo), "rev-parse", "HEAD"], capture_output=True).returncode
     written = (env.repo / "index/20270112.json").read_bytes()
-    env.tsas.down = {"one"}
-    assert env.seal("2027-01-13 00:45Z") == "sealed"
+    assert subprocess.run(["git", "-C", str(env.repo), "rev-parse", "HEAD"], capture_output=True).returncode
+    assert subprocess.run(["git", "-C", str(env.bare), "rev-parse", "refs/heads/main"], capture_output=True).returncode
+    asked = env.tsas.count("two")
+    for minutes in (10, 20, 30):  # every 10 min during the first 6 h
+        assert env.seal(utc(NEXT_DAY) + pd.Timedelta(minutes=minutes)) == "unstamped"
+    assert env.tsas.count("two") == asked + 3 and env.tsas.count("one") == 3  # two manifest... one index
+    env.after(env.emit(utc("2027-01-13 07:20Z")))  # written meanwhile: pending
+    asked = env.tsas.count("two")
+    for minutes in range(0, 180, 10):  # after 6 h: once an hour, without limit
+        assert env.seal(utc("2027-01-14 09:05Z") + pd.Timedelta(minutes=minutes)) == "unstamped"
+    assert env.tsas.count("two") == asked + 3
+    assert [d for d, _ in nc.indexes(env.repo)] == ["20270112"]
     assert (env.repo / "index/20270112.json").read_bytes() == written
-    assert "stamps/two/index/20270112.tsr" in env.remote_files()
     env.tsas.down = set()
-    env.retry("2027-01-13 00:55Z")  # the missing index stamp is retried too, and listed by the next index
-    assert env.seal("2027-01-14 00:35Z") == "sealed"
-    assert "stamps/one/index/20270112.tsr" in env.paths("20270113")
+    assert env.seal("2027-01-17 10:00Z") == "sealed"
+    assert env.commits() == 1  # the index and both stamps went in one commit
+    assert {"index/20270112.json", "stamps/one/index/20270112.tsr", "stamps/two/index/20270112.tsr"} <= set(
+        env.remote_files())
+    assert env.seal("2027-01-17 10:10Z") == "sealed"  # the first one after recovery lists what was left
+    assert {"manifest/20270113/0720.json", "inputs/20270113/0720.json"} <= set(env.paths("20270116"))
 
 
 def test_the_inventory_is_taken_under_the_repository_lock(env, monkeypatch):
@@ -457,3 +473,199 @@ def test_the_burst_stops_when_t0_passes_during_it(env):
     nc.after(result, cfg=env.cfg, post=slow, now=env.clock)
     assert env.tsas.count("one") <= 1 and env.tsas.count("two") <= 1
     assert env.tsas.count("one") + env.tsas.count("two") >= 1
+
+
+# --------------------------------------------------------------------------- one request per file and authority
+RACE = """
+import json, sys, time
+from pathlib import Path
+import pandas as pd
+sys.path.insert(0, {tests!r})
+from awr.nowcast import receipts_nc as nc
+from test_nowcast_receipts import Tsas, config
+authorities, repo, who = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
+tsas = Tsas(authorities, lambda: pd.Timestamp.now("UTC"))
+def post(url, data, headers):
+    response = tsas.post(url, data, headers)  # signed now: its genTime is this instant
+    if who == "slow":
+        (repo / "signed").touch()
+        time.sleep(3.0)  # and the answer arrives late
+    return response
+nc.attempt(repo, "manifest/20270112/0920.json", config(authorities).tsas[0], post)
+print(len(tsas.sent))
+"""
+
+
+def test_two_processes_never_throw_away_the_earlier_stamp(tmp_path, authorities):
+    repo = tmp_path / "repo"
+    (repo / "tsa").mkdir(parents=True)
+    for suffix in ("pem", "crt"):
+        shutil.copyfile(authorities / "one/tsa.crt", repo / f"tsa/one.{suffix}")
+    (repo / "tsa/two.pem").write_bytes((authorities / "two/tsa.crt").read_bytes())
+    (repo / MANIFEST).parent.mkdir(parents=True)
+    (repo / MANIFEST).write_text("{}\n")
+    code = RACE.format(tests=str(Path(__file__).parent))
+    root = str(Path(__file__).resolve().parent.parent)
+
+    def start(who):
+        return subprocess.Popen([sys.executable, "-c", code, str(authorities), str(repo), who], cwd=root,
+                                stdout=subprocess.PIPE, text=True)
+
+    slow = start("slow")
+    for _ in range(600):
+        if (repo / "signed").exists():
+            break
+        time.sleep(0.05)
+    assert (repo / "signed").exists()
+    time.sleep(1.1)  # a later request would get a later genTime, and its answer would come first
+    signed_before = pd.Timestamp.now("UTC") - pd.Timedelta(seconds=1)
+    fast = start("fast")
+    assert fast.communicate(timeout=120)[0].strip() == "0"  # it waited and found the stamp there
+    assert slow.communicate(timeout=120)[0].strip() == "1"
+    stored = nc._signed_at((repo / "stamps/one/20270112/0920.tsr").read_bytes(), nc.openssl3())
+    assert stored <= signed_before
+
+
+# --------------------------------------------------------------------------- the pause an authority asks for
+class Pause:
+    def __init__(self, monkeypatch):
+        self.at, self.slept = 1000.0, []
+        monkeypatch.setattr(nc, "_clock", lambda: self.at)
+        monkeypatch.setattr(nc, "_sleep", self.sleep)
+
+    def sleep(self, seconds):
+        self.slept.append(seconds)
+        self.at += seconds
+
+
+def paced(env):
+    one, two = env.cfg.tsas
+    return replace(env.cfg, tsas=(one, replace(two, min_interval_s=15)))
+
+
+def test_retries_and_late_stamps_leave_the_pause_between_requests(env, monkeypatch):
+    env.cfg = paced(env)
+    env.tsas.down = {"one", "two"}
+    for i in range(3):
+        env.after(env.emit(T0 + i * HALF))
+    pause = Pause(monkeypatch)
+    env.tsas.down = set()
+    times = []
+    env.tsas.answer = lambda name, query, response: (times.append((name, pause.at)), response)[1]
+    assert env.retry(T0 + 2 * HOUR) == 0
+    asked = [t for name, t in times if name == "two"]
+    assert len(asked) == 3 and all(b - a >= 15 for a, b in zip(asked, asked[1:]))
+    assert len({t for name, t in times if name == "one"}) <= 3 and sum(pause.slept) == 30
+
+
+def test_the_pause_never_delays_a_request_past_t0(env, monkeypatch):
+    env.cfg = paced(env)
+    result = env.emit(T0)
+    pause = Pause(monkeypatch)
+    env.tsas.down = {"two"}
+    env.after(result)  # 8 min before t0: the three attempts are spaced
+    assert pause.slept == [15, 15]
+    env.clock.now = T0 - pd.Timedelta(seconds=5)  # a wait of 15 s would miss t0: the request goes at once
+    env.after(result)
+    assert pause.slept == [15, 15] and env.tsas.count("two") == 4
+    env.clock.now = T0 + pd.Timedelta(minutes=1)  # late: it waits again
+    env.after(result)
+    assert pause.slept == [15, 15, 15]
+
+
+# --------------------------------------------------------------------------- destination
+@pytest.mark.parametrize("damage", ["other_repository", "push_url", "instead_of", "branch", "not_test_mode"])
+def test_nothing_is_sent_to_a_destination_that_is_not_the_configured_one(env, damage):
+    env.after(env.emit(T0))
+    other = env.tmp / "other.git"
+    subprocess.run(["git", "init", "-q", "--bare", str(other)], check=True, capture_output=True)
+    cfg, branch = env.cfg, "main"
+    if damage == "other_repository":
+        git(env.repo, "remote", "set-url", "origin", str(other))
+    if damage == "push_url":
+        git(env.repo, "remote", "set-url", "--push", "origin", str(other))
+    if damage == "instead_of":
+        git(env.repo, "config", f"url.{other}.insteadOf", str(env.bare))
+    if damage == "branch":
+        git(env.repo, "symbolic-ref", "HEAD", "refs/heads/work")
+    if damage == "not_test_mode":
+        cfg = replace(cfg, test_remote=None)  # a local path is never the repository of the configuration
+    env.clock.now = utc(NEXT_DAY)
+    sent = len(env.tsas.sent)
+    with pytest.raises(nc.ReceiptsError, match="destination|working copy"):
+        nc.seal(env.repo, cfg, branch=branch, now=env.clock, post=env.tsas.post, http_get=no_activity)
+    assert len(env.tsas.sent) == sent and not (env.repo / "index").exists()
+    for bare in (env.bare, other):
+        assert not git(bare, "for-each-ref")
+
+
+def test_the_configured_repository_and_only_ensayo_or_the_configured_branch(env):
+    cfg = replace(env.cfg, test_remote=None)
+    for url in ("https://github.com/owner/repo.git", "git@github.com:owner/repo.git"):
+        git(env.repo, "remote", "set-url", "origin", url)
+        nc.destination(env.repo, cfg, "main")
+    git(env.repo, "symbolic-ref", "HEAD", "refs/heads/work")
+    with pytest.raises(nc.ReceiptsError, match="neither"):
+        nc.destination(env.repo, cfg, "work")
+
+
+# --------------------------------------------------------------------------- later verification and chains
+def test_a_stored_stamp_stays_valid_after_the_certificate_expires(tmp_path):
+    folder = tmp_path / "short"
+    _authority(folder, "short")
+    end = pd.Timestamp.now("UTC") + pd.Timedelta(seconds=6)
+    subprocess.run(["openssl", "req", "-x509", "-key", str(folder / "tsa.key"), "-out", str(folder / "tsa.crt"),
+                    "-subj", "/CN=short", "-addext", "extendedKeyUsage=critical,timeStamping", "-not_before",
+                    "20260101000000Z", "-not_after", f"{end:%Y%m%d%H%M%S}Z"], check=True, capture_output=True)
+    repo = tmp_path / "repo"
+    (repo / "tsa").mkdir(parents=True)
+    shutil.copyfile(folder / "tsa.crt", repo / "tsa/a.pem")
+    digest = _sha(folder / "tsa.crt")
+    tsa = nc.Tsa("short", "https://tsa.invalid/short", "tsa/a.pem", "tsa/a.pem", digest, digest)
+    (repo / MANIFEST).parent.mkdir(parents=True)
+    (repo / MANIFEST).write_text("{}\n")
+    tsas = Tsas(tmp_path, lambda: None)
+    assert nc.attempt(repo, MANIFEST, tsa, tsas.post)
+    time.sleep(max((end - pd.Timestamp.now("UTC")).total_seconds(), 0) + 1.5)
+    response = (repo / "stamps/short/20270112/0920.tsr").read_bytes()
+    assert not nc.verify_timestamp(response, _sha(repo / MANIFEST), repo / "tsa/a.pem", None, nc.openssl3())
+    assert set(nc.valid_stamps(repo, MANIFEST, [tsa])) == {"short"}
+
+
+def test_an_older_pinned_chain_still_verifies_its_stamps(env):
+    env.after(env.emit(T0))
+    one, two = env.cfg.tsas
+    old = {"ca_file": one.ca_file, "untrusted": one.untrusted, "ca_sha256": one.ca_sha256,
+           "untrusted_sha256": one.untrusted_sha256}
+    changed = nc.Tsa(one.name, one.url, two.ca_file, two.untrusted, two.ca_sha256, two.untrusted_sha256)
+    assert nc.valid_stamps(env.repo, MANIFEST, [changed]) == {}
+    assert set(nc.valid_stamps(env.repo, MANIFEST, [replace(changed, extra_chains=[old])])) == {"one"}
+
+
+# --------------------------------------------------------------------------- openssl and configuration
+def test_only_openssl_3_is_accepted(tmp_path, monkeypatch):
+    fake = tmp_path / "bin/openssl"
+    fake.parent.mkdir()
+    fake.write_text("#!/bin/sh\necho 'LibreSSL 3.3.6'\n")
+    fake.chmod(0o755)
+    real = nc.openssl3()
+    monkeypatch.setattr(nc, "_openssl_found", {})
+    assert nc.openssl3(str(fake.parent)) != str(fake)  # Homebrew's is used instead
+    monkeypatch.setattr(nc, "_openssl_found", {})
+    monkeypatch.setattr(nc, "OPENSSL_DIRS", ())
+    with pytest.raises(nc.ReceiptsError, match="OpenSSL 3 is needed.*LibreSSL"):
+        nc.openssl3(str(fake.parent))
+    assert nc.openssl3(str(Path(real).parent)) == real
+
+
+def test_the_sealed_configuration_has_digicert_and_sectigo_and_needs_two(authorities):
+    cfg = nc.Config.load()
+    assert {t.name: (t.url, t.min_interval_s) for t in cfg.tsas} == {
+        "sectigo": ("http://timestamp.sectigo.com", 15), "digicert": ("http://timestamp.digicert.com", 0)}
+    sectigo = cfg.tsas[0]
+    assert (sectigo.ca_sha256[:8], sectigo.untrusted_sha256[:8]) == ("8a3dbcb9", "c15d30ce")
+    assert cfg.test_remote is None
+    with pytest.raises(nc.ReceiptsError, match="two time-stamping"):
+        nc.Config("o", "r", cfg.tsas[:1])
+    code = "".join((Path(nc.__file__).parent / f"{m}.py").read_text() for m in ("receipts_nc", "live_sources"))
+    assert "freetsa" not in code and "digicert" not in code and "sectigo" not in code

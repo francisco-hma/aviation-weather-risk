@@ -1,12 +1,18 @@
-"""The rehearsal of the live pipeline (protocol 15.3 and 4.7; amendment A1.3): 24 consecutive clean hours.
+"""The rehearsal of the live pipeline (protocol 15.3 and 4.7; amendments A1.3 and A2): 24 consecutive clean hours.
 
-* :func:`init_repo`: a working copy of its own, on an ``ensayo/`` branch, never the one of the window.
+An **attempt** starts after the last fix, with its own working copy on an ``ensayo/`` branch and the fingerprints of the
+code, the artefact and the configuration (:func:`new_attempt`); none of them may change inside it.
+
+* :func:`amendment_sealed`: nothing starts before amendment A2 is stamped by both authorities and pushed.
+* :func:`init_repo`: the working copy of the attempt, never the one of the window.
 * :func:`render`: the launchd files with their paths filled in, written to a folder.  Nothing is installed.
-* :func:`check`: the criteria over 48 consecutive emissions, from the files and ``runs.jsonl``.
+* :func:`check`: every criterion over 48 consecutive emissions of the attempt.  What counts as sealed is read from the
+  **remote** commits and the server's record of the push; ``.seal.json`` is only a cache.
 * :func:`parity`: features from the AWC captures against features from IEM for the same emissions.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import shutil
@@ -19,23 +25,87 @@ from awr.custody import PHASE7_AIRPORTS
 from awr.nowcast import features as ft
 from awr.nowcast import live
 from awr.nowcast import receipts_nc as nc
-from awr.nowcast.asof import AsofReader
+from awr.nowcast.asof import LAT_METAR, LAT_SAT, AsofReader
 from awr.nowcast.metar_text import Report, from_iem
-from awr.nowcast.tramo import Case, utc
+from awr.nowcast.tramo import CUT_DELAY, Case, utc
 
 SLOTS = 48
 P95_LIMIT_S = 180.0
 RSS_LIMIT_MB = 400.0
 SWAP_GROWTH_LIMIT_GB = 1.0
+SATELLITE_P95_LIMIT_S = 90.0  # protocol 17: per emission, live
 PARITY_LIMIT = 0.02
-LATENCIES = {"lat_metar": pd.Timedelta(minutes=10), "lat_sat": pd.Timedelta(minutes=20)}  # amendment A1.1
-DRILL_SLOT = "2350"  # no stamp until the index lists it: leads 2 to 6 can still be confirmatory
+LATENCIES = {"lat_metar": LAT_METAR, "lat_sat": LAT_SAT}  # amendment A1.1
+DRILL_SLOT = "2350"  # no stamp until an index lists it: leads 2 to 6 can still be confirmatory
 TEMPLATES = ("com.francisco.awr-nowcast.plist", "com.francisco.awr-nowcast-seal.plist")
+SOURCES = "awr.nowcast.live_sources:factory"
+AMENDMENT, AMENDMENT_AUTHORITY = "A2", "sectigo"  # the amendment a rehearsal needs, and the authority it brings
 
 
-def init_repo(repo: Path | str, cfg: nc.Config, *, url: str, branch: str, certs: Path | str,
-              drill: str | None = DRILL_SLOT) -> Path:
-    """A new empty working copy on ``branch`` with the pinned certificates of both TSAs.  Sends nothing."""
+# --------------------------------------------------------------------------- before an attempt
+def _strings(value):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for item in value.values():
+            yield from _strings(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _strings(item)
+
+
+def amendment_sealed(receipts: Path | str, cfg: nc.Config, document: Path | str) -> dict[str, pd.Timestamp]:
+    """``{authority: genTime}`` of the seal of amendment A2 in the receipts working copy of the window.  Raises unless
+    its manifest holds the hashes the amendment says, **every** configured authority stamped it, and all of it is in
+    the branch of the remote as last seen by this copy (no request is made)."""
+    receipts = Path(receipts).expanduser()
+    manifest = f"amendments/{AMENDMENT}/manifest.json"
+    if not (receipts / manifest).is_file():
+        raise nc.ReceiptsError(f"amendment {AMENDMENT} is not sealed: {manifest} is missing")
+    held = set(_strings(json.loads((receipts / manifest).read_bytes())))
+    wanted = {"amendment": document, "pre-registration manifest": receipts / "preregistration/manifest.json",
+              "A1 manifest": receipts / "amendments/A1/manifest.json"}
+    wanted = {name: nc.file_sha256(path) for name, path in wanted.items()}
+    for tsa in cfg.tsas:
+        if tsa.name == AMENDMENT_AUTHORITY:
+            wanted |= {f"{tsa.name} CA file": tsa.ca_sha256, f"{tsa.name} chain file": tsa.untrusted_sha256}
+    absent = sorted(name for name, digest in wanted.items() if digest not in held)
+    if absent:
+        raise nc.ReceiptsError(f"the manifest of {AMENDMENT} lacks the SHA-256 of: {', '.join(absent)}")
+    digest = nc.file_sha256(receipts / manifest)
+    out, paths = {}, [manifest]
+    for tsa in cfg.tsas:
+        stamp = f"stamps/{tsa.name}/amendment_{AMENDMENT}.tsr"
+        if not (receipts / stamp).is_file() or not nc.verified_at_gentime(
+                receipts, tsa, (receipts / stamp).read_bytes(), digest):
+            raise nc.ReceiptsError(f"amendment {AMENDMENT} has no verified {tsa.name} stamp ({stamp})")
+        out[tsa.name] = nc.timestamp_time((receipts / stamp).read_bytes(), nc.openssl3())
+        paths.append(stamp)
+    remote = f"refs/remotes/{cfg.remote}/{cfg.branch}"
+    for path in paths:
+        pushed = nc.git(receipts, "cat-file", "blob", f"{remote}:{path}", check=False)
+        if pushed.returncode or pushed.stdout != (receipts / path).read_bytes():
+            raise nc.ReceiptsError(f"{path} is not in the pushed branch {remote}")
+    return out
+
+
+def new_attempt(*, name: str, started_at, artifact_spec: str, artefact_sha256: str, sat_anchor: str,
+                config_path: Path | str, seal_script: Path | str, commit: str) -> dict:
+    return {
+        "name": name, "branch": f"ensayo/{name}", "started_at": nc._iso(started_at), "commit": commit,
+        "code": live.code_sha256(), "seal_code": nc.file_sha256(seal_script), "artefact": artefact_sha256,
+        "artifact_spec": artifact_spec, "sources": SOURCES, "sat_anchor": sat_anchor,
+        "config_path": str(config_path), "config_sha256": nc.file_sha256(config_path),
+    }
+
+
+def attempt_id(attempt: Mapping) -> str:
+    return hashlib.sha256(live._bytes(dict(attempt))).hexdigest()
+
+
+def init_repo(repo: Path | str, cfg: nc.Config, *, branch: str, certs: Path | str, drill: bool = True) -> Path:
+    """A new empty working copy on ``branch`` with the pinned certificates, pointing at the repository of the
+    configuration.  Sends nothing."""
     repo, certs = nc._checked(repo), Path(certs).expanduser()
     if not branch.startswith("ensayo/"):
         raise nc.ReceiptsError("a rehearsal pushes only to an ensayo/ branch")
@@ -44,14 +114,15 @@ def init_repo(repo: Path | str, cfg: nc.Config, *, url: str, branch: str, certs:
     repo.mkdir(parents=True, exist_ok=True)
     nc.git(repo, "init", "-q")
     nc.git(repo, "symbolic-ref", "HEAD", f"refs/heads/{branch}")
-    nc.git(repo, "remote", "add", cfg.remote, url)
+    nc.git(repo, "remote", "add", cfg.remote, cfg.test_remote or f"https://github.com/{cfg.owner}/{cfg.repo}.git")
     for tsa in cfg.tsas:
-        for relative in (tsa.ca_file, tsa.untrusted):
+        for relative in tsa.files():
             (repo / relative).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(certs / relative, repo / relative)
-        tsa.chain(repo)
-    if drill:
-        (repo / ".drill.json").write_text(json.dumps({"defer": [drill]}))
+        tsa.chains(repo)
+    nc.destination(repo, cfg, branch)
+    if drill:  # a late stamp after the index, and a push that fails (protocol 15.2 and 15.3)
+        (repo / ".drill.json").write_text(json.dumps({"defer": [DRILL_SLOT], "fail_push": True}))
     return repo
 
 
@@ -74,22 +145,28 @@ def render(out: Path | str, values: Mapping[str, str], templates: Path) -> list[
     return written
 
 
-def _read_runs(live_root: Path) -> dict[str, dict]:
-    path = Path(live_root) / "runs.jsonl"
-    rows = [json.loads(line) for line in path.read_text().splitlines()] if path.is_file() else []
-    return {r["slot"]: r for r in rows if r["status"] == "emitted"}
+# --------------------------------------------------------------------------- the stretch
+def _lines(path: Path) -> list[dict]:
+    return [json.loads(line) for line in path.read_text().splitlines()] if path.is_file() else []
 
 
 def _slots_from(first: pd.Timestamp) -> list[str]:
     return [live.slot_key(first + i * live.STEP) for i in range(SLOTS)]
 
 
-def window(repo: Path, start: str | None = None) -> list[str]:
-    """The 48 slots judged: from ``start``; without it the latest 48 consecutive emitted ones, else the last 48."""
+def _records(repo: Path) -> dict[str, str]:
+    return {f"{p.parent.name}T{p.stem}": kind for kind in ("manifest", "missed")
+            for p in Path(repo).glob(f"{kind}/*/*.json")}
+
+
+def window(repo: Path, start: str | None = None, since=None) -> list[str]:
+    """The 48 slots judged: from ``start``; without it the latest 48 consecutive emitted ones with ``t_cut`` not
+    before ``since``, else the last 48."""
     if start:
         return _slots_from(live._t0_of(start))
-    records = {f"{p.parent.name}T{p.stem}": kind for kind in ("manifest", "missed")
-               for p in Path(repo).glob(f"{kind}/*/*.json")}
+    records = _records(repo)
+    if since is not None:
+        records = {s: k for s, k in records.items() if live._t0_of(s) - CUT_DELAY >= utc(since)}
     if not records:
         raise ValueError("no emission yet")
     last = live._t0_of(max(records))
@@ -101,21 +178,118 @@ def window(repo: Path, start: str | None = None) -> list[str]:
     return _slots_from(live._t0_of(max(records)) - (SLOTS - 1) * live.STEP)
 
 
-def check(repo: Path | str, live_root: Path | str, cfg: nc.Config, *, start: str | None = None) -> dict:
-    """Every criterion over one stretch of 24 h.  ``passed`` only if all hold; parity comes from ``parity.json``."""
+def remote_indexes(repo: Path, cfg: nc.Config, branch: str, http_get=None) -> tuple[dict, dict]:
+    """``(good, errors)`` by day, from the branch as it is **in the remote now**: for each index, the commit that added
+    it must hold it, every stamp of every authority over those bytes and every listed blob with its hash, and the
+    server must have a record of its push."""
+    nc.destination(repo, cfg, branch)
+    if nc.git(repo, "fetch", "-q", cfg.remote, f"refs/heads/{branch}", check=False).returncode:
+        return {}, {"fetch": "the branch could not be fetched"}
+    head = nc.git(repo, "rev-parse", "FETCH_HEAD").stdout.decode().strip()
+    names = nc.git(repo, "ls-tree", "--name-only", head, "index/").stdout.decode().split()
+    good, errors, seen = {}, {}, set()
+    for name in sorted(names):
+        day = Path(name).stem
+        added = nc.git(repo, "log", head, "--diff-filter=A", "--format=%H", "--", name).stdout.decode().split()
+        commit = added[-1]
+        data = nc.git(repo, "cat-file", "blob", f"{commit}:{name}").stdout
+        doc = json.loads(data)
+        digest = hashlib.sha256(data).hexdigest()
+        paths = [f["path"] for f in doc["files"]]
+        stamped = []
+        for tsa in cfg.tsas:
+            blob = nc.git(repo, "cat-file", "blob", f"{commit}:{nc.stamp_rel(name, tsa.name)}", check=False)
+            if not blob.returncode and nc.verified_at_gentime(repo, tsa, blob.stdout, digest):
+                stamped.append(tsa.name)
+        problem = None
+        if len(stamped) != len(cfg.tsas):
+            problem = f"the commit holds the stamps of {stamped} only"
+        elif nc._blob_digests(repo, commit, paths) != [f["sha256"] for f in doc["files"]]:
+            problem = "a listed blob is missing or differs"
+        elif nc._blob_digests(repo, head, [name, *paths]) != [digest, *(f["sha256"] for f in doc["files"])]:
+            problem = "the index or a listed blob was changed later"
+        elif seen & set(paths):
+            problem = "it lists a file an earlier index lists"
+        else:
+            try:
+                if nc.fetch_activity(cfg, branch, commit, http_get) is None:
+                    problem = "the server has no record of the push of its commit"
+            except Exception as error:  # noqa: BLE001 - no evidence, whatever the reason
+                problem = f"the activity record could not be read ({type(error).__name__})"
+        seen |= set(paths)
+        if problem:
+            errors[day] = problem
+        else:
+            good[day] = {"commit": commit, "doc": doc, "tsas": stamped}
+    return good, errors
+
+
+def _metar_latencies(repo: Path, slots: Sequence[str]) -> dict:
+    """``receiptTime - obsTime`` of every non-COR report in the captured responses of those emissions."""
+    seen = {}
+    for slot in slots:
+        path = repo / f"inputs/{slot[:8]}/{slot[9:]}.json"
+        if not path.is_file():
+            continue
+        for row in json.loads(json.loads(path.read_bytes())["metar"]["body"]):
+            if row.get("receiptTime") and row.get("obsTime") is not None and " COR " not in f" {row.get('rawOb')} ":
+                observed = pd.Timestamp(row["obsTime"], unit="s", tz="UTC")
+                seen[(row["icaoId"], observed, row["rawOb"])] = (utc(row["receiptTime"]) - observed).total_seconds() / 60
+    return _stats(list(seen.values()))
+
+
+def _stats(values: list[float]) -> dict:
+    values = sorted(values)
+    if not values:
+        return {"n": 0}
+    return {"n": len(values), "p99": round(values[math.ceil(0.99 * len(values)) - 1], 2), "max": round(values[-1], 2)}
+
+
+def check(repo: Path | str, live_root: Path | str, cfg: nc.Config, attempt: Mapping, *, receipts: Path | str,
+          amendment: Path | str, start: str | None = None, http_get=None) -> dict:
+    """Every criterion over one stretch of 24 h of ``attempt``.  ``passed`` only if all hold."""
     repo, live_root = Path(repo), Path(live_root)
-    slots = window(repo, start)
+    since = utc(attempt["started_at"])
+    slots = window(repo, start, since)
+
+    def criterion(ok, **detail):
+        return {"ok": bool(ok), **detail}
+
+    try:
+        sealed = amendment_sealed(receipts, cfg, amendment)
+        a2 = criterion(all(t <= since for t in sealed.values()), stamped={k: nc._iso(v) for k, v in sealed.items()})
+    except nc.ReceiptsError as error:
+        a2 = criterion(False, error=str(error))
     try:
         live.walk_chain(repo)
         chain = None
     except live.LiveError as error:
         chain = str(error)
-    runs = _read_runs(live_root)
-    done = nc.verified(repo)
-    where = {f["path"]: (day, doc) for day, doc in nc.indexes(repo) if day in done for f in doc["files"]}
-    missing, unstamped, late, unsealed, late_after_index = [], [], [], [], []
+
+    # one attempt: nothing may change inside it
+    runs_all, seals_all = _lines(live_root / "runs.jsonl"), _lines(live_root / "seal_runs.jsonl")
+    changed = []
+    if any(live._t0_of(s) - CUT_DELAY < since for s in slots):
+        changed.append("the stretch starts before the attempt")
+    for path in sorted(repo.glob("manifest/*/*.json")):
+        hashes = json.loads(path.read_bytes())["hashes"]
+        if (hashes["code"], hashes["artefact"]) != (attempt["code"], attempt["artefact"]):
+            changed.append(f"code or artefact of {path.parent.name}/{path.stem}")
+    for kind, rows, fields in (("emission", runs_all, ("code", "config_sha256", "sources", "sat_anchor")),
+                               ("seal", seals_all, ("code", "seal_code", "config_sha256", "branch"))):
+        different = {f for row in rows for f in fields if row.get(f) != attempt[f]}
+        if different or not rows:
+            changed.append(f"{kind} runs: {sorted(different) or 'none logged'}")
+
+    good, errors = remote_indexes(repo, cfg, attempt["branch"], http_get)
+    where = {f["path"]: (day, f["sha256"]) for day, found in good.items() for f in found["doc"]["files"]}
+
+    def sealed_here(path):
+        return path in where and (repo / path).is_file() and nc.file_sha256(repo / path) == where[path][1]
+
+    drill = json.loads((repo / ".drill.json").read_text())["defer"] if (repo / ".drill.json").is_file() else []
+    missing, unstamped, late, unsealed, after_index = [], [], [], [], []
     per_tsa = {t.name: 0 for t in cfg.tsas}
-    used_days = set()
     for slot in slots:
         relative = f"manifest/{slot[:8]}/{slot[9:]}.json"
         if not (repo / relative).is_file():
@@ -126,54 +300,86 @@ def check(repo: Path | str, live_root: Path | str, cfg: nc.Config, *, start: str
             per_tsa[name] += 1
         t0 = nc.slot_t0(relative)
         first = min(stamps.values(), default=None)
-        drill = (repo / ".drill.json").is_file() and slot[9:] in json.loads((repo / ".drill.json").read_text())["defer"]
         if first is None:
             unstamped.append(slot)
-        elif first > t0 and not drill:
+        elif first > t0 and slot[9:] not in drill:
             late.append(slot)
         evidence = [relative, relative.replace("manifest/", "inputs/", 1)]
         evidence += [nc.stamp_rel(relative, name) for name in stamps]
-        if any(path not in where for path in evidence):
+        if not stamps or not all(sealed_here(path) for path in evidence):
             unsealed.append(slot)
             continue
-        used_days.update(where[path][0] for path in evidence)
-        inventory_at = utc(where[relative][1]["inventory_at"])
-        if first is not None and first > inventory_at and nc.confirmatory_leads(t0, first):
-            late_after_index.append(slot)
-    index_tsas = {day: sorted(nc.valid_stamps(repo, f"index/{day}.json", cfg.tsas)) for day in sorted(used_days)}
+        # protocol 15.3: the index that takes in the manifest has no stamp of it, a later one does, and that stamp
+        # (the first one, so the K7 time) still makes a lead confirmatory
+        manifest_day = where[relative][0]
+        if (all(where[nc.stamp_rel(relative, name)][0] > manifest_day for name in stamps)
+                and nc.confirmatory_leads(t0, first)):
+            after_index.append(slot)
+
+    # reconciliation: a slot nobody ran, recorded by a later run between two emissions of the attempt
+    records = {s: k for s, k in _records(repo).items() if live._t0_of(s) - CUT_DELAY >= since}
+    emitted = sorted(s for s, k in records.items() if k == "manifest")
+    reconciled = [
+        s for s, k in sorted(records.items())
+        if k == "missed" and emitted and emitted[0] < s < emitted[-1]
+        and sealed_here(f"missed/{s[:8]}/{s[9:]}.json")
+        and json.loads((repo / f"missed/{s[:8]}/{s[9:]}.json").read_bytes())["cause"] == "no_run"
+    ]
+    # a failed push: the same commit reached the remote later, and the cut had not advanced
+    retried = [e["day"] for e in nc.events(repo)
+               if e["event"] == "push_failed" and good.get(e["day"], {}).get("commit") == e["commit"]]
+
+    runs = {r["slot"]: r for r in runs_all if r["status"] == "emitted"}
     mine = [runs[s] for s in slots if s in runs]
-    seconds = sorted(r["seconds"] for r in mine)
-    p95 = seconds[math.ceil(0.95 * len(seconds)) - 1] if seconds else None
+    complete = len(mine) == SLOTS
+
+    def p95(values):
+        values = sorted(values)
+        return values[math.ceil(0.95 * len(values)) - 1] if values else None
+
+    seconds = p95([r["seconds"] for r in mine])
+    satellite = [r["satellite_s"] for r in mine if r.get("satellite_s") is not None]
+    metar = _metar_latencies(repo, slots)
     rss = max((r["rss_mb"] for r in mine), default=None)
     swap = [r["swap_used_gb"] for r in mine if r["swap_used_gb"] is not None]
     growth = max(swap) - swap[0] if swap else None
     disk = min((r["free_disk_gb"] for r in mine), default=None)
     parity_path = live_root / "parity.json"
     found = json.loads(parity_path.read_text()) if parity_path.is_file() else None
-    if found and found["slots"] != slots:
+    if found and (found.get("attempt") != attempt_id(attempt) or found["slots"] != slots):
         found = None
-
-    def criterion(ok, **detail):
-        return {"ok": bool(ok), **detail}
+    used = sorted({where[p][0] for s in slots for p in where if p.endswith(f"/{s[:8]}/{s[9:]}.json")})
 
     criteria = {
+        "amendment_a2_sealed": a2,
+        "one_attempt": criterion(not changed, changed=changed),
         "no_lost_emission": criterion(not missing, missed=missing),
         "chain": criterion(chain is None, error=chain),
+        "remote_evidence": criterion(good and not errors, errors=errors),
+        "index_stamped_by_both_tsas": criterion(
+            used and all(len(good[d]["tsas"]) == len(cfg.tsas) for d in used),
+            indexes={d: good[d]["tsas"] for d in used}),
         "every_emission_stamped": criterion(not unstamped, unstamped=unstamped),
         "stamped_before_t0": criterion(not late, late=late),
         "all_in_a_verified_index": criterion(not unsealed and not missing, pending=unsealed),
-        "index_stamped_by_both_tsas": criterion(
-            index_tsas and all(len(v) == len(cfg.tsas) for v in index_tsas.values()), indexes=index_tsas),
-        "late_stamp_after_index_still_confirmatory": criterion(late_after_index, slots=late_after_index),
-        "p95_seconds": criterion(len(mine) == SLOTS and p95 <= P95_LIMIT_S, value=p95, runs=len(mine)),
-        "rss_mb": criterion(len(mine) == SLOTS and rss <= RSS_LIMIT_MB, value=rss),
+        "late_stamp_after_index_still_confirmatory": criterion(after_index, slots=after_index),
+        "reconciliation": criterion(reconciled, slots=reconciled),
+        "failed_push_retried": criterion(retried, indexes=retried),
+        "latencies": criterion(
+            complete and len(satellite) == SLOTS and p95(satellite) <= SATELLITE_P95_LIMIT_S and metar["n"],
+            satellite_p95_s=p95(satellite), emissions_with_satellite_time=len(satellite), metar_min=metar,
+            satellite_publication_min=_stats(
+                [r["sat_publication_min"] for r in mine if r.get("sat_publication_min") is not None])),
+        "p95_seconds": criterion(complete and seconds <= P95_LIMIT_S, value=seconds, runs=len(mine)),
+        "rss_mb": criterion(complete and rss <= RSS_LIMIT_MB, value=rss),
         "swap_growth_gb": criterion(growth is not None and growth <= SWAP_GROWTH_LIMIT_GB, value=growth),
         "free_disk_gb": criterion(disk is not None and disk >= live.MIN_DISK_GB, value=disk),
         "parity": criterion(found and found["share"] <= PARITY_LIMIT, share=found and found["share"],
                             pending=found is None),
     }
-    return {"first": slots[0], "last": slots[-1], "passed": all(c["ok"] for c in criteria.values()),
-            "criteria": criteria, "emissions_stamped_by_tsa": per_tsa}
+    return {"attempt": attempt["name"], "first": slots[0], "last": slots[-1],
+            "passed": all(c["ok"] for c in criteria.values()), "criteria": criteria,
+            "emissions_stamped_by_tsa": per_tsa}
 
 
 # --------------------------------------------------------------------------- parity AWC <-> IEM
@@ -197,9 +403,10 @@ def _cause(captured: list, archive: Sequence[Report]) -> str:
     return "same reports"
 
 
-def parity(repo: Path | str, slots: Sequence[str], iem: Mapping[str, pd.DataFrame]) -> dict:
-    """``iem``: per airport the IEM rows ``valid, metar``.  A case is an airport of an emission usable on either
-    side; it differs if any METAR feature or usability does.  Both sides go through the same reader and features."""
+def parity(repo: Path | str, slots: Sequence[str], iem: Mapping[str, pd.DataFrame], *, attempt: str | None = None) -> dict:
+    """``iem``: per airport the IEM rows ``valid, metar``; ``attempt``: :func:`attempt_id`.  A case is an airport of an
+    emission usable on either side; it differs if any METAR feature or usability does.  Both sides go through the same
+    reader and features."""
     repo = Path(repo)
     reader = AsofReader(live=False, **LATENCIES)
     reports = {icao: sorted(from_iem(icao, iem[icao]), key=lambda r: r.observed_at) for icao in PHASE7_AIRPORTS}
@@ -239,5 +446,5 @@ def parity(repo: Path | str, slots: Sequence[str], iem: Mapping[str, pd.DataFram
                 columns[name] = columns.get(name, 0) + 1
     if not cases:
         raise ValueError("no case to compare")
-    return {"slots": list(slots), "cases": cases, "differing": differing, "share": differing / cases,
-            "causes": causes, "columns": columns, "limit": PARITY_LIMIT}
+    return {"attempt": attempt, "slots": list(slots), "cases": cases, "differing": differing,
+            "share": differing / cases, "causes": causes, "columns": columns, "limit": PARITY_LIMIT}

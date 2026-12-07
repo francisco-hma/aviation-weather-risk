@@ -9,12 +9,15 @@ Everything is derived from the files of the receipts working copy, so every step
   bytes already on disk.  :func:`after` is the burst of the emission; :func:`retry` the later attempts (one per run
   of the seal job, every 10 min, for 6 h).  One request at a time per file and authority (:func:`attempt`).
 * **Index.**  ``index/YYYYMMDD.json`` lists path and SHA-256 of every immutable file listed in no earlier index.  It
-  stays pending, on the same bytes, until **every** authority has stamped it; the index and all its stamps go in one
-  commit.  A new one is built only when every earlier one is verified on the remote (:func:`seal`).
+  stays pending, on the same bytes, until **every** authority has stamped it (asked again every 10 min for 6 h, then
+  every hour, without limit: amendment A2.3); the index and all its stamps go in one commit.  A new one is built only when every earlier one is verified on the remote (:func:`seal`).
 * **Destination.**  Nothing is fetched or pushed unless the effective URLs of the remote are those of the repository of
   the configuration and the working copy is on the expected branch (:func:`destination`).
 * Not evidence: ``.seal.json`` (a cache of verified commits), ``.events.jsonl``, ``.locks/``, ``.seal.lock``,
   ``.stamps.log``, ``.drill.json`` and ``keys/``.
+
+A stored stamp is verified at its own ``genTime`` (amendment A2.2: it stays valid after a certificate expires), against
+any chain pinned for its authority; revocation is not checked.
 
 Only the four pure functions of :mod:`awr.receipts` are imported: phase 7 is not touched.
 """
@@ -27,6 +30,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import threading
 import time
 from collections.abc import Callable, Iterable, Sequence
@@ -41,10 +45,13 @@ from awr.nowcast import live
 from awr.nowcast.tramo import utc
 from awr.receipts import request_timestamp, timestamp_time, verify_timestamp
 
+_signed_at = timestamp_time  # the genTime openssl itself will be asked to verify at
+
 CONFIG_PATH = Path(__file__).resolve().parents[2] / "results/phase8/receipts_config.json"
 ATTEMPT_S = 20
 BURST_ATTEMPTS = 3
 RETRY_FOR = pd.Timedelta(hours=6)
+SLOW_EVERY = pd.Timedelta(minutes=55)  # "every hour" for a job that runs every 10 min, with its jitter
 SEAL_AFTER = pd.Timedelta(minutes=30)  # a day is sealed from 00:30 UTC of the next one
 LOCK_WAIT_S = 60
 GIT_TIMEOUT_S = 180
@@ -73,16 +80,32 @@ class Tsa:
     ca_sha256: str
     untrusted_sha256: str
     min_interval_s: float = 0.0  # at least this between two requests, unless waiting would miss t0
+    # Chains used before a change of signer (A2.2), never removed: ``{ca_file, untrusted, ca_sha256, untrusted_sha256}``
+    extra_chains: tuple | list = ()
 
     def chain(self, repo: Path) -> tuple[Path, Path]:
-        """The two certificate files of this TSA, only if they are the pinned ones."""
-        out = []
-        for relative, digest in ((self.ca_file, self.ca_sha256), (self.untrusted, self.untrusted_sha256)):
-            path = Path(repo) / relative
-            if not path.is_file() or file_sha256(path) != digest:
-                raise ReceiptsError(f"{self.name}: {relative} is missing or is not the pinned certificate")
-            out.append(path)
-        return out[0], out[1]
+        """The two certificate files in force, only if they are the pinned ones."""
+        return self.chains(repo)[0]
+
+    def chains(self, repo: Path) -> list[tuple[Path, Path]]:
+        """Every pinned chain, the one in force first."""
+        current = {"ca_file": self.ca_file, "untrusted": self.untrusted, "ca_sha256": self.ca_sha256,
+                   "untrusted_sha256": self.untrusted_sha256}
+        found = []
+        for entry in (current, *self.extra_chains):
+            pair = []
+            for relative, digest in ((entry["ca_file"], entry["ca_sha256"]),
+                                     (entry["untrusted"], entry["untrusted_sha256"])):
+                path = Path(repo) / relative
+                if not path.is_file() or file_sha256(path) != digest:
+                    raise ReceiptsError(f"{self.name}: {relative} is missing or is not the pinned certificate")
+                pair.append(path)
+            found.append((pair[0], pair[1]))
+        return found
+
+    def files(self) -> list[str]:
+        return [e[k] for e in ({"ca_file": self.ca_file, "untrusted": self.untrusted}, *self.extra_chains)
+                for k in ("ca_file", "untrusted")]
 
 
 @dataclass(frozen=True)
@@ -272,6 +295,24 @@ def burst(repo: Path, relative: str, tsas: Sequence[Tsa], *, until: pd.Timestamp
         thread.join()
 
 
+def verified_at_gentime(repo: Path, tsa: Tsa, response: bytes, sha256_hex: str) -> bool:
+    """``openssl ts -verify`` of a stored response with the verification time set to its ``genTime`` (A2.2)."""
+    openssl = openssl3()
+    try:
+        at = str(int(_signed_at(response, openssl).timestamp()))
+    except Exception:  # noqa: BLE001 - not a time-stamp response
+        return False
+    with tempfile.TemporaryDirectory() as folder:
+        reply = Path(folder) / "reply.tsr"
+        reply.write_bytes(response)
+        for ca, untrusted in tsa.chains(repo):
+            command = [openssl, "ts", "-verify", "-digest", sha256_hex, "-in", str(reply), "-CAfile", str(ca),
+                       "-untrusted", str(untrusted), "-attime", at]
+            if subprocess.run(command, capture_output=True, timeout=60).returncode == 0:
+                return True
+    return False
+
+
 def valid_stamps(repo: Path, relative: str, tsas: Sequence[Tsa]) -> dict[str, pd.Timestamp]:
     """``{tsa: genTime}`` of the stored stamps that verify against the bytes of ``relative`` now."""
     repo = Path(repo)
@@ -279,9 +320,8 @@ def valid_stamps(repo: Path, relative: str, tsas: Sequence[Tsa]) -> dict[str, pd
     for tsa in tsas:
         path = repo / stamp_rel(relative, tsa.name)
         if path.is_file():
-            ca, untrusted = tsa.chain(repo)
             response = path.read_bytes()
-            if verify_timestamp(response, file_sha256(repo / relative), ca, untrusted, openssl3()):
+            if verified_at_gentime(repo, tsa, response, file_sha256(repo / relative)):
                 out[tsa.name] = timestamp_time(response, openssl3())
     return out
 
@@ -452,11 +492,18 @@ def _finish(repo: Path, day: str, cfg: Config, branch: str, post, now, http_get)
             raise ReceiptsError(f"{f['path']} was altered or deleted after being listed")
     commit = _commit_adding(repo, relative)
     if commit is None:
-        burst(repo, relative, cfg.tsas, until=now(), post=post, now=now, attempts=1)  # one per run, every 10 min
+        # One request per missing stamp and run (every 10 min) for 6 h, then one an hour: the bytes never change.
+        asked = repo / ".locks" / f"index_{day}.asked"
+        at = utc(now())
+        slow = at - utc(doc["inventory_at"]) > RETRY_FOR
+        if not (slow and asked.is_file() and at - utc(asked.read_text()) < SLOW_EVERY):
+            asked.parent.mkdir(exist_ok=True)
+            asked.write_text(_iso(at))
+            burst(repo, relative, cfg.tsas, until=at, post=post, now=now, attempts=1)
         if len(valid_stamps(repo, relative, cfg.tsas)) != len(cfg.tsas):
             return "unstamped"
         stamps = [stamp_rel(relative, t.name) for t in cfg.tsas]
-        extra = [c for t in cfg.tsas for c in (t.ca_file, t.untrusted)]
+        extra = [c for t in cfg.tsas for c in t.files()]
         extra += [p.relative_to(repo).as_posix() for p in repo.glob("activity/*.json")]
         spec = "\0".join([relative, *stamps, *files, *extra]).encode()
         git(repo, "add", "--pathspec-from-file=-", "--pathspec-file-nul", input_=spec)

@@ -35,6 +35,7 @@ def main(argv: Sequence[str] | None = None, *, token=nc.load_token, post=None, h
     parser.add_argument("--branch")
     args = parser.parse_args(argv)
     cfg = nc.Config.load(args.config)
+    nc.openssl3()
     if not (args.repo_root / ".git").is_dir():
         raise nc.ReceiptsError(f"{args.repo_root} is not a receipts working copy")
     branch = args.branch or cfg.branch
