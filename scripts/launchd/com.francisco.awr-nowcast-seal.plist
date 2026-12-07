@@ -10,6 +10,8 @@
     <string>__REPO__/scripts/phase8_seal.py</string>
     <string>--live-root</string><string>__LIVE_ROOT__</string>
     <string>--repo-root</string><string>__REPO_ROOT__</string>
+    <string>--config</string><string>__CONFIG__</string>
+    <string>--branch</string><string>__BRANCH__</string>
   </array>
   <key>WorkingDirectory</key><string>__REPO__</string>
   <key>EnvironmentVariables</key><dict>

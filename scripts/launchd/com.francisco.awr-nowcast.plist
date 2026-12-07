@@ -3,7 +3,7 @@
 <!-- TEMPLATE of the phase-8 emission (protocol 15.1): minutes 12 and 42 of every hour, plus RunAtLoad.  The
      coordinator installs it; nothing here is loaded.  Fill the markers with
      `scripts/phase8_rehearsal.py render` (markers: PYTHON, REPO, DATA_DIR, LIVE_ROOT, REPO_ROOT, SAT_ANCHOR,
-     ARTIFACT, each between double underscores).  The latencies are those of amendment A1.1.  The logs folder
+     ARTIFACT, CONFIG, BRANCH, each between double underscores).  The latencies are those of amendment A1.1.  The logs folder
      DATA_DIR/logs must exist.  Install by hand:
        cp <rendered file> ~/Library/LaunchAgents/
        launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.francisco.awr-nowcast.plist
@@ -21,6 +21,7 @@
     <string>--sat-anchor</string><string>__SAT_ANCHOR__</string>
     <string>--live-root</string><string>__LIVE_ROOT__</string>
     <string>--repo-root</string><string>__REPO_ROOT__</string>
+    <string>--config</string><string>__CONFIG__</string>
   </array>
   <key>WorkingDirectory</key><string>__REPO__</string>
   <key>EnvironmentVariables</key><dict>

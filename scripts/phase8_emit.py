@@ -33,6 +33,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from awr.nowcast import live  # noqa: E402
+from awr.nowcast import receipts_nc as nc  # noqa: E402
 from awr.nowcast.asof import AsofReader, SlotCalendar  # noqa: E402
 from awr.nowcast.tramo import utc  # noqa: E402
 
@@ -47,12 +48,12 @@ def swap_used_gb() -> float | None:
         return None
 
 
-def log_run(live_root: Path, result: live.Result, seconds: float, after_ok: bool) -> None:
+def log_run(live_root: Path, result: live.Result, seconds: float, after_ok: bool, extra: dict) -> None:
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     row = {"at": pd.Timestamp.now("UTC").isoformat(), "slot": result.slot, "status": result.status,
            "cause": result.cause, "after_ok": after_ok, "seconds": round(seconds, 2),
            "rss_mb": round(peak / (1024**2 if sys.platform == "darwin" else 1024), 1),
-           "swap_used_gb": swap_used_gb(), "free_disk_gb": round(shutil.disk_usage(live_root).free / 1e9, 2)}
+           "swap_used_gb": swap_used_gb(), "free_disk_gb": round(shutil.disk_usage(live_root).free / 1e9, 2), **extra}
     with open(live_root / "runs.jsonl", "a") as handle:
         handle.write(json.dumps(row) + "\n")
 
@@ -69,6 +70,7 @@ def main(argv: Sequence[str] | None = None, now: Callable[[], pd.Timestamp] | No
     parser.add_argument("--artifact", required=True, metavar="MODULE:FACTORY")
     parser.add_argument("--sources", required=True, metavar="MODULE:FACTORY")
     parser.add_argument("--after", metavar="MODULE:FUNCTION")
+    parser.add_argument("--config", type=Path, help="receipts configuration, passed to --after as cfg")
     parser.add_argument("--lat-metar-min", type=int, required=True)
     parser.add_argument("--lat-sat-min", type=int, required=True)
     parser.add_argument("--sat-anchor", help="scan end (UTC) of one slot of the 30 min grid")
@@ -78,9 +80,15 @@ def main(argv: Sequence[str] | None = None, now: Callable[[], pd.Timestamp] | No
     calendar = SlotCalendar(utc(args.sat_anchor), live.STEP) if args.sat_anchor else None
     reader = AsofReader(live=True, lat_metar=pd.Timedelta(minutes=args.lat_metar_min),
                         lat_sat=pd.Timedelta(minutes=args.lat_sat_min), slot_calendar=calendar)
+    used: list = []
+
+    def make_sources():
+        used.append(load(args.sources)())
+        return used[-1]
+
     emitter = live.Emitter(
         paths=live.Paths(args.live_root, args.repo_root), reader=reader,
-        artifact=lambda: load(args.artifact)(), sources=lambda: load(args.sources)(),
+        artifact=lambda: load(args.artifact)(), sources=make_sources,
         **({"now": now} if now else {}),
     )
     after = load(args.after) if args.after else None
@@ -90,12 +98,17 @@ def main(argv: Sequence[str] | None = None, now: Callable[[], pd.Timestamp] | No
     after_ok = False
     try:
         if after:
-            after(result)
+            after(result, **({"cfg": nc.Config.load(args.config)} if args.config else {}))
             live.acknowledge(emitter.paths.repo, result.handoff)
         after_ok = True
     finally:
         emitter.paths.live.mkdir(parents=True, exist_ok=True)
-        log_run(emitter.paths.live, result, time.monotonic() - started, after_ok)
+        satellite = getattr(used[-1], "last_satellite", None) if used else None
+        log_run(emitter.paths.live, result, time.monotonic() - started, after_ok, {
+            "code": live.code_sha256(), "config_sha256": nc.file_sha256(args.config or nc.CONFIG_PATH),
+            "sources": args.sources, "sat_anchor": args.sat_anchor,
+            "satellite_s": getattr(satellite, "seconds", None),
+            "sat_publication_min": getattr(satellite, "publication_min", None)})
     return 1 if result.status in ("missed", "failed") else 0
 
 

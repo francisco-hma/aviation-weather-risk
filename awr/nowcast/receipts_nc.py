@@ -2,13 +2,18 @@
 
 Everything is derived from the files of the receipts working copy, so every step can be repeated:
 
+* **Authorities.**  Names, URLs and certificate chains come only from the configuration; at least two.
 * **Stamps.**  ``stamps/<tsa>/YYYYMMDD/HHMM.tsr`` for a manifest and ``stamps/<tsa>/index/YYYYMMDD.tsr`` for an
   index.  A response is stored only after ``openssl ts -verify`` against the pinned chain of its TSA, always on the
   bytes already on disk.  :func:`after` is the burst of the emission; :func:`retry` the later attempts (one per run
-  of the seal job, every 10 min, for 6 h).
-* **Index.**  ``index/YYYYMMDD.json`` lists path and SHA-256 of every immutable file listed in no earlier index.  A
-  new one is built only when every earlier one is verified on the remote (:func:`seal`).
-* Not evidence: ``.seal.json`` (verified commits), ``.seal.lock``, ``.stamps.log``, ``.drill.json`` and ``keys/``.
+  of the seal job, every 10 min, for 6 h).  One request at a time per file and authority (:func:`attempt`).
+* **Index.**  ``index/YYYYMMDD.json`` lists path and SHA-256 of every immutable file listed in no earlier index.  It
+  stays pending, on the same bytes, until **every** authority has stamped it; the index and all its stamps go in one
+  commit.  A new one is built only when every earlier one is verified on the remote (:func:`seal`).
+* **Destination.**  Nothing is fetched or pushed unless the effective URLs of the remote are those of the repository of
+  the configuration and the working copy is on the expected branch (:func:`destination`).
+* Not evidence: ``.seal.json`` (a cache of verified commits), ``.events.jsonl``, ``.locks/``, ``.seal.lock``,
+  ``.stamps.log``, ``.drill.json`` and ``keys/``.
 
 Only the four pure functions of :mod:`awr.receipts` are imported: phase 7 is not touched.
 """
@@ -71,7 +76,7 @@ class Tsa:
         out = []
         for relative, digest in ((self.ca_file, self.ca_sha256), (self.untrusted, self.untrusted_sha256)):
             path = Path(repo) / relative
-            if not path.is_file() or _sha_file(path) != digest:
+            if not path.is_file() or file_sha256(path) != digest:
                 raise ReceiptsError(f"{self.name}: {relative} is missing or is not the pinned certificate")
             out.append(path)
         return out[0], out[1]
@@ -86,6 +91,11 @@ class Config:
     branch: str = "main"
     api_base: str = "https://api.github.com"
     token_env: str = "AWR_RECEIPTS_TOKEN"
+    test_remote: str | None = None  # a local repository, only for tests: never read from the configuration file
+
+    def __post_init__(self):
+        if len({t.name for t in self.tsas}) < 2 or len({t.name for t in self.tsas}) != len(self.tsas):
+            raise ReceiptsError("the configuration needs two time-stamping authorities with different names")
 
     @classmethod
     def load(cls, path: Path | str = CONFIG_PATH) -> Config:
@@ -95,7 +105,7 @@ class Config:
 
 
 # --------------------------------------------------------------------------- small helpers
-def _sha_file(path: Path) -> str:
+def file_sha256(path: Path | str) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
@@ -161,8 +171,18 @@ def attempt(repo: Path, relative: str, tsa: Tsa, post: HttpPost | None = None) -
     target = repo / stamp_rel(relative, tsa.name)
     if target.is_file():
         return True
+    # One request at a time for this file and authority, across processes: otherwise an answer with a later genTime
+    # that arrives first would take the name and the earlier one would be thrown away.
+    lock = repo / ".locks" / (stamp_rel(relative, tsa.name).replace("/", "_") + ".lock")
+    lock.parent.mkdir(exist_ok=True)
+    with open(lock, "w") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)  # the holder is bounded by the wall limit of its request
+        return target.is_file() or _request(repo, relative, tsa, target, post)
+
+
+def _request(repo: Path, relative: str, tsa: Tsa, target: Path, post: HttpPost | None) -> bool:
     ca, untrusted = tsa.chain(repo)
-    digest = _sha_file(repo / relative)
+    digest = file_sha256(repo / relative)
     error = None
     try:
         response = request_timestamp(digest, tsa.url, post or http_post)
@@ -170,10 +190,7 @@ def attempt(repo: Path, relative: str, tsa: Tsa, post: HttpPost | None = None) -
             error = "response does not verify"
         else:
             timestamp_time(response)
-            try:
-                live._write(target, response, immutable=True)
-            except FileExistsError:
-                pass  # the other job stored one meanwhile
+            live._write(target, response, immutable=True)
     except Exception as failure:  # noqa: BLE001 - a TSA that fails is retried, never fatal
         error = f"{type(failure).__name__}: {failure}"[:200]
     _append(repo / ".stamps.log", {"at": _iso(_now()), "tsa": tsa.name, "file": relative, "error": error})
@@ -209,7 +226,7 @@ def valid_stamps(repo: Path, relative: str, tsas: Sequence[Tsa]) -> dict[str, pd
         if path.is_file():
             ca, untrusted = tsa.chain(repo)
             response = path.read_bytes()
-            if verify_timestamp(response, _sha_file(repo / relative), ca, untrusted):
+            if verify_timestamp(response, file_sha256(repo / relative), ca, untrusted):
                 out[tsa.name] = timestamp_time(response)
     return out
 
@@ -269,6 +286,33 @@ def _blob_digests(repo: Path, commit: str, paths: Sequence[str]) -> list[str | N
     return digests
 
 
+def allowed_urls(cfg: Config) -> set[str]:
+    if cfg.test_remote:
+        return {cfg.test_remote}
+    name = f"{cfg.owner}/{cfg.repo}"
+    return {f"{prefix}{name}{suffix}" for prefix in ("https://github.com/", "git@github.com:", "ssh://git@github.com/")
+            for suffix in ("", ".git")}
+
+
+def destination(repo: Path, cfg: Config, branch: str) -> None:
+    """Raise unless fetch and push of ``cfg.remote`` really go to the repository of the configuration (the URLs after
+    any ``insteadOf`` rewrite) and the working copy is on ``branch``: the configured one, or a rehearsal's."""
+    if branch != cfg.branch and not branch.startswith("ensayo/"):
+        raise ReceiptsError(f"branch {branch!r} is neither {cfg.branch!r} nor an ensayo/ branch")
+    if branch_of(repo) != branch:
+        raise ReceiptsError(f"the working copy is on {branch_of(repo)!r}, not on {branch!r}")
+    for push in ((), ("--push",)):
+        urls = git(repo, "remote", "get-url", "--all", *push, cfg.remote).stdout.decode().split()
+        if not urls or set(urls) - allowed_urls(cfg):
+            raise ReceiptsError(f"the {'push' if push else 'fetch'} destination of {cfg.remote} is not the "
+                                f"repository of the configuration")
+
+
+def events(repo: Path) -> list[dict]:
+    path = Path(repo) / ".events.jsonl"
+    return [json.loads(line) for line in path.read_text().splitlines()] if path.is_file() else []
+
+
 # --------------------------------------------------------------------------- index
 def inventory(repo: Path) -> list[str]:
     """Every immutable evidence file there is now (temporaries and ``.pending`` match none of the patterns)."""
@@ -319,37 +363,51 @@ def write_index(repo: Path, day: str, paths: Sequence[str], inventory_at) -> Pat
     previous = None
     if earlier:
         name = f"index/{earlier[-1][0]}.json"
-        previous = {"path": name, "sha256": _sha_file(repo / name)}
+        previous = {"path": name, "sha256": file_sha256(repo / name)}
     doc = {"schema": INDEX_SCHEMA, "date": day, "inventory_at": _iso(inventory_at), "previous": previous,
-           "files": [{"path": p, "sha256": _sha_file(repo / p)} for p in sorted(paths)]}
+           "files": [{"path": p, "sha256": file_sha256(repo / p)} for p in sorted(paths)]}
     path = repo / f"index/{day}.json"
     live._write(path, live._bytes(doc), immutable=True)
     return path
 
 
-def _finish(repo: Path, day: str, cfg: Config, post, now, http_get) -> str:
+def _push(repo: Path, cfg: Config, branch: str, day: str, commit: str) -> bool:
+    """Push ``commit``.  Rehearsal drill ``fail_push``: the first push of the attempt really fails (a remote that does
+    not exist), so that the retry of the same commit is exercised."""
+    drill = repo / ".drill.json"
+    target = cfg.remote
+    if (branch.startswith("ensayo/") and drill.is_file() and json.loads(drill.read_text()).get("fail_push")
+            and not any(e["event"] == "push_failed" and e["drill"] for e in events(repo))):
+        target = str(repo / ".drill-no-remote")
+    ok = not git(repo, "push", "-q", target, f"{commit}:refs/heads/{branch}", check=False).returncode
+    if not ok:
+        _append(repo / ".events.jsonl", {"event": "push_failed", "at": _iso(_now()), "day": day, "commit": commit,
+                                         "drill": target != cfg.remote})
+    return ok
+
+
+def _finish(repo: Path, day: str, cfg: Config, branch: str, post, now, http_get) -> str:
     """Stamp, commit, push and verify ``index/<day>.json``; safe to repeat until it says ``sealed``."""
     relative = f"index/{day}.json"
     doc = json.loads((repo / relative).read_bytes())
     files = [f["path"] for f in doc["files"]]
-    wanted = [_sha_file(repo / relative), *(f["sha256"] for f in doc["files"])]
+    wanted = [file_sha256(repo / relative), *(f["sha256"] for f in doc["files"])]
     for f in doc["files"]:
-        if not (repo / f["path"]).is_file() or _sha_file(repo / f["path"]) != f["sha256"]:
+        if not (repo / f["path"]).is_file() or file_sha256(repo / f["path"]) != f["sha256"]:
             raise ReceiptsError(f"{f['path']} was altered or deleted after being listed")
     commit = _commit_adding(repo, relative)
     if commit is None:
-        burst(repo, relative, cfg.tsas, until=now() + pd.Timedelta(minutes=2), post=post, now=now)
-        stamps = [stamp_rel(relative, name) for name in valid_stamps(repo, relative, cfg.tsas)]
-        if not stamps:
+        burst(repo, relative, cfg.tsas, until=now(), post=post, now=now, attempts=1)  # one per run, every 10 min
+        if len(valid_stamps(repo, relative, cfg.tsas)) != len(cfg.tsas):
             return "unstamped"
+        stamps = [stamp_rel(relative, t.name) for t in cfg.tsas]
         extra = [c for t in cfg.tsas for c in (t.ca_file, t.untrusted)]
         extra += [p.relative_to(repo).as_posix() for p in repo.glob("activity/*.json")]
         spec = "\0".join([relative, *stamps, *files, *extra]).encode()
         git(repo, "add", "--pathspec-from-file=-", "--pathspec-file-nul", input_=spec)
         git(repo, "commit", "-q", "-m", f"index {day}", "--pathspec-from-file=-", "--pathspec-file-nul", input_=spec)
         commit = _commit_adding(repo, relative)
-    branch = branch_of(repo)
-    if git(repo, "push", "-q", cfg.remote, f"HEAD:refs/heads/{branch}", check=False).returncode:
+    if not _push(repo, cfg, branch, day, commit):
         return "push_failed"
     if git(repo, "fetch", "-q", cfg.remote, f"refs/heads/{branch}", check=False).returncode:
         return "push_failed"
@@ -358,11 +416,12 @@ def _finish(repo: Path, day: str, cfg: Config, post, now, http_get) -> str:
     if _blob_digests(repo, commit, [relative, *files]) != wanted:
         raise ReceiptsError(f"commit {commit} does not hold what index {day} lists")
     live._write(repo / ".seal.json", live._bytes({"verified": {**verified(repo), day: commit}}))
+    _append(repo / ".events.jsonl", {"event": "sealed", "at": _iso(_now()), "day": day, "commit": commit})
     _store_activity(repo, day, commit, cfg, http_get)
     return "sealed"
 
 
-def seal(repo: Path | str, cfg: Config, *, now: Callable[[], pd.Timestamp] = _now, post: HttpPost | None = None,
+def seal(repo: Path | str, cfg: Config, *, branch: str | None = None, now: Callable[[], pd.Timestamp] = _now, post: HttpPost | None = None,
          http_get=None, after_inventory: Callable[[], None] | None = None) -> str:
     """The daily step: finish the unverified index if there is one, else build the index due, if any.
 
@@ -370,6 +429,8 @@ def seal(repo: Path | str, cfg: Config, *, now: Callable[[], pd.Timestamp] = _no
     ``sealed``: with an unverified index no other is built.
     """
     repo = _checked(repo)
+    branch = branch or cfg.branch
+    destination(repo, cfg, branch)
     with open(repo / ".seal.lock", "w") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -378,7 +439,7 @@ def seal(repo: Path | str, cfg: Config, *, now: Callable[[], pd.Timestamp] = _no
         done = verified(repo)
         waiting = [day for day, _ in indexes(repo) if day not in done]
         if waiting:
-            return _finish(repo, waiting[0], cfg, post, now, http_get)
+            return _finish(repo, waiting[0], cfg, branch, post, now, http_get)
         for day, commit in sorted(done.items())[-3:]:  # an activity entry that was not there yet
             _store_activity(repo, day, commit, cfg, http_get)
         at = utc(now())
@@ -386,6 +447,7 @@ def seal(repo: Path | str, cfg: Config, *, now: Callable[[], pd.Timestamp] = _no
         if (repo / f"index/{day}.json").exists():
             return "nothing_due"
         found = _locked_inventory(repo)
+        at = utc(now())  # the inventory is the one just taken
         old = listed(repo)
         pending = [p for p in found if p not in old]
         if not any(_file_day(p) <= day for p in pending):  # nothing of a day that has ended
@@ -393,10 +455,22 @@ def seal(repo: Path | str, cfg: Config, *, now: Callable[[], pd.Timestamp] = _no
         if after_inventory:
             after_inventory()
         write_index(repo, day, pending, at)
-        return _finish(repo, day, cfg, post, now, http_get)
+        return _finish(repo, day, cfg, branch, post, now, http_get)
 
 
 # --------------------------------------------------------------------------- server record of the push
+def load_token(name: str) -> None:
+    """The GitHub token, in memory only, from ``gh auth token`` (as phase 7).  Never printed or written."""
+    if os.environ.get(name):
+        return
+    try:
+        result = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return  # the activity record is asked for again by a later run
+    if result.returncode == 0 and result.stdout.strip():
+        os.environ[name] = result.stdout.strip()
+
+
 def default_http_get(url: str, headers: dict, params: dict) -> tuple[int, dict, object]:
     response = requests.get(url, headers=headers, params=params, timeout=30)
     return response.status_code, dict(response.headers), (response.json() if response.content else None)
@@ -473,14 +547,13 @@ def after(result, *, cfg: Config | None = None, post: HttpPost | None = None,
 
 def retry(repo: Path | str, cfg: Config, *, now: Callable[[], pd.Timestamp] = _now,
           post: HttpPost | None = None) -> int:
-    """One attempt per missing stamp of the manifests (t0) and indexes (inventory) of the last 6 h.  Returns the
-    number of stamps still missing among them."""
+    """One attempt per missing stamp of the manifests whose t0 is at most 6 h old (a pending index is stamped by
+    :func:`seal` until it has all of them).  Returns the number of stamps still missing among them."""
     repo = _checked(repo)
     at = utc(now())
     days = {f"{at - pd.Timedelta(days=d):%Y%m%d}" for d in (0, 1)}
     found = [p.relative_to(repo).as_posix() for d in days for p in repo.glob(f"manifest/{d}/*.json")]
     wanted = [r for r in sorted(found, reverse=True) if at - RETRY_FOR <= slot_t0(r) and not deferred(repo, r)]
-    wanted += [f"index/{day}.json" for day, doc in indexes(repo) if at - RETRY_FOR <= utc(doc["inventory_at"])]
     missing = [0] * len(cfg.tsas)
 
     def one(i, tsa):
