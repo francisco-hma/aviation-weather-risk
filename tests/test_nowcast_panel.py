@@ -10,7 +10,7 @@ import test_panel_cli as pc
 from scipy.special import expit, logit
 
 from awr.custody import PHASE7_AIRPORTS
-from awr.nowcast import features, live, panel_data
+from awr.nowcast import evaluate, features, live, panel_data
 from awr.nowcast.asof import DailyRun
 from awr.nowcast.tramo import utc
 from awr.panel import schema as sch
@@ -75,7 +75,7 @@ def test_latest_and_archive_say_what_the_manifest_and_inputs_say(tmp_path):
         for icao in PHASE7_AIRPORTS:
             assert got["airports"][icao]["seal"][risk] is None
             for lead, cell in enumerate(got["airports"][icao][risk], start=1):
-                p = headline.get((risk, icao, lead))
+                p = None if (risk, icao) == ("fog", "LEZL") else headline.get((risk, icao, lead))
                 if p is None:
                     assert cell is None
                     continue
@@ -135,6 +135,91 @@ def test_an_incomplete_table_of_seals_is_refused_and_nothing_is_written(tmp_path
     with pytest.raises(panel_data.PanelDataError, match="GCXO"):
         panel_data.publish(repo, tmp_path / "panel", now=NOW, seals=seals)
     assert not (tmp_path / "panel/site").exists()
+
+
+# --------------------------------------------------------------------------- served.csv of the opening (T11)
+def served_csv(path, verdicts=()):
+    """``served.csv`` as the opening writes it: ``evaluate.served`` over a table of verdicts."""
+    verdict = {c["id"]: "no demostrado" for c in evaluate.build_inventory()} | dict(verdicts)
+    table = pd.DataFrame({"contrast_id": list(verdict), "verdict": list(verdict.values())})
+    path.parent.mkdir(parents=True, exist_ok=True)
+    evaluate.served(table).to_csv(path, index=False)
+    return path
+
+
+def test_the_seals_of_the_panel_are_those_of_served_csv(tmp_path):
+    path = served_csv(tmp_path / "served.csv", {
+        "seal.fog.LEMD.P": "peor", "seal.fog.LEMD.D_B": "no aplica",
+        "seal.wind.LEBL.P": "demostrado", "seal.wind.LEBL.D_B": "n/r"})
+    seals = panel_data.read_served(path)
+    assert seals["fog"]["LEMD"] == {"vs_p": "worse", "vs_db": "not_applicable"}
+    assert seals["wind"]["LEBL"] == {"vs_p": "demonstrated", "vs_db": "nr"}
+    assert seals["wind"]["LEZL"] == {"vs_p": "not_demonstrated", "vs_db": "not_demonstrated"}
+    assert seals["fog"]["LEZL"] is None and all(set(seals[r]) == set(PHASE7_AIRPORTS) for r in RISKS)
+
+    repo = emit(tmp_path, T0)
+    panel_data.publish(repo, tmp_path / "panel", now=NOW, seals=seals)
+    got = latest(tmp_path / "panel")
+    assert got["airports"]["LEMD"]["fog"][0]["served"] == "P"
+    assert got["airports"]["LEBL"]["wind"][0]["served"] == "N"
+    assert got["airports"]["LEBL"]["seal"]["wind"] == seals["wind"]["LEBL"]
+    zafra = got["airports"]["LEZL"]
+    assert zafra["fog"] == [None] * 6 and zafra["seal"]["fog"] is None
+    assert zafra["wind"][0] is not None and zafra["seal"]["wind"] is not None
+
+
+def test_without_served_csv_the_test_is_pending(tmp_path):
+    assert panel_data.read_served(tmp_path / "served.csv") is None
+
+
+@pytest.mark.parametrize(("damage", "match"), [
+    (lambda t: t.drop(index=3), "24 cells"),
+    (lambda t: pd.concat([t, t.iloc[[3]]]), "24 cells"),
+    (lambda t: t.assign(served=t["served"].where(t.index != 3, "P")), "contradicts"),
+    (lambda t: t.assign(seal_vs_P=t["seal_vs_P"].where(t.index != 3, "peor")), "contradicts"),
+    (lambda t: t.assign(seal_vs_P=t["seal_vs_P"].where(t.index != 3, "no aplica")), "unknown verdict"),
+    (lambda t: t.assign(seal_vs_D_B=t["seal_vs_D_B"].where(t.index != 3, "mejor")), "unknown verdict"),
+    (lambda t: t.assign(served=t["served"].where(t["served"] != "absent", "N*")), "contradicts"),
+])
+def test_a_served_csv_that_is_not_the_one_of_the_evaluator_is_refused(tmp_path, damage, match):
+    path = served_csv(tmp_path / "served.csv")
+    damage(pd.read_csv(path, keep_default_na=False)).to_csv(path, index=False)
+    with pytest.raises(panel_data.PanelDataError, match=match):
+        panel_data.read_served(path)
+
+
+def test_fog_at_lezl_is_absent_live_also_before_the_opening_and_the_schema_says_so(tmp_path):
+    repo = emit(tmp_path, T0)
+    assert any(r["icao"] == "LEZL" and r["risk"] == "fog"
+               for r in json.loads((repo / "manifest/20270112/0920.json").read_bytes())["predictions"])
+    panel_data.publish(repo, tmp_path / "panel", now=NOW)
+    got = latest(tmp_path / "panel")
+    assert got["airports"]["LEZL"]["fog"] == [None] * 6 and got["airports"]["LEZL"]["wind"][0] is not None
+    got["airports"]["LEZL"]["fog"][0] = got["airports"]["LEBL"]["fog"][0]
+    with pytest.raises(sch.PanelSchemaError, match="LEZL"):
+        sch.validate("nowcast", got, "nowcast/latest")
+
+
+def test_the_publication_after_an_emission_takes_served_csv_the_daily_pass_and_the_frozen_maps(tmp_path):
+    repo = emit(tmp_path, T0)
+    results = tmp_path / "results"
+    served_csv(results / "test/served.csv", {"seal.fog.LEBL.P": "peor"})
+    maps = results / "refs/cut_2025-01-01/maps.json"
+    maps.parent.mkdir(parents=True)
+    asked = []
+
+    def run_of(risk, cutoff):
+        asked.append((risk, utc(cutoff)))
+        return None
+
+    maps.write_text(json.dumps({"D_A0_wind": {"series": "A0"}}))
+    done = panel_data.publish_after(repo, tmp_path / "panel", results=results, now=NOW, daily=run_of)
+    assert done.status == "published"
+    assert latest(tmp_path / "panel")["airports"]["LEBL"]["fog"][0]["served"] == "P"
+    assert asked == [] and latest(tmp_path / "panel")["line"] is None  # no D_B map: no line
+    maps.write_text(json.dumps({"D_B_wind": {"series": "B", "risk": "wind"}}))
+    panel_data.publish_after(repo, tmp_path / "panel", results=results, now=NOW, daily=run_of)
+    assert asked == [(risk, utc("2027-01-12 09:12")) for risk in RISKS]  # the pass in force at t_cut
 
 
 @pytest.mark.parametrize("damage", [

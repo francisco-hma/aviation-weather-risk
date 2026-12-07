@@ -28,9 +28,13 @@ import numpy as np
 import pandas as pd
 
 from awr import crosswind_spain
+from awr.custody import PHASE7_AIRPORTS
 from awr.nowcast import features as ft
+from awr.nowcast import live_daily
 from awr.nowcast.asof import DailyBracket, DailyRun
+from awr.nowcast.custody import RESULTS
 from awr.nowcast.daily import interpolate_logit
+from awr.nowcast.evaluate import ABSENT, NA, NR
 from awr.nowcast.labels import wind_event
 from awr.nowcast.live import HEADLINE
 from awr.nowcast.metar_text import Report
@@ -44,6 +48,10 @@ SHOWN_IMAGES = pd.Timedelta(hours=6)  # latest.js names none older than this bef
 STRIP = pd.Timedelta(hours=6)  # METAR strip, back from t_cut
 ATTRIBUTION = "EUMETSAT, CC BY 4.0"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+SERVED_FILE = "test/served.csv"  # under results/phase8, written by the opening (T11)
+MAPS_FILE = "refs/cut_2025-01-01/maps.json"  # the artefact cut, for the test and for the window (protocol 3.1)
+_VERDICTS = {"demostrado": "demonstrated", "no demostrado": "not_demonstrated", NR: "nr", "peor": "worse",
+             NA: "not_applicable"}
 IMAGE_NAME = re.compile(
     rf"({'|'.join(schema.ZONES)})-({'|'.join(schema.IMAGE_SOURCES)})-(\d{{8}}T\d{{4}})\.png")
 
@@ -115,10 +123,12 @@ def _emission(repo: Path, path: Path, seals: Mapping | None) -> dict:
     airports = {}
     for icao in schema.AIRPORTS:
         mine = inputs["airports"][icao]
-        seal = {risk: None if seals is None else dict(seals[risk][icao]) for risk in ft.RISKS}
+        seal = {risk: None if seals is None or (risk, icao) == schema.NOWCAST_ABSENT else dict(seals[risk][icao])
+                for risk in ft.RISKS}
         cells = {
             risk: [_cell(_z(t0 + pd.Timedelta(hours=lead)), headline[risk, icao, lead], seal[risk])
-                   if (risk, icao, lead) in headline else None for lead in ft.LEADS]
+                   if (risk, icao, lead) in headline and (risk, icao) != schema.NOWCAST_ABSENT else None
+                   for lead in ft.LEADS]
             for risk in ft.RISKS
         }
         airports[icao] = cells | {
@@ -174,7 +184,7 @@ def daily_line(t0: pd.Timestamp, daily: Mapping[str, DailyRun | None], maps: Map
     for icao in schema.AIRPORTS:
         for risk in ft.RISKS:
             mine = points.get((risk, icao))
-            if mine is None:
+            if mine is None or (risk, icao) == schema.NOWCAST_ABSENT:
                 series[icao][risk] = [None] * len(hours)
                 continue
             cases = pd.DataFrame({"icao": icao, "event": HEADLINE[risk], "valid": hours})
@@ -251,9 +261,59 @@ def _promote(pending: Path, target: Path) -> None:
 def _check_seals(seals: Mapping | None) -> None:
     if seals is None:
         return
-    absent = [f"{risk}/{icao}" for risk in ft.RISKS for icao in schema.AIRPORTS if icao not in seals.get(risk, {})]
+    absent = [f"{risk}/{icao}" for risk in ft.RISKS for icao in schema.AIRPORTS
+              if (risk, icao) != schema.NOWCAST_ABSENT and not seals.get(risk, {}).get(icao)]
     if absent:
         raise PanelDataError(f"after the opening every cell has its seal; none for {', '.join(absent)}")
+
+
+def read_served(path: Path) -> dict | None:
+    """The ``seals`` of :func:`publish` from the ``served.csv`` of the opening (``evaluate.served``); None while
+    there is none.  A table that is not whole, or whose ``served`` is not what its seals say, is refused."""
+    path = Path(path)
+    if not path.is_file():
+        return None
+    table = pd.read_csv(path, keep_default_na=False)
+    expected = {(risk, icao) for risk in ft.RISKS for icao in PHASE7_AIRPORTS}
+    if len(table) != len(expected) or set(zip(table["hazard"], table["icao"], strict=True)) != expected:
+        raise PanelDataError(f"{path.name} does not hold its {len(expected)} cells, once each")
+    seals: dict = {risk: {} for risk in ft.RISKS}
+    for row in table.itertuples():
+        cell, seal = (row.hazard, row.icao), None
+        want = ABSENT
+        if cell != schema.NOWCAST_ABSENT:
+            seal = {"vs_p": _VERDICTS.get(row.seal_vs_P), "vs_db": _VERDICTS.get(row.seal_vs_D_B)}
+            if seal["vs_p"] not in schema.SEAL_VS_P or seal["vs_db"] not in schema.SEAL_VS_DB:
+                raise PanelDataError(f"{path.name}: unknown verdict at {row.hazard}/{row.icao}")
+            want = "P" if seal["vs_p"] == "worse" else "N*"
+        if row.served != want:
+            raise PanelDataError(f"{path.name}: {row.hazard}/{row.icao} serves {row.served!r}, which contradicts it")
+        seals[row.hazard][row.icao] = seal
+    return seals
+
+
+def _manifests(repo: Path) -> list[Path]:
+    """The manifests that can be published, oldest first.  One whose inputs have not taken their name yet is left
+    for the next run (``live._promote``)."""
+    return [p for p in sorted(repo.glob("manifest/*/*.json"))
+            if (repo / "inputs" / p.relative_to(repo / "manifest")).is_file()]
+
+
+def publish_after(
+    repo: Path, root: Path, *, now: pd.Timestamp, results: Path | None = None, daily=live_daily.current_run,
+) -> Published:
+    """:func:`publish` as the step after an emission calls it: the seals of ``served.csv``, and the line of the daily
+    pass in force at the last ``t_cut`` through the frozen D_B maps, both from ``results`` (``results/phase8``)."""
+    repo, results = Path(repo), Path(results or RESULTS)
+    fitted = results / MAPS_FILE
+    maps = {}
+    if fitted.is_file():
+        maps = {m["risk"]: m for name, m in json.loads(fitted.read_text()).items() if name.startswith("D_B_")}
+    runs, manifests = None, _manifests(repo)
+    if maps and manifests:
+        cutoff = utc(json.loads(manifests[-1].read_bytes())["t_cut"])
+        runs = {risk: daily(risk, cutoff) for risk in ft.RISKS}
+    return publish(repo, root, now=now, seals=read_served(results / SERVED_FILE), daily=runs, maps=maps or None)
 
 
 def publish(
@@ -280,9 +340,7 @@ def publish(
     root.mkdir(parents=True, exist_ok=True)
     pending, target = root / "nowcast_pending", root / "site/data/nowcast"
     with _lock(root / "nowcast.lock", wait=True):
-        # A manifest whose inputs have not taken their name yet is left for the next run (``live._promote``).
-        manifests = [p for p in sorted(repo.glob("manifest/*/*.json"))
-                     if (repo / "inputs" / p.relative_to(repo / "manifest")).is_file()]
+        manifests = _manifests(repo)
         last, slot, files = (manifests[-1] if manifests else None), None, {}
         if last is not None:
             for path in manifests:

@@ -56,6 +56,8 @@ REQUIRED_CODE = (
     "awr/significance.py", "awr/contrasts.py", "awr/custody.py", "awr/crosswind.py", "awr/crosswind_spain.py",
     "awr/fog.py", "awr/runways.py", "awr/config.py", "awr/g0_audit.py", "awr/receipts.py", "awr/descriptive_final.py",
     "awr/nowcast/verification.py", "awr/nowcast/sat_latency.py", "awr/nowcast/sat_pilot.py",
+    "awr/nowcast/ladder.py", "awr/nowcast/gru.py", "awr/nowcast/gru_data.py", "awr/nowcast/ensemble.py",
+    "awr/panel/inputs.py", "awr/panel/terrain.py",  # the elevations of the satellite features
     "scripts/phase8_features.py", "scripts/phase8_refs.py", "scripts/phase8_open_test.py",
     "requirements-lock.txt",
 )

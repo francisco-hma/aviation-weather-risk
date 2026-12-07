@@ -41,6 +41,8 @@ All times are `YYYY-MM-DDTHH:MM:SSZ`. Probabilities are in [0, 1]. `null` means 
   and LEMD) or `{valid, p, served, x_clim}`. `valid` = t0 + lead. `served` is `N` (N\*) or `P` (persistence). `p` is
   that of the served series and can be `null` (P without a state). `x_clim` = p / climatology, `null` without it.
   Colour and shape: `AWR.sem(p)`, the thresholds of phase 7.
+- Fog at LEZL: nothing is served live, before or after the opening: six `null` and `seal.fog` `null` (closed in the
+  schema).
 - `seal.wind`, `seal.fog`: `null` while the test is pending; afterwards `{vs_p, vs_db}` with `demonstrated`,
   `not_demonstrated`, `nr`, `worse` (and `not_applicable` for `vs_db`). `served` is `P` exactly where `vs_p` is
   `worse`.
@@ -67,16 +69,17 @@ the nowcast on purpose: the web draws it after the last nowcast point, and under
 - Past hours, amber after 45 min and red after 90 min come from the browser clock.
 - The scoreboard of the nowcast stays closed until the opening: these files hold no outcome of an emission.
 
-## Writer, for the step after an emission (T12b)
+## Writer, for the step after an emission
 
-```python
-panel_data.publish(repo, panel_root, now=now, seals=seals, daily=runs, maps=maps, images=images)
-```
+`scripts/phase8_emit.py --after ... --panel-root $AWR_DATA_DIR/panel` runs the stamping hook first and then
+`panel_data.publish_after(repo, panel_root, now=now)`. A failure there, or one lasting over 60 s, is recorded in
+`<live>/runs.jsonl` (`panel_error`) and never raised. An emission of an `ensayo/` branch goes to
+`<live>/panel_ensayo`.
 
-- `repo`: the receipts repository (read only). `panel_root`: `$AWR_DATA_DIR/panel`. Safe to repeat.
-- `seals`: `None` before the opening; afterwards `{risk: {icao: {"vs_p", "vs_db"}}}` for the 12 airports and both
-  hazards.
-- `daily`: `{risk: live_daily.current_run(risk, t_cut)}`; `maps`: the frozen D_B maps `{risk: refs.fit_map result}`.
-  Without both there is no line.
-- `images`: `panel_data.Image(zone, slot_end, png_bytes, source)`. Fetching or painting them is not part of this
-  module.
+`publish_after` calls `publish(repo, panel_root, now=now, seals=seals, daily=runs, maps=maps)` with:
+
+- `seals`: `read_served(results/phase8/test/served.csv)`; `None` while the file does not exist.
+- `maps`: the `D_B_*` of `results/phase8/refs/cut_2025-01-01/maps.json`; `daily`:
+  `{risk: live_daily.current_run(risk, t_cut)}`. Without the maps there is no line.
+
+`images`: `panel_data.Image(zone, slot_end, png_bytes, source)`. Nothing fetches or paints them yet.

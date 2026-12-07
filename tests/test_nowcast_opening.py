@@ -1,5 +1,6 @@
 """The single opening of phase 8 on a wholly synthetic layout: nothing reads custody without the authorisation,
 the opening happens once, and the rehearsal runs the same pipeline on development data only."""
+import ast
 import hashlib
 import importlib.util
 import json
@@ -1121,3 +1122,17 @@ def test_the_freeze_needs_the_artefact_manifest(w):
     w.freeze(files=files)
     with pytest.raises(opening.OpeningRefused, match="not pinned"):
         opening.check_frozen(w.paths)
+
+
+def test_the_code_that_produces_test_predictions_is_pinned():
+    producers = [f"awr/nowcast/{name}.py" for name in ("ladder", "gru", "gru_data", "ensemble")]
+    producers += ["awr/panel/inputs.py", "awr/panel/terrain.py"]  # the elevations of the satellite features
+    assert set(producers) <= set(opening.REQUIRED_CODE)
+    # and whatever of this repository the ladder, the GRU and the ensemble import
+    for name in producers[:4]:
+        for node in ast.walk(ast.parse((ROOT / name).read_text())):
+            if not isinstance(node, ast.ImportFrom) or not (node.module or "").startswith("awr"):
+                continue
+            for module in (node.module, *(f"{node.module}.{alias.name}" for alias in node.names)):
+                file = module.replace(".", "/") + ".py"
+                assert not (ROOT / file).is_file() or file in opening.REQUIRED_CODE, f"{name} imports {file}"

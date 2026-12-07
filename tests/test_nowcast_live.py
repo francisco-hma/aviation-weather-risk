@@ -2,7 +2,9 @@
 import hashlib
 import importlib.util
 import json
+import subprocess
 import threading
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -12,7 +14,7 @@ import pandas as pd
 import pytest
 
 from awr.custody import PHASE7_AIRPORTS
-from awr.nowcast import features, live
+from awr.nowcast import features, live, panel_data
 from awr.nowcast.asof import AsofReader, SatellitePair, SlotCalendar
 from awr.nowcast.live_daily import CANDIDATE, WIND_LEADS, current_run
 from awr.nowcast.tramo import utc
@@ -810,6 +812,96 @@ def test_the_script_does_not_acknowledge_a_hook_that_failed(tmp_path, monkeypatc
         script.main(argv, now=Clock(at(T0)))
     assert script.main(argv, now=Clock(at(T0, -4))) == 0
     assert seen[1] == seen[0] != ()
+
+
+def emission_script(tmp_path, monkeypatch, hook):
+    spec = importlib.util.spec_from_file_location("phase8_emit", Path(__file__).parents[1] / "scripts/phase8_emit.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    monkeypatch.setattr(script, "load", {"art:f": Artifact, "src:f": lambda: Sources(Clock(utc("2027-01-12 09:12"))),
+                                         "hook:f": hook}.__getitem__)
+    monkeypatch.setattr(live, "free_resources", lambda path: (8.0, 50.0))
+    monkeypatch.setattr(features, "airport_elevations", lambda: dict.fromkeys(PHASE7_AIRPORTS, 10.0))
+    monkeypatch.setattr(panel_data, "RESULTS", tmp_path / "results")
+    argv = ["--live-root", str(tmp_path / "live"), "--repo-root", str(tmp_path / "repo"), "--artifact", "art:f",
+            "--sources", "src:f", "--after", "hook:f", "--lat-metar-min", "10", "--lat-sat-min", "20",
+            "--panel-root", str(tmp_path / "panel")]
+    return script, argv
+
+
+def last_run(tmp_path):
+    return json.loads((tmp_path / "live/runs.jsonl").read_text().splitlines()[-1])
+
+
+def handed(tmp_path):
+    return json.loads((tmp_path / "repo/.handoff.json").read_text())["last"]
+
+
+def test_after_the_hook_the_script_publishes_the_panel(tmp_path, monkeypatch):
+    order = []
+    script, argv = emission_script(tmp_path, monkeypatch, lambda result: order.append("stamp"))
+    real = panel_data.publish_after
+
+    def publish_after(*args, **kwargs):
+        order.append("panel")
+        assert handed(tmp_path) == "20270112T0920"  # stamped and acknowledged before
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(panel_data, "publish_after", publish_after)
+    assert script.main(argv, now=Clock(at(T0))) == 0
+    assert order == ["stamp", "panel"] and (tmp_path / "panel/site/data/nowcast/latest.js").is_file()
+    assert (last_run(tmp_path)["panel"], last_run(tmp_path)["panel_error"]) == ("published", None)
+
+
+def test_a_failed_publication_is_recorded_and_costs_no_stamp(tmp_path, monkeypatch):
+    stamped = []
+    script, argv = emission_script(tmp_path, monkeypatch, lambda result: stamped.append(result.handoff))
+
+    def broken(*args, **kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(panel_data, "publish_after", broken)
+    assert script.main(argv, now=Clock(at(T0))) == 0
+    assert stamped[0] and handed(tmp_path) == "20270112T0920"
+    row = last_run(tmp_path)
+    assert row["after_ok"] and row["panel"] is None and row["panel_error"] == "OSError: disk full"
+
+
+def test_a_publication_that_hangs_is_abandoned(tmp_path, monkeypatch):
+    script, argv = emission_script(tmp_path, monkeypatch, lambda result: None)
+    release = threading.Event()
+    monkeypatch.setattr(script, "PANEL_LIMIT_S", 0.2)
+    monkeypatch.setattr(panel_data, "publish_after", lambda *a, **k: release.wait(30))
+    try:
+        started = time.monotonic()
+        assert script.main(argv, now=Clock(at(T0))) == 0
+        assert time.monotonic() - started < 20
+        assert last_run(tmp_path)["panel_error"].startswith("TimeoutError")
+        assert handed(tmp_path) == "20270112T0920"
+    finally:
+        release.set()
+
+
+def test_the_panel_is_published_even_when_the_stamps_fail(tmp_path, monkeypatch):
+    def hook(result):
+        raise ConnectionError("TSA down")
+
+    script, argv = emission_script(tmp_path, monkeypatch, hook)
+    with pytest.raises(ConnectionError):
+        script.main(argv, now=Clock(at(T0)))
+    assert (tmp_path / "panel/site/data/nowcast/latest.js").is_file()
+    assert not last_run(tmp_path)["after_ok"] and last_run(tmp_path)["panel"] == "published"
+    assert not (tmp_path / "repo/.handoff.json").exists()
+
+
+def test_a_rehearsal_never_writes_in_the_panel(tmp_path, monkeypatch):
+    (tmp_path / "repo").mkdir()
+    subprocess.run(["git", "init", "-q", str(tmp_path / "repo")], check=True)
+    subprocess.run(["git", "-C", str(tmp_path / "repo"), "symbolic-ref", "HEAD", "refs/heads/ensayo/x"], check=True)
+    script, argv = emission_script(tmp_path, monkeypatch, lambda result: None)
+    assert script.main(argv, now=Clock(at(T0))) == 0
+    assert not (tmp_path / "panel").exists()
+    assert (tmp_path / "live/panel_ensayo/site/data/nowcast/latest.js").is_file()
 
 
 def test_free_resources_reads_this_machine(tmp_path):
