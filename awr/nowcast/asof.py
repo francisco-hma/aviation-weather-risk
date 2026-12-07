@@ -11,6 +11,8 @@ import pandas as pd
 from awr.nowcast.tramo import Case, utc
 
 DAILY_DELAY = pd.Timedelta(hours=8)
+# The trends d30 / d60 compare the slot in use with the slots 30 and 60 min before it (plan 2.2, E8-3 hueco 12).
+SAT_LAGS = (pd.Timedelta(minutes=30), pd.Timedelta(minutes=60))
 
 
 class MetarVersion(Protocol):
@@ -89,6 +91,8 @@ class Inputs:
     satellite: SatellitePair | None
     daily: DailyBracket | None
     certificate: Certificate
+    # Pairs of the slots SAT_LAGS before ``satellite``; None when that slot is missing or incomplete.
+    satellite_lags: tuple[SatellitePair | None, SatellitePair | None] = (None, None)
 
 
 class AsofReader:
@@ -119,18 +123,16 @@ class AsofReader:
                 available[report.observation] = report
         return tuple(sorted(available.values(), key=lambda report: report.key))
 
-    def satellite_at(self, case: Case, pairs: Iterable[SatellitePair]) -> SatellitePair | None:
-        pairs = tuple(pairs)
-        if not pairs:
-            return None
+    def slot_ends(self, case: Case) -> tuple[pd.Timestamp, ...]:
+        """Scan ends an emission may read: the slot in use and the two of its trends."""
         if self.slot_calendar is None:
             raise ValueError("satellite pairs need the slot calendar of the reader")
-        # The most recent slot allowed by the calendar; an older one never replaces an absent product.
         end = self.slot_calendar.latest_end(case.cutoff - self.lat_sat)
-        if end + self.lat_sat > case.cutoff:
-            return None
+        return (end, *(end - lag for lag in SAT_LAGS))
+
+    def _pair(self, case: Case, pairs: tuple[SatellitePair, ...], end: pd.Timestamp) -> SatellitePair | None:
         pair = next((pair for pair in pairs if utc(pair.scan_end) == end), None)
-        if pair is None or pair.clm is None or pair.cth is None:
+        if pair is None or pair.clm is None or pair.cth is None or end + self.lat_sat > case.cutoff:
             return None
         if self.live:
             publications = (pair.clm_published_at, pair.cth_published_at)
@@ -140,13 +142,22 @@ class AsofReader:
                 return None
         return pair
 
+    def satellite_at(self, case: Case, pairs: Iterable[SatellitePair]) -> SatellitePair | None:
+        pairs = tuple(pairs)
+        if not pairs:
+            return None
+        # The most recent slot allowed by the calendar; an older one never replaces an absent product.
+        return self._pair(case, pairs, self.slot_ends(case)[0])
+
     def select(
         self, case: Case, *, station: str, risk: str, event: str, series: str = "A0",
         versions: Iterable[MetarVersion] = (), pairs: Iterable[SatellitePair] = (),
         daily_run: DailyRun | None = None,
     ) -> Inputs:
         metar = self.metar_at(station, case, versions)
+        pairs = tuple(pairs)
         pair = self.satellite_at(case, pairs)
+        lags = (None, None) if pair is None else tuple(self._pair(case, pairs, end) for end in self.slot_ends(case)[1:])
         daily = None
         expected = (case.cutoff - self.daily_delay).normalize()
         if daily_run is not None and utc(daily_run.run) == expected:
@@ -174,8 +185,10 @@ class AsofReader:
         if pair is not None:
             avail.append(scan + self.lat_sat)
             if self.live:
-                avail.extend((utc(pair.clm_published_at), utc(pair.cth_published_at)))
+                for used in (pair, *lags):
+                    if used is not None:
+                        avail.extend((utc(used.clm_published_at), utc(used.cth_published_at)))
         if run is not None:
             avail.append(run + self.daily_delay)
         cert = Certificate(obs, receipt, scan, run, seal, max((t for t in avail if t is not None), default=None))
-        return Inputs(metar, pair, daily, cert)
+        return Inputs(metar, pair, daily, cert, lags)

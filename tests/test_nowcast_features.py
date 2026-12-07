@@ -1,30 +1,386 @@
+import importlib.util
+import json
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
+import pytest
+from scipy.special import logit
 
-from awr.nowcast.asof import AsofReader
-from awr.nowcast.features import metar_features
-from awr.nowcast.metar_text import from_awc, from_iem
-from awr.nowcast.tramo import Case
+from awr.nowcast import features, live_daily
+from awr.nowcast.asof import AsofReader, SatellitePair, SlotCalendar
+from awr.nowcast.features import emission_features, metar_features
+from awr.nowcast.metar_text import Report, from_awc, from_iem
+from awr.nowcast.tramo import Case, utc
+
+SITE = "LEBL"
+LAT = {"lat_metar": pd.Timedelta(minutes=10), "lat_sat": pd.Timedelta(minutes=20)}
+CALENDAR = SlotCalendar(pd.Timestamp("2024-06-11 00:12Z"), pd.Timedelta(minutes=30))
+ISSUES = pd.date_range("2024-06-12 00:20Z", periods=48, freq="30min")
+ELEVATION = 4.3
 
 
-def test_a_full_synthetic_day_gives_the_same_metar_features():
-    times = pd.date_range("2024-06-11 20:00Z", periods=56, freq="30min")
-    winds = ["27003KT", "09018G24KT", "VRB03KT", "27003KT"]
-    visibility = ["0080 FG VV004", "0900 BR OVC007", "9999 FEW012", "CAVOK"]
-    body = [f"LEBL {t:%d%H%M}Z {winds[i % 4]} {visibility[i % 4]} 08/07 Q1010" for i, t in enumerate(times)]
-    hist = list(from_iem("LEBL", pd.DataFrame({"valid": times, "metar": body})))
-    live = list(from_awc(
-        [{"icaoId": "LEBL", "obsTime": int(t.timestamp()), "rawOb": "METAR " + r,
-          "receiptTime": (t + pd.Timedelta(minutes=4)).isoformat()} for t, r in zip(times, body)],
-        times[-1] + pd.Timedelta(hours=1),
-    ))
-    settings = {"lat_metar": pd.Timedelta(minutes=10), "lat_sat": pd.Timedelta(minutes=20)}
-    history, realtime = AsofReader(live=False, **settings), AsofReader(live=True, **settings)
-    for issue in pd.date_range("2024-06-12 00:20Z", periods=48, freq="30min"):
-        case = Case(issue, 1)
-        args = {"station": "LEBL", "risk": "wind", "event": "aip_lebl_dia"}
-        a = metar_features("LEBL", case, history.select(case, versions=hist, **args))
-        b = metar_features("LEBL", case, realtime.select(case, versions=live, **args))
-        assert a is not None and b is not None and a.keys() == b.keys()
-        np.testing.assert_array_equal(list(a.values()), list(b.values()))
-        assert a["rvr_present"] == 0
+def _script(name):
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).parents[1] / "scripts" / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _metar_day():
+    times = pd.date_range("2024-06-11 14:00Z", periods=80, freq="30min")
+    winds = ["27003KT", "34028G35KT", "VRB03KT", "09012KT"]
+    visibility = ["0080 FG VV004", "0900 BR OVC007", "9999 FEW012", "CAVOK", "3000 -DZ BKN015"]
+    body = [f"{SITE} {t:%d%H%M}Z {winds[i % 4]} {visibility[i % 5]} 1{i % 7}/07 Q10{10 + i % 9}"
+            for i, t in enumerate(times)]
+    return times, body
+
+
+def _hist(times, body):
+    return list(from_iem(SITE, pd.DataFrame({"valid": times, "metar": body})))
+
+
+def _live(times, body):
+    rows = [{"icaoId": SITE, "obsTime": int(t.timestamp()), "rawOb": "METAR " + r,
+             "receiptTime": (t + pd.Timedelta(minutes=4)).isoformat()} for t, r in zip(times, body)]
+    return list(from_awc(rows, times[-1] + pd.Timedelta(hours=1)))
+
+
+def _p(run, hour):
+    return 0.0 if hour % 4 == 0 else round(0.01 + ((run.day * 7 + hour) % 23) / 25, 6)
+
+
+def _daily_rows():
+    """Historical A0 rows of two runs, wind on its 3 h grid and fog night N1."""
+    rows = []
+    for run in (utc("2024-06-11"), utc("2024-06-12")):
+        for lead in live_daily.WIND_LEADS:
+            rows.append(("wind", "aip_lebl_dia", run, run + pd.Timedelta(hours=lead), _p(run, lead)))
+        rows.append(("fog", "v800", run, run + pd.Timedelta(days=1), _p(run, 1)))
+    frame = pd.DataFrame(rows, columns=["risk", "event", "init_time", "valid_time", "p"])
+    return frame.assign(icao=SITE, series="A0", source="synthetic", source_sha256="abc", fit_cut=frame["init_time"])
+
+
+def _live_runs(tmp_path):
+    """The same two passes, as sealed phase 7 manifests read by the real live reader."""
+    rows = _daily_rows()
+    for (risk, run), group in rows.groupby(["risk", "init_time"]):
+        event = "main" if risk == "wind" else "V800"
+        cases = [{"site": SITE, "event": event, "valid_time": v.isoformat(), "p": {"A0": p, "B": p}}
+                 for v, p in zip(group["valid_time"], group["p"])]
+        path = tmp_path / f"manifest/{risk}/{run:%Y%m%d}.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({
+            "risk": risk, "init_time": run.isoformat(), "cases": cases,
+            "coverage": {"arm_hashes_by_group": {"new_airports": live_daily.CANDIDATE[risk]}},
+        }))
+
+    def runs(cutoff):
+        stamp = lambda repo, rel, digest: (utc(cutoff) - pd.Timedelta(hours=8)).normalize() + pd.Timedelta(hours=7)  # noqa: E731
+        return {risk: live_daily.current_run(risk, cutoff, tmp_path, stamp) for risk in ("wind", "fog")}
+
+    return runs
+
+
+class Satellite:
+    """Synthetic stand-in of sat_features: each crop is one number; every column is derived from it."""
+
+    def __init__(self, pairs):
+        self.all = list(pairs)
+
+    def pairs(self, station, ends):
+        return [pair for pair in self.all if pair.scan_end in set(ends)]
+
+    def features(self, station, current, minus30, minus60):
+        value = float(current.clm)
+        row = {name: value for name in features.SATELLITE_LEVELS}
+        for minutes, lag in ((30, minus30), (60, minus60)):
+            for name in features.SATELLITE_TRENDS:
+                # deliberately a number even without the slot: features.py must not trust it
+                row[f"d{minutes}_{name}"] = value - float(lag.clm) if lag else 99.0
+        row["sat_missing"] = 0.0
+        return row
+
+
+def _pairs(*, live, drop=()):
+    ends = pd.date_range("2024-06-11 18:12Z", periods=64, freq="30min")
+    out = []
+    for i, end in enumerate(ends):
+        if end in drop:
+            continue
+        times = {} if not live else {
+            "clm_published_at": end + pd.Timedelta(minutes=12), "cth_published_at": end + pd.Timedelta(minutes=13),
+            "downloaded_at": end + pd.Timedelta(minutes=14)}
+        out.append(SatellitePair(end, float(i), float(i), **times))
+    return out
+
+
+def _readers(**kwargs):
+    return (AsofReader(live=False, slot_calendar=CALENDAR, **LAT, **kwargs),
+            AsofReader(live=True, slot_calendar=CALENDAR, **LAT, **kwargs))
+
+
+def _hist_runs(rows, cutoff):
+    run = (utc(cutoff) - pd.Timedelta(hours=8)).normalize()
+    return {risk: live_daily.series_run(rows, risk, run) for risk in ("wind", "fog")}
+
+
+def _emit(reader, t0, versions, daily, pairs, **kwargs):
+    return emission_features(SITE, t0, reader, versions=versions, daily=daily, elevation_m=ELEVATION,
+                             satellite=Satellite(pairs), **kwargs)
+
+
+def _same(a, b):
+    assert list(a) == list(b)
+    np.testing.assert_array_equal(np.array(list(a.values()), float), np.array(list(b.values()), float))
+
+
+def test_a_full_synthetic_day_gives_the_same_features_in_the_archive_and_live(tmp_path):
+    times, body = _metar_day()
+    history, realtime = _readers()
+    rows, live_runs = _daily_rows(), _live_runs(tmp_path)
+    present = {name: 0 for name in ("a0_wind", "a0_fog")}
+    for t0 in ISSUES:
+        cutoff = t0 - pd.Timedelta(minutes=8)
+        a = _emit(history, t0, _hist(times, body), _hist_runs(rows, cutoff), _pairs(live=False))
+        b = _emit(realtime, t0, _live(times, body), live_runs(cutoff), _pairs(live=True))
+        assert a.has_metar and b.has_metar
+        _same(a.features, b.features)
+        assert list(a.features) == list(features.FEATURE_COLUMNS)
+        assert a.features["sat_missing"] == 0
+        for emission in (a, b):
+            assert emission.certificate["avail_assumed"] <= cutoff
+        for name in present:
+            present[name] += a.features[f"{name}_missing_k1"] == 0
+    assert present["a0_wind"] == 48 and present["a0_fog"] > 0  # the equality is not between two absences
+
+
+def test_inputs_after_the_cut_never_change_a_bit():
+    times, body = _metar_day()
+    _, reader = _readers()
+    rows = _daily_rows()
+    t0 = utc("2024-06-12 06:20Z")
+    cutoff = t0 - pd.Timedelta(minutes=8)
+    versions, pairs, runs = _live(times, body), _pairs(live=True), _hist_runs(rows, cutoff)
+    runs = {risk: type(run)(run.run, run.probabilities, run.run + pd.Timedelta(hours=7)) for risk, run in runs.items()}
+    base = _emit(reader, t0, versions, runs, pairs)
+
+    late = [Report(SITE, r.observed_at, r.raw.replace("Q10", "Q09"), r.report_type, cutoff + pd.Timedelta(minutes=1),
+                   cutoff + pd.Timedelta(minutes=1))
+            if r.observed_at + LAT["lat_metar"] > cutoff else r for r in versions]
+    unpublished = [SatellitePair(p.scan_end, p.clm + 1000, p.cth, cutoff + pd.Timedelta(minutes=1),
+                                 cutoff + pd.Timedelta(minutes=1), t0) if p.scan_end + LAT["lat_sat"] > cutoff else p
+                   for p in pairs]
+    assert late != versions and unpublished != pairs
+    changed = _emit(reader, t0, late, runs, unpublished)
+    _same(base.features, changed.features)
+
+    # A pass that is not the one in force at this cut is not used, whatever it says.
+    newer = _hist_runs(rows.assign(p=0.9), utc("2024-06-12 20:12Z"))
+    absent = _emit(reader, t0, versions, newer, pairs)
+    assert absent.features["a0_wind_missing_k1"] == 1 and np.isnan(absent.features["a0_wind_logit_k1"])
+    _same(absent.features, _emit(reader, t0, versions, {"wind": None, "fog": None}, pairs).features)
+
+
+def test_speci_after_the_cut_enters_nothing_and_after_t0_is_a_label():
+    script = _script("phase8_features")
+    t0 = utc("2024-06-12 06:20Z")
+    times = pd.date_range("2024-06-11 20:00Z", "2024-06-12 13:00Z", freq="30min")
+    body = [f"{SITE} {t:%d%H%M}Z 27003KT 9999 12/07 Q1010" for t in times]
+    calm = _hist(times, body)
+
+    def speci(at):
+        return Report(SITE, at, f"SPECI {SITE} {at:%d%H%M}Z 34030G45KT 0100 FG VV001 12/12 Q1010")
+
+    def row(reports):
+        reader, _ = _readers()
+        return script.build_site(SITE, pd.DatetimeIndex([t0]), reports, _daily_rows(), reader, ELEVATION,
+                                 Satellite(_pairs(live=False))).iloc[0]
+
+    base = row(calm)
+    before = row([*calm, speci(t0 - pd.Timedelta(minutes=7))])  # t_cut + 1 min
+    after = row([*calm, speci(t0 + pd.Timedelta(minutes=1))])
+    columns = list(features.FEATURE_COLUMNS)
+    pd.testing.assert_series_equal(base[columns], before[columns])
+    pd.testing.assert_series_equal(base[columns], after[columns])
+    pd.testing.assert_series_equal(base, before)
+    assert base["y_v800_k1"] == 0 and after["y_v800_k1"] == 1 and after["y_v1500_k1"] == 1
+    assert base["y_wind_k1"] == 0 and after["y_wind_k1"] == 1
+    assert after["y_v800_k2"] == 0
+
+
+def test_cached_decoding_gives_the_same_metar_block_with_a_metar_and_a_speci_at_one_time():
+    times, body = _metar_day()
+    reports = _hist(times, body)
+    twin = Report(SITE, times[30], f"SPECI {SITE} {times[30]:%d%H%M}Z 33025G40KT 0200 R24L/0300 FG VV002 12/12 Q1001")
+    reports = sorted([*reports, twin], key=lambda r: r.observed_at)
+    reader, _ = _readers()
+    cache = features.ReportValues(SITE, reports)
+    for t0 in ISSUES:
+        case = Case(t0, 1)
+        inputs = reader.select(case, station=SITE, risk="wind", event="aip_lebl_dia", versions=reports)
+        _same(metar_features(SITE, case, inputs), metar_features(SITE, case, inputs, values=cache))
+
+
+def test_metar_block_values_and_fixed_columns_across_runway_sets():
+    t0 = utc("2024-06-12 06:20Z")
+    reader, _ = _readers()
+    times = pd.date_range("2024-06-12 00:00Z", "2024-06-12 06:00Z", freq="30min")
+    for station, ends in (("LEIB", 1), ("GCLP", 4)):
+        body = [f"{station} {t:%d%H%M}Z 24215KT 9999 12/07 Q1010" for t in times]
+        body[-1] = f"{station} {times[-1]:%d%H%M}Z 24215G25KT 0600 R24/0900 FG VV002 08/07 Q1008"
+        reports = list(from_iem(station, pd.DataFrame({"valid": times, "metar": body})))
+        case = Case(t0, 1)
+        block = metar_features(station, case, reader.select(case, station=station, risk="fog", event="v800",
+                                                            versions=reports))
+        assert list(block) == list(features.METAR_COLUMNS)
+        assert np.isfinite(block[f"crosswind_kt_{ends}"])
+        assert ends == 4 or np.isnan(block[f"crosswind_kt_{ends + 1}"])
+        assert block["g"] == 25 and block["s"] == 15 and block["gust_missing"] == 0 and block["rvr_present"] == 1
+        assert block["d1h_g"] == 10 and block["d1h_qnh_hpa"] == -2
+        assert block["hours_since_vis_below_1000"] == pytest.approx(12 / 60)
+
+
+def test_without_a_report_in_the_two_hours_the_metar_block_is_absent():
+    reader, _ = _readers()
+    t0 = utc("2024-06-12 06:20Z")
+    old = list(from_iem(SITE, pd.DataFrame({"valid": [t0 - pd.Timedelta(hours=3)],
+                                            "metar": [f"{SITE} 120320Z 27003KT 9999 12/07 Q1010"]})))
+    out = _emit(reader, t0, old, {"wind": None, "fog": None}, [])
+    assert not out.has_metar
+    assert all(np.isnan(out.features[name]) for name in features.METAR_COLUMNS)
+    assert np.isfinite(out.features["sun_elev_k6_deg"]) and out.features["sat_missing"] == 1
+
+
+def test_daily_logit_is_clipped_and_taken_at_the_valid_time_of_each_lead():
+    reader, _ = _readers()
+    t0 = utc("2024-06-12 12:20Z")
+    rows = _daily_rows()
+    rows.loc[rows["risk"].eq("wind"), "p"] = 0.0
+    out = _emit(reader, t0, [], _hist_runs(rows, t0 - pd.Timedelta(minutes=8)), [])
+    assert out.features["a0_wind_logit_k1"] == pytest.approx(logit(1 / 164))
+    assert out.features["a0_wind_missing_k6"] == 0
+    # fog: the run in force from 08:00 stands for the next night, so there is no value today
+    assert out.features["a0_fog_missing_k1"] == 1
+
+
+def test_satellite_block_uses_only_the_slots_given_by_the_reader():
+    history, realtime = _readers()
+    t0 = utc("2024-06-12 06:20Z")
+    end = utc("2024-06-12 05:42Z")  # the latest slot with end + 20 min <= t_cut (06:12)
+    none = {"wind": None, "fog": None}
+    full = _emit(history, t0, [], none, _pairs(live=False)).features
+    assert full["sat_missing"] == 0 and full["d30_cth_min_r1"] == 1 and full["d60_cloud_frac_r3"] == 2
+
+    gap = _emit(history, t0, [], none, _pairs(live=False, drop={end - pd.Timedelta(minutes=30)})).features
+    assert np.isnan(gap["d30_cth_min_r1"]) and gap["d60_cth_min_r1"] == 2  # never replaced by another slot
+
+    lost = _emit(history, t0, [], none, _pairs(live=False, drop={end})).features
+    assert lost["sat_missing"] == 1
+    assert all(np.isnan(lost[n]) for n in features.SATELLITE_COLUMNS if n != "sat_missing")
+
+    pairs = _pairs(live=True)
+    late = [SatellitePair(p.scan_end, p.clm, p.cth, t0, t0, t0) if p.scan_end == end - pd.Timedelta(minutes=60) else p
+            for p in pairs]
+    live = _emit(realtime, t0, [], none, late).features
+    assert np.isnan(live["d60_cth_min_r1"]) and live["d30_cth_min_r1"] == 1
+
+
+def test_satellite_source_with_other_columns_is_rejected_and_no_source_means_missing():
+    history, _ = _readers()
+    t0 = utc("2024-06-12 06:20Z")
+    source = Satellite(_pairs(live=False))
+    source.features = lambda *args: {"clm_px": 1.0}
+    with pytest.raises(ValueError, match="columns"):
+        emission_features(SITE, t0, history, versions=[], daily={}, elevation_m=ELEVATION, satellite=source)
+    without = emission_features(SITE, t0, history, versions=[], daily={}, elevation_m=ELEVATION, satellite=None)
+    assert without.features["sat_missing"] == 1 and without.certificate["sat_slot_end"] is None
+
+
+def test_calendar_uses_the_solar_time_and_elevation_of_the_airport():
+    hour, elevation = features.solar_position(
+        40.47, -3.56, pd.DatetimeIndex(["2024-06-21 12:16Z", "2024-03-20 00:21Z"]))
+    assert hour[0] == pytest.approx(12.0, abs=0.05)
+    assert elevation[0] == pytest.approx(90 - 40.47 + 23.44, abs=0.1)
+    assert elevation[1] == pytest.approx(-(90 - 40.47), abs=0.5)  # equinox midnight
+    block = features.calendar_features(SITE, utc("2024-12-31 23:50Z"))
+    assert block["doy_cos"] == pytest.approx(1, abs=1e-3)
+    assert block["solar_hour_sin"] ** 2 + block["solar_hour_cos"] ** 2 == pytest.approx(1)
+    assert block["sun_elev_k6_deg"] < 0 and block["sun_elev_t0_deg"] < 0
+    assert list(block) == list(features.CALENDAR_COLUMNS)
+
+
+def test_base_table_is_one_row_per_issue_equal_to_live_and_purged_at_the_cuts(tmp_path):
+    script = _script("phase8_features")
+    times, body = _metar_day()
+    history, realtime = _readers()
+    table = script.build_site(SITE, ISSUES, _hist(times, body), _daily_rows(), history, ELEVATION,
+                              Satellite(_pairs(live=False)))
+    assert len(table) == 48 and table["t0"].is_unique and list(table.columns) == list(script.TABLE_COLUMNS)
+    live_runs, live_versions = _live_runs(tmp_path), _live(times, body)
+    for t0, (_, row) in zip(ISSUES, table.iterrows()):
+        live = _emit(realtime, t0, live_versions, live_runs(t0 - pd.Timedelta(minutes=8)), _pairs(live=True))
+        _same({n: row[n] for n in features.FEATURE_COLUMNS}, live.features)
+    assert (table["cert_avail_assumed"] <= table["t0"] - pd.Timedelta(minutes=8)).all()
+    assert table["daily_wind_source"].eq("synthetic").all()
+
+    edge = pd.DatetimeIndex(["2022-12-31 20:50Z", "2024-12-31 23:50Z"])
+    t = pd.date_range("2022-12-31 18:00Z", "2023-01-01 04:00Z", freq="30min")
+    t = t.append(pd.date_range("2024-12-31 18:00Z", "2024-12-31 23:30Z", freq="30min"))
+    reports = _hist(t, [f"{SITE} {x:%d%H%M}Z 27003KT 9999 12/07 Q1010" for x in t])
+    out = script.build_site(SITE, edge, reports, _daily_rows(), history, ELEVATION, None)
+    first, last = out.iloc[0], out.iloc[1]
+    assert first["tramo_k3"] == "entrenamiento" and first["tramo_k4"] == "purged_2023-01-01"
+    assert first["tramo_refit_k4"] == "entrenamiento"
+    assert last["tramo_k1"] == "purged_2025-01-01" and np.isnan(last["y_v800_k1"])  # no label reaches 2025
+
+
+def test_lebl_wind_labels_exist_only_in_the_local_window():
+    script = _script("phase8_features")
+    t = pd.date_range("2024-06-11 14:00Z", periods=90, freq="30min")
+    reports = _hist(t, [f"{SITE} {x:%d%H%M}Z 27003KT 9999 12/07 Q1010" for x in t])
+    history, _ = _readers()
+    row = script.build_site(SITE, pd.DatetimeIndex(["2024-06-12 19:20Z"]), reports, _daily_rows(), history,
+                            ELEVATION, None).iloc[0]
+    assert row["y_wind_k1"] == 0 and np.isnan(row["y_wind_k2"])  # t_k 22:20 and 23:20 local
+    assert row["y_v800_k2"] == 0 and np.isnan(row["y_wind3h_k3"])
+
+
+def test_the_table_is_written_in_chunks_with_one_schema_and_a_memory_limit(tmp_path, monkeypatch):
+    script = _script("phase8_features")
+    times, body = _metar_day()
+    history, _ = _readers()
+    args = (SITE, _hist(times, body), _daily_rows(), history, ELEVATION, None)
+    t0s = pd.date_range("2024-06-12 23:20Z", periods=4, freq="30min")
+    chunks = [t0s[:2], t0s[2:]]
+    script.write_site(tmp_path / "LEBL.parquet", chunks, *args)
+    written = pd.read_parquet(tmp_path / "LEBL.parquet")
+    whole = script.build_site(SITE, t0s, *args[1:])
+    pd.testing.assert_frame_equal(written, whole, check_dtype=False)
+    monkeypatch.setattr(script, "peak_rss", lambda: script.RSS_LIMIT + 1)
+    with pytest.raises(MemoryError):
+        script.write_site(tmp_path / "again.parquet", chunks, *args)
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["LEBL.parquet"]
+
+
+def test_feature_matrix_covers_every_feature_and_has_no_unchecked_row():
+    script = _script("phase8_features")
+    committed = pd.read_csv(script.MATRIX, dtype=str, keep_default_na=False)
+    assert list(committed.columns) == ["rasgo", "fuente", "campo", "transformación", "ventana", "desde", "hasta",
+                                       "huecos", "comprobado", "nota"]
+    assert list(committed["rasgo"]) == ["icao", *features.FEATURE_COLUMNS]
+    assert committed["comprobado"].eq("sí").all()
+    pd.testing.assert_frame_equal(committed, script.feature_matrix())
+    local = committed.set_index("rasgo").loc[["last_wind_event", "a0_wind_logit_k1"], "nota"]
+    assert local.str.contains("LEBL y LEMD").all() and local.str.contains(r"\[07:00, 23:00\)").all()
+
+
+def test_check_mode_writes_nothing_and_a_build_needs_the_frozen_latencies(tmp_path, monkeypatch):
+    script = _script("phase8_features")
+    monkeypatch.setattr(script, "check_inputs", lambda satellite: [])
+    monkeypatch.setattr(script, "OUT", tmp_path / "out")
+    monkeypatch.setattr(script, "write_site", lambda *a, **k: pytest.fail("--check must not write"))
+    script.main(["--check"])
+    assert not (tmp_path / "out").exists()
+    with pytest.raises(SystemExit):
+        script.main(["--build", "--no-satellite"])
