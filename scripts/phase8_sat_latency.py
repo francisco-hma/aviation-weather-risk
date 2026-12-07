@@ -2,7 +2,7 @@
 
     ~/.venvs/awr/bin/python scripts/phase8_sat_latency.py --warm     # once: locate the airports on both grids
     ~/.venvs/awr/bin/python scripts/phase8_sat_latency.py --once     # one run; what launchd does every minute
-    ~/.venvs/awr/bin/python scripts/phase8_sat_latency.py --report   # percentiles and the LAT_SAT of the plan's rule
+    ~/.venvs/awr/bin/python scripts/phase8_sat_latency.py --report   # percentiles measured (LAT_SAT is fixed, A1.1)
 
 Needs the ``satellite`` extra (ecCodes) and EUMETSAT credentials already set for eumdac.  Exit code: 0 ok, 1 the run
 failed (logged in runs.jsonl).

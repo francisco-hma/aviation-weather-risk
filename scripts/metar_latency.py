@@ -1,7 +1,7 @@
 """Live METAR latency logger for phase 8 (see awr/metar_latency.py).
 
     ~/.venvs/awr/bin/python scripts/metar_latency.py --once     # one request; what launchd runs every 10 minutes
-    ~/.venvs/awr/bin/python scripts/metar_latency.py --report   # latency percentiles and the LAT_METAR of the plan's rule
+    ~/.venvs/awr/bin/python scripts/metar_latency.py --report   # latency percentiles measured (LAT_METAR is fixed, A1.1)
 
 Times only: no report text and no weather is written.  Exit code: 0 ok, 1 the request failed (logged in runs.jsonl).
 """

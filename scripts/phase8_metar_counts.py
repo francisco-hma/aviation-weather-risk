@@ -7,6 +7,7 @@ import argparse
 import pandas as pd
 
 from awr.custody import PHASE7_AIRPORTS, TEST_START
+from awr.nowcast.asof import LAT_METAR
 from awr.nowcast.custody import RESULTS, DevelopmentMetar
 from awr.nowcast.labels import report_events, wind_event, window_labels
 from awr.nowcast.metar_text import from_iem
@@ -72,13 +73,14 @@ def counts(reader: DevelopmentMetar, site: str, lat_min: int) -> list[dict]:
     return out
 
 
-if __name__ == "__main__":
+def main(argv: list[str] | None = None) -> None:
+    fixed = int(LAT_METAR.total_seconds() // 60)
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--lat-metar-min", type=int, default=10)
+    parser.add_argument("--lat-metar-min", type=int, default=fixed)
     parser.add_argument("--site", choices=PHASE7_AIRPORTS)
-    args = parser.parse_args()
-    if args.lat_metar_min < 10:
-        parser.error("METAR latency cannot be below 10 min")
+    args = parser.parse_args(argv)
+    if args.lat_metar_min != fixed:
+        parser.error(f"METAR latency is fixed at {fixed} min (amendment A1.1)")
     reader = DevelopmentMetar()
     sites = (args.site,) if args.site else PHASE7_AIRPORTS
     table = pd.DataFrame(row for site in sites for row in counts(reader, site, args.lat_metar_min))
@@ -86,3 +88,7 @@ if __name__ == "__main__":
         print(table.to_csv(index=False), end="")
     else:
         table.convert_dtypes().to_csv(RESULTS / "metar_dev_counts.csv", index=False)
+
+
+if __name__ == "__main__":
+    main()

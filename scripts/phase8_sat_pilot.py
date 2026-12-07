@@ -194,13 +194,11 @@ def build_report(data_dir: Path, previous: dict) -> dict:
                           "independent_test": "tests/test_nowcast_satellite.py: navegación CGMS y recorte real de CLM"}
     out["latency"] = {**previous.get("latency", {}), "sat_minutes": live["pair_latency_observed_min"],
                       "sat_polling_days": live["coverage"]["days_counted"], "sat_logger": live}
-    out["lat_sat_provisional_min"] = live["lat_sat_rule_min"]
-    out["lat_sat_status"] = live["lat_sat_status"]
+    out.pop("lat_sat_provisional_min", None)  # of the rule that amendment A1.1 replaced
+    out.pop("lat_sat_status", None)
+    out["lat_sat_min"] = live["lat_sat_min"]  # fixed; the logger only reports
     out["archive_vs_live"] = {**sp.compare_summary(compared), "slots": [r["slot"] for r in compared]}
     pending = []
-    days = live["coverage"]["days_counted"]
-    if days < sl.MIN_DAYS:
-        pending.append(f"latencia en vivo: {days} de {sl.MIN_DAYS} días cubiertos")
     if got["pairs"] < sp.LIVE_TARGET:
         pending.append(f"pares en vivo cronometrados: {got['pairs']} de {sp.LIVE_TARGET}")
     if len(compared) < sp.LIVE_TARGET:
@@ -220,7 +218,7 @@ def main(argv: list[str] | None = None) -> int:
         return run(a.data_dir)
     out = build_report(a.data_dir, json.loads(REPORT.read_text()))
     REPORT.write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n")
-    print(json.dumps({k: out.get(k) for k in ("batch", "projection", "branch_proposal", "lat_sat_provisional_min",
+    print(json.dumps({k: out.get(k) for k in ("batch", "projection", "branch_proposal", "lat_sat_min",
                                               "pending_by_clock", "products_check")}, indent=1, ensure_ascii=False))
     return 0
 
