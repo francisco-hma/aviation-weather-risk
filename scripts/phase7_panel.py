@@ -31,12 +31,14 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import faulthandler
 import fcntl
 import json
 import os
 import re
 import resource
 import shutil
+import signal
 import sys
 import time
 import traceback
@@ -510,7 +512,8 @@ def cmd_rebuild_static(ctx: Ctx, a) -> int:
 
 # --------------------------------------------------------------------------- refresh (phase 8, plan 8.4)
 REFRESH_LOG = "upper_refresh.jsonl"
-REFRESH_RSS_MB = 500.0  # plan 9.1
+REFRESH_RSS_MB = 500.0  # plan 9.1: measured and logged, it does not stop a publication
+EXIT_DEADLINE = 3
 
 
 def _refresh_rows(ctx: Ctx) -> list[dict]:
@@ -518,19 +521,104 @@ def _refresh_rows(ctx: Ctx) -> list[dict]:
     return [json.loads(line) for line in p.read_text().splitlines()] if p.is_file() else []
 
 
+def _promote(ctx: Ctx, files: dict[str, bytes]) -> None:
+    """Replace ``files`` (``{path in the site: bytes}``, in this order) or none of them.  Everything is written aside first,
+    the old bytes too, so that what follows are renames only; the refresh's deadline is off from the first of them."""
+    tmp = Path(ctx.root) / "publish_tmp"
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    try:
+        steps = []
+        for i, (rel, data) in enumerate(files.items()):
+            target = ctx.site / rel
+            new, old = tmp / f"{i}.new", tmp / f"{i}.restore"
+            new.write_bytes(data)
+            if target.is_file():
+                old.write_bytes(target.read_bytes())
+            target.parent.mkdir(parents=True, exist_ok=True)
+            steps.append((new, old, target))
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        done = []
+        try:
+            for new, old, target in steps:
+                os.replace(new, target)
+                done.append((old, target))
+        except BaseException:
+            for old, target in reversed(done):
+                os.replace(old, target) if old.is_file() else target.unlink()
+            raise
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def publish_upper(ctx: Ctx, day: str) -> None:
-    """The upper file of ``day`` again, with its completed refresh runs; the surface file is not touched."""
+    """The upper file of ``day`` again, with its completed refresh runs, and then its ``meta``.  Nothing else of the site is
+    touched, but for the two scripts that show the refresh label if the page is of an earlier version."""
     from awr.panel import upper_display as ud
 
     root = Path(ctx.root)
     df, meta = ud.read_products(root / "upper" / day / "products.parquet")
     up = upper_site.build_upper(df, meta, day, ud.read_refreshes(root, day))
-    metas = existing_days(ctx)
-    old, ukey = metas[day], f"days/{day}/upper"
+    old = read_key(ctx, f"days/{day}/meta")
+    ukey, mkey = f"days/{day}/upper", f"days/{day}/meta"
     risks = [r for r in old["risks"] if r not in upper_site.PRODUCT_RISKS] + upper_site.risks_present(up)
     new = {**old, "risks": risks, "files": {**old["files"], "upper": js_sha256(ukey, up)}}
-    others = {f"days/{d}/meta": m for d, m in metas.items() if d != day}
-    site.write_site(ctx.site, {ukey: up, f"days/{day}/meta": new, **others}, paths=ctx.paths, lost=lost_rows(ctx.paths))
+    site.validate_files({ukey: up, mkey: new})
+    files = {}
+    for name in ("enroute", "summary"):
+        data = (site.WEB_DIR / "js" / f"{name}.js").read_bytes()
+        target = ctx.site / "assets" / "js" / f"{name}.js"
+        if not target.is_file() or target.read_bytes() != data:
+            files[f"assets/js/{name}.js"] = data
+    files |= {f"data/{k}.js": sch.to_js(k, obj).encode() for k, obj in ((ukey, up), (mkey, new))}  # the meta last
+    _promote(ctx, files)
+
+
+def _is_served(ctx: Ctx, day: str, hour: int) -> bool:
+    """The site shows the run ``hour`` and its ``meta`` names that very file."""
+    layers = (read_key(ctx, f"days/{day}/upper") or {}).get("layers", [])
+    if not any(ly.get("refresh") == hour for ly in layers):
+        return False
+    return site.sha256_bytes(data_file(ctx, f"days/{day}/upper").read_bytes()) == read_key(ctx, f"days/{day}/meta")["files"]["upper"]
+
+
+def _log_refresh(ctx: Ctx, rec: dict) -> None:
+    log = Path(ctx.root) / "log" / REFRESH_LOG
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with open(log, "a") as fh:
+        fh.write(json.dumps(rec, sort_keys=True) + "\n")
+
+
+@contextlib.contextmanager
+def _deadline(ctx: Ctx, seconds: float, running: dict) -> Iterator[None]:
+    """The hard wall-clock limit of a refresh.  When it expires the process ends at once (the lock goes with it), whatever
+    its threads are waiting for.  ``running`` holds the log record once the cycle is known: it is written as over budget and
+    what the cycle had started is removed.  Should the interpreter be unable to run the handler, ``faulthandler`` ends the
+    process a minute later."""
+    root, t0 = Path(ctx.root), time.monotonic()
+
+    def expire(signum, frame):
+        try:
+            if running:
+                tag = f"{running['day']}_{running['cycle']:02d}"
+                for p in (root / "work" / f"upper_{tag}", root / "upper" / tag, root / "measure", root / "publish_tmp"):
+                    shutil.rmtree(p, ignore_errors=True)
+                rss = round(_rss_mb(), 1)
+                _log_refresh(ctx, {**running, "status": "over budget", "within_budget": False, "peak_rss_mb": rss,
+                                   "within_ram": rss <= REFRESH_RSS_MB, "seconds": round(time.monotonic() - t0, 1)})
+            print("refresh: the deadline expired; nothing was published", file=sys.stderr, flush=True)
+        finally:
+            os._exit(EXIT_DEADLINE)
+
+    previous = signal.signal(signal.SIGALRM, expire)
+    signal.setitimer(signal.ITIMER_REAL, seconds)
+    faulthandler.dump_traceback_later(seconds + 60, exit=True)
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
+        faulthandler.cancel_dump_traceback_later()
 
 
 def _next_cycle(ctx: Ctx, day: str, wanted: int | None) -> int | None:
@@ -549,8 +637,8 @@ def cmd_refresh(ctx: Ctx, a) -> int:
     nothing.  It takes the panel's lock, and only starts once the 00 UTC run of the day is published."""
     from awr.panel import upper_display as ud
 
-    day, root = ctx.today, Path(ctx.root)
-    with panel_lock(root):
+    day, root, running = ctx.today, Path(ctx.root), {}
+    with panel_lock(root), _deadline(ctx, ud.REFRESH_BUDGET_MIN * 60, running):
         meta = existing_days(ctx).get(day)
         if meta is None or meta["files"]["upper"] is None or not (root / "upper" / day / "products.parquet").is_file():
             ctx.log(f"{day}: the 00 UTC upper air is not published yet; nothing to refresh")
@@ -559,14 +647,14 @@ def cmd_refresh(ctx: Ctx, a) -> int:
         if hour is None:
             ctx.log(f"{day}: no refresh run on the server yet")
             return 0
-        served = (read_key(ctx, f"days/{day}/upper") or {}).get("layers", [])
         done = ("measured", "over budget") if a.measure else ("over budget",)
         if any((r["day"], r["cycle"], r["measure"]) == (day, hour, a.measure) and r["status"] in done for r in _refresh_rows(ctx)) \
-                or (not a.measure and any(ly.get("refresh") == hour for ly in served)):
+                or (not a.measure and _is_served(ctx, day, hour)):
             ctx.log(f"{day} {hour:02d} UTC: already done")
             return 0
         out = root / "measure" if a.measure else root
         rec = {"at": iso(ctx.now), "day": day, "cycle": hour, "measure": a.measure, "synthetic": ctx.synthetic}
+        running.update(rec)
         t0 = time.monotonic()
         try:
             init = (utc(day) + pd.Timedelta(hours=hour)).tz_localize(None).to_pydatetime()
@@ -585,10 +673,7 @@ def cmd_refresh(ctx: Ctx, a) -> int:
             if a.measure:
                 shutil.rmtree(root / "measure", ignore_errors=True)
         rec.update(seconds=seconds, peak_rss_mb=rss, within_ram=rss <= REFRESH_RSS_MB)
-        log = root / "log" / REFRESH_LOG
-        log.parent.mkdir(parents=True, exist_ok=True)
-        with open(log, "a") as fh:
-            fh.write(json.dumps(rec, sort_keys=True) + "\n")
+        _log_refresh(ctx, rec)
     ctx.log(f"{day} {hour:02d} UTC: {rec['status']} ({seconds:.0f} s, {rss:.0f} MB)" + (f" {rec['error']}" if "error" in rec else ""))
     return 1 if rec["status"] == "failed" else 0
 

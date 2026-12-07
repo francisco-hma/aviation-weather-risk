@@ -462,7 +462,7 @@ def run_day(init: datetime, root: Path | None = None, *, p2_full: bool = True, w
     day = f"{init:%Y%m%d}" + (f"_{init.hour:02d}" if refresh else "")
     out_dir, work = root / "upper" / day, root / "work" / f"upper_{day}"
     prod = out_dir / "products.parquet"
-    if prod.is_file() and not force:
+    if prod.is_file() and not force and (not refresh or (out_dir / "measure.json").is_file()):
         log.info("%s already written: %s", day, prod.name)
         return json.loads((out_dir / "measure.json").read_text())
     start = (guard or check_resources)(root)
@@ -537,7 +537,14 @@ def run_day(init: datetime, root: Path | None = None, *, p2_full: bool = True, w
     }
     if refresh:
         meta["cycle"] = init.hour
-    _atomic_write(pa.concat_tables(parts).replace_schema_metadata({META_KEY: json.dumps(meta).encode()}), prod)
+    final = work / prod.name if refresh else prod  # a refresh is promoted only if it is still in time
+    _atomic_write(pa.concat_tables(parts).replace_schema_metadata({META_KEY: json.dumps(meta).encode()}), final)
+    if refresh:
+        if clock() - t_run > REFRESH_BUDGET_MIN * 60:
+            shutil.rmtree(work)
+            raise OverBudget(f"{day}: over {REFRESH_BUDGET_MIN:.0f} min while writing the product; not published")
+        out_dir.mkdir(parents=True, exist_ok=True)
+        final.replace(prod)
     products_mb = prod.stat().st_size / 1e6
     peak_work_mb = _dir_mb(work)
     shutil.rmtree(work)  # the members were never written; this removes the finished parts

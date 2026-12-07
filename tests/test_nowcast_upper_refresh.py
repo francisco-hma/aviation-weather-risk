@@ -5,9 +5,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import plistlib
 import shutil
 import subprocess
+import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -292,3 +294,106 @@ def test_the_launchd_template_runs_the_refresh_and_is_only_a_template():
     assert d["ProgramArguments"][-3:] == ["__PYTHON__", "__REPO__/scripts/phase7_panel.py", "refresh"]
     assert d["StartCalendarInterval"] == {"Minute": 20} and "/Users/" not in p.read_text()
     assert d["EnvironmentVariables"]["AWR_DATA_DIR"] == "__DATA_DIR__"
+
+
+# =========================================================================== review round 1: deadline and atomic publication
+def test_a_cycle_that_runs_out_of_time_while_the_product_is_written_is_not_published(tmp_path, short, monkeypatch):
+    now, write = [0.0], ud._atomic_write
+
+    def slow(table, path):
+        write(table, path)
+        if path.name == "products.parquet":
+            now[0] = 2401.0  # the last lead was in time; writing the product was not
+
+    monkeypatch.setattr(ud, "_atomic_write", slow)
+    with pytest.raises(ud.OverBudget):
+        ud.run_day(datetime(2026, 12, 15, 6), tmp_path, fetch=make_fetch(), clock=lambda: now[0], **short)
+    assert not (tmp_path / "upper" / "20261215_06").exists() and not (tmp_path / "work" / "upper_20261215_06").exists()
+
+
+def test_a_product_left_without_its_measure_is_made_again(tmp_path, short):
+    init = datetime(2026, 12, 15, 6)
+    ud.run_day(init, tmp_path, fetch=make_fetch(), **short)
+    (tmp_path / "upper" / "20261215_06" / "measure.json").unlink()
+    assert ud.run_day(init, tmp_path, fetch=make_fetch(), **short)["leads"] == [24, 30, 36]
+
+
+HANG = """
+import importlib.util, sys, time
+spec = importlib.util.spec_from_file_location("panel_hang", sys.argv[1])
+panel = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = panel
+spec.loader.exec_module(panel)
+from awr.panel import upper_display as ud
+ud.REFRESH_BUDGET_MIN = 1 / 60  # one second
+ud.cycle_ready = lambda init, *a: True
+def hang(init, root, **kw):
+    (root / "work" / f"upper_{init:%Y%m%d_%H}").mkdir(parents=True)
+    time.sleep(60)  # a download that never ends
+ud.run_day = hang
+raise SystemExit(panel.main(sys.argv[2:]))
+"""
+
+
+def test_the_deadline_ends_a_hung_refresh_and_frees_the_lock(world):
+    before = tree(world.site)
+    args = ["--root", str(world.root), "--live", str(world.paths.live), "--receipts", str(world.paths.receipts),
+            "--results", str(world.paths.results), "--now", "2026-12-15T16:20:00Z", "--synthetic", "refresh"]
+    r = subprocess.run([sys.executable, "-c", HANG, str(REPO / "scripts" / "phase7_panel.py"), *args], capture_output=True,
+                       text=True, timeout=45)
+    assert r.returncode == panel.EXIT_DEADLINE, r.stdout + r.stderr
+    with panel.panel_lock(world.root):
+        pass
+    assert tree(world.site) == before and not (world.root / "work" / f"upper_{DAY}_12").exists()
+    row = log_of(world)[-1]
+    assert (row["status"], row["cycle"], row["within_budget"]) == ("over budget", 12, False)
+    assert world.cli("refresh", now="2026-12-15T17:20:00Z") == 0 and world.calls == []  # not tried again
+
+
+def changed(before: dict, after: dict) -> set:
+    return {k for k in before.keys() | after.keys() if before.get(k) != after.get(k)}
+
+
+def test_publishing_replaces_only_the_upper_file_and_then_its_meta(world, monkeypatch):
+    before, order, replace = tree(world.site), [], os.replace
+
+    def spy(src, dst):
+        order.append(Path(dst).name)
+        replace(src, dst)
+
+    monkeypatch.setattr(os, "replace", spy)
+    assert world.cli("refresh", now="2026-12-15T16:20:00Z") == 0
+    assert changed(before, tree(world.site)) == {f"data/days/{DAY}/upper.js", f"data/days/{DAY}/meta.js"}
+    assert order[-2:] == ["upper.js", "meta.js"] and not (world.root / "publish_tmp").exists()
+
+
+def test_a_failure_between_the_two_files_leaves_the_site_as_it_was(world, monkeypatch):
+    before, replace = tree(world.site), os.replace
+
+    def broken(src, dst):
+        if Path(dst).name == "meta.js" and "restore" not in Path(src).name:
+            raise OSError("disk full")
+        replace(src, dst)
+
+    monkeypatch.setattr(os, "replace", broken)
+    assert world.cli("refresh", now="2026-12-15T16:20:00Z") == 1
+    assert tree(world.site) == before and log_of(world)[-1]["status"] == "failed"
+    monkeypatch.setattr(os, "replace", replace)
+    assert world.cli("refresh", now="2026-12-15T17:20:00Z") == 0 and published(world) == {12}
+
+
+def test_an_old_meta_left_by_a_killed_process_is_repaired_by_the_next_run(world):
+    meta_js = world.site / "data" / "days" / DAY / "meta.js"
+    old = meta_js.read_bytes()
+    assert world.cli("refresh", now="2026-12-15T16:20:00Z") == 0
+    new = meta_js.read_bytes()
+    meta_js.write_bytes(old)
+    assert world.cli("refresh", now="2026-12-15T17:20:00Z") == 0
+    assert meta_js.read_bytes() == new
+
+
+def test_the_page_scripts_that_show_the_label_are_brought_up_to_date(world):
+    js = world.site / "assets" / "js" / "enroute.js"
+    js.write_text("// the page of an earlier version")
+    assert world.cli("refresh", now="2026-12-15T16:20:00Z") == 0
+    assert js.read_bytes() == (WEB / "enroute.js").read_bytes()
