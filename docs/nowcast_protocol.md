@@ -50,6 +50,11 @@ this file is not edited to hold them. Any other change is a dated amendment made
   opening the blind counter joins them with the labels; a candidate key without a label (fewer than 2 reports, or
   fewer than 2 with visibility) is excluded and counted by reason, airport and lead. The same rule holds in the
   archive.
+- **Usable report, per hazard (E8-3).** A usable METAR is a report that is not a COR, is available at `t_cut` by the
+  rule of section 4.2, and carries the magnitude of the hazard: in wind, a decodable direction (or VRB) and speed, so
+  that `crosswind_spain.report_indicator` gives a value; in fog, a decodable prevailing visibility (`vis_m`). The same
+  definition serves the candidate keys, the state of P (section 7) and the inputs of N\*. A candidate key without a
+  state is not a case: it is excluded and counted by reason, airport and lead, never kept with P absent.
 - **Base table:** one row per (airport, t0) with all the features and the labels of the 6 leads in columns. Features are
   common to the leads and are not copied.
 
@@ -106,7 +111,9 @@ this file is not edited to hold them. Any other change is a dated amendment made
 - There is no separate freeze cut: "the cut" always means the artefact cut 2025-01-01 (E8-3). Limitation written: "in the window, C, P and the D mappings were built with data up
   to 3 years old".
 - **Membership and purge:** a case belongs to a period if t0, `t_cut`, t_k and the end of its window all fall in it.
-  Otherwise it is **purged on both sides of the cut**. In S5 the rule applies to the 3 h window.
+  Otherwise it is **purged on both sides of the cut**. In S5 the rule applies to the 3 h window. Membership of a label
+  in the tables of a cut is decided by t_k and the end of its window, **without `LAT_METAR`**; the latency rules only
+  the inputs (section 4.2) (E8-3).
 - **Single sensitivity:** the chosen rung refitted only with 2020-10 → 2024. It is one row of the fit inventory
   (section 8.4); it is not in the closed contrast list.
 
@@ -293,16 +300,39 @@ respect to the fit but **not** with respect to the choice. It affects the D_B ma
 | Reference | Definition |
 |---|---|
 | **C**, climatology | Frequency of the 1 h event by airport x day of year x UTC hour of the end of the window, **smoothed with a moving window of ± 15 days and ± 1 h**. Wind: the 5 calendar years before the cut. Fog: from 2012-01-01 to the cut |
-| **P**, conditioned persistence ("two-state Markov chain") | Frequency of the event at lead k conditioned on the **state** (event in either of the two last reports available at `t_cut`). **Hierarchical back-off with a minimum of 30 pairs:** 1) airport x state x k x month x UTC hour of t0; 2) airport x state x k x season (DJF, MAM, JJA, SON) x day or night (night = solar elevation < 0° at the airport at t0; E8-3); 3) airport x state x k; 4) state x k, the 12 airports pooled; 5) C, only if level 4 does not reach 30. Same window of years as C. **No state** (no usable report): no case (section 2.1) |
+| **P**, conditioned persistence ("two-state Markov chain") | Frequency of the event at lead k conditioned on the **state** (event in either of the two last usable reports of the hazard available at `t_cut`; section 2.1). **Hierarchical back-off with a minimum of 30 pairs:** 1) airport x state x k x month x UTC hour of t0; 2) airport x state x k x season (DJF, MAM, JJA, SON) x day or night (night = solar elevation < 0° at the airport at t0; E8-3); 3) airport x state x k; 4) state x k, the 12 airports pooled; 5) C, only if level 4 does not reach 30. Same window of years as C. **No state** (no usable report): no case (section 2.1) |
 | P0 | The label is the state. Descriptive |
 | **D_B**, main rival | B at t_k, interpolated in logit between the two valid hours of its run that bracket t_k, clipped as in 6.1, and carried to the 1 h event. Wind: **logit D = a + b · logit(B) + airport intercept**. Fog: **logit D = a_h + b · logit(p_night)**, one intercept per hour of the night, only from 00 to 12 UTC. **The mapping is fitted only on out-of-sample predictions of B:** 2022 in the cut 2023, 2022-2023 in the cut 2024, 2022-2024 in the cut 2025 |
-| **D_A0**, secondary | The same with A0. Its fit years are those of causal A0 (section 6.2) |
+| **D_A0**, secondary | The same with A0. Its fit years are those of causal A0 (section 6.2). LEZL does not enter the fit of the fog D_A0 mapping, as for D_B; the mapping is applied to LEZL descriptively only (E8-3) |
 | Raw D (B and A0) | No change of event. Only in S5 |
 
 - **An absent D is an evaluation condition and is never filled.** There is no fallback from D to C: a case without D
   does not enter the contrasts with D.
 - **Tests:** year end; invariance to labels after the cut; with state = 1, P equals C only at level 5. G0 publishes how
   many cells each level resolves.
+
+**Rules of the references, fixed before any fit (E8-3).**
+
+- **Solar elevation.** One function, `solar_elevation(lat, lon, t)`, gives the elevation of the geometric centre of
+  the sun at the airport (its frozen coordinates) at the instant t, with the NOAA solar-position equations (declination
+  and equation of time from the fractional year), without atmospheric refraction. Night = elevation < 0°. The same
+  function serves level 2 of P (at the t0 of each case), S4 (at t_k) and the calendar features of section 9 (at t0 and
+  t_k). A cell is never classified by a representative day or hour.
+- **Back-off per case.** Level 1 does not nest in level 2 (one month x hour cell can hold t0 by day and by night).
+  The level is therefore resolved **per case**: level 1 if the case's level-1 cell has ≥ 30 pairs; otherwise the
+  case's own level-2 cell if it has ≥ 30; and so on to level 5. The counts of every level are stored. **G0 counts**
+  by unit = level-1 cell x day/night, where the resolving level is unique: the number of units resolved at each level,
+  and the number of cases resolved at each level.
+- **Calendar of the references.** Every calendar field of C and P is in UTC. Level 1 of P: month and hour of t0. Level 2: the season of the month
+  of t0 (DJF, MAM, JJA, SON). C: day of year and hour of the end of the window, t_k. 29 February counts as 28 February
+  (day of year on a 365-day calendar).
+- **Mapping estimator.** Every D_B and D_A0 mapping, in every cut, is fitted by **Firth's penalised logistic
+  regression**: maximise ℓ(β) + ½ log det I(β), with I(β) the Fisher information of the model (Jeffreys prior; no
+  tunable constant beyond the ½ of the definition). It gives finite coefficients even when an airport or an hour has
+  only one outcome, so D stays present there. If D cannot be built for a group because the group has no paired
+  B (or A0) prediction in the fit years, D is absent for that group (structural coverage, section 13.2). If a fit does
+  not converge, that mapping is absent in that cut and recorded. **A failure affects only its own mapping or group,
+  never C, P or the other mappings of the cut.**
 
 ## 8. Ladder (plan 5.2)
 
@@ -352,7 +382,7 @@ to, gaps, checked, note`. **No row with "no".**
 |---|---|
 | METAR, wind | g, mean speed, gust (or its absence), crosswind and tailwind per heading of the event, indicator in the last report and in the two last, variable wind; changes over 1, 2 and 3 h; hours since the last event; events in 6 h |
 | METAR, fog | log of `vis_m`, RVR present, FG, BR, DZ, RA, lowest BKN/OVC base, VV, T, Td, T - Td, QNH; changes over 1, 2 and 3 h; hours since visibility < 1 000 m |
-| Calendar | sine and cosine of local solar hour and of day of year; solar elevation at t0 and at t_k |
+| Calendar | sine and cosine of local solar hour and of day of year; solar elevation at t0 and at t_k (the single `solar_elevation` of section 7) |
 | Daily | logit of A0 at t_k (clipped), absent indicator |
 | Satellite | below, plus `sat_missing` |
 | Static | airport, elevation |
