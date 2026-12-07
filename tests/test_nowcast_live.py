@@ -861,3 +861,14 @@ def test_an_old_acknowledge_resumed_late_never_moves_the_mark_back(tmp_path, mon
         second.join(30)
     assert not first.is_alive() and not second.is_alive()
     assert read(repo / ".handoff.json") == {"last": "20270112T0950"}
+
+
+@pytest.mark.parametrize("name", ["awr-nowcast-inputs-v1", "other", None])
+def test_inputs_under_any_other_schema_name_are_rejected(tmp_path, name):
+    emit, _ = emitter(tmp_path)
+    assert live.run_once(emit).status == "emitted"
+    document = read(tmp_path / "repo/inputs/20270112/0920.json")
+    assert document["schema"] == "awr-nowcast-inputs-v2"
+    live.load_batch(document)
+    with pytest.raises(live.LiveError, match="only 'awr-nowcast-inputs-v2' is read"):
+        live.load_batch(document | {"schema": name})
