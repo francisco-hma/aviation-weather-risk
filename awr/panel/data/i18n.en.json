@@ -300,7 +300,7 @@
  "nowcast.no_images": "No recent image.",
  "nowcast.zone.iberia_baleares": "Iberian Peninsula and Balearics",
  "nowcast.zone.canarias": "Canary Islands",
- "nowcast.credit.eumetview": "Contains modified EUMETSAT data ({year}): MSG SEVIRI IR 10.8 µm from EUMETView, airport markers and time added. CC BY 4.0",
+ "nowcast.credit.eumetview": "Contains modified EUMETSAT data ({year}): MSG SEVIRI IR 10.8 µm from EUMETView, airport markers and time added. CC BY 4.0. Coastline and borders: Natural Earth",
  "nowcast.inputs": "Satellite inputs of the model",
  "nowcast.slot": "Features of the scan ending {time} UTC",
  "nowcast.seal.vs_p": "vs persistence: {verdict}",

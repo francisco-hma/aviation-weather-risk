@@ -11,14 +11,17 @@ published next (``awr.nowcast.panel_data.publish_after``), also when the step fa
 failure of the publication, or one that takes more than ``PANEL_LIMIT_S``, is recorded and never raised.  An
 emission of an ``ensayo/`` branch publishes under ``<live>/panel_ensayo``; only a working copy verified on the
 production branch of the receipts configuration writes under ``--panel-root``, and anything else (a detached HEAD, an
-error of git, another branch) publishes nothing and is recorded.  Once the panel data are published, and only then, the
-view-only satellite images are asked of EUMETView and added to them (``awr.nowcast.sat_image``): at most
-``IMAGES_LIMIT_S``, and a failure is recorded and never raised.  A run line that cannot be written never changes the
+error of git, another branch) publishes nothing and is recorded.  A run line that cannot be written never changes the
 outcome of the run.  The latencies are those of amendment A1.1 (any other value is
 refused); ``--sat-anchor`` is the scan end of one satellite slot (without it there is no satellite).
 
 Every run adds one line to ``<live>/runs.jsonl`` (seconds from start to the end of ``--after`` and of the
-publication, its ``panel`` status or ``panel_error``, ``images`` and ``images_error`` (not in the seconds), peak RSS, swap and free disk): the budgets of protocol 15.1, measured in the rehearsal.
+publication, its ``panel`` status or ``panel_error``, peak RSS, swap and free disk): the budgets of protocol 15.1, measured in the rehearsal.
+
+Last of all, once that line is written and only if the panel data were published, the view-only satellite images are
+added to them by a child process (``awr.nowcast.sat_image``).  The watchdog of the emission is called off first and the
+child has its own hard limit, ``IMAGES_LIMIT_S``, after which it is killed: whatever happens there is recorded in
+``<live>/images.jsonl`` and the exit code stays that of the emission.
 
 Exit code: 0 emitted, already closed or another run holds the lock; 1 the slot was lost or could not be emitted.
 """
@@ -40,7 +43,8 @@ from pathlib import Path
 
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+CODE_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(CODE_ROOT))
 
 from awr.nowcast import live  # noqa: E402
 from awr.nowcast import receipts_nc as nc  # noqa: E402
@@ -49,7 +53,7 @@ from awr.nowcast.tramo import utc  # noqa: E402
 
 WATCHDOG_S = 900  # launchd starts no other run while one hangs; the next one records the slot
 PANEL_LIMIT_S = 60  # the publication is abandoned past this: it must not hold back the next run and its stamps
-IMAGES_LIMIT_S = 30  # the same for the satellite images, which are only to look at
+IMAGES_LIMIT_S = 45  # the child that adds the satellite images is killed past this
 
 
 def swap_used_gb() -> float | None:
@@ -134,17 +138,34 @@ def publish_panel(repo: Path, live_root: Path, panel_root: Path, config: Path | 
     return status, error, written[0] if written else None
 
 
-def publish_images(repo: Path, root: Path, now: Callable[[], pd.Timestamp]) -> tuple[str | None, str | None]:
-    """``(status, error)`` of the satellite images; never raises."""
-    def work():
-        from awr.nowcast import sat_image
+def images_command(repo: Path, root: Path, now: pd.Timestamp) -> list[str]:
+    return [sys.executable, "-m", "awr.nowcast.sat_image", "--repo", str(repo.resolve()), "--root",
+            str(root.expanduser().resolve()), "--now", now.isoformat()]
 
-        return sat_image.add_images(repo, root, now=now())
 
-    status, error = bounded(work, IMAGES_LIMIT_S)
+def add_images(paths: live.Paths, slot: str | None, root: Path, now: Callable[[], pd.Timestamp]) -> None:
+    """The last step of a run, once its outcome is recorded and its locks released; never raises."""
+    try:
+        signal.alarm(0)  # the watchdog is for the emission: it is over, and a child past its limit is killed
+        done = subprocess.run(images_command(paths.repo, root, now()), cwd=CODE_ROOT, capture_output=True, text=True,
+                              timeout=IMAGES_LIMIT_S)
+        if done.returncode:
+            status, error = None, f"ChildError: exit {done.returncode}: {done.stderr.strip()[-300:]}"
+        else:
+            answer = json.loads(done.stdout.strip().splitlines()[-1])
+            status, error = answer["status"], answer["error"]
+    except subprocess.TimeoutExpired:
+        status, error = None, f"TimeoutError: not finished in {IMAGES_LIMIT_S} s"
+    except Exception as failure:  # noqa: BLE001 - recorded below
+        status, error = None, f"{type(failure).__name__}: {failure}"
     if error:
         warn(f"satellite images failed: {error}")
-    return status, error
+    try:
+        with open(paths.live / "images.jsonl", "a") as handle:
+            handle.write(json.dumps({"at": pd.Timestamp.now("UTC").isoformat(), "slot": slot, "images": status,
+                                     "images_error": error}) + "\n")
+    except Exception as failure:  # noqa: BLE001
+        warn(f"images line not written: {type(failure).__name__}: {failure}")
 
 
 def main(argv: Sequence[str] | None = None, now: Callable[[], pd.Timestamp] | None = None) -> int:
@@ -188,24 +209,21 @@ def main(argv: Sequence[str] | None = None, now: Callable[[], pd.Timestamp] | No
         say(json.dumps({"status": result.status, "slot": result.slot, "cause": result.cause,
                         "records": [str(path) for path in result.records], "unacknowledged": len(result.handoff)}),
             sys.stdout)
-        panel, images, seconds = (None, None, None), (None, None), None
+        panel, clock = (None, None, None), now or (lambda: pd.Timestamp.now("UTC"))
         if after and args.panel_root:
-            clock = now or (lambda: pd.Timestamp.now("UTC"))
             panel = publish_panel(emitter.paths.repo, emitter.paths.live, args.panel_root, args.config, clock)
-            seconds = time.monotonic() - started  # the budget of protocol 15.1 ends here
-            if panel[0] in ("published", "staged"):
-                images = publish_images(emitter.paths.repo, panel[2], clock)
         try:
             emitter.paths.live.mkdir(parents=True, exist_ok=True)
             satellite = getattr(used[-1], "last_satellite", None) if used else None
-            log_run(emitter.paths.live, result, seconds or time.monotonic() - started, after_ok, {
+            log_run(emitter.paths.live, result, time.monotonic() - started, after_ok, {
                 "code": live.code_sha256(), "config_sha256": nc.file_sha256(args.config or nc.CONFIG_PATH),
                 "sources": args.sources, "sat_anchor": args.sat_anchor, "panel": panel[0], "panel_error": panel[1],
-                "images": images[0], "images_error": images[1],
                 "satellite_s": getattr(satellite, "seconds", None),
                 "sat_publication_min": getattr(satellite, "publication_min", None)})
         except Exception as error:  # noqa: BLE001 - e.g. no space left: the result and any error of --after stand
             warn(f"run line not written: {type(error).__name__}: {error}")
+        if panel[0] in ("published", "staged"):
+            add_images(emitter.paths, result.slot, panel[2], clock)
     return 1 if result.status in ("missed", "failed") else 0
 
 

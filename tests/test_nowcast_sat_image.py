@@ -3,6 +3,7 @@
 The step of the emission script is tested in ``test_nowcast_live.py``.
 """
 import io
+import json
 
 import pandas as pd
 import pytest
@@ -37,9 +38,10 @@ def test_the_request_is_fixed_but_for_the_nominal_time_of_the_scan():
         sat_image.fetch(zone, END, get=wms(calls))
     (url, iberia), (_, canarias) = calls
     assert url == "https://view.eumetsat.int/geoserver/wms"
-    assert iberia == {"SERVICE": "WMS", "VERSION": "1.3.0", "REQUEST": "GetMap", "LAYERS": "msg_fes:ir108",
-                      "STYLES": "", "CRS": "CRS:84", "BBOX": "-10.0,35.0,4.5,44.5", "WIDTH": "800", "HEIGHT": "680",
-                      "FORMAT": "image/png", "TIME": "2027-01-12T09:00:00Z"}
+    assert iberia == {"SERVICE": "WMS", "VERSION": "1.3.0", "REQUEST": "GetMap",
+                      "LAYERS": "msg_fes:ir108,backgrounds:ne_10m_coastline,backgrounds:ne_boundary_lines_land",
+                      "STYLES": ",whitelines,whitelines", "CRS": "CRS:84", "BBOX": "-10.0,35.0,4.5,44.5",
+                      "WIDTH": "800", "HEIGHT": "680", "FORMAT": "image/png", "TIME": "2027-01-12T09:00:00Z"}
     assert canarias["BBOX"] == "-19.0,27.0,-13.0,30.0" and (canarias["WIDTH"], canarias["HEIGHT"]) == ("800", "455")
 
 
@@ -137,6 +139,22 @@ def test_one_zone_that_fails_does_not_lose_the_other(tmp_path):
     assert [i["zone"] for i in np_.latest(root)["images"]] == ["iberia_baleares"]
 
 
+def test_the_child_process_answers_one_line_whatever_happens(tmp_path, monkeypatch, capsys):
+    repo = np_.emit(tmp_path, np_.T0)
+    argv = ["--repo", str(repo), "--root", str(tmp_path / "panel"), "--now", np_.NOW.isoformat()]
+    monkeypatch.setattr(sat_image, "_get", wms())
+    assert sat_image.main(argv) == 0
+    assert json.loads(capsys.readouterr().out) == {"status": "published", "error": None}
+
+    def down(url, params):
+        raise ConnectionError("down")
+
+    monkeypatch.setattr(sat_image, "_get", down)
+    assert sat_image.main(argv) == 0
+    answer = json.loads(capsys.readouterr().out)
+    assert answer["status"] is None and answer["error"].startswith("ImageError")
+
+
 def test_the_scan_is_that_of_the_model_or_else_the_last_one_it_could_have_read():
     cut = utc("2027-01-12 09:12")
     used = {"a": {"certificate": {"sat_slot_end": "2027-01-12T08:12:30+00:00"}},
@@ -151,6 +169,6 @@ def test_the_labels_of_the_images_are_in_both_languages():
     assert en["nowcast.label.view_only"] == "view only, not the model input"
     assert es["nowcast.label.view_only"] != en["nowcast.label.view_only"]
     for text in (en["nowcast.credit.eumetview"], es["nowcast.credit.eumetview"]):
-        for part in ("EUMETSAT", "CC BY 4.0", "{year}", "MSG SEVIRI IR", "EUMETView"):
+        for part in ("EUMETSAT", "CC BY 4.0", "{year}", "MSG SEVIRI IR", "EUMETView", "Natural Earth"):
             assert part in text
     assert "modified" in en["nowcast.credit.eumetview"] and "modificados" in es["nowcast.credit.eumetview"]

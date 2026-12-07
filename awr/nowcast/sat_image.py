@@ -1,15 +1,17 @@
 """The satellite images of the «Next 6 h» tab (plan 8.2, P7 = EUMETView): view only, never an input of the model.
 
-Two crops of the MSG SEVIRI IR 10.8 µm layer of the public EUMETView WMS (no key), with the airports, the end of the
-scan and the credit painted on them (EUMETSAT, CC BY 4.0).  :func:`add_images` is the step after the publication of the
-panel data (``scripts/phase8_emit.py``): it runs once the emission is sealed and published, and whatever it raises is
-only recorded there.  The URL and every parameter but the time are constants of this file.
+Two crops of the MSG SEVIRI IR 10.8 µm layer of the public EUMETView WMS (no key), under the coastline and borders of
+the same server (Natural Earth, public domain), with the airports, the end of the scan and the credit painted on them
+(EUMETSAT, CC BY 4.0).  The step after the publication of the panel data runs this module as a child process
+(``scripts/phase8_emit.py``), which prints one line of JSON: ``{"status", "error"}``.  The URL and every parameter but the time are constants of this file.
 """
 from __future__ import annotations
 
+import argparse
 import io
 import json
-from collections.abc import Callable
+import sys
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import pandas as pd
@@ -23,7 +25,9 @@ from awr.panel import inputs, schema
 from awr.panel.upper_site import ZONE_BOXES
 
 URL = "https://view.eumetsat.int/geoserver/wms"
-LAYER = "msg_fes:ir108"  # day and night alike; its times are the nominal ones of the 15 min repeat cycle
+# IR 10.8 (day and night alike; its times are the nominal ones of the 15 min repeat cycle), then the lines over it
+LAYERS = "msg_fes:ir108,backgrounds:ne_10m_coastline,backgrounds:ne_boundary_lines_land"
+STYLES = ",whitelines,whitelines"
 SIZES = {"iberia_baleares": (800, 680), "canarias": (800, 455)}  # about the shape of each box on the ground
 SOURCE = "eumetview"
 MAX_BYTES = 2_000_000
@@ -83,7 +87,7 @@ def _paint(image: Image.Image, zone: str, end: pd.Timestamp) -> bytes:
         draw.text((x + 8, y), icao, font=font, fill=(255, 255, 255), anchor="lm", **outline)
     draw.rectangle((0, height - 20, width, height), fill=(0, 0, 0))
     draw.text((6, height - 10), f"{end:%Y-%m-%d %H:%M} UTC (end of scan) · MSG IR 10.8 · EUMETSAT {end:%Y}, modified "
-              "(airports added) · CC BY 4.0", font=font, fill=(255, 255, 255), anchor="lm")
+              "(airports added) · CC BY 4.0 · Natural Earth", font=font, fill=(255, 255, 255), anchor="lm")
     out = io.BytesIO()
     image.save(out, "PNG", optimize=False)
     return out.getvalue()
@@ -94,7 +98,7 @@ def fetch(zone: str, end: pd.Timestamp, *, get: Callable | None = None) -> bytes
     end = utc(end)
     south, north, west, east = ZONE_BOXES[zone]
     width, height = SIZES[zone]
-    params = {"SERVICE": "WMS", "VERSION": "1.3.0", "REQUEST": "GetMap", "LAYERS": LAYER, "STYLES": "",
+    params = {"SERVICE": "WMS", "VERSION": "1.3.0", "REQUEST": "GetMap", "LAYERS": LAYERS, "STYLES": STYLES,
               "CRS": "CRS:84", "BBOX": f"{west},{south},{east},{north}", "WIDTH": str(width), "HEIGHT": str(height),
               "FORMAT": "image/png", "TIME": f"{(end - SCAN).round('15min'):%Y-%m-%dT%H:%M:%SZ}"}
     return _paint(_open(*(get or _get)(URL, params), (width, height)), zone, end)
@@ -120,3 +124,21 @@ def add_images(repo: Path, root: Path, *, now: pd.Timestamp, get: Callable | Non
     if not images:
         raise ImageError(error)
     return panel_data.publish_after(repo, root, now=now, images=images).status, error
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Add the satellite images to the panel data.")
+    parser.add_argument("--repo", type=Path, required=True)
+    parser.add_argument("--root", type=Path, required=True)
+    parser.add_argument("--now", required=True)
+    args = parser.parse_args(argv)
+    try:
+        status, error = add_images(args.repo, args.root, now=utc(args.now))
+    except Exception as failure:  # noqa: BLE001 - for the caller to record
+        status, error = None, f"{type(failure).__name__}: {failure}"
+    print(json.dumps({"status": status, "error": error}))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
