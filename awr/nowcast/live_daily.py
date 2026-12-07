@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -32,6 +33,13 @@ CANDIDATE = {
     "fog": {"A0": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
             "B": "23f20a072960dd16be98ae9f5bbb5eae5ab1c9e7e95f41dfcf92216249420d39"},
 }
+
+
+@dataclass(frozen=True)
+class LiveRun(DailyRun):
+    """A pass read from disk, with the SHA-256 of the very bytes whose seal was verified."""
+
+    manifest_sha256: str = ""
 
 
 def _scheduled(risk: str, run: pd.Timestamp, valid_time: pd.Timestamp | None = None) -> list[pd.Timestamp]:
@@ -100,7 +108,7 @@ def _manifest_values(manifest: dict, risk: str) -> dict:
     return values
 
 
-def live_run(risk: str, run, repo: Path = RECEIPTS_REPO, stamp=sealed_time) -> DailyRun | None:
+def live_run(risk: str, run, repo: Path = RECEIPTS_REPO, stamp=sealed_time) -> LiveRun | None:
     """The pass of ``run``, or None when its manifest is missing, unreadable, malformed or has no verified seal.
 
     The seal is checked on the bytes read, before they are interpreted.
@@ -109,7 +117,8 @@ def live_run(risk: str, run, repo: Path = RECEIPTS_REPO, stamp=sealed_time) -> D
     rel = f"manifest/{risk}/{run:%Y%m%d}.json"
     try:
         data = (Path(repo) / rel).read_bytes()
-        sealed_at = stamp(Path(repo), rel, hashlib.sha256(data).hexdigest())
+        digest = hashlib.sha256(data).hexdigest()
+        sealed_at = stamp(Path(repo), rel, digest)
         if sealed_at is None:
             return None
         manifest = json.loads(data)
@@ -118,12 +127,13 @@ def live_run(risk: str, run, repo: Path = RECEIPTS_REPO, stamp=sealed_time) -> D
         values = _manifest_values(manifest, risk)
     except (OSError, ValueError, KeyError, TypeError, rc.ProspectiveError):
         return None
-    return _daily_run(risk, run, values, sealed_at)
+    found = _daily_run(risk, run, values, sealed_at)
+    return LiveRun(found.run, found.probabilities, found.sealed_at, digest)
 
 
 def current_run(
     risk: str, cutoff, repo: Path = RECEIPTS_REPO, stamp=sealed_time, delay: pd.Timedelta = DAILY_DELAY,
-) -> DailyRun | None:
+) -> LiveRun | None:
     """The only pass an emission may use: the latest R with R + delay <= t_cut.  Never an older one."""
     return live_run(risk, (utc(cutoff) - delay).normalize(), repo, stamp)
 
@@ -151,13 +161,14 @@ def live_coverage(start, end, repo: Path = RECEIPTS_REPO, stamp=sealed_time) -> 
     reader = AsofReader(live=True, lat_metar=pd.Timedelta(minutes=10), lat_sat=pd.Timedelta(minutes=20))
     cases, rows = emissions(start, end), []
     for risk in ("wind", "fog"):
-        runs: dict[pd.Timestamp, DailyRun | None] = {}
+        runs: dict[pd.Timestamp, LiveRun | None] = {}
         for case in cases:
             expected = (case.cutoff - DAILY_DELAY).normalize()
             if expected not in runs:
                 runs[expected] = current_run(risk, case.cutoff, repo, stamp)
-        manifests = [Path(repo) / f"manifest/{risk}/{run:%Y%m%d}.json" for run, found in sorted(runs.items()) if found]
-        digest = hashlib.sha256("".join(hashlib.sha256(p.read_bytes()).hexdigest() for p in manifests).encode())
+        # Never reread: the digest is of the versions that were verified and used.
+        used = "".join(found.manifest_sha256 for _, found in sorted(runs.items()) if found)
+        digest = hashlib.sha256(used.encode())
         for site in PHASE7_AIRPORTS:
             event = wind_event(site).event_id if risk == "wind" else "v800"
             scored = _scored(cases, risk, site)

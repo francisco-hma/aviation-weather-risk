@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 
@@ -201,3 +202,22 @@ def test_coverage_does_not_count_a_case_with_a_missing_neighbour_hour(tmp_path):
     # t_k runs from 09:20 to 16:50; those before 15:00 need the missing 12 UTC hour
     row = _coverage(repo)
     assert 0 < row["presentes"] < 36 and "sin las dos horas" in row["motivo"]
+
+
+@pytest.mark.parametrize("change", ["replace", "delete"])
+def test_coverage_hash_is_of_the_bytes_verified_even_if_the_manifest_changes_right_after(tmp_path, change):
+    repo = _wind(tmp_path, leads=range(9, 73, 3))
+    path = repo / "manifest/wind/20261205.json"
+    verified = hashlib.sha256(path.read_bytes()).hexdigest()
+
+    def stamp(_repo, _rel, digest):
+        assert digest == verified
+        if change == "replace":
+            path.write_text('{"another": "version"}')
+        else:
+            path.unlink()
+        return START
+
+    table = live_daily.live_coverage(START, END, repo, stamp=stamp)
+    row = table[(table["aeropuerto"] == "LEBL") & (table["riesgo"] == "wind") & (table["serie"] == "A0")].iloc[0]
+    assert (row["presentes"], row["hash"]) == (36, hashlib.sha256(verified.encode()).hexdigest())
