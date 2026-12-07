@@ -1,0 +1,25 @@
+# Extracción de satélite 2020-10-15 → 2024-12-31 en Kaggle
+
+Tres kernels privados (`awr-sat-extract-1`, `-2`, `-3`), cada uno con un tercio del periodo. Solo datos hasta 2024.
+
+## Lo que haces tú a mano (la clave no la ve ningún agente)
+1. En api.eumetsat.int/api-key copia tu *consumer key* y tu *consumer secret*.
+2. Di que se suban los kernels (o súbelos tú, ver abajo). La primera ejecución fallará por falta de secretos: es normal.
+3. En kaggle.com abre cada kernel → Edit → *Add-ons → Secrets* → crea `EUMDAC_KEY` y `EUMDAC_SECRET` y márcalos.
+4. Comprueba que *Internet* está activado (pide la cuenta verificada por teléfono) y pulsa *Save Version → Save & Run All*.
+5. Cada sesión se corta sola a las 11 h. Si el log acaba en `TIME UP` o `FAILED SLOTS LEFT`, hay que lanzar otra
+   (ver «Reanudar»), hasta que los tres digan `FINISHED`.
+
+## Subir
+    ~/.venvs/awr/bin/python kaggle/sat_extract/build.py
+    kaggle kernels push -p kaggle/sat_extract/build/part1      # y part2, part3
+
+## Reanudar
+Cada sesión nueva necesita como entrada la salida de la anterior: en el editor, *Add Input → Your Work →* el propio
+kernel, y *Save & Run All*. Por línea de órdenes: `build.py --resume` y `kaggle kernels push` otra vez. Comprueba en el
+log que aparece `resuming from`; si no aparece, para la ejecución (empezaría de cero).
+
+## Recoger
+    kaggle kernels output franciscoheras/awr-sat-extract-1 -p <carpeta vacía>   # y 2, 3
+y copiar `phase8/dev/sat/` y `phase8/sat_extract/index/dev/` de cada una dentro de `$AWR_DATA_DIR/phase8/`
+(los meses de frontera aparecen en dos kernels: junta sus `.jsonl` del índice, no los sobrescribas).
