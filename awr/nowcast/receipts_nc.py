@@ -16,8 +16,8 @@ Everything is derived from the files of the receipts working copy, so every step
 * Not evidence: ``.seal.json`` (a cache of verified commits), ``.events.jsonl``, ``.locks/``, ``.seal.lock``,
   ``.stamps.log``, ``.drill.json`` and ``keys/``.
 
-A stored stamp is verified at its own ``genTime`` (amendment A2.2: it stays valid after a certificate expires), against
-any chain pinned for its authority; revocation is not checked.
+Every stamp, when received and later, is verified at its signed ``genTime`` with OpenSSL 3 (``-attime``) against one
+pinned chain version of its authority, and the record names which (amendment A2.2); revocation is not checked.
 
 Only the four pure functions of :mod:`awr.receipts` are imported: phase 7 is not touched.
 """
@@ -42,8 +42,9 @@ import requests
 
 import awr  # noqa: F401  (sets SSL_CERT_FILE)
 from awr.nowcast import live
+from awr.nowcast.gentime import timestamp_time
 from awr.nowcast.tramo import utc
-from awr.receipts import request_timestamp, timestamp_time, verify_timestamp
+from awr.receipts import request_timestamp
 
 _signed_at = timestamp_time  # the genTime openssl itself will be asked to verify at
 
@@ -80,7 +81,9 @@ class Tsa:
     ca_sha256: str
     untrusted_sha256: str
     min_interval_s: float = 0.0  # at least this between two requests, unless waiting would miss t0
-    # Chains used before a change of signer (A2.2), never removed: ``{ca_file, untrusted, ca_sha256, untrusted_sha256}``
+    chain_version: int = 1  # of the four fields above (A2.2)
+    # Other pinned versions (a rotation adds one, never removes): ``{version, ca_file, untrusted, ca_sha256,
+    # untrusted_sha256}``
     extra_chains: tuple | list = ()
 
     def chain(self, repo: Path) -> tuple[Path, Path]:
@@ -102,6 +105,10 @@ class Tsa:
                 pair.append(path)
             found.append((pair[0], pair[1]))
         return found
+
+    def versions(self) -> list[int]:
+        """In the order of :meth:`chains`."""
+        return [self.chain_version, *(entry["version"] for entry in self.extra_chains)]
 
     def files(self) -> list[str]:
         return [e[k] for e in ({"ca_file": self.ca_file, "untrusted": self.untrusted}, *self.extra_chains)
@@ -257,20 +264,22 @@ def attempt(repo: Path, relative: str, tsa: Tsa, post: HttpPost | None = None,
 
 
 def _request(repo: Path, relative: str, tsa: Tsa, target: Path, post: HttpPost | None) -> bool:
-    ca, untrusted = tsa.chain(repo)
     openssl = openssl3()
+    tsa.chains(repo)
     digest = file_sha256(repo / relative)
-    error = None
+    error = version = None
     try:
         response = request_timestamp(digest, tsa.url, post or http_post, openssl)
-        if not verify_timestamp(response, digest, ca, untrusted, openssl):
+        version = verified_at_gentime(repo, tsa, response, digest)
+        if version is None:
             error = "response does not verify"
         else:
             timestamp_time(response, openssl)
             live._write(target, response, immutable=True)
     except Exception as failure:  # noqa: BLE001 - a TSA that fails is retried, never fatal
         error = f"{type(failure).__name__}: {failure}"[:200]
-    _append(repo / ".stamps.log", {"at": _iso(_now()), "tsa": tsa.name, "file": relative, "error": error})
+    _append(repo / ".stamps.log", {"at": _iso(_now()), "tsa": tsa.name, "file": relative, "chain_version": version,
+                                    "error": error})
     return error is None
 
 
@@ -295,22 +304,23 @@ def burst(repo: Path, relative: str, tsas: Sequence[Tsa], *, until: pd.Timestamp
         thread.join()
 
 
-def verified_at_gentime(repo: Path, tsa: Tsa, response: bytes, sha256_hex: str) -> bool:
-    """``openssl ts -verify`` of a stored response with the verification time set to its ``genTime`` (A2.2)."""
+def verified_at_gentime(repo: Path, tsa: Tsa, response: bytes, sha256_hex: str) -> int | None:
+    """``openssl ts -verify`` of a response with the verification time set to its signed ``genTime`` (A2.2).  Returns
+    the version of the pinned chain it verifies against, or None."""
     openssl = openssl3()
     try:
         at = str(int(_signed_at(response, openssl).timestamp()))
     except Exception:  # noqa: BLE001 - not a time-stamp response
-        return False
+        return None
     with tempfile.TemporaryDirectory() as folder:
         reply = Path(folder) / "reply.tsr"
         reply.write_bytes(response)
-        for ca, untrusted in tsa.chains(repo):
+        for version, (ca, untrusted) in zip(tsa.versions(), tsa.chains(repo), strict=True):
             command = [openssl, "ts", "-verify", "-digest", sha256_hex, "-in", str(reply), "-CAfile", str(ca),
                        "-untrusted", str(untrusted), "-attime", at]
             if subprocess.run(command, capture_output=True, timeout=60).returncode == 0:
-                return True
-    return False
+                return version
+    return None
 
 
 def valid_stamps(repo: Path, relative: str, tsas: Sequence[Tsa]) -> dict[str, pd.Timestamp]:
@@ -321,7 +331,7 @@ def valid_stamps(repo: Path, relative: str, tsas: Sequence[Tsa]) -> dict[str, pd
         path = repo / stamp_rel(relative, tsa.name)
         if path.is_file():
             response = path.read_bytes()
-            if verified_at_gentime(repo, tsa, response, file_sha256(repo / relative)):
+            if verified_at_gentime(repo, tsa, response, file_sha256(repo / relative)) is not None:
                 out[tsa.name] = timestamp_time(response, openssl3())
     return out
 

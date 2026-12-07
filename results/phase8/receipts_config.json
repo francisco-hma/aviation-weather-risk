@@ -38,5 +38,12 @@
   "manifest_sha256": "3bf92ed80547f1678a90005b0cef551a04cb061ca5247db5e3796b360bfb32b8",
   "activity_id": 53572644042,
   "digicert_gentime_utc": "2026-12-07T16:45:46Z"
+ },
+ "amendment_A2": {
+  "commit": "7e4fbfce0e1055d6d01ca54385578c8f4332adac",
+  "manifest_sha256": "0527ef5fb7a4efb0308db8e3f032b0d0bd701f1c5d11a8152e40e53c6348ee8e",
+  "activity_id": 53577968404,
+  "digicert_gentime_utc": "2026-12-07T17:24:03Z",
+  "sectigo_gentime_utc": "2026-12-07T17:24:03Z"
  }
 }

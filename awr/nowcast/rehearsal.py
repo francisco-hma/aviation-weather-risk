@@ -76,8 +76,8 @@ def amendment_sealed(receipts: Path | str, cfg: nc.Config, document: Path | str)
     out, paths = {}, [manifest]
     for tsa in cfg.tsas:
         stamp = f"stamps/{tsa.name}/amendment_{AMENDMENT}.tsr"
-        if not (receipts / stamp).is_file() or not nc.verified_at_gentime(
-                receipts, tsa, (receipts / stamp).read_bytes(), digest):
+        if not (receipts / stamp).is_file() or nc.verified_at_gentime(
+                receipts, tsa, (receipts / stamp).read_bytes(), digest) is None:
             raise nc.ReceiptsError(f"amendment {AMENDMENT} has no verified {tsa.name} stamp ({stamp})")
         out[tsa.name] = nc.timestamp_time((receipts / stamp).read_bytes(), nc.openssl3())
         paths.append(stamp)
@@ -196,11 +196,13 @@ def remote_indexes(repo: Path, cfg: nc.Config, branch: str, http_get=None) -> tu
         doc = json.loads(data)
         digest = hashlib.sha256(data).hexdigest()
         paths = [f["path"] for f in doc["files"]]
-        stamped = []
+        stamped, versions = [], {}
         for tsa in cfg.tsas:
             blob = nc.git(repo, "cat-file", "blob", f"{commit}:{nc.stamp_rel(name, tsa.name)}", check=False)
-            if not blob.returncode and nc.verified_at_gentime(repo, tsa, blob.stdout, digest):
+            version = None if blob.returncode else nc.verified_at_gentime(repo, tsa, blob.stdout, digest)
+            if version is not None:
                 stamped.append(tsa.name)
+                versions[f"{tsa.name} v{version}"] = versions.get(f"{tsa.name} v{version}", 0) + 1
         problem = None
         if len(stamped) != len(cfg.tsas):
             problem = f"the commit holds the stamps of {stamped} only"
@@ -220,7 +222,7 @@ def remote_indexes(repo: Path, cfg: nc.Config, branch: str, http_get=None) -> tu
         if problem:
             errors[day] = problem
         else:
-            good[day] = {"commit": commit, "doc": doc, "tsas": stamped}
+            good[day] = {"commit": commit, "doc": doc, "tsas": stamped, "chain_versions": sorted(versions)}
     return good, errors
 
 
@@ -290,14 +292,19 @@ def check(repo: Path | str, live_root: Path | str, cfg: nc.Config, attempt: Mapp
     drill = json.loads((repo / ".drill.json").read_text())["defer"] if (repo / ".drill.json").is_file() else []
     missing, unstamped, late, unsealed, after_index = [], [], [], [], []
     per_tsa = {t.name: 0 for t in cfg.tsas}
+    chain_versions: dict[str, int] = {}
     for slot in slots:
         relative = f"manifest/{slot[:8]}/{slot[9:]}.json"
         if not (repo / relative).is_file():
             missing.append(slot)
             continue
         stamps = nc.valid_stamps(repo, relative, cfg.tsas)
-        for name in stamps:
-            per_tsa[name] += 1
+        for tsa in cfg.tsas:
+            if tsa.name in stamps:
+                per_tsa[tsa.name] += 1
+                response = (repo / nc.stamp_rel(relative, tsa.name)).read_bytes()
+                key = f"{tsa.name} v{nc.verified_at_gentime(repo, tsa, response, nc.file_sha256(repo / relative))}"
+                chain_versions[key] = chain_versions.get(key, 0) + 1
         t0 = nc.slot_t0(relative)
         first = min(stamps.values(), default=None)
         if first is None:
@@ -379,7 +386,8 @@ def check(repo: Path | str, live_root: Path | str, cfg: nc.Config, attempt: Mapp
     }
     return {"attempt": attempt["name"], "first": slots[0], "last": slots[-1],
             "passed": all(c["ok"] for c in criteria.values()), "criteria": criteria,
-            "emissions_stamped_by_tsa": per_tsa}
+            "emissions_stamped_by_tsa": per_tsa, "emission_stamps_by_chain_version": chain_versions,
+            "index_chain_versions": {day: found["chain_versions"] for day, found in good.items()}}
 
 
 # --------------------------------------------------------------------------- parity AWC <-> IEM

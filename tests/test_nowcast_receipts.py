@@ -16,7 +16,8 @@ import pandas as pd
 import pytest
 from test_nowcast_live import T0, Clock, at, emitter
 
-from awr.nowcast import live
+from awr import receipts as rc
+from awr.nowcast import live, live_daily
 from awr.nowcast import receipts_nc as nc
 from awr.nowcast.tramo import utc
 
@@ -237,6 +238,57 @@ def test_the_real_gentime_of_a_stamp_is_read(tmp_path, authorities):
     assert nc.k7_time(tmp_path, MANIFEST, cfg.tsas[:1]) is None  # the stamp is of the original bytes only
 
 
+def _der(tag: int, body: bytes) -> bytes:
+    size = len(body)
+    if size < 128:
+        return bytes([tag, size]) + body
+    length = size.to_bytes((size.bit_length() + 7) // 8, "big")
+    return bytes([tag, 0x80 | len(length)]) + length + body
+
+
+def _split(data: bytes) -> tuple[bytes, bytes]:
+    """The content of the first DER element of ``data`` and what follows it."""
+    size, start = data[1], 2
+    if size & 0x80:
+        start = 2 + (size & 0x7F)
+        size = int.from_bytes(data[2:start], "big")
+    return data[start:start + size], data[start + size:]
+
+
+def with_status_text(response: bytes, text: str) -> bytes:
+    """The same signed token behind a ``statusString`` that nobody signs."""
+    token = _split(_split(response)[0])[1]
+    status = _der(0x30, _der(0x02, b"\x00") + _der(0x30, _der(0x0C, text.encode())))
+    return _der(0x30, status + token)
+
+
+def test_a_gentime_written_in_the_unsigned_status_is_not_read(tmp_path, authorities):
+    manifest = tmp_path / MANIFEST
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text("{}\n")
+    (tmp_path / "tsa").mkdir()
+    for name in ("one.pem", "one.crt", "cacert.pem", "tsa.crt"):
+        shutil.copyfile(authorities / "one/tsa.crt", tmp_path / "tsa" / name)
+    tsa = config(authorities).tsas[0]
+    digest = _sha(manifest)
+    good = Tsas(authorities, lambda: at(T0)).post(tsa.url, rc.timestamp_query(digest), {})
+    forged = with_status_text(good, "x\nTime stamp: Jan  1 00:00:00 2020 GMT")
+    openssl = nc.openssl3()
+    # the attack is real: the response still verifies and the phase 7 reader takes the written date
+    assert rc.verify_timestamp(forged, digest, tmp_path / "tsa/one.pem", tmp_path / "tsa/one.crt", openssl)
+    assert rc.timestamp_time(forged, openssl).year == 2020
+    signed = nc.timestamp_time(good, openssl)
+    assert signed.year >= 2026 and nc.timestamp_time(forged, openssl) == signed
+    assert nc.verified_at_gentime(tmp_path, tsa, forged, digest) == 1
+    for relative in (nc.stamp_rel(MANIFEST, "one"), "timestamps/20270112/0920.tsr"):
+        (tmp_path / relative).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / relative).write_bytes(forged)
+    assert nc.valid_stamps(tmp_path, MANIFEST, [tsa]) == {"one": signed}
+    assert live_daily.sealed_time(tmp_path, MANIFEST) == signed
+    with pytest.raises(rc.ProspectiveError):
+        nc.timestamp_time(_der(0x30, _der(0x30, _der(0x02, b"\x02"))), openssl)  # a rejection carries no token
+
+
 def test_a_certificate_that_is_not_the_pinned_one_stops_the_step(env):
     result = env.emit(T0)
     (env.repo / "tsa/two.pem").write_text("another")
@@ -356,7 +408,7 @@ def test_an_index_waits_on_the_same_bytes_for_both_authorities_and_no_other_is_b
     asked = env.tsas.count("two")
     for minutes in (10, 20, 30):  # every 10 min during the first 6 h
         assert env.seal(utc(NEXT_DAY) + pd.Timedelta(minutes=minutes)) == "unstamped"
-    assert env.tsas.count("two") == asked + 3 and env.tsas.count("one") == 3  # two manifest... one index
+    assert env.tsas.count("two") == asked + 3 and env.tsas.count("one") == 2  # one manifest, one index
     env.after(env.emit(utc("2027-01-13 07:20Z")))  # written meanwhile: pending
     asked = env.tsas.count("two")
     for minutes in range(0, 180, 10):  # after 6 h: once an hour, without limit
@@ -545,11 +597,13 @@ def paced(env):
 
 def test_retries_and_late_stamps_leave_the_pause_between_requests(env, monkeypatch):
     env.cfg = paced(env)
+    pause = Pause(monkeypatch)
     env.tsas.down = {"one", "two"}
     for i in range(3):
         env.after(env.emit(T0 + i * HALF))
-    pause = Pause(monkeypatch)
     env.tsas.down = set()
+    pause.at += 1000
+    pause.slept.clear()
     times = []
     env.tsas.answer = lambda name, query, response: (times.append((name, pause.at)), response)[1]
     assert env.retry(T0 + 2 * HOUR) == 0
@@ -567,7 +621,7 @@ def test_the_pause_never_delays_a_request_past_t0(env, monkeypatch):
     assert pause.slept == [15, 15]
     env.clock.now = T0 - pd.Timedelta(seconds=5)  # a wait of 15 s would miss t0: the request goes at once
     env.after(result)
-    assert pause.slept == [15, 15] and env.tsas.count("two") == 4
+    assert pause.slept == [15, 15] and env.tsas.count("two") == 6
     env.clock.now = T0 + pd.Timedelta(minutes=1)  # late: it waits again
     env.after(result)
     assert pause.slept == [15, 15, 15]
@@ -628,18 +682,27 @@ def test_a_stored_stamp_stays_valid_after_the_certificate_expires(tmp_path):
     assert nc.attempt(repo, MANIFEST, tsa, tsas.post)
     time.sleep(max((end - pd.Timestamp.now("UTC")).total_seconds(), 0) + 1.5)
     response = (repo / "stamps/short/20270112/0920.tsr").read_bytes()
-    assert not nc.verify_timestamp(response, _sha(repo / MANIFEST), repo / "tsa/a.pem", None, nc.openssl3())
+    (tmp_path / "reply.tsr").write_bytes(response)
+    today = subprocess.run([nc.openssl3(), "ts", "-verify", "-digest", _sha(repo / MANIFEST), "-in",
+                            str(tmp_path / "reply.tsr"), "-CAfile", str(repo / "tsa/a.pem")], capture_output=True)
+    assert today.returncode  # verified at today's date the certificate has expired
     assert set(nc.valid_stamps(repo, MANIFEST, [tsa])) == {"short"}
 
 
 def test_an_older_pinned_chain_still_verifies_its_stamps(env):
     env.after(env.emit(T0))
     one, two = env.cfg.tsas
-    old = {"ca_file": one.ca_file, "untrusted": one.untrusted, "ca_sha256": one.ca_sha256,
+    old = {"version": 1, "ca_file": one.ca_file, "untrusted": one.untrusted, "ca_sha256": one.ca_sha256,
            "untrusted_sha256": one.untrusted_sha256}
-    changed = nc.Tsa(one.name, one.url, two.ca_file, two.untrusted, two.ca_sha256, two.untrusted_sha256)
+    changed = nc.Tsa(one.name, one.url, two.ca_file, two.untrusted, two.ca_sha256, two.untrusted_sha256,
+                     chain_version=2)
     assert nc.valid_stamps(env.repo, MANIFEST, [changed]) == {}
-    assert set(nc.valid_stamps(env.repo, MANIFEST, [replace(changed, extra_chains=[old])])) == {"one"}
+    rotated = replace(changed, extra_chains=[old])
+    assert set(nc.valid_stamps(env.repo, MANIFEST, [rotated])) == {"one"}
+    response = (env.repo / "stamps/one/20270112/0920.tsr").read_bytes()
+    assert nc.verified_at_gentime(env.repo, rotated, response, _sha(env.repo / MANIFEST)) == 1
+    log = [json.loads(line) for line in (env.repo / ".stamps.log").read_text().splitlines()]
+    assert {r["chain_version"] for r in log} == {1}  # the record names the version
 
 
 # --------------------------------------------------------------------------- openssl and configuration
