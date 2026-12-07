@@ -25,6 +25,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import platform
 import re
 import shutil
 import signal
@@ -308,6 +309,56 @@ def store_workers(make_store: Callable, coords: dict, cache_dir: Path, workdir: 
             return call(list_slots, wanted, catalogue)
 
     return work, lister
+
+
+def _versions() -> dict[str, str]:
+    from importlib.metadata import PackageNotFoundError, version
+
+    out = {"python": platform.python_version()}
+    for name in ("eccodes", "eumdac", "numpy"):
+        try:
+            out[name] = version(name)
+        except PackageNotFoundError:
+            out[name] = "unknown"
+    try:
+        import eccodes
+
+        out["eccodes_c_library"] = str(eccodes.codes_get_api_version())
+    except Exception:  # noqa: BLE001 - only recorded
+        out["eccodes_c_library"] = "unknown"
+    return out
+
+
+CODE_FILES = ("sat_extract.py", "sat_latency.py", "sat_pilot.py", "sat_store.py", "satellite.py")
+
+
+def code_sha256() -> str:
+    """One hash of the modules that make a crop, the same bytes on the Mac and inside a kernel."""
+    digest = hashlib.sha256()
+    for name in CODE_FILES:
+        digest.update(name.encode() + b"\0" + (Path(__file__).parent / name).read_bytes())
+    return digest.hexdigest()
+
+
+def extract_slots(out: Path, ids: dict[str, dict], coords: dict, work: Callable[[str, dict], dict], kernel: str,
+                  log: Callable[[str], None] = print) -> int:
+    """The crops of a few chosen slots into ``out/parity``, all of them or none (0 or 1): the same code on both sides of
+    the Kaggle <-> Mac parity of protocol 17.  ``kernel`` says who ran it: the Kaggle kernel or ``mac``."""
+    with ThreadPoolExecutor(FLOWS) as pool:
+        results = list(pool.map(lambda slot: work(slot, ids[slot]), sorted(ids)))
+    bad = [r for r in results if r["status"] != "ok"]
+    for r in bad:
+        log(f"{r['slot']}: {r['status']} {r.get('cause', '')}")
+    if bad:
+        return 1
+    folder = Path(out) / "parity"
+    for old in folder.glob("part-*.npz"):
+        old.unlink()
+    write_part(folder, [r["record"] for r in results], list(coords), closed=False)
+    provenance = {"kernel": kernel, "code_sha256": code_sha256(), "product_ids": ids, "versions": _versions()}
+    (folder / "info.json").write_text(json.dumps({"descriptor": descriptor(coords), "provenance": provenance}) + "\n")
+    log(f"parity: {len(results)} slots saved")
+    return 0
 
 
 def output_root(data_dir: Path, set_name: str) -> Path:

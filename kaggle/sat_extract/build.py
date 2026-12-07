@@ -3,6 +3,7 @@
     ~/.venvs/awr/bin/python kaggle/sat_extract/build.py            # first session
     ~/.venvs/awr/bin/python kaggle/sat_extract/build.py --resume   # later ones: each kernel reads its own output
     kaggle kernels push -p kaggle/sat_extract/build/part1          # and part2, part3
+    ~/.venvs/awr/bin/python kaggle/sat_extract/build.py --parity   # the 24 fixed pilot slots, build/parity
 
 Nothing is uploaded here.  No credential is read or written.
 """
@@ -16,6 +17,7 @@ import subprocess
 import sys
 import zipfile
 from datetime import timedelta
+from importlib.metadata import version
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -23,7 +25,9 @@ REPO = HERE.parents[1]
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "scripts"))
 
+from awr.config import DATA_DIR  # noqa: E402
 from awr.nowcast import sat_extract as sx  # noqa: E402
+from awr.nowcast import sat_pilot  # noqa: E402
 from awr.nowcast.sat_latency import iso  # noqa: E402
 
 PARTS = 3
@@ -49,25 +53,39 @@ def code_zip() -> str:
     return base64.b64encode(buffer.getvalue()).decode()
 
 
+def write_kernel(folder: Path, name: str, user: str, values: dict[str, str], resume: bool = False) -> Path:
+    folder.mkdir(parents=True, exist_ok=True)
+    script = (HERE / "kernel.py").read_text()
+    for mark, value in values.items():
+        script = script.replace(mark, value)
+    (folder / f"{name}.py").write_text(script)
+    (folder / "kernel-metadata.json").write_text(json.dumps({
+        "id": f"{user}/{name}", "title": name, "code_file": f"{name}.py", "language": "python",
+        "kernel_type": "script", "is_private": "true", "enable_gpu": "false", "enable_internet": "true",
+        "dataset_sources": [], "competition_sources": [],
+        "kernel_sources": [f"{user}/{name}"] if resume else []}, indent=1) + "\n")
+    return folder
+
+
 def build(out: Path, coords: dict, user: str, resume: bool) -> list[Path]:
-    template, code = (HERE / "kernel.py").read_text(), code_zip()
-    folders = []
-    for part, (start, end) in enumerate(periods(), 1):
-        name = f"awr-sat-extract-{part}"
-        folder = out / f"part{part}"
-        folder.mkdir(parents=True, exist_ok=True)
-        script = template
-        for mark, value in (("__PART__", str(part)), ("__START__", start), ("__END__", end),
-                            ("__COORDS__", json.dumps(coords)), ("__CODE__", code)):
-            script = script.replace(mark, value)
-        (folder / f"{name}.py").write_text(script)
-        (folder / "kernel-metadata.json").write_text(json.dumps({
-            "id": f"{user}/{name}", "title": name, "code_file": f"{name}.py", "language": "python",
-            "kernel_type": "script", "is_private": "true", "enable_gpu": "false", "enable_internet": "true",
-            "dataset_sources": [], "competition_sources": [],
-            "kernel_sources": [f"{user}/{name}"] if resume else []}, indent=1) + "\n")
-        folders.append(folder)
-    return folders
+    code = code_zip()
+    return [write_kernel(out / f"part{part}", f"awr-sat-extract-{part}", user, {
+        "__PART__": str(part), "__START__": start, "__END__": end, "__COORDS__": json.dumps(coords),
+        "__PARITY__": "None", "__KERNEL__": f"{user}/awr-sat-extract-{part}", "__ECCODES__": "eccodes>=2.50,<3",
+        "__CODE__": code}, resume) for part, (start, end) in enumerate(periods(), 1)]
+
+
+def parity_ids(data_dir: Path) -> dict[str, dict]:
+    """The product ids the pilot used for its 24 fixed slots (2023-2024), the ones the Mac checks."""
+    listing = json.loads((data_dir / "phase8" / "pilot" / "sat" / "listing.json").read_text())["ids"]
+    return {slot: listing[slot] for slot in (iso(t) for t in sat_pilot.fixed_slots())}
+
+
+def build_parity(out: Path, coords: dict, user: str, ids: dict[str, dict]) -> Path:
+    return write_kernel(out / "parity", "awr-sat-parity", user, {
+        "__PART__": '"parity"', "__START__": "", "__END__": "", "__COORDS__": json.dumps(coords),
+        "__PARITY__": json.dumps(ids), "__KERNEL__": f"{user}/awr-sat-parity",
+        "__ECCODES__": f"eccodes=={version('eccodes')}", "__CODE__": code_zip()})
 
 
 def main() -> None:
@@ -76,8 +94,14 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--user", default="franciscoheras")
     p.add_argument("--resume", action="store_true")
+    p.add_argument("--parity", action="store_true", help="only the parity kernel")
+    p.add_argument("--data-dir", type=Path, default=DATA_DIR)
     a = p.parse_args()
-    for folder in build(HERE / "build", {k: list(v) for k, v in site_inputs()[0].items()}, a.user, a.resume):
+    coords = {k: list(v) for k, v in site_inputs()[0].items()}
+    if a.parity:
+        print(build_parity(HERE / "build", coords, a.user, parity_ids(a.data_dir)))
+        return
+    for folder in build(HERE / "build", coords, a.user, a.resume):
         print(folder)
 
 
