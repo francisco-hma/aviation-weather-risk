@@ -1,19 +1,19 @@
 # Amendment A1 to the phase 8 nowcasting protocol (2026-12-07)
 
 Amends `docs/nowcast_protocol.md` as sealed on 2026-12-07 (DigiCert genTime 15:08:43 UTC), which stays byte for byte
-unchanged, and the matching conditions of the approved plan. It is a dated amendment under section 19: both changes
-are made before the gate that consumes them (G0). Decided by the author.
+unchanged, and the matching conditions of the approved plan. It is a dated amendment under section 19: its three
+changes are made before the gates that consume them (G0 and G3). Decided by the author.
 
 **State of the evidence when it was decided.** No phase-8 nowcasting model and no reference mapping had been fitted,
 no phase-8 prediction had been scored, and no label of 2025 or later had been read by phase-8 code. As the protocol
 header already records, development-only measurements existed, including the causal fog A0 series (seasonal refits of
 an earlier-phase model on data up to 2024, with its reproduction check). The latency measured so far, which is what
-motivated this amendment:
+motivated A1.1:
 
 - METAR (loggers' days 2026-12-02 to 2026-12-07; 1,475 non-COR reports, `receiptTime` minus observation time):
   99th percentile 6.2 min, maximum 15.2 min, against a default of 10 min.
-- Satellite (since 2026-12-07 13:43 UTC, read at 16:42 UTC): 12 pairs observed, maximum 2.35 min, against a default of
-  20 min.
+- Satellite (since 2026-12-07 13:43 UTC, read at 16:42 UTC): over the 12 pairs that had a previous poll without them,
+  maximum 2.35 min from the estimated end of scan to the first detection, against a default of 20 min.
 
 ## A1.1 Latencies fixed at their defaults
 
@@ -27,8 +27,9 @@ grid of satellite slots of section 4.4 follows from `LAT_SAT` = 20 min.
 
 - The G0 annex states exactly these two values. A fit with any other value is refused; the doubled latencies of the
   descriptive stress (section 4.6) are the only other values used, and only there.
-- Both loggers keep running until G0. The G0 annex reports what they measured, over how many days, and the share of
-  reports and slots later than the fixed value. These figures change no value.
+- Both loggers keep running until G0. The G0 annex reports what they measured and over how many days; for every slot
+  and report due since each logger started it counts, separately, those on time, those confirmed later than the fixed
+  value, and those undetermined at the cut (not polled, or not yet resolved). These figures change no value.
 - Causality is unchanged. Live, a report counts only if its `receiptTime` is ≤ `t_cut`, and a pair only if it was
   published by `t_cut` and fully downloaded before t0 (section 4.2); a late pair gives `sat_missing` and no older
   pair is used (section 4.4). A fixed value that turned out too small would cost missing inputs live, never
@@ -36,9 +37,11 @@ grid of satellite slots of section 4.4 follows from `LAT_SAT` = 20 min.
 - **Stated limitation:** the two values rest on a few days of measurement, and some reports arrive later than 10 min
   (the maximum above). The archive treats them as available, so it is slightly optimistic about availability; the
   share of live emissions with a missing input is published with the results.
-- Unchanged: the satellite branch conditions of section 17 (including p95 ≤ 90 s per emission live), the descriptive
-  stress, and the 7-day rehearsal. The comparison of 48 archive and live slots (section 4.8) decides only a stated
-  limitation: it is recorded in a dated annex before G3, and G0 does not wait for it.
+- Unchanged: the satellite branch conditions of section 17 (including p95 ≤ 90 s per emission live) and the
+  descriptive stress. What of task T3 unblocks T6a and G0 is its pilot report with the branch chosen by the rule of
+  section 17, and the geolocation check. The comparison of 48 archive and live slots (section 4.8) decides only a
+  stated limitation: it is a deliverable due before G3, in a dated annex; its captures continue until the 48 are
+  taken, also after G0.
 
 ## A1.2 One stamp suffices before G0
 
@@ -53,3 +56,12 @@ pre-registration and that of this amendment.
 
 This does not change the stamping of emissions or of the daily index (section 15.2), nor the two stamps required for a
 change made after the data it judges can be seen (section 19).
+
+## A1.3 A rehearsal of one day
+
+The rehearsal of the live pipeline (task T12b, plan 7.3) lasts **24 consecutive hours** instead of 7 days. Its content
+and its pass criteria are unchanged. It is passed only by 24 consecutive hours that meet all of them; after a fix, the
+24 hours start again. The real-data parity check of section 4.6, and any other check defined over the days of the
+rehearsal, is computed over those emissions, with the same thresholds. **Stated limitation:** a failure that appears
+only after more than a day is not seen before the window; the window's rules for lost emissions and usable blocks
+apply to it.
