@@ -29,7 +29,7 @@ OUT = RESULTS / "refs"
 PROTOCOL = REPO / "docs/nowcast_protocol.md"
 RECEIPTS_CONFIG = RESULTS / "receipts_config.json"  # pins the TSA chains and the pre-registration manifest
 G0_ANNEX = RESULTS / "g0/annex.json"  # {"LAT_METAR_min": int, ...}
-REQUIRED_TSA = "digicert"  # freetsa rejected every request on 2026-12-07: verified if present, not required
+REQUIRED_TSAS = ("freetsa", "digicert")  # protocol 1, 15.2: both stamps over the official manifest
 FOG_A0_RECORD = RESULTS / "g0/fog_a0.json"
 
 
@@ -48,8 +48,8 @@ def check_seal(protocol: Path = PROTOCOL, config: Path = RECEIPTS_CONFIG, repo: 
     * ``preregistration/manifest.json`` has the SHA-256 pinned in ``receipts_config.json``;
     * the protocol on disk has the SHA-256 that manifest records for ``nowcast_protocol.md``;
     * every TSA chain file has the SHA-256 pinned in the configuration (and in the manifest);
-    * the DigiCert stamp ``stamps/digicert/preregistration.tsr`` verifies over the manifest SHA-256 with its pinned
-      chain; a freetsa stamp is verified the same way if present, and its absence does not block.
+    * both stamps, ``stamps/freetsa/preregistration.tsr`` and ``stamps/digicert/preregistration.tsr``, verify over
+      the manifest SHA-256 with their pinned chains; a missing stamp or chain refuses.
     """
     if verify is None:
         from awr.receipts import verify_timestamp as verify
@@ -68,14 +68,14 @@ def check_seal(protocol: Path = PROTOCOL, config: Path = RECEIPTS_CONFIG, repo: 
     if manifest.get("files", {}).get("nowcast_protocol.md") != digest:
         raise Refused("the protocol on disk is not the sealed one")
     tsas = {tsa["name"]: tsa for tsa in settings.get("tsas", [])}
-    if REQUIRED_TSA not in tsas:
-        raise Refused("receipts_config.json pins no DigiCert chain")
-    for name, tsa in tsas.items():
+    for name in REQUIRED_TSAS:
+        if name not in tsas:
+            raise Refused(f"receipts_config.json pins no {name} chain")
+    for name in REQUIRED_TSAS:
+        tsa = tsas[name]
         tsr = repo / "stamps" / name / "preregistration.tsr"
         if not tsr.is_file():
-            if name == REQUIRED_TSA:
-                raise Refused(f"{name}: missing pre-registration stamp {tsr}")
-            continue
+            raise Refused(f"{name}: missing pre-registration stamp {tsr}")
         ca, untrusted = repo / tsa["ca_file"], repo / tsa["untrusted"]
         for path, pin in ((ca, tsa["ca_sha256"]), (untrusted, tsa["untrusted_sha256"])):
             recorded = manifest.get("tsa_certificates", {}).get(path.name)

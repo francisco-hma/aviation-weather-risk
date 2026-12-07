@@ -460,9 +460,45 @@ def test_firth_refuses_a_rank_deficient_design_and_stops_by_the_protocol(monkeyp
     with pytest.raises(ValueError, match="100 iterations"):
         refs._firth(groups, x, y, 2)
     monkeypatch.setattr(refs, "FIRTH_MAX_ITER", 100)
-    monkeypatch.setattr(np.linalg, "slogdet", lambda m: (-1.0, 0.0))  # the penalised likelihood never increases
+    monkeypatch.setattr(refs, "_firth_gain", lambda *a: 0.0)  # strict increase: an equal value is not a gain
     with pytest.raises(ValueError, match="halvings"):
         refs._firth(groups, x, y, 2)
+
+
+def test_firth_solves_the_330_row_case_in_closed_form():
+    """One airport, 30 rows x = -1 without event and 300 rows x = +1 with event: the model is saturated, so Firth
+    is the half-count correction per cell, logit = log(0.5 / 30.5) at x = -1 and log(300.5 / 0.5) at x = +1."""
+    x = np.r_[np.full(30, -1.0), np.full(300, 1.0)]
+    y = np.r_[np.zeros(30), np.ones(300)]
+    low, high = np.log(0.5 / 30.5), np.log(300.5 / 0.5)
+    got = refs._firth(np.zeros(330, int), x, y, 1)
+    np.testing.assert_allclose(got, [(low + high) / 2, (high - low) / 2], atol=1e-8)
+
+
+def test_firth_steps_on_the_jacobian_of_the_modified_score():
+    rng = np.random.default_rng(0)
+    groups, x = rng.integers(0, 3, 200), rng.normal(size=200)
+    y = (rng.random(200) < 0.4).astype(float)
+    beta = rng.normal(size=4) * 0.5
+    _, jacobian = refs._modified_score(groups, x, y, 3, beta)
+    h = 1e-6
+    numeric = np.column_stack([(refs._modified_score(groups, x, y, 3, beta + e)[0]
+                                - refs._modified_score(groups, x, y, 3, beta - e)[0]) / (2 * h) for e in np.eye(4) * h])
+    np.testing.assert_allclose(jacobian, numeric, atol=1e-6)
+
+
+def test_firth_gain_keeps_the_sign_of_a_tiny_increase():
+    """The double-precision difference agrees with 50-digit arithmetic, also for a step of 1e-9."""
+    rng = np.random.default_rng(4)
+    groups, x = rng.integers(0, 2, 150), rng.normal(size=150)
+    y = (rng.random(150) < 0.3).astype(float)
+    beta = np.array([-0.8, -0.6, 0.4])
+    score, jacobian = refs._modified_score(groups, x, y, 2, beta)
+    step = -np.linalg.solve(jacobian, score)
+    for t in (1.0, 1e-9):
+        fast = refs._firth_gain(groups, x, y, 2, beta, beta + t * step)
+        precise = refs._firth_gain_precise(groups, x, y, 2, beta, beta + t * step)
+        assert np.sign(fast) == np.sign(precise) and fast == pytest.approx(precise, rel=1e-6)
 
 
 def test_firth_matches_a_dense_reference():
@@ -580,7 +616,7 @@ def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _receipts(tmp_path, freetsa=False):
+def _receipts(tmp_path):
     """A synthetic receipts repository and configuration laid out as the real ones."""
     repo = tmp_path / "receipts"
     for folder in ("preregistration", "stamps/digicert", "stamps/freetsa", "tsa"):
@@ -596,8 +632,7 @@ def _receipts(tmp_path, freetsa=False):
     manifest_bytes = json.dumps(manifest, indent=1).encode()
     (repo / "preregistration/manifest.json").write_bytes(manifest_bytes)
     (repo / "stamps/digicert/preregistration.tsr").write_bytes(b"stamp-digicert")
-    if freetsa:
-        (repo / "stamps/freetsa/preregistration.tsr").write_bytes(b"stamp-freetsa")
+    (repo / "stamps/freetsa/preregistration.tsr").write_bytes(b"stamp-freetsa")
     config = {"local_path": str(repo), "preregistration": {"manifest_sha256": _sha(manifest_bytes)}, "tsas": [
         {"name": "freetsa", "ca_file": "tsa/freetsa-cacert.pem", "untrusted": "tsa/freetsa-tsa.crt",
          "ca_sha256": _sha(b"ft-ca"), "untrusted_sha256": _sha(b"ft-crt")},
@@ -628,21 +663,20 @@ def _run(script, protocol, config, annex, verify):
     return calls
 
 
-@pytest.mark.parametrize("freetsa", [False, True])
-def test_fit_runs_with_the_digicert_seal_and_the_g0_latency(tmp_path, freetsa):
+def test_fit_runs_with_both_stamps_and_the_g0_latency(tmp_path):
     script = _script()
-    protocol, config, repo, annex, manifest_sha = _receipts(tmp_path, freetsa)
+    protocol, config, repo, annex, manifest_sha = _receipts(tmp_path)
     verify, seen = _verifier(manifest_sha)
     assert _run(script, protocol, config, annex, verify) == [(pd.Timedelta(minutes=15), _sha(protocol.read_bytes()))]
-    assert set(seen) == ({b"stamp-digicert", b"stamp-freetsa"} if freetsa else {b"stamp-digicert"})
+    assert set(seen) == {b"stamp-digicert", b"stamp-freetsa"}
 
 
 @pytest.mark.parametrize("damage", ["no_manifest", "manifest_edited", "pin_differs", "protocol_edited", "no_digicert",
-                                    "wrong_chain", "chain_swapped", "bad_digicert", "bad_freetsa", "no_config",
+                                    "no_freetsa", "freetsa_unpinned", "wrong_chain", "chain_swapped", "bad_digicert", "bad_freetsa", "no_config",
                                     "no_annex", "lat_12", "lat_5", "lat_missing"])
 def test_fit_refuses_before_reading_anything(tmp_path, damage):
     script = _script()
-    protocol, config, repo, annex, manifest_sha = _receipts(tmp_path, freetsa=damage == "bad_freetsa")
+    protocol, config, repo, annex, manifest_sha = _receipts(tmp_path)
     trusted, bad = (b"dc-ca", b"ft-ca"), ()
     if damage == "no_manifest":
         (repo / "preregistration/manifest.json").unlink()
@@ -656,6 +690,12 @@ def test_fit_refuses_before_reading_anything(tmp_path, damage):
         protocol.write_text("edited after the seal\n")
     if damage == "no_digicert":
         (repo / "stamps/digicert/preregistration.tsr").unlink()
+    if damage == "no_freetsa":
+        (repo / "stamps/freetsa/preregistration.tsr").unlink()
+    if damage == "freetsa_unpinned":  # the configuration drops the freetsa chain
+        settings = json.loads(config.read_text())
+        settings["tsas"] = [tsa for tsa in settings["tsas"] if tsa["name"] != "freetsa"]
+        config.write_text(json.dumps(settings))
     if damage == "wrong_chain":  # another CA that would verify the stamp, but not the pinned one
         (repo / "tsa/digicert-cacert.pem").write_bytes(b"other-ca")
         trusted = (b"other-ca", b"ft-ca")
