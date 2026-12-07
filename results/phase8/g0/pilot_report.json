@@ -827,11 +827,11 @@
       "provisional_rule_minutes": 10
     },
     "sat_minutes": {
-      "n": 14,
-      "p50": 1.35,
-      "p95": 2.05,
-      "p99": 2.05,
-      "max": 2.05
+      "n": 15,
+      "p50": 1.4,
+      "p95": 2.28,
+      "p99": 2.28,
+      "max": 2.28
     },
     "sat_polling_days": 1,
     "sat_logger": {
@@ -840,25 +840,25 @@
       "first_day": "2026-12-07",
       "last_day": "2026-12-07",
       "enough_days": false,
-      "pairs": 14,
+      "pairs": 15,
       "not_seen": 0,
       "pair_latency_min": {
-        "n": 14,
-        "p50": 1.35,
-        "p95": 2.05,
-        "p99": 2.05,
-        "max": 2.05
+        "n": 15,
+        "p50": 1.4,
+        "p95": 2.28,
+        "p99": 2.28,
+        "max": 2.28
       },
       "published_minus_scan_end_min": {
         "CLM": {
-          "n": 14,
+          "n": 15,
           "p50": 1.07,
           "p95": 1.17,
           "p99": 1.17,
           "max": 1.17
         },
         "CTH": {
-          "n": 14,
+          "n": 15,
           "p50": 1.35,
           "p95": 1.45,
           "p99": 1.45,
@@ -867,31 +867,35 @@
       },
       "first_seen_bracketed_minus_scan_end_min": {
         "CLM": {
-          "n": 3,
-          "p50": 1.62,
+          "n": 4,
+          "p50": 1.25,
           "p95": 2.05,
           "p99": 2.05,
           "max": 2.05
         },
         "CTH": {
-          "n": 3,
+          "n": 4,
           "p50": 1.62,
-          "p95": 2.05,
-          "p99": 2.05,
-          "max": 2.05
+          "p95": 2.28,
+          "p99": 2.28,
+          "max": 2.28
         }
       },
       "downloads": {
-        "n": 0,
+        "n": 1,
         "target": 48,
-        "day_07_19_utc": 0,
+        "day_07_19_utc": 1,
         "night": 0,
         "total_s": {
-          "n": 0
+          "n": 1,
+          "p50": 3.86,
+          "p95": 3.86,
+          "p99": 3.86,
+          "max": 3.86
         },
-        "max_rss_mb": null
+        "max_rss_mb": 306.4
       },
-      "runs_ok": 7,
+      "runs_ok": 10,
       "runs_failed": 0,
       "lat_sat_rule_min": 20
     }
@@ -995,8 +999,8 @@
   "branch_proposal": {
     "branch": "mixta (E8-1): el Mac supera 72 h; pendiente de decisión, no se elige aquí",
     "status": "provisional",
-    "live_p95_s": null,
-    "live_n": 0
+    "live_p95_s": 3.86,
+    "live_n": 1
   },
   "products_check": {
     "grid_shapes": {
@@ -1033,7 +1037,7 @@
   "lat_sat_provisional_min": 20,
   "pending_by_clock": [
     "latencia en vivo: 1 de 7 días",
-    "pares en vivo cronometrados: 0 de 48",
+    "pares en vivo cronometrados: 1 de 48",
     "comparación archivo ↔ vivo (a los 3 días): 1 de 48"
   ]
 }
