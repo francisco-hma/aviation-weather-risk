@@ -1,4 +1,5 @@
 """Panel data for 0-6 h (T13): synthetic emissions of the live pipeline, written into temporary folders."""
+import contextlib
 import json
 import os
 import zipfile
@@ -10,7 +11,7 @@ import test_panel_cli as pc
 from scipy.special import expit, logit
 
 from awr.custody import PHASE7_AIRPORTS
-from awr.nowcast import features, live, panel_data
+from awr.nowcast import evaluate, features, live, panel_data
 from awr.nowcast.asof import DailyRun
 from awr.nowcast.tramo import utc
 from awr.panel import schema as sch
@@ -75,7 +76,7 @@ def test_latest_and_archive_say_what_the_manifest_and_inputs_say(tmp_path):
         for icao in PHASE7_AIRPORTS:
             assert got["airports"][icao]["seal"][risk] is None
             for lead, cell in enumerate(got["airports"][icao][risk], start=1):
-                p = headline.get((risk, icao, lead))
+                p = None if (risk, icao) == ("fog", "LEZL") else headline.get((risk, icao, lead))
                 if p is None:
                     assert cell is None
                     continue
@@ -137,6 +138,116 @@ def test_an_incomplete_table_of_seals_is_refused_and_nothing_is_written(tmp_path
     assert not (tmp_path / "panel/site").exists()
 
 
+# --------------------------------------------------------------------------- served.csv of the opening (T11)
+def served_csv(path, verdicts=()):
+    """``served.csv`` as the opening writes it: ``evaluate.served`` over a table of verdicts."""
+    verdict = {c["id"]: "no demostrado" for c in evaluate.build_inventory()} | dict(verdicts)
+    table = pd.DataFrame({"contrast_id": list(verdict), "verdict": list(verdict.values())})
+    path.parent.mkdir(parents=True, exist_ok=True)
+    evaluate.served(table).to_csv(path, index=False)
+    return path
+
+
+def confirm(results, status="completed"):
+    """The record of the opening as it leaves it: the status and the digest of ``served.csv``."""
+    digest = nl.hashlib.sha256((results / "test/served.csv").read_bytes()).hexdigest()
+    (results / "test_opened.json").write_text(json.dumps({"status": status, "outputs": {"served.csv": digest}}))
+
+
+def opened(results, verdicts=(), status="completed"):
+    served_csv(results / "test/served.csv", verdicts)
+    confirm(results, status)
+    return results
+
+
+def test_the_seals_of_the_panel_are_those_of_served_csv(tmp_path):
+    seals = panel_data.read_served(opened(tmp_path / "results", {
+        "seal.fog.LEMD.P": "peor", "seal.fog.LEMD.D_B": "no aplica",
+        "seal.wind.LEBL.P": "demostrado", "seal.wind.LEBL.D_B": "n/r"}))
+    assert seals["fog"]["LEMD"] == {"vs_p": "worse", "vs_db": "not_applicable"}
+    assert seals["wind"]["LEBL"] == {"vs_p": "demonstrated", "vs_db": "nr"}
+    assert seals["wind"]["LEZL"] == {"vs_p": "not_demonstrated", "vs_db": "not_demonstrated"}
+    assert seals["fog"]["LEZL"] is None and all(set(seals[r]) == set(PHASE7_AIRPORTS) for r in RISKS)
+
+    repo = emit(tmp_path, T0)
+    panel_data.publish(repo, tmp_path / "panel", now=NOW, seals=seals)
+    got = latest(tmp_path / "panel")
+    assert got["airports"]["LEMD"]["fog"][0]["served"] == "P"
+    assert got["airports"]["LEBL"]["wind"][0]["served"] == "N"
+    assert got["airports"]["LEBL"]["seal"]["wind"] == seals["wind"]["LEBL"]
+    zafra = got["airports"]["LEZL"]
+    assert zafra["fog"] == [None] * 6 and zafra["seal"]["fog"] is None
+    assert zafra["wind"][0] is not None and zafra["seal"]["wind"] is not None
+
+
+@pytest.mark.parametrize("status", [None, "reserved", "predictions_sealed", "labels_read"])
+def test_the_verdicts_of_an_unconfirmed_opening_are_not_read(tmp_path, status):
+    served_csv(tmp_path / "test/served.csv", {"seal.fog.LEMD.P": "peor"})
+    if status:
+        confirm(tmp_path, status)
+    assert panel_data.read_served(tmp_path) is None
+
+
+def test_a_served_csv_that_is_not_the_confirmed_one_is_refused(tmp_path):
+    opened(tmp_path)
+    served_csv(tmp_path / "test/served.csv", {"seal.fog.LEMD.P": "peor"})  # coherent, but another table
+    with pytest.raises(panel_data.PanelDataError, match="record of the opening"):
+        panel_data.read_served(tmp_path)
+    (tmp_path / "test/served.csv").unlink()
+    with pytest.raises(OSError):
+        panel_data.read_served(tmp_path)
+
+
+@pytest.mark.parametrize(("damage", "match"), [
+    (lambda t: t.drop(index=3), "24 cells"),
+    (lambda t: pd.concat([t, t.iloc[[3]]]), "24 cells"),
+    (lambda t: t.assign(served=t["served"].where(t.index != 3, "P")), "contradicts"),
+    (lambda t: t.assign(seal_vs_P=t["seal_vs_P"].where(t.index != 3, "peor")), "contradicts"),
+    (lambda t: t.assign(seal_vs_P=t["seal_vs_P"].where(t.index != 3, "no aplica")), "unknown verdict"),
+    (lambda t: t.assign(seal_vs_D_B=t["seal_vs_D_B"].where(t.index != 3, "mejor")), "unknown verdict"),
+    (lambda t: t.assign(served=t["served"].where(t["served"] != "absent", "N*")), "contradicts"),
+])
+def test_a_served_csv_that_is_not_the_one_of_the_evaluator_is_refused(tmp_path, damage, match):
+    path = served_csv(tmp_path / "test/served.csv")
+    damage(pd.read_csv(path, keep_default_na=False)).to_csv(path, index=False)
+    confirm(tmp_path)
+    with pytest.raises(panel_data.PanelDataError, match=match):
+        panel_data.read_served(tmp_path)
+
+
+def test_fog_at_lezl_is_absent_live_also_before_the_opening_and_the_schema_says_so(tmp_path):
+    repo = emit(tmp_path, T0)
+    assert any(r["icao"] == "LEZL" and r["risk"] == "fog"
+               for r in json.loads((repo / "manifest/20270112/0920.json").read_bytes())["predictions"])
+    panel_data.publish(repo, tmp_path / "panel", now=NOW)
+    got = latest(tmp_path / "panel")
+    assert got["airports"]["LEZL"]["fog"] == [None] * 6 and got["airports"]["LEZL"]["wind"][0] is not None
+    got["airports"]["LEZL"]["fog"][0] = got["airports"]["LEBL"]["fog"][0]
+    with pytest.raises(sch.PanelSchemaError, match="LEZL"):
+        sch.validate("nowcast", got, "nowcast/latest")
+
+
+def test_the_publication_after_an_emission_takes_served_csv_the_daily_pass_and_the_frozen_maps(tmp_path):
+    repo = emit(tmp_path, T0)
+    results = opened(tmp_path / "results", {"seal.fog.LEBL.P": "peor"})
+    maps = results / "refs/cut_2025-01-01/maps.json"
+    maps.parent.mkdir(parents=True)
+    asked = []
+
+    def run_of(risk, cutoff):
+        asked.append((risk, utc(cutoff)))
+        return None
+
+    maps.write_text(json.dumps({"D_A0_wind": {"series": "A0"}}))
+    done = panel_data.publish_after(repo, tmp_path / "panel", results=results, now=NOW, daily=run_of)
+    assert done.status == "published"
+    assert latest(tmp_path / "panel")["airports"]["LEBL"]["fog"][0]["served"] == "P"
+    assert asked == [] and latest(tmp_path / "panel")["line"] is None  # no D_B map: no line
+    maps.write_text(json.dumps({"D_B_wind": {"series": "B", "risk": "wind"}}))
+    panel_data.publish_after(repo, tmp_path / "panel", results=results, now=NOW, daily=run_of)
+    assert asked == [(risk, utc("2027-01-12 09:12")) for risk in RISKS]  # the pass in force at t_cut
+
+
 @pytest.mark.parametrize("damage", [
     lambda o: o.update(extra=1),
     lambda o: o["airports"]["LEBL"]["fog"][0].update(served="P"),  # P while the test is pending
@@ -173,7 +284,8 @@ def daily_runs():
             for h in range(9, 73, 3)}
     wind["wind", "LEBL", features.wind_event("LEBL").event_id, "B", run + pd.Timedelta(hours=18)] = float("nan")
     fog = {("fog", "LEBL", "v800", "B", run + pd.Timedelta(days=1, hours=h)): 0.2 for h in range(13)}
-    return {"wind": DailyRun(run, wind), "fog": DailyRun(run, fog)}
+    sealed = utc("2027-01-12 07:00")
+    return {"wind": DailyRun(run, wind, sealed), "fog": DailyRun(run, fog, sealed)}
 
 
 def maps():
@@ -279,6 +391,102 @@ def test_nothing_is_published_without_a_manifest_and_nothing_under_phase7(tmp_pa
     assert not (tmp_path / "panel/site").exists()
     with pytest.raises(ValueError, match="phase7"):
         panel_data.publish(tmp_path / "repo", tmp_path / "phase7/panel", now=NOW)
+
+
+# --------------------------------------------------------------------------- what changes after it was written
+@pytest.mark.parametrize("busy", [False, True])
+def test_the_opening_rewrites_the_file_of_a_turn_already_published(tmp_path, busy):
+    repo = emit(tmp_path, T0)
+    root, results = tmp_path / "panel", tmp_path / "results"
+    first = pc.panel.panel_lock(root) if busy else contextlib.nullcontext()
+    with first:
+        panel_data.publish_after(repo, root, now=NOW, results=results)
+    folder = root / ("nowcast_pending" if busy else "site/data/nowcast")
+    assert key(folder / "20270112/0920.js")[1]["evidence"] == "test_pending"
+    opened(results, {"seal.fog.LEBL.P": "peor"})
+    panel_data.publish_after(repo, root, now=NOW, results=results)
+    archived = key(root / "site/data/nowcast/20270112/0920.js")[1]
+    assert archived["evidence"] == "test_opened" and archived["airports"]["LEBL"]["fog"][0]["served"] == "P"
+    assert archived["airports"] == latest(root)["airports"]
+
+
+def test_another_representation_rewrites_the_archive_once_and_drops_what_cannot_be_redone(tmp_path, monkeypatch):
+    repo = emit(tmp_path, T0)
+    root = tmp_path / "panel"
+    panel_data.publish(repo, root, now=NOW)
+    turn = root / "site/data/nowcast/20270112/0920.js"
+    whole = turn.read_bytes()
+    orphan = turn.with_name("0850.js")  # no manifest: it cannot be written again
+    orphan.write_bytes(b"old")
+    turn.write_bytes(b"old")
+    panel_data.publish(repo, root, now=NOW)
+    assert turn.read_bytes() == b"old" and orphan.exists()  # written once while nothing changes
+    monkeypatch.setattr(panel_data, "_fingerprint", lambda seals: "another code")
+    panel_data.publish(repo, root, now=NOW)
+    assert turn.read_bytes() == whole and not orphan.exists()
+
+
+def test_the_line_is_that_of_the_manifest_of_latest_and_a_pass_sealed_after_its_cut_is_not_used(tmp_path):
+    repo = emit(tmp_path, T0)
+    asked = []
+
+    def run_of(risk, cutoff):
+        if not asked:
+            emit(tmp_path, T0 + nl.HALF)  # another emission arrives while this one is being published
+        asked.append(utc(cutoff))
+        run = daily_runs()[risk]
+        late = utc(cutoff) + pd.Timedelta(seconds=1)
+        return DailyRun(run.run, run.probabilities, late if risk == "wind" else utc(cutoff))
+
+    panel_data.publish(repo, tmp_path / "panel", now=NOW, daily=run_of, maps=maps())
+    got = latest(tmp_path / "panel")
+    assert got["slot"] == "20270112T0920" and asked == [utc("2027-01-12 09:12")] * 2
+    assert got["line"]["runs"] == {"wind": None, "fog": "2027-01-12T00:00:00Z"}
+    assert set(got["line"]["series"]["LEBL"]["wind"]) == {None}
+
+
+# --------------------------------------------------------------------------- the disk of the emission
+def test_a_batch_that_would_invade_the_disk_reserve_of_the_emission_is_skipped(tmp_path, monkeypatch):
+    repo = emit(tmp_path, T0)
+    root = tmp_path / "panel"
+    assert panel_data.DISK_RESERVE_BYTES >= live.MIN_DISK_GB * 1e9
+    monkeypatch.setattr(panel_data, "_free_bytes", lambda path: panel_data.DISK_RESERVE_BYTES + 100)
+    done = panel_data.publish(repo, root, now=NOW, images=[image()])
+    assert done.status == "skipped" and not pc.tree(root / "nowcast_pending") and not (root / "site").exists()
+    monkeypatch.setattr(panel_data, "_free_bytes", lambda path: panel_data.DISK_RESERVE_BYTES + 10**8)
+    assert panel_data.publish(repo, root, now=NOW).status == "published"
+
+
+def test_the_pending_area_is_bounded_and_cleaned(tmp_path, monkeypatch):
+    repo = emit(tmp_path, T0)
+    root = tmp_path / "panel"
+    pending = root / "nowcast_pending"
+    (pending / "sat").mkdir(parents=True)
+    old = pending / "sat/canarias-eumetview-20270101T0000.png"
+    left = pending / ".latest.js.tmp"
+    big = pending / "sat/canarias-eumetview-20270112T0830.png"
+    for path in (old, left, big):
+        path.write_bytes(PNG + b"x" * 200_000)
+    with pc.panel.panel_lock(root):
+        assert panel_data.publish(repo, root, now=NOW).status == "staged"
+        assert not old.exists() and not left.exists() and big.exists()
+        monkeypatch.setattr(panel_data, "MAX_PENDING_BYTES", 150_000)
+        assert panel_data.publish(repo, root, now=NOW).status == "staged"
+        assert not big.exists() and sum(p.stat().st_size for p in pending.rglob("*") if p.is_file()) <= 150_000
+        monkeypatch.setattr(panel_data, "MAX_PENDING_BYTES", 100)
+        assert panel_data.publish(repo, root, now=NOW).status == "skipped"
+
+
+def test_a_write_that_fails_leaves_no_temporary_file(tmp_path, monkeypatch):
+    repo = emit(tmp_path, T0)
+
+    def full(source, target):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(os, "replace", full)
+    with pytest.raises(OSError):
+        panel_data.publish(repo, tmp_path / "panel", now=NOW)
+    assert not [p for p in (tmp_path / "panel").rglob("*.tmp")]
 
 
 # --------------------------------------------------------------------------- the panel: loader, check, zip

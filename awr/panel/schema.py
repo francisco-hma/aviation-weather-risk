@@ -47,6 +47,7 @@ MIN_EVENTS = 20  # the scoreboard shows a BSS only with this many hours with and
 NOWCAST_LEADS = tuple(range(1, 7))
 SEAL_VS_P = ("demonstrated", "not_demonstrated", "nr", "worse")
 SEAL_VS_DB = (*SEAL_VS_P, "not_applicable")
+NOWCAST_ABSENT = ("fog", "LEZL")  # nothing is served there live (nowcast protocol 6.2): no cell and no seal
 IMAGE_SOURCES = ("eumetview", "clm_cth")
 
 NO_DATA_PCT = 255
@@ -732,11 +733,15 @@ def _validate_nowcast_cell(c, seal, where: str) -> None:
         _fail(f"{where}.served", f"{c['served']!r}, but the seal serves {want!r}")
 
 
-def _validate_nowcast_airport(a, evidence: str, where: str) -> None:
+def _validate_nowcast_airport(icao: str, a, evidence: str, where: str) -> None:
     _closed(a, (*SURFACE_RISKS, "seal", "metar", "satellite"), (), where)
     _closed(a["seal"], SURFACE_RISKS, (), f"{where}.seal")
     for risk in SURFACE_RISKS:
         seal = a["seal"][risk]
+        if (risk, icao) == NOWCAST_ABSENT:
+            if seal is not None or a[risk] != [None] * len(NOWCAST_LEADS):
+                _fail(f"{where}.{risk}", "nothing is served here: no cell and no seal")
+            continue
         if (seal is None) != (evidence == "test_pending"):
             _fail(f"{where}.seal.{risk}", "a seal exists exactly once the test is opened")
         if seal is not None:
@@ -781,7 +786,7 @@ def _validate_nowcast(o: dict, w: str) -> None:
     _enum(o["evidence"], ("test_pending", "test_opened"), f"{w}.evidence")
     _closed(o["airports"], AIRPORTS, (), f"{w}.airports")
     for icao, airport in o["airports"].items():
-        _validate_nowcast_airport(airport, o["evidence"], f"{w}.airports.{icao}")
+        _validate_nowcast_airport(icao, airport, o["evidence"], f"{w}.airports.{icao}")
     if o["line"] is not None:
         line = _closed(o["line"], ("runs", "hours", "series"), (), f"{w}.line")
         _closed(line["runs"], SURFACE_RISKS, (), f"{w}.line.runs")

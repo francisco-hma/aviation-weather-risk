@@ -6,17 +6,24 @@
 ``--artifact`` and ``--sources`` name zero-argument factories of ``awr.nowcast.live.Artifact`` (T10) and
 ``awr.nowcast.live.Sources`` (T12b).  ``--after module:function`` is called with the ``Result`` once the lock is
 released (T12b: stamps, daily index, push).  It processes ``Result.handoff``; only if it returns are those records
-acknowledged, otherwise the next run offers them again.  The latencies are those of amendment A1.1 (any other value is
+acknowledged, otherwise the next run offers them again.  With ``--after`` and ``--panel-root``, the panel data are
+published next (``awr.nowcast.panel_data.publish_after``), also when the step failed: stamps always go first, and a
+failure of the publication, or one that takes more than ``PANEL_LIMIT_S``, is recorded and never raised.  An
+emission of an ``ensayo/`` branch publishes under ``<live>/panel_ensayo``; only a working copy verified on the
+production branch of the receipts configuration writes under ``--panel-root``, and anything else (a detached HEAD, an
+error of git, another branch) publishes nothing and is recorded.  A run line that cannot be written never changes the
+outcome of the run.  The latencies are those of amendment A1.1 (any other value is
 refused); ``--sat-anchor`` is the scan end of one satellite slot (without it there is no satellite).
 
-Every run adds one line to ``<live>/runs.jsonl`` (seconds from start to the end of ``--after``, peak RSS, swap and
-free disk): the budgets of protocol 15.1, measured in the rehearsal.
+Every run adds one line to ``<live>/runs.jsonl`` (seconds from start to the end of ``--after`` and of the
+publication, its ``panel`` status or ``panel_error``, peak RSS, swap and free disk): the budgets of protocol 15.1, measured in the rehearsal.
 
 Exit code: 0 emitted, already closed or another run holds the lock; 1 the slot was lost or could not be emitted.
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
 import importlib
 import json
 import resource
@@ -24,6 +31,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -38,6 +46,7 @@ from awr.nowcast.asof import AsofReader, SlotCalendar  # noqa: E402
 from awr.nowcast.tramo import utc  # noqa: E402
 
 WATCHDOG_S = 900  # launchd starts no other run while one hangs; the next one records the slot
+PANEL_LIMIT_S = 60  # the publication is abandoned past this: it must not hold back the next run and its stamps
 
 
 def swap_used_gb() -> float | None:
@@ -63,6 +72,54 @@ def load(spec: str) -> Callable:
     return getattr(importlib.import_module(module), name)
 
 
+def say(message: str, stream) -> None:
+    """A line of output is telemetry: it never changes the outcome of the run (no space left, a broken pipe)."""
+    try:
+        print(message, file=stream, flush=True)
+    except Exception:  # noqa: BLE001
+        with contextlib.suppress(Exception):
+            stream.close()  # or the interpreter fails to flush it on its way out and changes the exit code
+
+
+def warn(message: str) -> None:
+    say(message, sys.stderr)
+
+
+def publish_panel(repo: Path, live_root: Path, panel_root: Path, config: Path | None,
+                  now: Callable[[], pd.Timestamp]) -> tuple[str | None, str | None]:
+    """``(status, error)`` of the publication of the panel data; never raises."""
+    done: list = []
+
+    def work():
+        try:
+            from awr.nowcast import panel_data  # here, so that not even its import can cost a stamp
+
+            if not (repo / ".git").exists():  # git would answer for whatever working copy holds the folder
+                raise nc.ReceiptsError(f"{repo} is not a working copy: nothing is published")
+            branch = nc.branch_of(repo)  # raises on a detached HEAD
+            production = nc.Config.load(config or nc.CONFIG_PATH).branch
+            if branch.startswith("ensayo/"):
+                root = live_root / "panel_ensayo"
+            elif branch == production:
+                root = panel_root
+            else:
+                raise nc.ReceiptsError(f"branch {branch!r} is neither {production!r} nor ensayo/: nothing is published")
+            done.append((panel_data.publish_after(repo, root, now=now()).status, None))
+        except Exception as error:  # noqa: BLE001 - recorded in runs.jsonl
+            done.append((None, f"{type(error).__name__}: {error}"))
+
+    try:
+        worker = threading.Thread(target=work, daemon=True)  # every file is renamed whole: it can be left behind
+        worker.start()
+        worker.join(PANEL_LIMIT_S)
+        status, error = done[0] if done else (None, f"TimeoutError: not finished in {PANEL_LIMIT_S} s")
+    except Exception as failure:  # noqa: BLE001 - a thread that cannot start
+        status, error = None, f"{type(failure).__name__}: {failure}"
+    if error:
+        warn(f"panel publication failed: {error}")
+    return status, error
+
+
 def main(argv: Sequence[str] | None = None, now: Callable[[], pd.Timestamp] | None = None) -> int:
     started = time.monotonic()
     default = live.Paths.default()
@@ -71,6 +128,7 @@ def main(argv: Sequence[str] | None = None, now: Callable[[], pd.Timestamp] | No
     parser.add_argument("--sources", required=True, metavar="MODULE:FACTORY")
     parser.add_argument("--after", metavar="MODULE:FUNCTION")
     parser.add_argument("--config", type=Path, help="receipts configuration, passed to --after as cfg")
+    parser.add_argument("--panel-root", type=Path, help="publish the panel data there after --after")
     parser.add_argument("--lat-metar-min", type=int, required=True)
     parser.add_argument("--lat-sat-min", type=int, required=True)
     parser.add_argument("--sat-anchor", help="scan end (UTC) of one slot of the 30 min grid")
@@ -93,22 +151,30 @@ def main(argv: Sequence[str] | None = None, now: Callable[[], pd.Timestamp] | No
     )
     after = load(args.after) if args.after else None
     result = live.run_once(emitter)
-    print(json.dumps({"status": result.status, "slot": result.slot, "cause": result.cause,
-                      "records": [str(path) for path in result.records], "unacknowledged": len(result.handoff)}))
     after_ok = False
     try:
         if after:
             after(result, **({"cfg": nc.Config.load(args.config)} if args.config else {}))
             live.acknowledge(emitter.paths.repo, result.handoff)
         after_ok = True
-    finally:
-        emitter.paths.live.mkdir(parents=True, exist_ok=True)
-        satellite = getattr(used[-1], "last_satellite", None) if used else None
-        log_run(emitter.paths.live, result, time.monotonic() - started, after_ok, {
-            "code": live.code_sha256(), "config_sha256": nc.file_sha256(args.config or nc.CONFIG_PATH),
-            "sources": args.sources, "sat_anchor": args.sat_anchor,
-            "satellite_s": getattr(satellite, "seconds", None),
-            "sat_publication_min": getattr(satellite, "publication_min", None)})
+    finally:  # nothing is written out before the step and its acknowledgement
+        say(json.dumps({"status": result.status, "slot": result.slot, "cause": result.cause,
+                        "records": [str(path) for path in result.records], "unacknowledged": len(result.handoff)}),
+            sys.stdout)
+        panel = (None, None)
+        if after and args.panel_root:
+            panel = publish_panel(emitter.paths.repo, emitter.paths.live, args.panel_root, args.config,
+                                  now or (lambda: pd.Timestamp.now("UTC")))
+        try:
+            emitter.paths.live.mkdir(parents=True, exist_ok=True)
+            satellite = getattr(used[-1], "last_satellite", None) if used else None
+            log_run(emitter.paths.live, result, time.monotonic() - started, after_ok, {
+                "code": live.code_sha256(), "config_sha256": nc.file_sha256(args.config or nc.CONFIG_PATH),
+                "sources": args.sources, "sat_anchor": args.sat_anchor, "panel": panel[0], "panel_error": panel[1],
+                "satellite_s": getattr(satellite, "seconds", None),
+                "sat_publication_min": getattr(satellite, "publication_min", None)})
+        except Exception as error:  # noqa: BLE001 - e.g. no space left: the result and any error of --after stand
+            warn(f"run line not written: {type(error).__name__}: {error}")
     return 1 if result.status in ("missed", "failed") else 0
 
 

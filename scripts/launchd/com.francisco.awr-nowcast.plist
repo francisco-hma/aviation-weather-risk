@@ -16,6 +16,7 @@
     <string>--artifact</string><string>__ARTIFACT__</string>
     <string>--sources</string><string>awr.nowcast.live_sources:factory</string>
     <string>--after</string><string>awr.nowcast.receipts_nc:after</string>
+    <string>--panel-root</string><string>__DATA_DIR__/panel</string>
     <string>--lat-metar-min</string><string>10</string>
     <string>--lat-sat-min</string><string>20</string>
     <string>--sat-anchor</string><string>__SAT_ANCHOR__</string>

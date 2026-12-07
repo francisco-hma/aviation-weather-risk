@@ -143,6 +143,8 @@ def test_after_the_opening_the_seals_and_a_missing_satellite_are_said(web, emiss
         obj["evidence"], obj["satellite"] = "test_opened", "unavailable"
         for icao, airport in obj["airports"].items():
             airport["seal"] = {r: {"vs_p": "demonstrated", "vs_db": "nr"} for r in ("wind", "fog")}
+            if icao == "LEZL":
+                airport["seal"]["fog"] = None  # nothing is served there
             airport["satellite"]["missing"] = True
             if icao == "LEMD":
                 airport["seal"]["fog"] = {"vs_p": "worse", "vs_db": "not_applicable"}

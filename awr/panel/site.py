@@ -26,7 +26,7 @@ VENDOR_DIR = Path(__file__).resolve().parent / "vendor"
 VENDOR_FILES = ("maplibre-gl.js", "maplibre-gl.css", "Geist-Variable.woff2", "GeistMono-Variable.woff2", "OFL-Geist.txt", "gsap.min.js",
                 "LICENSES.md", "SHA256SUMS")
 # The screens, in loading order; a screen whose file does not exist yet (T11, T12) is simply not loaded.
-JS_ORDER = ("core", "motion", "summary", "compare", "perf", "airfield", "airport", "wind", "enroute", "layers", "route", "history", "score", "verification", "nowcast")
+JS_ORDER = ("core", "motion", "summary", "compare", "perf", "nowverif", "airfield", "airport", "wind", "enroute", "layers", "route", "history", "score", "verification", "nowcast")
 COAST_BOX = (-20.0, 25.5, 6.0, 46.0)  # lon_min, lat_min, lon_max, lat_max of the embedded coast: the display domain with a margin
 COAST_FILE = "ne_50m_coastline.geojson"
 
@@ -614,6 +614,14 @@ def perf_static(paths=None) -> dict:
     return json.loads(d.read_text()) if d.is_file() else {"schema": 1, "kind": "perf_final", "cells": {}}
 
 
+def nowverif_static(paths=None) -> dict:
+    """The 0-6 h block of Verification (``awr.panel.nowverif``): pending until the closed test of phase 8 has been opened."""
+    from awr.panel import nowverif
+
+    repo = Path(paths.repo) if paths is not None else Path(__file__).resolve().parents[2]
+    return nowverif.build(repo / "results" / "phase8")
+
+
 def days_index(keys, lost=None) -> dict:
     """What the site has: the days with a ``meta``, the latest, the months of observation per airport and, when the capture
     registered passes it lost (``lost``: ``[{"pass_date", "cause"}]``), those days with their cause (the history shows them
@@ -689,6 +697,7 @@ def write_site(out: Path | str, files: Mapping[str, dict], *, paths=None, data_d
         "static/i18n": i18n_bundle(), "static/airports": airports_static(paths, data_dir), "static/runways": runways_static(paths),
         "static/palette": json.loads(palette.palette_json()), "static/coast": coast_static(data_dir),
         "days/index": days_index(files, lost), "static/models": models_static(served), "static/devfigs": dev_static(paths), "static/testfigs": testfigs_static(paths), "static/vsraw": vsraw_static(paths), "static/perf": perf_static(paths),
+        "static/nowverif": nowverif_static(paths),
     }
     from awr.panel import terrain
 
