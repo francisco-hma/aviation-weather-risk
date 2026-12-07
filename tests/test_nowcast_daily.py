@@ -6,7 +6,7 @@ import pandas as pd
 import pyarrow.parquet as pq
 import pytest
 
-from awr.custody import NEW_AIRPORTS, CustodyError
+from awr.custody import NEW_AIRPORTS, CustodyError, sha256_file
 from awr.nowcast import daily
 from awr.nowcast.asof import DailyBracket
 from awr.nowcast.custody import (
@@ -181,3 +181,39 @@ def test_published_reader_keeps_only_registered_fog_event_and_night(tmp_path):
     assert out["event"].tolist() == ["v800", "v800"]
     assert out["p"].tolist() == [0.1, 0.2]
     assert out["fit_cut"].tolist() == [utc("2024-07-01"), time]
+
+
+def test_fog_a0_reader_checks_the_recorded_digest_and_the_causal_cut(tmp_path):
+    path = tmp_path / "phase8/daily/a0_fog.parquet"
+    path.parent.mkdir(parents=True)
+    frame = pd.DataFrame({"icao": ["LEBL"], "init_time": [utc("2022-07-01")], "valid_time": [utc("2022-07-02")],
+                          "p": [0.1], "fit_cut": [utc("2022-07-01")]})
+    frame.to_parquet(path)
+    record = tmp_path / "fog_a0.json"
+    record.write_text(json.dumps({"output_sha256": sha256_file(path)}))
+    out = daily.fog_a0_dev(tmp_path, record)
+    assert out[["event", "series", "p"]].values.tolist() == [["v800", "A0", 0.1]]
+    frame.assign(fit_cut=utc("2023-07-01")).to_parquet(path)
+    with pytest.raises(CustodyError, match="SHA-256"):
+        daily.fog_a0_dev(tmp_path, record)
+    record.write_text(json.dumps({"output_sha256": sha256_file(path)}))
+    with pytest.raises(ValueError, match="after its emission"):
+        daily.fog_a0_dev(tmp_path, record)
+
+
+def test_coverage_counts_scheduled_cases_and_explains_structural_absences():
+    run = utc("2024-01-01")
+    data = pd.DataFrame({
+        "icao": "LEBL", "risk": "wind", "event": "aip_lebl_dia", "series": "A0", "init_time": run,
+        "lead_h": [9, 12, 3], "p": [0.1, float("nan"), 0.5], "source": "s", "source_sha256": "h", "fit_cut": run,
+    })
+    table = daily.coverage_table(data).set_index(["aeropuerto", "riesgo", "serie", "periodo"])
+    row = table.loc[("LEBL", "wind", "A0", "2024")]
+    # 366 runs x 22 leads, only those ending in the 07-23 local window; lead 3 is not a scheduled hour
+    assert 366 * 22 * 0.6 < row["casos"] < 366 * 22 * 0.72 and row["presentes"] == 1
+    assert row["cobertura"] == pytest.approx(1 / row["casos"], abs=1e-4)
+    absent = table[table["presentes"] == 0]
+    assert absent["fuente"].eq("ausente").all() and absent["hash"].eq("").all()
+    assert "vio sus etiquetas" in table.loc[("LEMD", "fog", "B", "2023"), "motivo"]
+    assert "E-6" in table.loc[("LEMG", "wind", "B", "2025"), "motivo"]
+    assert len(table) == 12 * 2 * 2 * 7
