@@ -3,8 +3,8 @@
 
 Default: ``--check-inputs`` checks the development inputs (path, schema footer, SHA-256 against its pin) without
 reading any row into a table.  ``--fit`` builds and writes the tables and maps under ``results/phase8/refs/``; it
-refuses to run, before reading or writing anything, unless the protocol carries its two verified RFC 3161 stamps
-and the G0 annex gives ``LAT_METAR``.
+refuses to run, before reading or writing anything, unless the pre-registration and its amendment A1 each carry a
+verified DigiCert stamp and the G0 annex states the latencies of A1.1 (``LAT_METAR`` 10, ``LAT_SAT`` 20).
 """
 from __future__ import annotations
 
@@ -21,15 +21,18 @@ import pyarrow.parquet as pq
 from awr.config import DATA_DIR
 from awr.custody import PHASE7_AIRPORTS, TEST_START, sha256_file
 from awr.nowcast import refs
+from awr.nowcast.asof import LAT_METAR, LAT_SAT
 from awr.nowcast.custody import ALLOWLIST, REPO, RESULTS, DailySources, DevelopmentMetar, daily_columns
 from awr.nowcast.fog_a0 import OUTPUT as FOG_A0_OUTPUT
 from awr.nowcast.tramo import TRAIN_START
 
 OUT = RESULTS / "refs"
 PROTOCOL = REPO / "docs/nowcast_protocol.md"
-RECEIPTS_CONFIG = RESULTS / "receipts_config.json"  # pins the TSA chains and the pre-registration manifest
-G0_ANNEX = RESULTS / "g0/annex.json"  # {"LAT_METAR_min": int, ...}
-REQUIRED_TSAS = ("freetsa", "digicert")  # protocol 1, 15.2: both stamps over the official manifest
+AMENDMENT = REPO / "docs/nowcast_protocol_amendment_01.md"
+RECEIPTS_CONFIG = RESULTS / "receipts_config.json"  # pins the TSA chains and both sealed manifests
+G0_ANNEX = RESULTS / "g0/annex.json"  # {"LAT_METAR_min": 10, "LAT_SAT_min": 20, ...}
+REQUIRED_TSA = "digicert"  # amendment A1.2: one verified stamp suffices before G0
+OPTIONAL_TSA = "freetsa"  # added late when the authority answers; verified if present
 FOG_A0_RECORD = RESULTS / "g0/fog_a0.json"
 
 
@@ -41,15 +44,45 @@ def _sha(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def check_seal(protocol: Path = PROTOCOL, config: Path = RECEIPTS_CONFIG, repo: Path | None = None,
-               verify: Callable | None = None) -> str:
-    """The protocol SHA-256, only if the pre-registration seal of the receipts repository holds (protocol 1, 15.2).
+def _check_stamps(repo: Path, tsas: dict, recorded_chains: dict, stem: str, digest: str, verify: Callable) -> None:
+    """The DigiCert stamp ``stamps/digicert/<stem>.tsr`` and, if there, the freetsa one, over ``digest``."""
+    for name in (REQUIRED_TSA, OPTIONAL_TSA):
+        tsr = repo / "stamps" / name / f"{stem}.tsr"
+        if not tsr.is_file():
+            if name == OPTIONAL_TSA:
+                continue
+            raise Refused(f"{name}: missing stamp {tsr}")
+        if name not in tsas:
+            raise Refused(f"receipts_config.json pins no {name} chain")
+        tsa = tsas[name]
+        ca, untrusted = repo / tsa["ca_file"], repo / tsa["untrusted"]
+        for path, pin in ((ca, tsa["ca_sha256"]), (untrusted, tsa["untrusted_sha256"])):
+            recorded = recorded_chains.get(path.name)
+            if not path.is_file() or _sha(path) != pin or recorded not in (None, pin):
+                raise Refused(f"{name}: the chain file {path.name} differs from its pinned SHA-256")
+        if not verify(tsr.read_bytes(), digest, ca, untrusted):
+            raise Refused(f"{name}: the stamp {tsr.name} does not verify over its manifest")
 
-    * ``preregistration/manifest.json`` has the SHA-256 pinned in ``receipts_config.json``;
-    * the protocol on disk has the SHA-256 that manifest records for ``nowcast_protocol.md``;
-    * every TSA chain file has the SHA-256 pinned in the configuration (and in the manifest);
-    * both stamps, ``stamps/freetsa/preregistration.tsr`` and ``stamps/digicert/preregistration.tsr``, verify over
-      the manifest SHA-256 with their pinned chains; a missing stamp or chain refuses.
+
+def _pinned_manifest(path: Path, settings: dict, key: str) -> tuple[dict, str]:
+    if not path.is_file():
+        raise Refused(f"no manifest at {path}: not sealed")
+    digest = _sha(path)
+    if digest != settings.get(key, {}).get("manifest_sha256"):
+        raise Refused(f"{path.parent.name}: the manifest differs from the SHA-256 pinned in receipts_config.json")
+    return json.loads(path.read_text()), digest
+
+
+def check_seal(protocol: Path = PROTOCOL, config: Path = RECEIPTS_CONFIG, repo: Path | None = None,
+               verify: Callable | None = None, amendment: Path = AMENDMENT) -> str:
+    """The protocol SHA-256, only if both seals of the receipts repository hold (protocol 1; amendment A1.2).
+
+    * ``preregistration/manifest.json`` and ``amendments/A1/manifest.json`` have the SHA-256 pinned in
+      ``receipts_config.json``;
+    * the protocol and the amendment on disk have the SHA-256 those manifests record, and the A1 manifest names the
+      SHA-256 of the pre-registration one;
+    * the DigiCert stamp of each manifest verifies with its pinned chain; a missing stamp or chain refuses;
+    * a freetsa stamp is not required, but one that is there has to verify too.
     """
     if verify is None:
         from awr.receipts import verify_timestamp as verify
@@ -57,43 +90,32 @@ def check_seal(protocol: Path = PROTOCOL, config: Path = RECEIPTS_CONFIG, repo: 
         raise Refused(f"no receipts configuration at {config}")
     settings = json.loads(Path(config).read_text())
     repo = Path(repo) if repo is not None else Path(settings["local_path"]).expanduser()
-    manifest_path = repo / "preregistration/manifest.json"
-    if not manifest_path.is_file():
-        raise Refused(f"no pre-registration manifest at {manifest_path}: the protocol is not sealed")
-    manifest_sha = _sha(manifest_path)
-    if manifest_sha != settings.get("preregistration", {}).get("manifest_sha256"):
-        raise Refused("the pre-registration manifest differs from the SHA-256 pinned in receipts_config.json")
-    manifest = json.loads(manifest_path.read_text())
+    manifest, manifest_sha = _pinned_manifest(repo / "preregistration/manifest.json", settings, "preregistration")
     digest = _sha(protocol)
     if manifest.get("files", {}).get("nowcast_protocol.md") != digest:
         raise Refused("the protocol on disk is not the sealed one")
+    a1, a1_sha = _pinned_manifest(repo / "amendments/A1/manifest.json", settings, "amendment_A1")
+    if a1.get("preregistration_manifest_sha256") != manifest_sha:
+        raise Refused("amendment A1 was not sealed over this pre-registration manifest")
+    if a1.get("files", {}).get("nowcast_protocol_amendment_01.md") != _sha(amendment):
+        raise Refused("the amendment on disk is not the sealed one")
     tsas = {tsa["name"]: tsa for tsa in settings.get("tsas", [])}
-    for name in REQUIRED_TSAS:
-        if name not in tsas:
-            raise Refused(f"receipts_config.json pins no {name} chain")
-    for name in REQUIRED_TSAS:
-        tsa = tsas[name]
-        tsr = repo / "stamps" / name / "preregistration.tsr"
-        if not tsr.is_file():
-            raise Refused(f"{name}: missing pre-registration stamp {tsr}")
-        ca, untrusted = repo / tsa["ca_file"], repo / tsa["untrusted"]
-        for path, pin in ((ca, tsa["ca_sha256"]), (untrusted, tsa["untrusted_sha256"])):
-            recorded = manifest.get("tsa_certificates", {}).get(path.name)
-            if not path.is_file() or _sha(path) != pin or recorded not in (None, pin):
-                raise Refused(f"{name}: the chain file {path.name} differs from its pinned SHA-256")
-        if not verify(tsr.read_bytes(), manifest_sha, ca, untrusted):
-            raise Refused(f"{name}: the stamp does not verify over the pre-registration manifest")
+    chains = manifest.get("tsa_certificates", {})
+    _check_stamps(repo, tsas, chains, "preregistration", manifest_sha, verify)
+    _check_stamps(repo, tsas, chains, "amendment_A1", a1_sha, verify)
     return digest
 
 
 def lat_metar_from_annex(annex: Path = G0_ANNEX) -> pd.Timedelta:
-    """``LAT_METAR`` frozen at G0 (protocol 4.3): a whole number of minutes, >= 10 and a multiple of 5."""
+    """``LAT_METAR`` of the G0 annex, which has to state exactly the two values of amendment A1.1."""
     if not Path(annex).is_file():
-        raise Refused(f"no G0 annex at {annex}: LAT_METAR is not frozen")
-    value = json.loads(Path(annex).read_text()).get("LAT_METAR_min")
-    if not isinstance(value, int) or isinstance(value, bool) or value < 10 or value % 5:
-        raise Refused(f"LAT_METAR_min of the G0 annex is not a valid latency: {value!r}")
-    return pd.Timedelta(minutes=value)
+        raise Refused(f"no G0 annex at {annex}")
+    stated = json.loads(Path(annex).read_text())
+    for key, fixed in (("LAT_METAR_min", LAT_METAR), ("LAT_SAT_min", LAT_SAT)):
+        value = stated.get(key)
+        if type(value) is not int or pd.Timedelta(minutes=value) != fixed:
+            raise Refused(f"{key} of the G0 annex is {value!r}; amendment A1.1 fixes {fixed.seconds // 60}")
+    return LAT_METAR
 
 
 def input_schemas() -> list[dict]:
@@ -164,9 +186,11 @@ def main(argv=None, verify: Callable | None = None, run_fit: Callable = fit) -> 
     parser.add_argument("--receipts-repo", type=Path, default=None, help="default: local_path of the configuration")
     parser.add_argument("--protocol", type=Path, default=PROTOCOL)
     parser.add_argument("--g0-annex", type=Path, default=G0_ANNEX)
+    parser.add_argument("--amendment", type=Path, default=AMENDMENT)
     args = parser.parse_args(argv)
     if args.fit:
-        digest = check_seal(args.protocol, args.receipts_config, args.receipts_repo, verify)  # before anything is read or written
+        digest = check_seal(args.protocol, args.receipts_config, args.receipts_repo, verify,  # before anything is
+                            args.amendment)                                                  # read or written
         lat = lat_metar_from_annex(args.g0_annex)
         run_fit(lat, digest)
         return

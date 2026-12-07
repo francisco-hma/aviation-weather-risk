@@ -1,5 +1,5 @@
-"""Live METAR latency logger for the phase-8 plan (T3: «LAT_METAR = max(10 min; measured 99th percentile)», measured for
-at least 7 days before G0).
+"""Live METAR latency logger for phase 8 (plan T3).  LAT_METAR is fixed at 10 min by amendment A1.1: what is measured
+here is reported in the G0 annex and changes no value.
 
 One run = ONE request to the public API of the Aviation Weather Center (all the ids together, the last 2 hours):
 
@@ -39,8 +39,7 @@ USER_AGENT = "metar-latency-client/1.0"
 PARAMS = {"ids": ",".join(AIRPORTS), "format": "json", "hours": 2}
 TIMEOUT_S = 30
 SCHEMA = "awr-metar-latency-v1"
-DEFAULT_LAT_MIN = 10  # plan §2.5: LAT_METAR = max(10 min; p99 measured), rounded up to 5 min
-MIN_DAYS = 7
+LAT_METAR_MIN = 10  # amendment A1.1; the same value as asof.LAT_METAR
 
 Fetcher = Callable[[], tuple[int, bytes]]
 
@@ -141,7 +140,7 @@ def _pct(xs: list[float], q: float) -> float:
 
 def report(root: Path) -> dict:
     """Latency in minutes (receipt time minus observation time; first-seen minus observation as a bound), per airport and
-    overall, and the LAT_METAR the plan's rule would give.  Corrections (COR) are left out, as in the plan."""
+    overall, beside the fixed LAT_METAR.  Corrections (COR) are left out, as in the plan."""
     rows = [r for p in sorted(root.glob("????-??-??.jsonl")) for r in _read(p) if not r["cor"] and r["receipt_time"]]
     runs = _read(root / "runs.jsonl")
 
@@ -156,13 +155,11 @@ def report(root: Path) -> dict:
     days = sorted({r["obs_time"][:10] for r in rows})
     out = {
         "schema": SCHEMA,
+        "lat_metar_min": LAT_METAR_MIN,
         "days": len(days), "first_day": days[0] if days else None, "last_day": days[-1] if days else None,
-        "enough_days": len(days) >= MIN_DAYS,
         "runs_ok": sum(1 for r in runs if r["status"] == "ok"), "runs_failed": sum(1 for r in runs if r["status"] == "failed"),
         "receipt_minus_obs_min": stats(rec),
         "first_seen_minus_obs_min": stats([lat(r, "first_seen") for r in rows]),
         "by_airport": {a: stats([lat(r, "receipt_time") for r in rows if r["icao"] == a]) for a in AIRPORTS},
     }
-    if rec:
-        out["lat_metar_rule_min"] = max(DEFAULT_LAT_MIN, 5 * math.ceil(_pct(rec, 0.99) / 5))
     return out

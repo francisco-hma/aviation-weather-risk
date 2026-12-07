@@ -6,16 +6,23 @@ has height - elevation < 1000 m; ``cth_min_r1`` is the lowest height of the segm
 3x3 window, NaN without any.  A missing slot or half a pair gives NaN everywhere and ``sat_missing`` = 1.
 A trend is the value minus that of the slot exactly 30 or 60 min earlier, NaN if that slot is missing.
 
+:class:`CropSource` is the ``features.SatelliteSource`` over those crops, the same in the archive and live.  Which
+slot an emission reads, and whether it was available, is decided only by ``asof.AsofReader``.
+
 Not to be run on real data before G0.
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import timedelta
 
 import numpy as np
+import pandas as pd
 
-from awr.nowcast.sat_latency import iso, parse
+from awr.config import DATA_DIR
+from awr.nowcast import features, sat_extract
+from awr.nowcast.asof import SatellitePair
+from awr.nowcast.sat_latency import SCAN, iso, parse
 from awr.nowcast.satellite import CLM_CLOUD
 
 FEATURES = ("clm_px", "cloud_frac_r1", "cloud_frac_r3", "low_frac_r1", "low_frac_r3", "cth_min_r1")
@@ -72,3 +79,52 @@ def features_at(records: Mapping[str, dict], slot: str, elevations: Mapping[str,
             for name in FEATURES:
                 values[f"d{minutes}_{name}"] = values[name] - then[site][name]
     return now
+
+
+def _time(value: str | None) -> pd.Timestamp | None:
+    return None if value is None else pd.Timestamp(value)
+
+
+class CropSource:
+    """``features.SatelliteSource`` over crops ``{nominal slot: record}`` as ``sat_extract.read_parts`` gives them.
+
+    A slot's scan ends ``sat_latency.SCAN`` after its nominal time, so the slot calendar of the reader has to be
+    anchored there.  Live, each record's ``meta`` also holds ``published_at`` (``{"CLM": time, "CTH": time}``) and
+    ``downloaded_at``; without them the live reader takes the pair as unavailable.
+    """
+
+    def __init__(self, records: Mapping[str, dict], elevations: Mapping[str, float]):
+        self.records = records
+        self.elevations = elevations
+
+    def pairs(self, station: str, ends: Sequence[pd.Timestamp]) -> list[SatellitePair]:
+        out = []
+        for end in ends:
+            nominal = pd.Timestamp(end) - SCAN
+            if nominal != nominal.floor("30min"):
+                raise ValueError(f"{end} is not a scan end of the HH:00 / HH:30 slot grid")
+            record = self.records.get(iso(nominal.to_pydatetime()))
+            if record is None:
+                continue
+            meta = record["meta"]
+            published = meta.get("published_at", {})
+            out.append(SatellitePair(
+                end, record if "CLM" in meta["present"] else None, record if "CTH" in meta["present"] else None,
+                _time(published.get("CLM")), _time(published.get("CTH")), _time(meta.get("downloaded_at")),
+            ))
+        return out
+
+    def features(self, station: str, current: SatellitePair, minus30: SatellitePair | None,
+                 minus60: SatellitePair | None) -> dict[str, float]:
+        # Only the records of the pairs the reader accepted: a late lag gives no trend even if its crop is here.
+        records = {pair.clm["meta"]["slot"]: pair.clm for pair in (current, minus30, minus60) if pair is not None}
+        return features_at(records, current.clm["meta"]["slot"], self.elevations, [station])[station]
+
+
+def dev_source() -> CropSource:
+    """The development crops (to 2024), for ``phase8_features.py --satellite awr.nowcast.sat_features:dev_source``.
+    Custody crops are never read."""
+    records = sat_extract.read_parts(DATA_DIR, "dev")
+    for record in records.values():  # the product metadata is not needed and weighs on 70 000 slots
+        record["meta"] = {key: record["meta"][key] for key in ("slot", "present")}
+    return CropSource(records, features.airport_elevations())

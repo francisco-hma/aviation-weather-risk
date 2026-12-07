@@ -14,9 +14,10 @@ Conventions fixed here (†):
 * METAR "changes over h hours": last usable report minus the last one at least h hours older, within 6 h;
 * crosswind and tailwind columns follow the order of the bearings of the effective event; an airport with
   fewer than four leaves the rest absent;
-* satellite trends exist for the five numeric features, not for the class ``clm_px``.
+* satellite trends exist for every feature of protocol section 9 (``d30_*``, ``d60_*``); that of the class
+  ``clm_px`` is the difference of the class codes.
 
-Satellite interface (computed by ``sat_features``, outside this module): a :class:`SatelliteSource`.
+Satellite interface (implemented by ``sat_features.CropSource``): a :class:`SatelliteSource`.
 """
 from __future__ import annotations
 
@@ -60,7 +61,7 @@ CALENDAR_COLUMNS = ("solar_hour_sin", "solar_hour_cos", "doy_sin", "doy_cos", "s
                     *(f"sun_elev_k{k}_deg" for k in LEADS))
 DAILY_COLUMNS = tuple(f"a0_{risk}_{part}_k{k}" for risk in RISKS for k in LEADS for part in ("logit", "missing"))
 SATELLITE_LEVELS = ("clm_px", "cloud_frac_r1", "cloud_frac_r3", "low_frac_r1", "low_frac_r3", "cth_min_r1")
-SATELLITE_TRENDS = SATELLITE_LEVELS[1:]
+SATELLITE_TRENDS = SATELLITE_LEVELS
 SATELLITE_COLUMNS = (
     *SATELLITE_LEVELS, *(f"d{minutes}_{name}" for minutes in (30, 60) for name in SATELLITE_TRENDS), "sat_missing",
 )

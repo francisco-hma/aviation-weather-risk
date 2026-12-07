@@ -1,10 +1,11 @@
-"""The phase-8 METAR latency logger: times only, idempotent, failures logged, and the plan's LAT_METAR rule."""
+"""The phase-8 METAR latency logger: times only, idempotent, failures logged, and a LAT_METAR no measurement changes."""
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from awr import metar_latency as ml
+from awr.nowcast.asof import LAT_METAR
 
 OBS = 1796250600  # 2026-12-02T22:30:00Z
 
@@ -53,13 +54,12 @@ def test_a_failure_is_logged_with_its_cause_and_writes_no_report(tmp_path):
     assert ml.report(root)["runs_failed"] == 1
 
 
-def test_report_applies_the_plan_rule(tmp_path):
+def test_report_publishes_what_was_measured_and_the_value_stays_fixed(tmp_path):
+    """Amendment A1.1: receipts 6 and 23 min after the observation are reported; LAT_METAR stays at 10 min."""
+    assert timedelta(minutes=ml.LAT_METAR_MIN) == LAT_METAR
     root = ml.latency_root(tmp_path)
-    # receipts 6 and 23 minutes after the observation: p99 = 23 -> rounded up to 25; a fast set stays at the 10-minute floor
     ml.log_once(root, fetch=lambda: (200, body(rep(), rep(icao="GCXO", receipt="2026-12-02T22:53:00Z"))), now=at(23, 0))
     r = ml.report(root)
-    assert r["lat_metar_rule_min"] == 25 and r["days"] == 1 and r["enough_days"] is False
+    assert r["lat_metar_min"] == 10 and r["days"] == 1 and r["receipt_minus_obs_min"]["p99"] == 23.0
     assert r["by_airport"]["GCXO"]["p99"] == 23.0
-    fast = ml.latency_root(tmp_path / "fast")
-    ml.log_once(fast, fetch=lambda: (200, body(rep())), now=at(22, 40))
-    assert ml.report(fast)["lat_metar_rule_min"] == 10
+    assert not {k for k in r if "rule" in k or k == "enough_days"}
