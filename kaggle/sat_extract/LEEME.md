@@ -19,10 +19,31 @@ Cada sesión nueva necesita como entrada la salida de la anterior, y solo esa: e
 el propio kernel, y *Save & Run All*. Por línea de órdenes: `build.py --resume` y `kaggle kernels push` otra vez.
 Comprueba en el log que aparece `resuming from`; si no aparece, para la ejecución (empezaría de cero).
 
-Si el log acaba en `CHECKPOINT NOT RESTORED` (estado 125), **no uses la salida de esa ejecución**: puede estar vacía o
-a medias. Tampoco `build.py --resume`, que toma la última salida. En el editor vuelve a poner como entrada el último
-checkpoint válido (la versión anterior de la salida, la que acabó en `run again`) y *Save & Run All*. Si era la primera
-sesión no hay ninguno: arregla el fallo y lánzala sin entrada.
+### Si acaba en `CHECKPOINT NOT RESTORED` (estado 125)
+**No uses la salida de esa ejecución**: puede estar vacía o a medias. Tampoco `build.py --resume` ni el propio kernel
+como entrada: una ejecución guardada toma su última salida, que es esa. Si era la primera sesión no hay checkpoint:
+arregla el fallo y lánzala sin entrada. Si no (el ejemplo es la parte 1):
+
+1. En la web, abre el kernel, elige en el historial de versiones el número de la última buena (la que acabó en
+   `run again`) y en *Output* descarga todo. **No lo hagas con `kaggle kernels output .../<versión>`**: el CLI 2.2.4
+   acepta el número pero no lo envía y baja la última.
+2. Deja en una carpeta vacía `ckpt` solo el árbol `phase8/`, sin cambiar nada dentro. Comprueba antes que el
+   `status_part1.txt` descargado no dice `125`.
+3. Súbelo como dataset privado (sin `-u`). Sin `-r zip` las carpetas no se suben.
+
+       kaggle datasets init -p ckpt       # edita ckpt/dataset-metadata.json: "title" e "id" (franciscoheras/awr-sat-ckpt-1)
+       kaggle datasets create -p ckpt -r zip -t
+
+4. En el editor del kernel quita **todas** las entradas, *Add Input →* ese dataset, fija su versión (*pin*) y
+   *Save & Run All*. Lánzalo desde el editor: `build.py` no declara datasets y un `kernels push` lo quitaría.
+5. El log debe decir `resuming from ... 'lost': 0}`. Si no aparece `resuming from` o `lost` no es 0, para la ejecución.
+
+Cuando esa sesión acabe bien, las siguientes se reanudan como siempre.
+
+**Sin probar en Kaggle real:** la descarga de una versión anterior desde la web (1), que el dataset se monte
+descomprimido y con los `.npz` intactos (3; lo delata el paso 5) y el fijado de versión en el editor (4). En local solo
+se ha comprobado que el kernel reanuda desde una carpeta bajo `/kaggle/input` (la busca a cualquier profundidad) y la
+sintaxis de las órdenes con la ayuda del CLI 2.2.4.
 
 ## Recoger
     kaggle kernels output franciscoheras/awr-sat-extract-1 -p <carpeta vacía>   # y 2, 3
