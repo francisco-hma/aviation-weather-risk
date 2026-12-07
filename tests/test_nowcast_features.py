@@ -589,3 +589,52 @@ def test_labels_count_one_report_per_instant_in_the_archive_and_live(rows, count
         assert got["v800_reports"] == got["wind_reports"] == count
         np.testing.assert_equal(got["v800"], label)
     pd.testing.assert_series_equal(*out)
+
+
+@pytest.mark.parametrize(("receipts", "label"), [((3, 5, 8), 1), ((None, None, None), 1)])
+def test_a_late_exact_copy_of_the_old_version_changes_neither_label_nor_state(receipts, label):
+    """Calm, then fog with an event, then an exact copy of the calm one: the copy is not a new version."""
+    at, later = utc("2024-06-12 06:00Z"), utc("2024-06-12 06:30Z")
+    calm, foggy = f"{SITE} 120600Z {CALM}", f"{SITE} 120600Z 34028G35KT 0400 FG 12/12 Q1010"
+
+    def report(raw, minutes, time=at):
+        received = None if minutes is None else time + pd.Timedelta(minutes=minutes)
+        return Report(SITE, time, raw, "METAR", received, received)
+
+    versions = [report(raw, minutes) for raw, minutes in zip((calm, foggy, calm), receipts)]
+    reports = [*versions, report(f"{SITE} 120630Z {CALM}", receipts[0], later)]
+    got = window_labels(SITE, report_events(SITE, reports), [utc("2024-06-12 06:50Z")]).iloc[0]
+    assert got["v800"] == got["wind"] == label and got["v800_reports"] == 2
+    assert refs.predictor_versions(SITE, versions) == [versions[1]]
+    history, realtime = _readers()
+    for reader in (history, realtime) if receipts[0] is not None else (history,):
+        out = _emit(reader, utc("2024-06-12 06:20Z"), versions, {}, [])
+        assert out.features["wind_event_last_two"] == 1 and out.features["log_vis_m"] == pytest.approx(np.log(400))
+
+
+@pytest.mark.parametrize("captured", ["first", "second"])
+@pytest.mark.parametrize("swap", [False, True])
+def test_a_receipt_tie_with_one_capture_time_missing_gives_one_report_to_both(captured, swap):
+    t0 = utc("2024-06-12 06:20Z")
+    cutoff = t0 - pd.Timedelta(minutes=8)
+    at = utc("2024-06-12 06:00Z")
+    received = at + pd.Timedelta(minutes=4)
+    raws = [f"{SITE} 120600Z NIL", f"{SITE} 120600Z {EVENT}"]
+    if swap:
+        raws = raws[::-1]
+    seen = {"first": (received, None), "second": (None, received)}[captured]
+    versions = [Report(SITE, at, raw, "METAR", received, first_seen) for raw, first_seen in zip(raws, seen)]
+    _, realtime = _readers()
+    chosen = realtime.select(Case(t0, 1), station=SITE, risk="wind", event="aip_lebl_dia", versions=versions).metar
+    assert list(chosen) == refs.predictor_versions(SITE, versions)
+    out = _emit(realtime, t0, versions, {}, [])  # the issue completes
+    state = refs.metar_state(SITE, versions, [cutoff], LAT["lat_metar"], live=True).iloc[0]
+    assert out.usable == {"wind": bool(state["wind_usable"]), "fog": bool(state["v800_usable"])}
+    assert out.usable["wind"] == ("NIL" not in chosen[0].raw)
+
+
+def test_wind_without_direction_is_not_a_usable_wind_report_in_the_features():
+    block, usable = _block({"05:00": "27010KT 9999 12/11 Q1010", "06:00": "///40KT 9999 12/11 Q1010"})
+    assert usable == {"wind": True, "fog": True}
+    assert block["g"] == 10 and block["wind_event_last_two"] == 0 and block["wind_events_6h"] == 0
+    assert _block({"06:00": "///40KT 9999 12/11 Q1010"})[1]["wind"] is False

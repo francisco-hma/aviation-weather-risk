@@ -31,7 +31,7 @@ import pandas as pd
 from scipy.special import expit, logit
 
 from awr.custody import PHASE7_AIRPORTS
-from awr.nowcast.asof import DAILY_DELAY
+from awr.nowcast.asof import DAILY_DELAY, latest_versions
 from awr.nowcast.daily import DAILY_START, PROB_FLOOR
 from awr.nowcast.labels import wind_event, wind_quantities, window_labels
 from awr.nowcast.metar_text import Report, decode
@@ -130,17 +130,9 @@ def _indicators(site: str, decoded: pd.DataFrame) -> pd.DataFrame:
 
 
 def predictor_versions(site: str, reports: Iterable[Report]) -> list[Report]:
-    """Protocol 2.5: no COR, and one report per (station, observation time), whatever its METAR/SPECI type: the last
-    received live (by ``receiptTime``, then first capture), the last row in the archive (input order).  Chosen
-    before any magnitude is looked at."""
-    earliest = pd.Timestamp.min.tz_localize("UTC")
-    candidates = [r for r in reports if r.station == site and not r.is_correction]
-    ordered = sorted(enumerate(candidates), key=lambda item: (
-        item[1].received_at or earliest, item[1].first_seen_at or earliest, item[0]))
-    chosen: dict[pd.Timestamp, Report] = {}
-    for _, report in ordered:
-        chosen[report.observed_at] = report  # the later one replaces
-    return [chosen[t] for t in sorted(chosen)]
+    """Protocol 2.5: no COR, and one report per (station, observation time), by the selection the as-of reader
+    uses (:func:`awr.nowcast.asof.latest_versions`).  Chosen before any magnitude is looked at."""
+    return latest_versions(r for r in reports if r.station == site and not r.is_correction)
 
 
 def _state_columns(site: str, versions: list[Report], cut: pd.DatetimeIndex, lat_metar: pd.Timedelta) -> dict:

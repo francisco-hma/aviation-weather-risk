@@ -29,8 +29,23 @@ class MetarVersion(Protocol):
     def key(self) -> tuple: ...
 
 
-def _arrival(report: MetarVersion) -> tuple[pd.Timestamp, pd.Timestamp]:
-    return report.received_at, report.first_seen_at or pd.Timestamp.max.tz_localize("UTC")
+def latest_versions(reports: Iterable[MetarVersion]) -> list[MetarVersion]:
+    """The one version selection of METAR, for predictors, state and labels (protocol 2.5).
+
+    Per (station, observation time), whatever the METAR/SPECI type: the last *distinct* version, a COR taking
+    precedence.  Versions are ordered by receipt, then first capture (a missing capture time counts as the latest),
+    and input order on ties, so the archive keeps its row order.  An exact copy (same ``key``) arriving later is
+    not a new version: only its first appearance counts.
+    """
+    first, last = pd.Timestamp.min.tz_localize("UTC"), pd.Timestamp.max.tz_localize("UTC")
+    ordered = sorted(reports, key=lambda r: (r.is_correction, r.received_at or first, r.first_seen_at or last))
+    seen: set[tuple] = set()
+    chosen: dict[tuple, MetarVersion] = {}
+    for report in ordered:
+        if report.key not in seen:
+            seen.add(report.key)
+            chosen[report.station, report.observed_at] = report
+    return [chosen[time] for time in sorted(chosen)]
 
 
 @dataclass(frozen=True)
@@ -111,21 +126,14 @@ class AsofReader:
         self.slot_calendar = slot_calendar
 
     def metar_at(self, station: str, case: Case, versions: Iterable[MetarVersion]) -> tuple[MetarVersion, ...]:
-        """One non-COR report per observation time: the last received live, the last row in the archive.
-
-        The report type is ignored: the IEM text keeps no METAR / SPECI prefix, so a METAR and a SPECI of the same
-        time could not be told apart in the archive.  Labels follow another rule (``metar_text.label_versions``).
-        """
-        available: dict[pd.Timestamp, MetarVersion] = {}
-        for report in versions:
-            if report.station != station or report.is_correction or report.observed_at + self.lat_metar > case.cutoff:
-                continue
-            if self.live and (report.received_at is None or report.received_at > case.cutoff):
-                continue
-            previous = available.get(report.observed_at)
-            if previous is None or not self.live or _arrival(report) >= _arrival(previous):
-                available[report.observed_at] = report
-        return tuple(sorted(available.values(), key=lambda report: report.key))
+        """One non-COR report per observation time among those available at ``t_cut`` (:func:`latest_versions`)."""
+        available = (
+            report for report in versions
+            if report.station == station and not report.is_correction
+            and report.observed_at + self.lat_metar <= case.cutoff
+            and (not self.live or (report.received_at is not None and report.received_at <= case.cutoff))
+        )
+        return tuple(latest_versions(available))
 
     def slot_ends(self, case: Case) -> tuple[pd.Timestamp, ...]:
         """Scan ends an emission may read: the expected slot and the two of its trends."""

@@ -299,7 +299,7 @@ def _matrix_row(name: str) -> tuple[str, str, str, str, str, str, str]:
         else:
             field, transform = _FIELDS[base]
         wind = "wind" in base or base in ("s", "g", "gust", "gust_missing")
-        part = "valor del indicador de viento" if wind else "visibilidad reinante decodificable"
+        part = "viento utilizable (dirección o VRB y velocidad)" if wind else "visibilidad reinante decodificable"
         gaps = f"sin informe con {part} en las 2 h previas a t_cut; grupo no informado"
         note = _METAR_CHECK
         if base.startswith(("crosswind", "tailwind")):

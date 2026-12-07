@@ -55,7 +55,7 @@ def test_versions_source_adapters_and_causal_windows():
     spec_gap = Report("LEBL", case.cutoff + pd.Timedelta("1min"), "SPECI LEBL 010613Z 09030KT 0000")
     spec_label = Report("LEBL", case.t0 + pd.Timedelta("1min"), "SPECI LEBL 010621Z 09030KT 0799 NOSIG")
     label_end = Report("LEBL", case.valid, "LEBL 010720Z 27002KT 0800")
-    same_time = Report("LEBL", original.observed_at, "SPECI " + raw.replace("9999", "1800"))
+    same_time = Report("LEBL", original.observed_at, "SPECI " + raw.replace("9999", "1800"), received_at=case.cutoff)
     archive = list(from_iem("LEBL", pd.DataFrame({"valid": [original.observed_at], "metar": [raw]})))
     live = list(from_awc([{"icaoId": "LEBL", "obsTime": int(original.observed_at.timestamp()), "rawOb": raw,
                            "metarType": "METAR", "receiptTime": case.cutoff.isoformat(), "visib": 1}], case.cutoff))

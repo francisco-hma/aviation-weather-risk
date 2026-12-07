@@ -9,7 +9,7 @@ Conventions fixed here (†):
   of t0 without leap day (as in the references);
 * METAR is read per hazard (protocol 2.1, E8-3).  Which hazard has a case and the wind state
   (``wind_event_last_two``) come from ``refs.metar_state``, the function of P; the wind columns use only the
-  reports with a value of the event indicator, the others only those with a decodable prevailing visibility.
+  reports usable for P (direction or VRB, speed and indicator value), the others only those with a decodable prevailing visibility.
   The 6 h look-back serves only the changes and aggregates;
 * METAR "changes over h hours": last usable report minus the last one at least h hours older, within 6 h;
 * crosswind and tailwind columns follow the order of the bearings of the effective event; an airport with
@@ -27,13 +27,12 @@ from typing import Protocol
 import numpy as np
 import pandas as pd
 
-from awr.crosswind_spain import report_indicator
 from awr.custody import PHASE7_AIRPORTS
 from awr.nowcast.asof import AsofReader, DailyRun, Inputs, MetarVersion, SatellitePair
 from awr.nowcast.daily import interpolate_logit
 from awr.nowcast.labels import wind_event, wind_quantities
 from awr.nowcast.metar_text import Report, decode
-from awr.nowcast.refs import metar_state
+from awr.nowcast.refs import _indicators, metar_state
 from awr.nowcast.solar import airport_point, noleap_doy, solar_position
 from awr.nowcast.tramo import Case, utc
 from awr.runways import wind_components
@@ -93,7 +92,8 @@ def _report_matrix(station: str, reports: Sequence[Report]) -> np.ndarray:
         return np.empty((0, len(_VALUES)))
     data = wind_quantities(decode(reports))
     event = wind_event(station)
-    data["wind_event"] = report_indicator(event, data)
+    # The values of P: NaN unless the report has a direction (or VRB) and a speed.
+    data["wind_event"] = _indicators(station, data)["wind"].to_numpy()
     data["log_vis_m"] = np.log(data["vis_m"].clip(lower=1))
     data["dewpoint_depression_c"] = data["temp_c"] - data["dewp_c"]
     speed, variable = data["g"].to_numpy(float), data["vrb"].to_numpy(bool)
