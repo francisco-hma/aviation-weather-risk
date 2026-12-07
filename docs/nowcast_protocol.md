@@ -121,13 +121,21 @@ Adaptation of plan v4 §4.5 to the half-hour scale, declared as such. Per cell (
 **How the units are counted (E8-3; as `scripts/phase8_metar_counts.py` does):**
 
 - each labelled case is assigned by its t_k (the end of its window): wind to the UTC date of t_k; fog to the night
-  [12 UTC of day D, 12 UTC of D + 1) that contains t_k; week to the 7-day block, anchored at the start of the period, that contains
-  t_k (the blocks of section 12.2 in validation, test and window);
+  [12 UTC of day D, 12 UTC of D + 1) that contains t_k; week to the 7-day block, anchored at the start of the period
+  (2024-01-01 in validation, 2025-01-01 in the test, day 0 in the window), that contains t_k;
 - a unit counts if it has at least one labelled case; no further coverage is required;
 - the classes are exclusive: a unit is "with event" if any of its cases has the event, and "without event" only if
   none has;
 - "seven-day blocks" are the blocks with at least one labelled case;
 - the counts are made on the eligible cases of each contrast (for D, the paired intersection below).
+
+**Two partitions, two clocks (E8-3).** The weeks and the "≥ 30 seven-day blocks" of this minimum use **t_k**. The
+bootstrap blocks of section 12.2 use **t0**, as plan 6.2 fixes, and so do the usable blocks of the window (section
+15.4), which count emissions. The two partitions share the anchor and the 7-day length but are not the same, and
+they are not unified. Worked example (test, anchor 2025-01-01 00 UTC): t0 = 2025-01-07 23:50, k = 1, so
+t_k = 2025-01-08 00:50. For the bootstrap the case is in block 0 (2025-01-01 → 2025-01-07, by t0). For this minimum
+it counts in week 1 (2025-01-08 → 2025-01-14, by t_k), on day 2025-01-08 in wind and on the fog night
+[2025-01-07 12 UTC, 2025-01-08 12 UTC).
 
 If any fails: **n/r** and p = 1. In contrasts with D, reportability is computed on the **paired intersection** of
 cases with D. Counted in G0 on training and validation only; never on the test before the opening.
@@ -541,12 +549,22 @@ contribution of each airport to the Brier is always published.
      the same bytes** of the manifest written in step 1, never on a new one.
   4. **K7 time of the emission:** the `genTime` of the first valid stamp. Lead k is confirmatory if
      `genTime` ≤ t0 + (k - 1) h. Wrong digest, incomplete response, late stamp and late backup TSA are tested.
-- **Daily sealing at 00:30 UTC:** an **index** `index/YYYYMMDD.json` with path and SHA-256 of every manifest, input,
-  stamp and missed entry **written since the previous index** (by write time, not by emission date; E8-3). A stamp
-  that arrives after an index (for example a retry at 00:40 for the 23:50 emission, which still makes lead +2
-  confirmatory) goes into the next index; its K7 value comes from its own `genTime`, never from the index. The index is stamped by both TSAs and committed in **one commit** with
+- **Daily sealing at 00:30 UTC:** an **index** `index/YYYYMMDD.json` with path and SHA-256 of every pending immutable
+  file (manifest, input, stamp, missed entry). The index is stamped by both TSAs and committed in **one commit** with
   everything it lists; it is pushed, and the GitHub activity entry of that push is stored (own logic equivalent to
   `fetch_activity_entry`). It is the **remote custody of the day**, not the K7 receipt of the cases.
+- **Gap-free cuts (E8-3).** The cut is not a clock time but membership:
+  - a file is **pending** while it is listed in no verified index; the set of listed paths is persistent (it is the
+    union of the verified indexes in the repository);
+  - an index lists the pending files of an inventory taken at its start; a file written after the inventory (even one
+    second later, before the index is written) is not listed and stays pending for the next index; no file is listed
+    twice, and an index that would list an already listed path is refused;
+  - the cut **advances only after the push is verified** (the remote commit holds the index and every listed blob);
+    until then no new index is built, and the next run retries the push of the same commit;
+  - a stamp that arrives after an index (for example a retry at 00:40 for the 23:50 emission, which still makes lead +2
+    confirmatory) is therefore in the next index; its K7 value comes from its own `genTime`, never from the index.
+  - The rehearsal tests a stamp written between the inventory and the writing of the index, a stamp written after the
+    index, and a failed push.
 - **Keys apart, without probabilities,** for the blind counter: `keys/nowcast_{wind,fog}.parquet`.
 - **At the opening:** every stamp is verified; **every member of the batch** is verified against the blob of the commit of the index
   that lists it; a file listed in no index is not sealed evidence; the manifest chain is walked end to end; **reproduction audit:** the evaluator re-runs the artefact on 5 % of
@@ -674,6 +692,8 @@ lead it claims; a phase-7 file touched; private paths or credentials.
 - The values fixed at G0 (see the header) are written in the dated G0 annex.
 - **Confirmatory rules are frozen before the data they judge can be seen (E8-3):** those of the closed test at G3,
   before G4; those of the window before day 0. After that, a substantive change (eligibility, labels, references,
-  contrasts, families, readings) applies only to emissions issued after its dated amendment, as a new evidence line
-  with its own period and opening. A re-analysis of emissions already issued or of the opened test under a changed
+  contrasts, families, readings) applies only to future emissions, as a new evidence line with its own period and
+  opening. **The line starts from a verifiable stamp, not from the date written in the amendment:** the SHA-256 of
+  the amendment and of its confirmatory inventory are stamped by the two TSAs and pushed to `awr-receipts-nowcast`; the
+  line covers only emissions whose `t_cut` is later than the `genTime` of the first valid stamp of that pair. A re-analysis of emissions already issued or of the opened test under a changed
   rule is descriptive and labelled so, never confirmatory.
