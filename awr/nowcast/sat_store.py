@@ -17,6 +17,9 @@ import awr  # noqa: F401  (sets SSL_CERT_FILE)
 
 COLLECTIONS = {"CLM": "EO:EUM:DAT:MSG:CLM", "CTH": "EO:EUM:DAT:MSG:CTH"}
 TIMEOUT_S = 60
+# The query keys of both collections.  eumdac only uses their names, to validate a query, but fetches them from an
+# endpoint of their own on every new collection object, and that endpoint often takes more than the timeout.
+_SEARCH_KEYS = ("bbox", "dtend", "dtstart", "geo", "publication", "sat", "set", "sort", "title", "type")
 
 
 @dataclass(frozen=True)
@@ -47,13 +50,21 @@ class Store:
 
         _default_timeout(timeout)
         self.datastore = eumdac.DataStore(eumdac.AccessToken(load_credentials()))
+        self._collections: dict = {}
+
+    def _collection(self, product: str):
+        if product not in self._collections:
+            collection = self.datastore.get_collection(COLLECTIONS[product])
+            collection._search_options = {key: {} for key in _SEARCH_KEYS}
+            self._collections[product] = collection
+        return self._collections[product]
 
     def search(self, product: str, start: datetime, end: datetime) -> list[Item]:
         """Every product with nominal time in [start, end]; eumdac follows the pages."""
         def naive(t):
             return t.astimezone(UTC).replace(tzinfo=None)
 
-        results = self.datastore.get_collection(COLLECTIONS[product]).search(
+        results = self._collection(product).search(
             dtstart=naive(start - timedelta(minutes=1)), dtend=naive(end + timedelta(minutes=1)))
         out = []
         for p in results:

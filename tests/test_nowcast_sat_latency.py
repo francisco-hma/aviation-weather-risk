@@ -128,3 +128,19 @@ def test_report_rule_uses_the_bracketed_poll_or_the_catalogue_time(tmp_path):
 
 def test_lat_sat_floor_is_20_minutes():
     assert sl.lat_rule(1.3) == 20 and sl.lat_rule(20.1) == 25
+
+
+def test_a_slow_search_is_timed_at_its_answer_not_at_the_start_of_the_run(tmp_path):
+    clock = [at("12:14")]
+    store = FakeStore()
+    store.now = at("12:20")
+    answer = store.search
+
+    def slow(product, start, end):
+        clock[0] += timedelta(seconds=45)
+        return answer(product, start, end)
+
+    store.search = slow
+    sl.poll_once(tmp_path, lambda: store, now=lambda: clock[0])
+    row = next(r for r in rows(tmp_path) if r["slot"] == "2026-12-07T12:00:00Z")
+    assert row["first_seen"] == "2026-12-07T12:15:30Z"  # after both searches

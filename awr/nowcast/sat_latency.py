@@ -105,7 +105,7 @@ def pending_slots(now: datetime, seen: set[tuple[datetime, str]]) -> list[tuple[
     return out
 
 
-def _poll(root: Path, store, now: datetime, rows: list[dict], state: dict) -> int | None:
+def _poll(root: Path, store, now: datetime, rows: list[dict], state: dict, clock) -> int | None:
     """Ask the catalogue if anything is due.  Returns the number of new rows, or None when it did not ask."""
     seen = {(parse(r["slot"]), r["product"]) for r in rows}
     misses: dict[str, str] = state.setdefault("misses", {})
@@ -138,13 +138,14 @@ def _poll(root: Path, store, now: datetime, rows: list[dict], state: dict) -> in
         if slots:
             found.update({(i.nominal, product): i for i in client.search(product, min(slots), max(slots))})
     state["last_query"] = iso(now)
+    seen_at = clock()  # a slow answer counts: a sighting is when it arrives, a miss when it was asked
     for slot, product in pending:
         key = f"{iso(slot)}|{product}"
         item = found.get((slot, product))
         if item is None:
             misses[key] = iso(now)
         else:
-            record(slot, product, status="ok", first_seen=iso(now), prior_miss_at=misses.pop(key, None),
+            record(slot, product, status="ok", first_seen=iso(seen_at), prior_miss_at=misses.pop(key, None),
                    published=iso(item.published) if item.published else None, product_id=item.id)
     return new
 
@@ -198,7 +199,7 @@ def poll_once(root: Path, store: Callable, now: Callable[[], datetime] = lambda:
             state = {}
         try:
             rows = slot_rows(root, since=t - GIVE_UP - timedelta(days=1))
-            new = _poll(root, lazy, t, rows, state)
+            new = _poll(root, lazy, t, rows, state, now)
             got = _download(root, lazy, t, rows, fetch_pair) if fetch_pair else 0
         except Exception as e:  # noqa: BLE001 - logged with its cause; the next minute retries
             out = {"schema": SCHEMA, "at": iso(t), "status": "failed", "cause": f"{type(e).__name__}: {e}"[:300]}

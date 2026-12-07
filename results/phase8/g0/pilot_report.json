@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-03",
+  "date": "2026-12-07",
   "status": "provisional",
   "slots": [
     {
@@ -688,7 +688,7 @@
       "windows_path": "phase8/latency/sat/pilot/20261203T1045.npz"
     }
   ],
-  "scope": "T3 ligero previo a G0",
+  "scope": "T3: piloto de 9.3 antes de G0",
   "sample_slots": 3,
   "sample_zip_bytes": 3089549,
   "grib": {
@@ -720,7 +720,74 @@
       "LEZL"
     ],
     "windows": "7×7 por producto en rejillas nativas",
-    "wms_diagnostic": "Los píxeles de imagen sobre los ARP del 2024-07-15 concuerdan visualmente en 11 de 12. En GCXO el píxel WMS es blanco y el CLM nativo marca tierra despejada; la comparación WMS no es la prueba archivo-vivo."
+    "wms_diagnostic": "Los píxeles de imagen sobre los ARP del 2024-07-15 concuerdan visualmente en 11 de 12. En GCXO el píxel WMS es blanco y el CLM nativo marca tierra despejada; la comparación WMS no es la prueba archivo-vivo.",
+    "batch": {
+      "pass": true,
+      "failed": [],
+      "airports": {
+        "LEMD": {
+          "clear_land": 179,
+          "water_centre": 0,
+          "max_water": 0
+        },
+        "LEMG": {
+          "clear_land": 306,
+          "water_centre": 0,
+          "max_water": 6
+        },
+        "LEBL": {
+          "clear_land": 226,
+          "water_centre": 0,
+          "max_water": 12
+        },
+        "LEPA": {
+          "clear_land": 92,
+          "water_centre": 0,
+          "max_water": 7
+        },
+        "LEAL": {
+          "clear_land": 256,
+          "water_centre": 0,
+          "max_water": 4
+        },
+        "GCLP": {
+          "clear_land": 225,
+          "water_centre": 0,
+          "max_water": 11
+        },
+        "GCTS": {
+          "clear_land": 244,
+          "water_centre": 0,
+          "max_water": 11
+        },
+        "GCXO": {
+          "clear_land": 153,
+          "water_centre": 0,
+          "max_water": 18
+        },
+        "LEVC": {
+          "clear_land": 218,
+          "water_centre": 0,
+          "max_water": 0
+        },
+        "LEZL": {
+          "clear_land": 247,
+          "water_centre": 0,
+          "max_water": 0
+        },
+        "LEBB": {
+          "clear_land": 113,
+          "water_centre": 0,
+          "max_water": 10
+        },
+        "LEIB": {
+          "clear_land": 212,
+          "water_centre": 0,
+          "max_water": 15
+        }
+      }
+    },
+    "independent_test": "tests/test_nowcast_satellite.py: navegación CGMS y recorte real de CLM"
   },
   "timing": {
     "timestamp_field": "dataDate/dataTime en GRIB2; coincide con acquisitionDate en el sobre EOP",
@@ -759,13 +826,85 @@
       "p99_minutes": 6.2,
       "provisional_rule_minutes": 10
     },
-    "sat_minutes": null,
-    "sat_polling_days": 0
+    "sat_minutes": {
+      "n": 14,
+      "p50": 1.35,
+      "p95": 2.05,
+      "p99": 2.05,
+      "max": 2.05
+    },
+    "sat_polling_days": 1,
+    "sat_logger": {
+      "schema": "awr-sat-latency-v1",
+      "days_polled": 1,
+      "first_day": "2026-12-07",
+      "last_day": "2026-12-07",
+      "enough_days": false,
+      "pairs": 14,
+      "not_seen": 0,
+      "pair_latency_min": {
+        "n": 14,
+        "p50": 1.35,
+        "p95": 2.05,
+        "p99": 2.05,
+        "max": 2.05
+      },
+      "published_minus_scan_end_min": {
+        "CLM": {
+          "n": 14,
+          "p50": 1.07,
+          "p95": 1.17,
+          "p99": 1.17,
+          "max": 1.17
+        },
+        "CTH": {
+          "n": 14,
+          "p50": 1.35,
+          "p95": 1.45,
+          "p99": 1.45,
+          "max": 1.45
+        }
+      },
+      "first_seen_bracketed_minus_scan_end_min": {
+        "CLM": {
+          "n": 3,
+          "p50": 1.62,
+          "p95": 2.05,
+          "p99": 2.05,
+          "max": 2.05
+        },
+        "CTH": {
+          "n": 3,
+          "p50": 1.62,
+          "p95": 2.05,
+          "p99": 2.05,
+          "max": 2.05
+        }
+      },
+      "downloads": {
+        "n": 0,
+        "target": 48,
+        "day_07_19_utc": 0,
+        "night": 0,
+        "total_s": {
+          "n": 0
+        },
+        "max_rss_mb": null
+      },
+      "runs_ok": 7,
+      "runs_failed": 0,
+      "lat_sat_rule_min": 20
+    }
   },
   "archive_vs_live": {
-    "pairs_compared": 0,
+    "pairs_compared": 1,
     "target": 48,
-    "lag_days": 3
+    "lag_days": 3,
+    "different_fraction": 0.0,
+    "above_1_percent": false,
+    "slots": [
+      "2026-12-03T10:45:00Z"
+    ]
   },
   "wms": {
     "get_capabilities": "https://view.eumetsat.int/geoserver/ows?service=WMS&request=GetCapabilities&version=1.3.0",
@@ -795,5 +934,106 @@
     "finding": "Composición OPERA listada. El prefijo nacional ES quedó vacío en el día consultado. EUMETNET documenta radares españoles en la composición CIRRUS.",
     "eumetnet_report": "https://www.eumetnet.eu/wp-content/uploads/2024/06/OPERA5_Report_Cirrus-vs-Odyssey_Ed-2.0.pdf"
   },
-  "branch": null
+  "branch": null,
+  "batch": {
+    "week_start": "2023-11-06T00:15:00Z",
+    "slots": {
+      "fixed": {
+        "ok": 24,
+        "missing": 0,
+        "failed": 0
+      },
+      "week": {
+        "ok": 336,
+        "missing": 0,
+        "failed": 0
+      }
+    },
+    "flows": 2,
+    "bytes_downloaded": 354213159,
+    "failed_attempts_rows": 0,
+    "slots_needing_retry": 0,
+    "slot_total_s": {
+      "n": 360,
+      "p50": 3.54,
+      "p95": 62.18,
+      "p99": 67.99,
+      "max": 129.65
+    },
+    "slot_download_s": {
+      "n": 360,
+      "p50": 3.46,
+      "p95": 62.12,
+      "p99": 67.9,
+      "max": 129.56
+    },
+    "throughput": {
+      "block_slots": 48,
+      "worst_slots_per_s": 0.1785571812964614,
+      "mean_slots_per_s": 0.2564895070258909
+    },
+    "week_listing_s": 148.66,
+    "worker_max_rss_mb": 315.4,
+    "max_bytes_in_transit_seen": 985749,
+    "min_free_disk_gb": 81.17,
+    "min_ram_available_gb": 1.55
+  },
+  "projection": {
+    "slots": 107424,
+    "margin": 1.2,
+    "hours_worst": 216.4,
+    "hours_mean": 155.5,
+    "limit_h": 72,
+    "server_stalls": {
+      "slots_over_s": 30,
+      "stalled": 18,
+      "slots": 336,
+      "share_of_slot_seconds": 0.468,
+      "hours_mean_without_stalls": 93.9
+    }
+  },
+  "branch_proposal": {
+    "branch": "mixta (E8-1): el Mac supera 72 h; pendiente de decisión, no se elige aquí",
+    "status": "provisional",
+    "live_p95_s": null,
+    "live_n": 0
+  },
+  "products_check": {
+    "grid_shapes": {
+      "CLM": [
+        [
+          3712,
+          3712
+        ]
+      ],
+      "CTH": [
+        [
+          1237,
+          1237
+        ]
+      ]
+    },
+    "cadence_week_listing": {
+      "CLM": {
+        "n": 672,
+        "steps_min": {
+          "15": 671
+        }
+      },
+      "CTH": {
+        "n": 672,
+        "steps_min": {
+          "15": 671
+        }
+      }
+    },
+    "eccodes_c_library": "2.48.0",
+    "eccodes_python": "2.48.0"
+  },
+  "lat_sat_provisional_min": 20,
+  "pending_by_clock": [
+    "latencia en vivo: 1 de 7 días",
+    "pares en vivo cronometrados: 0 de 48",
+    "comparación archivo ↔ vivo (a los 3 días): 1 de 48"
+  ]
 }

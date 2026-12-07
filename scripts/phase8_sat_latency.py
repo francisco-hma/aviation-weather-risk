@@ -10,6 +10,7 @@ failed (logged in runs.jsonl).
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import signal
 import sys
@@ -23,6 +24,7 @@ from awr.nowcast import sat_latency as sl  # noqa: E402
 from awr.nowcast.sat_store import Store  # noqa: E402
 
 WATCHDOG_S = 300
+TIMEOUT_S = 20  # an answer that has not started by then rarely comes; eumdac retries three times
 
 
 def site_inputs() -> tuple[dict, dict]:
@@ -67,7 +69,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(warm(root)))
         return 0
     signal.alarm(WATCHDOG_S)  # a hung connection must not block the next minute for ever
-    out = sl.poll_once(root, Store, fetch_pair=fetcher(root))
+    out = sl.poll_once(root, functools.partial(Store, TIMEOUT_S), fetch_pair=fetcher(root))
     if out["status"] != "idle":
         print(json.dumps(out))
     return 1 if out["status"] == "failed" else 0
