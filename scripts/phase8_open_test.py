@@ -176,17 +176,20 @@ def t0_grid(period: Period) -> pd.DatetimeIndex:
     return pd.date_range(first - WARMUP * STEP, period.stop, freq=STEP, inclusive="left")
 
 
-def _sat_dev(paths: Paths, period: Period) -> dict:
+def _sat_dev(paths: Paths, period: Period, frozen: dict) -> dict:
     """Development crops from the month before the period (never custody)."""
     first = f"{(period.start - pd.Timedelta(days=2)):%Y-%m}"
-    entries = sat_extract.manifest_entries(paths.data_dir, "dev")
-    names = {n for n in sat_extract.valid_parts(paths.data_dir, "dev") if first <= n.split("/")[0] < f"{period.stop:%Y-%m}"}
+    entries = opening.sat_dev_entries(paths, frozen)
+    # the parts that counted at the freeze, each still there as its pinned row says
+    names = {n for n in frozen.get("sat_dev_parts", []) if first <= n.split("/")[0] < f"{period.stop:%Y-%m}"}
+    if unknown := sorted(names - set(entries)):
+        raise OpeningRefused(f"{unknown}: development crop without a row in the pinned manifests")
     out = sat_extract.output_root(paths.data_dir, "dev")
 
     def load(name, digest):
-        data = (out / name).read_bytes()
-        if opening.sha_bytes(data) != digest:
-            raise OpeningRefused(f"{name}: development crop differs from its manifest")
+        data = (out / name).read_bytes() if (out / name).is_file() else None
+        if data is None or opening.sha_bytes(data) != digest:
+            raise OpeningRefused(f"{name}: development crop missing or not that of its pinned manifest")
         return data
 
     return opening.sat_records({n: entries[n] for n in names}, load)
@@ -194,6 +197,7 @@ def _sat_dev(paths: Paths, period: Period) -> dict:
 
 def prepare(paths: Paths, frozen: dict, period: Period, hooks: Hooks) -> Inputs:
     """Resolve and read every input that is not closed, so that a missing one fails before the reservation."""
+    opening.check_wind_events(paths, frozen)  # before any event is used
     reader = DevelopmentMetar(paths.data_dir, paths.allowlist)
     start = t0_grid(period)[0] - pd.Timedelta(days=1)
     development = {}
@@ -208,7 +212,7 @@ def prepare(paths: Paths, frozen: dict, period: Period, hooks: Hooks) -> Inputs:
     return Inputs(
         paths, frozen, period, daily, hooks.elevations(), load_references(paths, frozen),
         resolve(frozen["predictor"])(frozen, paths.file), development,
-        _sat_dev(paths, period) if satellite else {},
+        _sat_dev(paths, period, frozen) if satellite else {},
     )
 
 
