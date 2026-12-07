@@ -24,8 +24,8 @@
 
   /**
    * The line of one airport and hazard as seen at ``now`` (ms): the nowcast points, the daily points that are drawn (after the splice
-   * at t0+6 h; all of them when the emission is older than 90 min) and the stops of the slider (every time drawn, with a value or not,
-   * from the hour of the clock).
+   * at t0+6 h; all of them when the emission is older than 90 min) and the stops of the slider: every whole hour from that of the
+   * clock to the end of the daily run (of the nowcast, if it goes further), with a value or not.
    */
   function line(payload, icao, risk, now) {
     const t0 = Date.parse(payload.t0);
@@ -42,12 +42,16 @@
     const all = src ? src.hours.map((iso, i) => { const t = Date.parse(iso); return { t, p: src.series[icao][risk][i], past: t < now }; }) : [];
     const daily = all.filter((x) => dim || x.t > splice);
     const end = Math.max(splice, all.length ? all[all.length - 1].t : splice);
-    const stops = [...new Set([...nowcast, ...daily].map((x) => x.t))].filter((t) => t >= floorHour(now)).sort((a, b) => a - b);
+    const stops = [];
+    for (let t = floorHour(now); t <= floorHour(end); t += HOUR) stops.push(t);
     return { t0, age, level, dim, splice, end, now, nowcast, daily, stops, run: src ? src.runs[risk] : null };
   }
 
   /** The stop shown: the one asked for if the slider still has it, else the first (the hour of the clock). */
   const stopAt = (model, at) => (model.stops.includes(at) ? at : model.stops.length ? model.stops[0] : null);
+
+  /** What the position of the hour ``at`` holds: the nowcast point inside that hour, with its own time, and the daily point of the hour. */
+  const valuesAt = (model, at) => ({ nowcast: model.nowcast.find((x) => floorHour(x.t) === at) || null, daily: model.daily.find((x) => x.t === at) || null });
 
   /** Runs of consecutive hours with a value: a null or a missing hour ends a run (nothing is bridged). */
   function segments(points) {
@@ -84,7 +88,7 @@
     };
   }
 
-  const nowcast = (AWR.nowcast = { freshness, line, stopAt, segments, reloader, stamp, stampMs });
+  const nowcast = (AWR.nowcast = { freshness, line, stopAt, valuesAt, segments, reloader, stamp, stampMs });
 
   if (typeof document === 'undefined') {
     if (typeof module !== 'undefined' && module.exports) module.exports = nowcast;
@@ -197,10 +201,11 @@
     const row = (label, point) => {
       if (!point) return null;
       const cls = AWR.sem(point.p);
-      return h('p', { class: 'nc-value' }, h('span', { class: `tile small ${point.p === null ? 'nodata' : 'sem-' + cls}` }, h('span', { html: AWR.shapeSvg(cls, 12) }), h('b', { text: pct(point.p) })), h('span', { text: label }));
+      return h('p', { class: 'nc-value' }, h('span', { class: `tile small ${point.p === null ? 'nodata' : 'sem-' + cls}` }, h('span', { html: AWR.shapeSvg(cls, 12) }), h('b', { text: pct(point.p) })),
+        h('span', { text: `${label} · ${clock(point.t)} UTC` }), point.past ? h('span', { class: 'nc-pasttag', text: t('nowcast.past') }) : null);
     };
-    return [h('p', {}, h('b', { text: when(at) + ' UTC' }), at < model.now ? h('span', { class: 'nc-pasttag', text: t('nowcast.past') }) : null),
-      row(t('nowcast.part.nowcast'), model.nowcast.find((x) => x.t === at)), row(t('nowcast.part.daily'), model.daily.find((x) => x.t === at))];
+    const values = valuesAt(model, at);
+    return [h('p', {}, h('b', { text: when(at) + ' UTC' })), row(t('nowcast.part.nowcast'), values.nowcast), row(t('nowcast.part.daily'), values.daily)];
   }
 
   /** The slider moved: only the cursor and the readout change, so that a drag goes on. */

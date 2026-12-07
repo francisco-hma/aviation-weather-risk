@@ -55,13 +55,35 @@ test('the slider starts at the hour of the browser clock and past hours are mark
   const p = payload('2027-01-12T09:20:00Z');
   const m = nc.line(p, 'LEBL', 'wind', ms('2027-01-12T10:40:00Z'));
   assert.deepEqual(m.nowcast.map((x) => x.past), [true, false, false, false, false, false]);
-  assert.equal(hm(m.stops[0]), '10:20'); // the first point at or after 10:00, the hour of the clock
-  assert.ok(m.stops.every((t) => t >= ms('2027-01-12T10:00:00Z')));
+  assert.equal(iso(m.stops[0]), '2027-01-12T10:00:00Z'); // the hour of the clock
   assert.equal(m.stops[m.stops.length - 1], m.end);
   assert.equal(nc.stopAt(m, null), m.stops[0]);
   assert.equal(nc.stopAt(m, m.stops[3]), m.stops[3]);
   assert.equal(nc.stopAt(m, ms('2027-01-12T01:00:00Z')), m.stops[0]); // a stored hour that has gone by
 });
+
+for (const [minute, clock, first, past] of [['20', '22:40', '22:20', true], ['50', '22:40', '22:50', false]]) {
+  test(`emission at minute ${minute}: hourly positions from the hour of the clock to the end of the daily run`, () => {
+    const p = payload(`2027-01-12T21:${minute}:00Z`, { hours: 30 });
+    const m = nc.line(p, 'LEBL', 'wind', ms(`2027-01-12T${clock}:00Z`));
+    assert.equal(iso(m.stops[0]), '2027-01-12T22:00:00Z');
+    assert.equal(nc.stopAt(m, null), m.stops[0]);
+    assert.equal(iso(m.stops[m.stops.length - 1]), p.line.hours[p.line.hours.length - 1]);
+    assert.ok(m.stops.every((t, i) => t % HOUR === 0 && (i === 0 || t - m.stops[i - 1] === HOUR)));
+    // the nowcast keeps its absolute time inside the hour of the position
+    const at = nc.valuesAt(m, m.stops[0]);
+    assert.equal(hm(at.nowcast.t), first);
+    assert.equal(at.nowcast.past, past);
+    assert.equal(at.daily, null); // before the splice the daily model is not drawn
+    // t0+6 h is in the position of its hour, and the daily model starts in the next one
+    const sixth = nc.valuesAt(m, ms('2027-01-13T03:00:00Z'));
+    assert.equal(hm(sixth.nowcast.t), `03:${minute}`);
+    assert.equal(sixth.daily, null);
+    const after = nc.valuesAt(m, ms('2027-01-13T04:00:00Z'));
+    assert.equal(after.nowcast, null);
+    assert.equal(after.daily.p, 0.05);
+  });
+}
 
 test('an emission 5 h old: mostly past, red, dimmed, and the daily model is under it', () => {
   const p = payload('2027-01-12T09:20:00Z');
@@ -71,7 +93,9 @@ test('an emission 5 h old: mostly past, red, dimmed, and the daily model is unde
   assert.deepEqual(m.nowcast.map((x) => x.past), [true, true, true, true, false, false]);
   assert.equal(hm(m.daily[0].t), '09:00');
   assert.ok(m.daily.some((x) => x.t < m.splice));
-  assert.ok(m.stops.includes(ms('2027-01-12T15:00:00Z')) && m.stops.includes(ms('2027-01-12T15:20:00Z')));
+  const both = nc.valuesAt(m, ms('2027-01-12T15:00:00Z'));
+  assert.equal(hm(both.nowcast.t), '15:20');
+  assert.equal(hm(both.daily.t), '15:00');
   // the two parts keep their own values: no blend
   assert.ok(m.nowcast.every((x) => x.p === 0.2) && m.daily.every((x) => x.p === 0.05));
 });
@@ -86,7 +110,8 @@ test('across midnight the hours stay absolute and in order', () => {
   const p = payload('2027-01-12T21:20:00Z');
   const m = nc.line(p, 'LEBL', 'fog', ms('2027-01-12T22:40:00Z'));
   assert.equal(iso(m.nowcast[2].t), '2027-01-13T00:20:00Z');
-  assert.equal(iso(m.stops[0]), '2027-01-12T22:20:00Z');
+  assert.equal(iso(m.stops[0]), '2027-01-12T22:00:00Z');
+  assert.equal(iso(nc.valuesAt(m, ms('2027-01-13T00:00:00Z')).nowcast.t), '2027-01-13T00:20:00Z');
   assert.ok(m.stops.every((t, i) => i === 0 || t > m.stops[i - 1]));
   assert.equal(nc.segments(m.nowcast).length, 1);
 });
@@ -110,6 +135,7 @@ test('fog by day: the hours with no value are gaps, never bridged', () => {
     assert.ok(run.every((x, i) => i === 0 || x.t - run[i - 1].t === HOUR));
   }
   assert.ok(m.stops.includes(ms('2027-01-12T18:00:00Z'))); // the gap is an hour of the slider, with no value
+  assert.equal(nc.valuesAt(m, ms('2027-01-12T18:00:00Z')).daily.p, null);
 });
 
 test('a missing lead is a gap of the nowcast and the daily model does not fill it', () => {
@@ -127,6 +153,7 @@ test('without a daily line there is only the nowcast', () => {
   assert.deepEqual(m.daily, []);
   assert.equal(m.run, null);
   assert.equal(hm(m.end), '15:20');
+  assert.equal(hm(m.stops[m.stops.length - 1]), '15:00');
 });
 
 // --------------------------------------------------------------------------- reload (plan 8.3)

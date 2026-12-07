@@ -108,7 +108,10 @@ def dump(web, fragment, profile):
 def test_the_tab_opens_from_disk_with_its_blocks_and_labels(web, emission, tmp_path, lang):
     obj, js = latest_js(emission, 20)
     put(web, emission, js)
+    before = pd.Timestamp.now(tz="UTC")
     dom, text = dump(web, f"s=nowcast&ap=LEBL&l={lang}", tmp_path / "chrome")
+    shown = re.search(r'class="nc-readout"[^>]*><p><b>[^<]*?(\d\d:\d\d) UTC', dom)[1]
+    assert shown in {f"{t:%H}:00" for t in (before, pd.Timestamp.now(tz="UTC"))}  # it starts at the hour of the clock
     words = i18n.load(lang)
     for key in ("tab.nowcast", "nowcast.label.research", "nowcast.label.pending", "nowcast.label.daily",
                 "nowcast.label.l2", "nowcast.label.view_only", "nowcast.sat_ok"):
