@@ -22,7 +22,7 @@ Files, under ``live`` (``$AWR_DATA_DIR/phase8/live``): ``state.json`` (verified 
   takes this name only once its manifest is published (a run that dies in between is finished by the next one);
 * ``missed/YYYYMMDD/HHMM.json``: one lost slot.
 
-``.pending/``, ``.lock``, ``.handoff.json`` and ``*.tmp`` are never part of the evidence.  Every manifest and missed entry holds the path
+``.pending/``, ``.lock``, ``.handoff.*`` and ``*.tmp`` are never part of the evidence.  Every manifest and missed entry holds the path
 and SHA-256 of the previous one (:func:`walk_chain`).
 
 What T12b plugs in: a :class:`Sources` with the real requests, and a step after :func:`run_once` returns (the lock is
@@ -283,10 +283,18 @@ def _handed(repo: Path) -> str:
 
 
 def acknowledge(repo: Path, records: tuple[Path, ...]) -> None:
-    """The step after the run has processed ``Result.handoff``: those records are not offered again."""
-    if records:
-        last = max(_key_of(Path(path).relative_to(repo).as_posix()) for path in records)
-        _write(Path(repo) / ".handoff.json", _bytes({"last": max(last, _handed(Path(repo)))}))
+    """The step after the run has processed ``Result.handoff``: those records are not offered again.
+
+    The mark only moves forward: read and publication happen under its own lock, not the repository one, which an
+    emission must never find taken by an acknowledgement.
+    """
+    if not records:
+        return
+    repo = Path(repo)
+    last = max(_key_of(Path(path).relative_to(repo).as_posix()) for path in records)
+    with open(repo / ".handoff.lock", "w") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)  # held for one read and one write; closing the file releases it
+        _write(repo / ".handoff.json", _bytes({"last": max(last, _handed(repo))}))
 
 
 def code_sha256(root: Path = REPO_ROOT) -> str:

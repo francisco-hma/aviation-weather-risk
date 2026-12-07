@@ -816,3 +816,33 @@ def test_a_taf_capture_counts_only_if_retrieved_in_the_35_minutes_up_to_the_cut(
     clock.now = at(T0 + HALF)
     assert live.run_once(emit).status == "emitted"
     assert (artifact.batches[-1].taf == "TAF") is used
+
+
+def test_an_old_acknowledge_resumed_late_never_moves_the_mark_back(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    old, new = (repo / f"manifest/20270112/{name}.json" for name in ("0920", "0950"))
+    repo.mkdir()
+    paused, resume = threading.Event(), threading.Event()
+    read_mark = live._handed
+
+    def suspended(path):
+        mark = read_mark(path)
+        if threading.current_thread().name == "old":  # between its read and its write
+            paused.set()
+            assert resume.wait(30)
+        return mark
+
+    monkeypatch.setattr(live, "_handed", suspended)
+    first = threading.Thread(target=live.acknowledge, args=(repo, (old,)), name="old")
+    second = threading.Thread(target=live.acknowledge, args=(repo, (new,)), name="new")
+    first.start()
+    try:
+        assert paused.wait(30)
+        second.start()
+        second.join(1)  # publishes now if nothing excludes it; otherwise it waits for the old one
+    finally:
+        resume.set()
+        first.join(30)
+        second.join(30)
+    assert not first.is_alive() and not second.is_alive()
+    assert read(repo / ".handoff.json") == {"last": "20270112T0950"}
