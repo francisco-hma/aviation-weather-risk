@@ -73,6 +73,9 @@ REFS_MANIFEST_KEY = f"{REFS_DIR}/manifest.json"
 ARTEFACTS_KEY = "results/phase8/artefacts.json"
 ARTEFACTS_SCHEMA = "awr-phase8-artefacts-v1"
 FOG_A0_KEY = "results/phase8/g0/fog_a0.json"  # the record that identifies the causal A0 fog of development
+# Data behind the airport points of the solar calculation and the elevations of the satellite features
+AIP_KEY = "awr/data/runways_spain.json"
+ETOPO_KEY = "$AWR_DATA_DIR/static/etopo/etopo2022_60s_panel_domain.npz"
 COMPONENTS = {"a": (), "b": ("b",), "c": ("c",), "d": ("d",), "e": ("b", "c", "d")}  # rungs fitted for N*
 REFERENCE_KEYS = {name: f"{REFS_DIR}/{name}.{'json' if name == 'maps' else 'csv'}" for name in REFERENCES}
 # model id -> variant of the fit inventory (protocol 8.4)
@@ -82,7 +85,7 @@ _CODE_KEY = re.compile(rf"requirements-lock\.txt|(awr|scripts)(/{_SEGMENT})+\.py
 _MODEL_KEY = re.compile(rf"(results/phase8/models|\$AWR_DATA_DIR/phase8/(models|dev))(/{_SEGMENT})+")
 _SAT_KEY = re.compile(r"\$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/\d{4}-\d{2}\.jsonl")
 _FIXED_KEYS = frozenset({ANNEX_KEY, INVENTORY_KEY, ARTEFACTS_KEY, REFS_MANIFEST_KEY, FOG_A0_KEY,
-                         *REFERENCE_KEYS.values()})
+                         AIP_KEY, ETOPO_KEY, *REFERENCE_KEYS.values()})
 _ENTRY = re.compile(r"(awr|scripts)(\.[A-Za-z_]\w*)+:[A-Za-z_]\w*")
 
 
@@ -270,7 +273,8 @@ def check_frozen(paths: Paths) -> tuple[dict, bytes]:
 
     Keys beyond those of :func:`pins`: ``mode`` ("final" in the real layout, "synthetic" elsewhere); ``files``
     (key -> SHA-256), which must hold the G0 annex, ``fit_inventory.csv``, ``artefacts.json`` (see
-    :func:`_check_artefacts`), the manifest of the references and the record of the causal A0 fog;
+    :func:`_check_artefacts`), the manifest of the references, the record of the causal A0 fog and the AIP runway
+    file and ETOPO subset (:data:`AIP_KEY`, :data:`ETOPO_KEY`);
     ``n_star_rung`` and ``rival`` per hazard; ``models`` {hazard: {model id: [file keys]}}; ``references``
     {climatology, persistence, maps: file key}; ``predictor`` "module:factory"; ``satellite``
     {"branch": "none"} or {"branch", "factory": "module:factory", "slot_anchor"}.
@@ -310,7 +314,7 @@ def check_frozen(paths: Paths) -> tuple[dict, bytes]:
         files = frozen["files"]
         bad += [f"file {key}" for key, digest in files.items()
                 if not paths.file(key).is_file() or sha(paths.file(key)) != digest]
-        used = [ANNEX_KEY, INVENTORY_KEY, ARTEFACTS_KEY, REFS_MANIFEST_KEY, FOG_A0_KEY]
+        used = [ANNEX_KEY, INVENTORY_KEY, ARTEFACTS_KEY, REFS_MANIFEST_KEY, FOG_A0_KEY, AIP_KEY, ETOPO_KEY]
         for hazard, ids in MODEL_IDS.items():
             models = frozen["models"].get(hazard, {})
             if frozen["n_star_rung"].get(hazard) not in tuple("abcde"):

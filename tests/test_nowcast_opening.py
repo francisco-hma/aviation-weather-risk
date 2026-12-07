@@ -17,6 +17,8 @@ import pandas as pd
 import pytest
 
 from awr import custody as phase7
+from awr import g0_audit
+from awr.config import DATA_DIR
 from awr.custody import PHASE7_AIRPORTS, PROSPECTIVE_ONLY
 from awr.nowcast import features as ft
 from awr.nowcast import opening, refs, sat_extract
@@ -25,6 +27,7 @@ from awr.nowcast.labels import report_events, wind_event, window_labels
 from awr.nowcast.metar_text import from_iem
 from awr.nowcast.sat_latency import SCAN
 from awr.nowcast.tramo import Case, assign_tramo
+from awr.panel import terrain
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("phase8_open_test", ROOT / "scripts/phase8_open_test.py")
@@ -190,7 +193,7 @@ class World:
         models = {h: {name: [_weights(h, name)] for name in ids} for h, ids in opening.MODEL_IDS.items()}
         keys = [*references.values(), opening.REFS_MANIFEST_KEY, opening.ANNEX_KEY, opening.INVENTORY_KEY,
                 opening.ARTEFACTS_KEY, opening.FOG_A0_KEY,
-                *(k for by_model in models.values() for ks in by_model.values() for k in ks)]
+                opening.AIP_KEY, opening.ETOPO_KEY, *(k for by_model in models.values() for ks in by_model.values() for k in ks)]
         files = {key: _digest(self.paths.file(key)) for key in keys}
         self.freeze(**opening.pins(self.paths, (ENTRY,)), mode="synthetic", files=files,
                     n_star_rung={"wind": "c", "fog": "b"}, rival={"wind": "D_B", "fog": "D_B"}, models=models,
@@ -240,6 +243,10 @@ def template(tmp_path_factory):
     (repo / opening.ARTEFACTS_KEY).write_text(json.dumps(_artefacts(repo)))
     (repo / opening.ANNEX_KEY).write_text(json.dumps(_annex()))
     (repo / opening.FOG_A0_KEY).write_text(json.dumps({"output_sha256": "0" * 64}))
+    etopo = data / opening.ETOPO_KEY.removeprefix("$AWR_DATA_DIR/")
+    for path, content in ((repo / opening.AIP_KEY, b"synthetic runways"), (etopo, b"synthetic relief")):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
     _inventory().to_csv(repo / opening.INVENTORY_KEY, index=False)
     allowed, closed = {}, {}
     for site in PHASE7_AIRPORTS:
@@ -1160,5 +1167,26 @@ def test_the_record_that_identifies_the_fog_a0_output_is_pinned(w):
     _refused(w, "fog_a0.json")
     files = json.loads(w.paths.frozen.read_text())["files"]
     w.freeze(files={k: v for k, v in files.items() if k != opening.FOG_A0_KEY})
+    w.gates()
+    _refused(w, "not pinned")
+
+
+def test_the_files_of_the_elevations_are_those_the_features_read():
+    assert opening.AIP_KEY == "awr/data/runways_spain.json"
+    assert ROOT / opening.AIP_KEY == g0_audit.RUNWAYS_JSON and (ROOT / opening.AIP_KEY).is_file()
+    assert opening.ETOPO_KEY == "$AWR_DATA_DIR/" + (terrain.ETOPO_DIR / terrain.NPZ_NAME).relative_to(DATA_DIR).as_posix()
+
+
+@pytest.mark.parametrize("key", [opening.AIP_KEY, opening.ETOPO_KEY])
+def test_a_changed_airport_input_after_g3_stops_the_opening(w, key):
+    w.gates()
+    w.paths.file(key).write_bytes(b"changed after the freeze")
+    _refused(w, key.rsplit("/", 1)[1])
+
+
+@pytest.mark.parametrize("key", [opening.AIP_KEY, opening.ETOPO_KEY])
+def test_the_freeze_needs_the_airport_inputs(w, key):
+    files = json.loads(w.paths.frozen.read_text())["files"]
+    w.freeze(files={k: v for k, v in files.items() if k != key})
     w.gates()
     _refused(w, "not pinned")

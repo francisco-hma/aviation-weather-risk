@@ -1,8 +1,11 @@
 """Live emission without network (T12a): synthetic reports, a fake artefact, a clock under the test's control."""
+import errno
 import hashlib
 import importlib.util
 import json
+import os
 import subprocess
+import sys
 import threading
 import time
 from datetime import datetime, timedelta
@@ -964,6 +967,31 @@ def test_a_publication_thread_that_cannot_start_is_recorded(tmp_path, monkeypatc
     assert script.main(argv, now=Clock(at(T0))) == 0
     assert last_run(tmp_path)["panel_error"] == "RuntimeError: can't start new thread"
     assert handed(tmp_path) == "20270112T0920"
+
+
+@pytest.mark.parametrize("number", [errno.ENOSPC, errno.EPIPE])
+def test_an_output_that_cannot_be_written_does_not_keep_the_emission_from_its_stamps(tmp_path, monkeypatch, number):
+    order = []
+
+    class Broken:
+        closed = False
+
+        def write(self, text):
+            order.append("stdout")
+            raise OSError(number, os.strerror(number))
+
+        def flush(self):
+            pass
+
+        def close(self):
+            self.closed = True  # so that the interpreter does not try to flush it again on its way out
+
+    script, argv = emission_script(tmp_path, monkeypatch, lambda result: order.append("stamp"))
+    broken = Broken()
+    monkeypatch.setattr(sys, "stdout", broken)
+    assert script.main(argv, now=Clock(at(T0))) == 0
+    assert order[:2] == ["stamp", "stdout"] and broken.closed and handed(tmp_path) == "20270112T0920"
+    assert last_run(tmp_path)["after_ok"] and last_run(tmp_path)["panel"] == "published"
 
 
 def test_free_resources_reads_this_machine(tmp_path):

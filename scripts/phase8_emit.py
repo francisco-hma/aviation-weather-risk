@@ -72,9 +72,17 @@ def load(spec: str) -> Callable:
     return getattr(importlib.import_module(module), name)
 
 
+def say(message: str, stream) -> None:
+    """A line of output is telemetry: it never changes the outcome of the run (no space left, a broken pipe)."""
+    try:
+        print(message, file=stream, flush=True)
+    except Exception:  # noqa: BLE001
+        with contextlib.suppress(Exception):
+            stream.close()  # or the interpreter fails to flush it on its way out and changes the exit code
+
+
 def warn(message: str) -> None:
-    with contextlib.suppress(Exception):  # stderr is a file too: nothing here may change the outcome
-        print(message, file=sys.stderr)
+    say(message, sys.stderr)
 
 
 def publish_panel(repo: Path, live_root: Path, panel_root: Path, config: Path | None,
@@ -143,15 +151,16 @@ def main(argv: Sequence[str] | None = None, now: Callable[[], pd.Timestamp] | No
     )
     after = load(args.after) if args.after else None
     result = live.run_once(emitter)
-    print(json.dumps({"status": result.status, "slot": result.slot, "cause": result.cause,
-                      "records": [str(path) for path in result.records], "unacknowledged": len(result.handoff)}))
     after_ok = False
     try:
         if after:
             after(result, **({"cfg": nc.Config.load(args.config)} if args.config else {}))
             live.acknowledge(emitter.paths.repo, result.handoff)
         after_ok = True
-    finally:
+    finally:  # nothing is written out before the step and its acknowledgement
+        say(json.dumps({"status": result.status, "slot": result.slot, "cause": result.cause,
+                        "records": [str(path) for path in result.records], "unacknowledged": len(result.handoff)}),
+            sys.stdout)
         panel = (None, None)
         if after and args.panel_root:
             panel = publish_panel(emitter.paths.repo, emitter.paths.live, args.panel_root, args.config,
