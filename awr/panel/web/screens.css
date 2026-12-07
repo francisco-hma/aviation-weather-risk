@@ -208,3 +208,25 @@ body.nc-open .sliderbar { display: none; }
 .nc-features { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 2px var(--sp-4); font: 400 var(--fs-xs) var(--font-mono); }
 .nc-features div { display: flex; justify-content: space-between; gap: var(--sp-3); border-bottom: 1px solid var(--line); }
 .nc-features dd { margin: 0; }
+
+/* ---------------------------------------------------------------- phase 8: verification of 0-6 h (nowverif.js) */
+.nv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--sp-4); }
+.nv-fig { margin: 0; }
+.nv-chart { width: 100%; height: auto; }
+.nv-scroll { overflow-x: auto; max-width: 100%; }
+.nv-chart .nv-line { fill: none; stroke-width: 1.8; }
+.nv-chart .nv-cross { stroke: var(--text-muted); stroke-width: 1.2; stroke-dasharray: 2 3; }
+.nv-line.nv-N { stroke: var(--accent); stroke-width: 2.8; }
+.nv-line.nv-N_noL2 { stroke: var(--accent); stroke-dasharray: 6 4; }
+.nv-line.nv-D_B { stroke: var(--text); }
+.nv-line.nv-D_A0 { stroke: var(--text); stroke-dasharray: 6 4; }
+.nv-line.nv-P { stroke: var(--text-muted); stroke-dasharray: 2 3; }
+.nv-dot.nv-N, .nv-dot.nv-N_noL2 { fill: var(--accent); }
+.nv-dot.nv-D_B, .nv-dot.nv-D_A0 { fill: var(--text); }
+.nv-dot.nv-P { fill: var(--text-muted); }
+.nv-legend { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin: var(--sp-1) 0; }
+.nv-key { display: inline-block; width: 18px; border-top: 2px solid var(--text); vertical-align: middle; }
+.nv-key.nv-N { border-top: 3px solid var(--accent); }
+.nv-key.nv-N_noL2 { border-top: 2px dashed var(--accent); }
+.nv-key.nv-D_A0 { border-top-style: dashed; }
+.nv-key.nv-P { border-top: 2px dotted var(--text-muted); }
