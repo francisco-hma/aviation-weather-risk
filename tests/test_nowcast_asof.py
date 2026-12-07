@@ -4,7 +4,15 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from awr.nowcast.asof import AsofReader, DailyBracket, DailyRun, SatellitePair, SlotCalendar
+from awr.nowcast.asof import (
+    LAT_METAR,
+    LAT_SAT,
+    AsofReader,
+    DailyBracket,
+    DailyRun,
+    SatellitePair,
+    SlotCalendar,
+)
 from awr.nowcast.tramo import Case, assign_tramo, utc
 
 
@@ -139,3 +147,18 @@ def test_a_cut_between_slots_never_returns_a_later_scan(monkeypatch):
     # The reader checks causality itself, whatever the calendar answers.
     monkeypatch.setattr(SlotCalendar, "latest_end", lambda self, limit: later.scan_end)
     assert reader.satellite_at(case, [later]) is None
+
+
+def test_latencies_are_the_fixed_ones_and_doubled_only_in_the_archive_stress():
+    """Amendment A1.1: 10 and 20 min; any other pair is refused, whatever a logger measured."""
+    minutes = lambda value: pd.Timedelta(minutes=value)  # noqa: E731
+    assert (LAT_METAR, LAT_SAT) == (minutes(10), minutes(20))
+    for metar, sat in ((15, 20), (10, 25), (10, 15), (5, 20), (20, 40)):
+        with pytest.raises(ValueError, match="fixed"):
+            AsofReader(lat_metar=minutes(metar), lat_sat=minutes(sat), live=False)
+    stress = AsofReader(lat_metar=minutes(20), lat_sat=minutes(40), live=False, stress=True)
+    assert (stress.lat_metar, stress.lat_sat) == (minutes(20), minutes(40))
+    with pytest.raises(ValueError, match="fixed"):
+        AsofReader(lat_metar=minutes(10), lat_sat=minutes(20), live=False, stress=True)
+    with pytest.raises(ValueError, match="stress"):
+        AsofReader(lat_metar=minutes(20), lat_sat=minutes(40), live=True, stress=True)

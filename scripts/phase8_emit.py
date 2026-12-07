@@ -6,8 +6,8 @@
 ``--artifact`` and ``--sources`` name zero-argument factories of ``awr.nowcast.live.Artifact`` (T10) and
 ``awr.nowcast.live.Sources`` (T12b).  ``--after module:function`` is called with the ``Result`` once the lock is
 released (T12b: stamps, daily index, push).  It processes ``Result.handoff``; only if it returns are those records
-acknowledged, otherwise the next run offers them again.  The latencies and ``--sat-anchor`` (the scan end of one
-satellite slot; without it there is no satellite) are those frozen at G0.
+acknowledged, otherwise the next run offers them again.  The latencies are those of amendment A1.1 (any other value is
+refused); ``--sat-anchor`` is the scan end of one satellite slot (without it there is no satellite).
 
 Every run adds one line to ``<live>/runs.jsonl`` (seconds from start to the end of ``--after``, peak RSS, swap and
 free disk): the budgets of protocol 15.1, measured in the rehearsal.

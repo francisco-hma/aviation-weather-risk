@@ -18,7 +18,7 @@ from awr import crosswind_spain
 from awr import receipts as rc
 from awr.config import DATA_DIR
 from awr.custody import PHASE7_AIRPORTS, PROSPECTIVE_ONLY
-from awr.nowcast.asof import DAILY_DELAY, AsofReader, DailyRun
+from awr.nowcast.asof import DAILY_DELAY, LAT_METAR, LAT_SAT, AsofReader, DailyRun
 from awr.nowcast.labels import wind_event
 from awr.nowcast.tramo import CUT_DELAY, Case, utc
 
@@ -158,7 +158,7 @@ def _scored(cases: list[Case], risk: str, site: str) -> list[Case]:
 def live_coverage(start, end, repo: Path = RECEIPTS_REPO, stamp=sealed_time) -> pd.DataFrame:
     """Share of the scheduled cases that had a daily value at their cut, by airport, risk and series."""
     # The METAR and satellite latencies play no part in the daily input: the phase 8 floors are enough.
-    reader = AsofReader(live=True, lat_metar=pd.Timedelta(minutes=10), lat_sat=pd.Timedelta(minutes=20))
+    reader = AsofReader(live=True, lat_metar=LAT_METAR, lat_sat=LAT_SAT)
     cases, rows = emissions(start, end), []
     for risk in ("wind", "fog"):
         runs: dict[pd.Timestamp, LiveRun | None] = {}
