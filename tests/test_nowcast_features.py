@@ -1,16 +1,20 @@
 import importlib.util
+import io
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 from scipy.special import logit
 
 from awr.nowcast import features, live_daily
 from awr.nowcast.asof import AsofReader, SatellitePair, SlotCalendar
-from awr.nowcast.features import emission_features, metar_features
-from awr.nowcast.metar_text import Report, from_awc, from_iem
+from awr.nowcast.features import emission_features, metar_block, metar_features
+from awr.nowcast.metar_text import Report, from_awc, from_iem, label_versions
 from awr.nowcast.tramo import Case, utc
 
 SITE = "LEBL"
@@ -144,7 +148,7 @@ def test_a_full_synthetic_day_gives_the_same_features_in_the_archive_and_live(tm
         cutoff = t0 - pd.Timedelta(minutes=8)
         a = _emit(history, t0, _hist(times, body), _hist_runs(rows, cutoff), _pairs(live=False))
         b = _emit(realtime, t0, _live(times, body), live_runs(cutoff), _pairs(live=True))
-        assert a.has_metar and b.has_metar
+        assert a.usable == b.usable == {"wind": True, "fog": True}
         _same(a.features, b.features)
         assert list(a.features) == list(features.FEATURE_COLUMNS)
         assert a.features["sat_missing"] == 0
@@ -209,7 +213,7 @@ def test_speci_after_the_cut_enters_nothing_and_after_t0_is_a_label():
     assert after["y_v800_k2"] == 0
 
 
-def test_cached_decoding_gives_the_same_metar_block_with_a_metar_and_a_speci_at_one_time():
+def test_cached_decoding_gives_the_same_metar_block():
     times, body = _metar_day()
     reports = _hist(times, body)
     twin = Report(SITE, times[30], f"SPECI {SITE} {times[30]:%d%H%M}Z 33025G40KT 0200 R24L/0300 FG VV002 12/12 Q1001")
@@ -219,7 +223,9 @@ def test_cached_decoding_gives_the_same_metar_block_with_a_metar_and_a_speci_at_
     for t0 in ISSUES:
         case = Case(t0, 1)
         inputs = reader.select(case, station=SITE, risk="wind", event="aip_lebl_dia", versions=reports)
-        _same(metar_features(SITE, case, inputs), metar_features(SITE, case, inputs, values=cache))
+        plain, cached = metar_block(SITE, case, inputs), metar_block(SITE, case, inputs, values=cache)
+        _same(plain[0], cached[0])
+        assert plain[1] == cached[1]
 
 
 def test_metar_block_values_and_fixed_columns_across_runway_sets():
@@ -231,7 +237,7 @@ def test_metar_block_values_and_fixed_columns_across_runway_sets():
         body[-1] = f"{station} {times[-1]:%d%H%M}Z 24215G25KT 0600 R24/0900 FG VV002 08/07 Q1008"
         reports = list(from_iem(station, pd.DataFrame({"valid": times, "metar": body})))
         case = Case(t0, 1)
-        block = metar_features(station, case, reader.select(case, station=station, risk="fog", event="v800",
+        block, _ = metar_block(station, case, reader.select(case, station=station, risk="fog", event="v800",
                                                             versions=reports))
         assert list(block) == list(features.METAR_COLUMNS)
         assert np.isfinite(block[f"crosswind_kt_{ends}"])
@@ -247,7 +253,7 @@ def test_without_a_report_in_the_two_hours_the_metar_block_is_absent():
     old = list(from_iem(SITE, pd.DataFrame({"valid": [t0 - pd.Timedelta(hours=3)],
                                             "metar": [f"{SITE} 120320Z 27003KT 9999 12/07 Q1010"]})))
     out = _emit(reader, t0, old, {"wind": None, "fog": None}, [])
-    assert not out.has_metar
+    assert out.usable == {"wind": False, "fog": False}
     assert all(np.isnan(out.features[name]) for name in features.METAR_COLUMNS)
     assert np.isfinite(out.features["sun_elev_k6_deg"]) and out.features["sat_missing"] == 1
 
@@ -264,26 +270,59 @@ def test_daily_logit_is_clipped_and_taken_at_the_valid_time_of_each_lead():
     assert out.features["a0_fog_missing_k1"] == 1
 
 
-def test_satellite_block_uses_only_the_slots_given_by_the_reader():
-    history, realtime = _readers()
+def _late_pairs(kind, end, t0):
+    """Live pairs whose slot ``end`` is unusable for one reason only."""
+    cutoff = t0 - pd.Timedelta(minutes=8)
+    out = []
+    for pair in _pairs(live=True):
+        if pair.scan_end == end:
+            if kind == "absent":
+                continue
+            change = {
+                "no_clm": {"clm": None}, "no_cth": {"cth": None},
+                "published_late": {"cth_published_at": cutoff + pd.Timedelta(seconds=1)},
+                "downloaded_late": {"downloaded_at": t0},
+            }[kind]
+            pair = replace(pair, **change)
+        out.append(pair)
+    return out
+
+
+@pytest.mark.parametrize("kind", ["absent", "no_clm", "no_cth", "published_late", "downloaded_late"])
+def test_the_most_recent_usable_pair_is_taken_and_its_trends_use_its_own_slots(kind):
+    _, realtime = _readers()
     t0 = utc("2024-06-12 06:20Z")
-    end = utc("2024-06-12 05:42Z")  # the latest slot with end + 20 min <= t_cut (06:12)
+    end = utc("2024-06-12 05:42Z")  # the latest slot with end + 20 min <= t_cut (06:12); its value is 23
     none = {"wind": None, "fog": None}
-    full = _emit(history, t0, [], none, _pairs(live=False)).features
-    assert full["sat_missing"] == 0 and full["d30_cth_min_r1"] == 1 and full["d60_cloud_frac_r3"] == 2
+    base = _emit(realtime, t0, [], none, _pairs(live=True))
+    assert base.certificate["sat_slot_end"] == end and base.features["clm_px"] == 23
 
-    gap = _emit(history, t0, [], none, _pairs(live=False, drop={end - pd.Timedelta(minutes=30)})).features
-    assert np.isnan(gap["d30_cth_min_r1"]) and gap["d60_cth_min_r1"] == 2  # never replaced by another slot
+    out = _emit(realtime, t0, [], none, _late_pairs(kind, end, t0))
+    assert out.features["sat_missing"] == 0 and out.features["clm_px"] == 22
+    assert out.certificate["sat_slot_end"] == end - pd.Timedelta(minutes=30)
+    assert out.features["d30_cth_min_r1"] == 1 and out.features["d60_cth_min_r1"] == 2
 
-    lost = _emit(history, t0, [], none, _pairs(live=False, drop={end})).features
-    assert lost["sat_missing"] == 1
-    assert all(np.isnan(lost[n]) for n in features.SATELLITE_COLUMNS if n != "sat_missing")
+    # the same defect 30 min before the slot in use: its trend is absent, never taken from another slot
+    gap = _emit(realtime, t0, [], none, _late_pairs(kind, end - pd.Timedelta(minutes=30), t0)).features
+    assert gap["clm_px"] == 23
+    assert np.isnan(gap["d30_cth_min_r1"])
+    assert gap["d60_cth_min_r1"] == 2
 
-    pairs = _pairs(live=True)
-    late = [SatellitePair(p.scan_end, p.clm, p.cth, t0, t0, t0) if p.scan_end == end - pd.Timedelta(minutes=60) else p
-            for p in pairs]
-    live = _emit(realtime, t0, [], none, late).features
-    assert np.isnan(live["d60_cth_min_r1"]) and live["d30_cth_min_r1"] == 1
+
+def test_an_old_pair_is_found_beyond_the_first_search_block_and_none_before_the_satellite_era():
+    history, _ = _readers()
+    t0 = utc("2024-06-14 06:20Z")  # the last synthetic slot is two days older
+    pairs = _pairs(live=False)
+    out = _emit(history, t0, [], {}, pairs)
+    assert out.certificate["sat_slot_end"] == pairs[-1].scan_end
+    assert out.features["sat_missing"] == 0 and out.features["d60_cth_min_r1"] == 2
+
+    asked = []
+    source = Satellite([])
+    source.pairs = lambda station, ends: asked.append(ends) or []
+    early = emission_features(SITE, utc("2019-06-12 06:20Z"), history, versions=[], daily={},
+                              elevation_m=ELEVATION, satellite=source)
+    assert early.features["sat_missing"] == 1 and not asked
 
 
 def test_satellite_source_with_other_columns_is_rejected_and_no_source_means_missing():
@@ -350,12 +389,14 @@ def test_the_table_is_written_in_chunks_with_one_schema_and_a_memory_limit(tmp_p
     script = _script("phase8_features")
     times, body = _metar_day()
     history, _ = _readers()
-    args = (SITE, _hist(times, body), _daily_rows(), history, ELEVATION, None)
+    reports = _hist(times, body)
+    args = (SITE, lambda start, end: [r for r in reports if start <= r.observed_at <= end], _daily_rows(), history,
+            ELEVATION, None)
     t0s = pd.date_range("2024-06-12 23:20Z", periods=4, freq="30min")
     chunks = [t0s[:2], t0s[2:]]
     script.write_site(tmp_path / "LEBL.parquet", chunks, *args)
     written = pd.read_parquet(tmp_path / "LEBL.parquet")
-    whole = script.build_site(SITE, t0s, *args[1:])
+    whole = script.build_site(SITE, t0s, reports, *args[2:])
     pd.testing.assert_frame_equal(written, whole, check_dtype=False)
     monkeypatch.setattr(script, "peak_rss", lambda: script.RSS_LIMIT + 1)
     with pytest.raises(MemoryError):
@@ -384,3 +425,121 @@ def test_check_mode_writes_nothing_and_a_build_needs_the_frozen_latencies(tmp_pa
     assert not (tmp_path / "out").exists()
     with pytest.raises(SystemExit):
         script.main(["--build", "--no-satellite"])
+
+
+def test_inputs_on_time_by_observation_but_received_published_or_sealed_late_change_nothing():
+    times, body = _metar_day()
+    _, reader = _readers()
+    t0 = utc("2024-06-12 06:20Z")
+    cutoff = t0 - pd.Timedelta(minutes=8)
+    late_at = cutoff + pd.Timedelta(seconds=1)
+    end = utc("2024-06-12 05:42Z")
+    versions = _live(times, body)
+    pairs = [p for p in _pairs(live=True) if p.scan_end != end]
+    none = {"wind": None, "fog": None}
+    base = _emit(reader, t0, versions, none, pairs)
+
+    observed = cutoff - LAT["lat_metar"]  # on time by its observation, received after the cut
+    report = Report(SITE, observed, f"SPECI {SITE} {observed:%d%H%M}Z 34040G55KT 0050 FG VV001 12/12 Q0990",
+                    None, late_at, late_at)
+    assert end + LAT["lat_sat"] <= cutoff
+    published = SatellitePair(end, 1000.0, 1000.0, late_at, late_at, late_at)
+    downloaded = SatellitePair(end, 1000.0, 1000.0, cutoff, cutoff, t0)
+    runs = _hist_runs(_daily_rows(), cutoff)
+    sealed = {risk: replace(run, sealed_at=late_at) for risk, run in runs.items()}
+    for changed in (
+        _emit(reader, t0, [*versions, report], none, pairs),
+        _emit(reader, t0, versions, none, [*pairs, published]),
+        _emit(reader, t0, versions, none, [*pairs, downloaded]),
+        _emit(reader, t0, versions, sealed, pairs),
+    ):
+        _same(base.features, changed.features)
+        assert changed.certificate == base.certificate
+    # and each of them does enter when it is on time
+    on_time = _emit(reader, t0, [*versions, replace(report, received_at=cutoff)],
+                    {risk: replace(run, sealed_at=cutoff) for risk, run in runs.items()},
+                    [*pairs, replace(published, clm_published_at=cutoff, cth_published_at=cutoff, downloaded_at=cutoff)])
+    assert on_time.features["g"] == 55 and on_time.features["clm_px"] == 1000
+    assert on_time.features["a0_wind_missing_k1"] == 0
+
+
+def test_iem_without_prefix_and_awc_with_type_take_the_same_report_at_one_time():
+    t0 = utc("2024-06-12 06:20Z")
+    times = pd.date_range("2024-06-12 02:00Z", "2024-06-12 06:00Z", freq="30min")
+    body = [f"{SITE} {t:%d%H%M}Z 27003KT 9999 12/07 Q1010" for t in times]
+    second = f"{SITE} {times[-1]:%d%H%M}Z 34028G35KT 0500 FG VV002 08/08 Q1002"
+    archive = _hist(times.append(times[-1:]), [*body, second])
+    rows = [{"icaoId": SITE, "obsTime": int(t.timestamp()), "rawOb": f"{kind} {raw}", "metarType": kind,
+             "receiptTime": (t + pd.Timedelta(minutes=minutes)).isoformat()}
+            for t, raw, kind, minutes in [*((t, r, "METAR", 3) for t, r in zip(times, body)),
+                                          (times[-1], second, "SPECI", 5)]]
+    live = list(from_awc(rows[::-1], t0))  # live goes by receipt, not by the order of the response
+    history, realtime = _readers()
+    a, b = _emit(history, t0, archive, {}, []), _emit(realtime, t0, live, {}, [])
+    _same(a.features, b.features)
+    assert a.features["g"] == 35 and a.features["d1h_g"] == 32 and a.features["wind_events_6h"] == 1
+    assert len(label_versions(live)) == len(times) + 1  # the labels still see both
+
+
+def _block(raws):
+    """METAR block at t_cut 06:12 from ``{HH:MM: groups after the time}``."""
+    history, _ = _readers()
+    times = pd.DatetimeIndex([f"2024-06-12 {t}Z" for t in raws])
+    reports = _hist(times, [f"{SITE} {t:%d%H%M}Z {r}" for t, r in zip(times, raws.values())])
+    case = Case("2024-06-12 06:20Z", 1)
+    inputs = history.select(case, station=SITE, risk="wind", event="aip_lebl_dia", versions=reports)
+    block, usable = metar_block(SITE, case, inputs)
+    assert (metar_features(SITE, case, inputs) is None) == (not any(usable.values()))
+    return block, usable
+
+
+def test_a_nil_report_alone_gives_no_case():
+    block, usable = _block({"06:00": "NIL"})
+    assert usable == {"wind": False, "fog": False}
+    assert all(np.isnan(v) for v in block.values())
+
+
+def test_the_usable_report_is_decided_after_decoding_and_per_hazard():
+    valid = {"04:30": "27010KT 0900 BR 12/11 Q1010", "05:00": "34028KT 3000 12/10 Q1011"}
+    block, usable = _block(valid | {"06:00": "NIL"})
+    reference, _ = _block(valid)
+    assert usable == {"wind": True, "fog": True}
+    _same(block, reference)
+    assert block["g"] == 28 and block["wind_event_last_two"] == 1
+
+    # wind without visibility, and visibility without wind: each hazard keeps its own last report
+    block, usable = _block(valid | {"05:30": "09005KT //// 13/10 Q1012", "06:00": "/////KT 0400 FG Q1013"})
+    assert usable == {"wind": True, "fog": True}
+    assert block["g"] == 5 and block["log_vis_m"] == pytest.approx(np.log(400)) and block["qnh_hpa"] == 1013
+
+    # a valid report older than 2 h followed by NIL does not make the emission usable
+    block, usable = _block({"04:00": "27010KT 9999 12/11 Q1010", "06:00": "NIL"})
+    assert usable == {"wind": False, "fog": False} and np.isnan(block["g"])
+    block, usable = _block({"05:00": "27010KT //// Q1010"})
+    assert usable == {"wind": True, "fog": False} and block["g"] == 10 and np.isnan(block["log_vis_m"])
+
+
+def test_metar_is_read_in_batches_and_gives_the_same_table(tmp_path):
+    script = _script("phase8_features")
+    times = pd.date_range("2024-05-28 00:00Z", "2024-06-05 00:00Z", freq="30min")
+    frame = pd.DataFrame({"valid": times, "metar": [
+        f"{SITE} {t:%d%H%M}Z {('34028KT' if i % 5 == 0 else '27003KT')} {('0500 FG' if i % 7 == 0 else '9999')} "
+        "12/07 Q1010" for i, t in enumerate(times)]})
+    sink = io.BytesIO()
+    frame.to_parquet(sink, row_group_size=48)
+    archive = script.MetarArchive(SITE, sink.getvalue())
+    asked = []
+
+    def load(start, end):
+        reports = archive.between(start, end)
+        asked.append(len(reports))
+        return reports
+
+    history, _ = _readers()
+    t0s = pd.date_range("2024-05-31 20:20Z", periods=16, freq="30min")
+    script.write_site(tmp_path / "x.parquet", [t0s[:5], t0s[5:8], t0s[8:]], SITE, load, _daily_rows(), history,
+                      ELEVATION, None)
+    whole = script.build_site(SITE, t0s, list(from_iem(SITE, frame)), _daily_rows(), history, ELEVATION, None)
+    expected = pa.Table.from_pandas(whole, schema=script.SCHEMA, preserve_index=False)
+    assert pq.read_table(tmp_path / "x.parquet").equals(expected.replace_schema_metadata(None), check_metadata=False)
+    assert whole["y_v800_k1"].sum() > 0 and len(asked) == 3 and max(asked) < 40 < len(times)

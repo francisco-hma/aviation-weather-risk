@@ -16,10 +16,11 @@ class Report:
     is_correction: bool = False
     raw: str = "original"
     first_seen_at: pd.Timestamp | None = None
+    report_type: str = "METAR"
 
     @property
     def observation(self):
-        return self.station, self.observed_at, "METAR"
+        return self.station, self.observed_at, self.report_type
 
     @property
     def key(self):
@@ -90,7 +91,8 @@ def test_satellite_slot_is_the_latest_the_calendar_allows():
     reader = AsofReader(slot_calendar=calendar, **settings)
     old, due = (SatellitePair(utc(f"2024-01-03 {end}"), 1, 2) for end in ("07:37", "07:52"))
     assert reader.satellite_at(case, [old, due]) == due
-    assert reader.satellite_at(case, [old]) is None
+    assert reader.satellite_at(case, [old]) == old  # the most recent usable pair (E8-3)
+    assert reader.satellite_at(case, [replace(due, scan_end=utc("2024-01-03 07:50"))]) is None  # not a slot
     assert reader.satellite_at(case, []) is None
     with pytest.raises(ValueError, match="slot calendar"):
         AsofReader(**settings).satellite_at(case, [due])
@@ -101,11 +103,11 @@ def test_predictors_keep_one_version_per_observation(live):
     case = Case("2024-01-03 08:20", 1)
     reader = AsofReader(lat_metar=pd.Timedelta(minutes=10), lat_sat=pd.Timedelta(minutes=20), live=live)
     observed = utc("2024-01-03 08:00")
-    # Row order in the archive; live, the first received wins whatever the input order.
+    # Row order in the archive; live, the last received wins whatever the input order and the report type.
     first = Report(observed, observed + pd.Timedelta("3min"), raw="zz first")
-    second = Report(observed, observed + pd.Timedelta("6min"), raw="aa second")
+    second = replace(first, received_at=observed + pd.Timedelta("6min"), raw="aa second", report_type="SPECI")
     rows = [second, first] if live else [first, second]
-    assert reader.metar_at("LEBL", case, rows) == (first,)
+    assert reader.metar_at("LEBL", case, rows) == (second,)
 
 
 @pytest.mark.parametrize(

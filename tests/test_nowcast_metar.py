@@ -64,7 +64,8 @@ def test_versions_source_adapters_and_causal_windows():
     versions = [original, original, correction, same_time, spec_gap, spec_label, label_end]
     assert label_versions(versions)[:2] == [correction, same_time]
     reader = AsofReader(lat_metar=pd.Timedelta("10min"), lat_sat=pd.Timedelta("20min"), live=False)
-    assert reader.metar_at("LEBL", case, versions) == (original, same_time)
+    # As predictors, one report per observation time, the last row; the labels keep both.
+    assert reader.metar_at("LEBL", case, versions) == (same_time,)
     labels = window_labels("LEBL", report_events("LEBL", versions), [case.valid]).iloc[0]
     assert labels["v800_reports"] == 2 and labels["v800"] == labels["v1500"] == 1
     assert labels["wind_reports"] == 2 and labels["wind"] == 1

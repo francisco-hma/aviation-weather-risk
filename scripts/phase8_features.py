@@ -15,7 +15,7 @@ import importlib
 import json
 import resource
 import sys
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 
 import numpy as np
@@ -51,11 +51,12 @@ LABELS = (*(f"y_{event}_k{k}" for event in ("wind", "v800", "v1500") for k in ft
 TRAMOS = tuple(f"{name}_k{k}" for name in ("tramo", "tramo_refit") for k in ft.LEADS)
 PROVENANCE = tuple(f"daily_{risk}_{part}" for risk in ft.RISKS for part in ("source", "sha256", "fit_cut"))
 CERTIFICATE = tuple(f"cert_{name}" for name in ft.CERTIFICATE_COLUMNS)
-TABLE_COLUMNS = ("icao", "t0", "has_metar", *ft.FEATURE_COLUMNS, *LABELS, *TRAMOS, *PROVENANCE, *CERTIFICATE)
+USABLE = tuple(f"has_metar_{risk}" for risk in ft.RISKS)
+TABLE_COLUMNS = ("icao", "t0", *USABLE, *ft.FEATURE_COLUMNS, *LABELS, *TRAMOS, *PROVENANCE, *CERTIFICATE)
 
 
 def _type(name: str) -> pa.DataType:
-    if name == "has_metar":
+    if name in USABLE:
         return pa.bool_()
     if name == "icao" or name.startswith("tramo") or name.endswith(("_source", "_sha256")):
         return pa.string()
@@ -118,7 +119,8 @@ def build_site(
             daily={risk: runs[risk, run][0] for risk in ft.RISKS}, elevation_m=elevation_m, satellite=satellite,
             values=values,
         )
-        row = {"icao": station, "t0": t0, "has_metar": emission.has_metar} | emission.features
+        row = {"icao": station, "t0": t0} | {f"has_metar_{risk}": emission.usable[risk] for risk in ft.RISKS}
+        row |= emission.features
         for lead in ft.LEADS:
             case = Case(t0, lead)
             row[f"tramo_k{lead}"] = assign_tramo(case)
@@ -144,16 +146,39 @@ def peak_rss() -> int:
     return peak if sys.platform == "darwin" else peak * 1024
 
 
+class MetarArchive:
+    """The development METAR of one airport, parsed one time window at a time.
+
+    It holds only the verified bytes of the parquet; rows and reports exist for the window of a chunk.
+    """
+
+    def __init__(self, station: str, data: bytes):
+        self.station, self.data = station, data
+
+    def between(self, start: pd.Timestamp, end: pd.Timestamp) -> list[Report]:
+        """Reports observed in [start, end] and before the closed test, in file order."""
+        window = [("valid", ">=", start.to_pydatetime()), ("valid", "<=", end.to_pydatetime()),
+                  ("valid", "<", TEST_START.to_pydatetime())]
+        table = pq.read_table(pa.BufferReader(self.data), columns=["valid", "metar"], filters=window)
+        return list(from_iem(self.station, table.to_pandas()))
+
+
 def write_site(
-    path: Path, chunks: Iterable[pd.DatetimeIndex], station: str, reports, daily, reader, elevation_m, satellite,
+    path: Path, chunks: Iterable[pd.DatetimeIndex], station: str,
+    load: Callable[[pd.Timestamp, pd.Timestamp], Sequence[Report]], daily, reader, elevation_m, satellite,
 ) -> None:
-    """One parquet per airport, a row group per chunk; published only when complete."""
+    """One parquet per airport, a row group per chunk; published only when complete.
+
+    ``load(start, end)`` gives the reports of one chunk with its overlap: the look-back of the features before the
+    first cut and the label window of the last lead after the last issue.
+    """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     partial = path.with_suffix(".partial")
     try:
         with pq.ParquetWriter(partial, SCHEMA, compression="zstd") as writer:
             for t0s in chunks:
+                reports = load(t0s[0] - CUT_DELAY - ft.LOOKBACK, t0s[-1] + pd.Timedelta(hours=max(ft.LEADS)))
                 table = build_site(station, t0s, reports, daily, reader, elevation_m, satellite)
                 writer.write_table(pa.Table.from_pandas(table, schema=SCHEMA, preserve_index=False))
                 if peak_rss() > RSS_LIMIT:
@@ -175,11 +200,10 @@ def build(lat_metar: pd.Timedelta, lat_sat: pd.Timedelta, calendar: SlotCalendar
     metar, elevations = DevelopmentMetar(), ft.airport_elevations()
     fog = fog_a0_dev()
     for site in sites:
-        reports = [r for r in from_iem(site, metar.metar(site, columns=["valid", "metar"]))
-                   if r.observed_at < TEST_START]
+        archive = MetarArchive(site, metar.read_bytes(metar.metar_path(site)))
         daily = pd.concat([wind_a0(site), fog.loc[fog["icao"].eq(site)]], ignore_index=True)
         daily = daily.loc[daily["init_time"] < TEST_START]
-        write_site(OUT / f"{site}.parquet", month_chunks(), site, reports, daily, reader, elevations[site], satellite)
+        write_site(OUT / f"{site}.parquet", month_chunks(), site, archive.between, daily, reader, elevations[site], satellite)
         print(f"{site}: written, peak RSS {peak_rss() / 1e9:.2f} GB", flush=True)
 
 
@@ -272,11 +296,13 @@ def _matrix_row(name: str) -> tuple[str, str, str, str, str, str, str]:
             field, transform = "viento y rumbos del evento", f"viento {kind} (kt) de la cabecera {base[-1]}"
         else:
             field, transform = _FIELDS[base]
-        gaps = "sin METAR en las 2 h previas a t_cut; grupo no informado"
+        wind = "wind" in base or base in ("s", "g", "gust", "gust_missing")
+        part = "viento decodificable (dirección o VRB y velocidad)" if wind else "visibilidad reinante decodificable"
+        gaps = f"sin informe con {part} en las 2 h previas a t_cut; grupo no informado"
         note = _METAR_CHECK
         if base.startswith(("crosswind", "tailwind")):
             gaps += "; aeropuerto con menos cabeceras en su evento"
-        if "wind" in base or base in ("s", "g", "gust", "gust_missing"):
+        if wind:
             note = f"{_LOCAL} {note}"
         window = "últimas 6 h hasta t_cut - LAT_METAR"
         return "METAR y SPECI sin COR (IEM; AWC en vivo)", field, change + transform, window, "2012-01-01", gaps, note
@@ -303,8 +329,8 @@ def _matrix_row(name: str) -> tuple[str, str, str, str, str, str, str]:
         return ("A0 niebla (g0/fog_a0.json; manifiesto en vivo)", "p de V800 de la noche", transform, window,
                 "2022-07-01", gaps,
                 "LEZL: presente en el histórico (descriptivo) y ausente en vivo. Cobertura en g0/daily_series.csv.")
-    window = "último slot con fin de barrido + LAT_SAT <= t_cut"
-    gaps = "slot ausente o par incompleto"
+    window = "par CLM + CTH completo más reciente con fin de barrido + LAT_SAT <= t_cut"
+    gaps = "ningún par disponible desde 2020-10-15"
     if name == "sat_missing":
         field, transform = "presencia del par CLM + CTH", "1 si falta"
         gaps = "ninguno"
