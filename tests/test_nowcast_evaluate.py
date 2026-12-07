@@ -245,8 +245,13 @@ def test_exclusions_by_reason_airport_and_lead_and_paired_coverage():
     excluded = counter.exclusions().set_index(["icao", "event", "lead", "reason"])["n"].to_dict()
     assert excluded == {("LEBL", "v800", 1, "sin_estado"): 7, ("GCXO", "wind3h", 3, "pocos_partes"): 14}
     coverage = counter.coverage()
-    h3 = coverage.loc[coverage["contrast_id"] == "H3"]
+    h3 = coverage.loc[(coverage["contrast_id"] == "H3") & (coverage["icao"] == "all")]
     assert list(h3["version"]) == ["before_50r1"] and list(h3["lead"]) == [1]
+    # which airports hold the headline against D_B, and each with its own counts
+    airports = coverage.loc[(coverage["contrast_id"] == "H3") & (coverage["icao"] != "all")].set_index("icao")
+    assert set(airports.index) == set(PHASE7_AIRPORTS)
+    assert set(airports.index[airports["n_paired"] == 0]) == {"LEMD", "LEMG"}
+    assert (airports.loc["LEBL", "n_paired"], airports["n_paired"].sum()) == (14, 140)
     row = h3.iloc[0]
     assert (row["n_cases"], row["n_model"], row["n_comparator"], row["n_paired"]) == (168, 168, 140, 140)
     cells = counter.cells().set_index("contrast_id")

@@ -247,10 +247,12 @@ class BlindCounter:
             comparator = batch[f"has_{c['comparator']}"].to_numpy(bool)
             mask = population & model & comparator
             self.paired.append(pd.DataFrame({
-                "contrast_id": c["id"], "hazard": c["hazard"], "lead": batch["lead"].to_numpy()[population],
+                "contrast_id": c["id"], "hazard": c["hazard"],
+                "icao": np.asarray(batch["icao"], dtype=object)[population],
+                "lead": batch["lead"].to_numpy()[population],
                 "version": version[population], "n_cases": 1, "n_model": model[population].astype(int),
                 "n_comparator": comparator[population].astype(int), "n_paired": mask[population].astype(int),
-            }).groupby(["contrast_id", "hazard", "lead", "version"], as_index=False).sum())
+            }).groupby(["contrast_id", "hazard", "icao", "lead", "version"], as_index=False).sum())
             if mask.any():
                 days, weeks = _units(batch.loc[mask], c["hazard"], self.anchor)
                 self.n[c["id"]] += int(mask.sum())
@@ -277,12 +279,16 @@ class BlindCounter:
         return pd.DataFrame(rows)
 
     def coverage(self) -> pd.DataFrame:
-        """Paired coverage by contrast, lead and version (protocol 13.1)."""
-        keys = ["contrast_id", "hazard", "lead", "version"]
+        """Paired coverage by contrast, airport, lead and version, and the totals over airports (``icao``
+        "all"): which airports hold a contrast and how much (protocol 13.1 to 13.3)."""
+        keys = ["contrast_id", "hazard", "icao", "lead", "version"]
         columns = [*keys, "n_cases", "n_model", "n_comparator", "n_paired"]
         if not self.paired:
             return pd.DataFrame(columns=columns)
-        return pd.concat(self.paired, ignore_index=True).groupby(keys, as_index=False).sum()[columns]
+        by_airport = pd.concat(self.paired, ignore_index=True).groupby(keys, as_index=False).sum()
+        totals = by_airport.drop(columns="icao").groupby(
+            [k for k in keys if k != "icao"], as_index=False).sum().assign(icao="all")
+        return pd.concat([by_airport, totals], ignore_index=True)[columns]
 
     def exclusions(self) -> pd.DataFrame:
         """Candidate keys that are not cases, by reason, airport and lead (protocol 2.1)."""

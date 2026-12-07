@@ -62,7 +62,8 @@ def factory(frozen, resolve_file):
     return Predictor()
 '''
 
-MODEL = "results/phase8/models/model.bin"
+MODEL = "results/phase8/models/wind_N.bin"
+CONFIGS = {"wind": ("c", {"max_leaf_nodes": 15}), "fog": ("b", {"C": 1.0})}  # rung of N* and its configuration
 ENTRY = "scripts.t11_fakes:factory"
 ANCHOR_SLOT = (pd.Timestamp("2025-01-01", tz="UTC") + SCAN).isoformat()
 
@@ -136,19 +137,33 @@ def _annex(**changes):
     coverage = {h: {site: {"archive": True, "test": site not in PROSPECTIVE_ONLY, "window": True}
                     for site in PHASE7_AIRPORTS} for h in ("wind", "fog")}
     counts = {"days": 1, "on_time": 1, "late": 0, "undetermined": 0}
-    return {"closed_utc": "2026-12-10T00:00:00Z", "LAT_METAR_min": 10, "LAT_SAT_min": 20, "satellite_branch": "none",
+    return {"closed_utc": "2026-01-02T00:00:00Z", "LAT_METAR_min": 10, "LAT_SAT_min": 20, "satellite_branch": "none",
             "slot_grid": {"step_min": 30, "scan_end_anchor": ANCHOR_SLOT},
             "latency_logs": {"metar": {**counts, "reports": 1, "captures_run": 1, "captures_scheduled": 1},
                              "satellite": {**counts, "due": 1}},
             "rival": {"wind": "D_B", "fog": "D_B"}, "rival_coverage": coverage, **changes}
 
 
+def _weights(hazard, model):
+    return f"results/phase8/models/{hazard}_{model}.bin"
+
+
+def _artefacts(repo):
+    return {"schema": opening.ARTEFACTS_SCHEMA, "artefacts": [
+        {"key": _weights(hazard, model), "sha256": _digest(repo / _weights(hazard, model)), "hazard": hazard,
+         "variant": opening.VARIANTS[model], "rung": CONFIGS[hazard][0], "config": CONFIGS[hazard][1],
+         "cut": "2025-01-01"} for hazard, models in opening.MODEL_IDS.items() for model in models]}
+
+
 def _inventory():
-    columns = ["item", "variant", "hazard", "cut", "fit_period"]
+    columns = ["item", "variant", "hazard", "cut", "fit_period", "rung", "config"]
     rows = [(item, "", hazard, "2025-01-01", "") for item in
             ("reference_C", "reference_P", "mapping_D_B", "mapping_D_A0") for hazard in ("wind", "fog")]
     rows += [("final_refit", opening.VARIANTS[model], hazard, "2025-01-01", "2012-01-01..2024-12-31")
              for hazard, models in opening.MODEL_IDS.items() for model in models]
+    rows = [(*row, "", "") for row in rows]
+    rows += [("ladder", "main", hazard, "2024-01-01", "2012-01-01..2022-12-31", rung, json.dumps(config, sort_keys=True))
+             for hazard, (rung, config) in CONFIGS.items()]
     return pd.DataFrame(rows, columns=columns)
 
 
@@ -171,9 +186,10 @@ class World:
         for entry in json.loads(self.paths.custody_manifest.read_text())["metar"].values():
             os.chmod(self.paths.data_dir / entry["path"], 0)
         references = dict(opening.REFERENCE_KEYS)
-        keys = [*references.values(), opening.REFS_MANIFEST_KEY, opening.ANNEX_KEY, opening.INVENTORY_KEY, MODEL]
+        models = {h: {name: [_weights(h, name)] for name in ids} for h, ids in opening.MODEL_IDS.items()}
+        keys = [*references.values(), opening.REFS_MANIFEST_KEY, opening.ANNEX_KEY, opening.INVENTORY_KEY,
+                opening.ARTEFACTS_KEY, *(k for by_model in models.values() for ks in by_model.values() for k in ks)]
         files = {key: _digest(self.paths.file(key)) for key in keys}
-        models = {h: {name: [MODEL] for name in ids} for h, ids in opening.MODEL_IDS.items()}
         self.freeze(**opening.pins(self.paths, (ENTRY,)), mode="synthetic", files=files,
                     n_star_rung={"wind": "c", "fog": "b"}, rival={"wind": "D_B", "fog": "D_B"}, models=models,
                     references=references, predictor=ENTRY, satellite={"branch": "none"})
@@ -216,7 +232,10 @@ def template(tmp_path_factory):
     (repo / "scripts/t11_fakes.py").write_text(FAKES)
     for folder in (results / "models", results / "g0"):
         folder.mkdir(parents=True, exist_ok=True)
-    (repo / MODEL).write_bytes(b"weights")
+    for hazard, models in opening.MODEL_IDS.items():
+        for model in models:
+            (repo / _weights(hazard, model)).write_bytes(f"weights {hazard} {model}".encode())
+    (repo / opening.ARTEFACTS_KEY).write_text(json.dumps(_artefacts(repo)))
     (repo / opening.ANNEX_KEY).write_text(json.dumps(_annex()))
     _inventory().to_csv(repo / opening.INVENTORY_KEY, index=False)
     allowed, closed = {}, {}
@@ -558,7 +577,7 @@ def test_a_resume_cannot_change_the_choices(w):
     w.fakes.FAIL.append("stop")
     with pytest.raises(RuntimeError):
         w.open()
-    w.freeze(n_star_rung={"wind": "b", "fog": "b"})
+    w.freeze(note="other choices, as valid as the first")
     w.gates()  # a new rehearsal and authorisation of other choices
     with pytest.raises(opening.OpeningRefused, match="differ from those of the reservation"):
         w.open(resume="new choices")
@@ -624,6 +643,7 @@ def test_satellite_custody_needs_the_order_and_every_month(w):
     with pytest.raises(opening.OpeningRefused, match="2025-02 not extracted"):
         opening.check_custody_closed(w.paths, frozen, TEST.start, pd.Timestamp("2025-03-01", tz="UTC"))
     opening.check_custody_closed(w.paths, frozen, TEST.start, TEST.stop)
+    entries = opening.satellite_entries(w.paths, frozen)
     with pytest.raises(PermissionError):
         part.read_bytes()
     w.paths.g3.write_text(json.dumps({"gate": "G3", "passed": True, "frozen_sha256": _digest(w.paths.frozen),
@@ -638,13 +658,16 @@ def test_satellite_custody_needs_the_order_and_every_month(w):
     w.paths.g4.write_text(json.dumps({"gate": "G4", "authorized": True, "authorized_by": "author",
                                       "date": "2027-01-01", "frozen_sha256": _digest(w.paths.frozen)}))
     order = opening.reserve(w.paths, w.paths.frozen.read_bytes(), w.hooks.seal)
-    records = opening.Custody(order).satellite()
+    with pytest.raises(opening.OpeningRefused, match="captured"):
+        opening.Custody(order).satellite()
+    records = opening.Custody(order, entries).satellite()
     assert list(records) == ["2025-01-01T00:00:00Z"] and stat.S_IMODE(part.stat().st_mode) == 0
 
 
 def test_the_authorisation_is_checked_before_every_satellite_part(w, monkeypatch):
     for month in ("2025-01", "2025-02"):
         _part(w.paths.data_dir, month)
+    entries = sat_extract.manifest_entries(w.paths.data_dir, "custody")
     w.gates()
     order = opening.reserve(w.paths, w.paths.frozen.read_bytes(), w.hooks.seal)
     original, read = opening._read_locked, []
@@ -657,7 +680,7 @@ def test_the_authorisation_is_checked_before_every_satellite_part(w, monkeypatch
 
     monkeypatch.setattr(opening, "_read_locked", revoke)
     with pytest.raises(opening.OpeningRefused, match="no longer holds"):
-        opening.Custody(order).satellite()
+        opening.Custody(order, entries).satellite()
     assert len(read) == 1
 
 
@@ -882,9 +905,11 @@ def test_killed_with_a_custody_file_open_the_resume_closes_it(w):
     assert json.loads(w.paths.opened.read_text())["unlocked"] == "phase7/custody/metar/LEBL.parquet"
     g4 = w.paths.g4.read_text()
     w.paths.g4.unlink()
+    TOUCHED.clear()
     with pytest.raises(opening.OpeningRefused, match="no G4"):
         w.open(resume="killed")
-    assert stat.S_IMODE(path.stat().st_mode) == 0o400  # nothing is touched without the authorisation
+    assert stat.S_IMODE(path.stat().st_mode) == 0  # closed although the authorisation was withdrawn
+    assert {event for event, _ in TOUCHED} == {"os.chmod"}  # and nothing was opened
     w.paths.g4.write_text(g4)
     other = w.paths.data_dir / "phase7/custody/metar/LEPA.parquet"
     os.chmod(other, 0o400)  # a file the record does not name is not closed silently
@@ -953,3 +978,146 @@ def test_a_key_without_enough_reports_or_visibility_is_counted_by_reason():
                                                  utc=True)})
     o, reason = ot._site_labels("LEBL", report_events("LEBL", reports), keys)
     assert list(reason) == ["pocos_partes", "pocos_con_visibilidad", ""] and np.isnan(o[:2]).all() and o[2] == 0
+
+
+@pytest.mark.parametrize("obstacle", ["no_g4", "no_room", "frozen_changed", "no_resume"])
+def test_what_stops_an_opening_never_leaves_the_file_of_a_killed_one_open(w, obstacle):
+    w.gates()
+    path = w.paths.data_dir / "phase7/custody/metar/LEBL.parquet"
+
+    def read():
+        opening.Custody(opening.reserve(w.paths, w.paths.frozen.read_bytes(), w.hooks.seal)).metar("LEBL")
+
+    _killed(Path, "read_bytes", read, when=lambda self: self == path)
+    assert stat.S_IMODE(path.stat().st_mode) == 0o400
+    if obstacle == "no_g4":
+        w.paths.g4.unlink()
+    elif obstacle == "no_room":
+        w.hooks = ot.Hooks(**{**w.hooks.__dict__, "resources": lambda p: (1e9, 1e8)})
+    elif obstacle == "frozen_changed":
+        w.freeze(LAT_METAR_min=15)
+    with pytest.raises(opening.OpeningRefused):
+        w.open(resume=None if obstacle == "no_resume" else "killed")
+    assert stat.S_IMODE(path.stat().st_mode) == 0
+    record = json.loads(w.paths.opened.read_text())
+    assert record["unlocked"] is None and record["status"] == "reserved"
+
+
+# --------------------------------------------------------------------------- satellite manifests under the lock
+def _with_satellite(w):
+    _part(w.paths.data_dir, "2025-01")
+    w.repin(opening.ANNEX_KEY, json.dumps(_annex(satellite_branch="mac")))
+    pins = opening.pins(w.paths, ("awr.nowcast.sat_features:CropSource",))["code_sha256"]
+    code = json.loads(w.paths.frozen.read_text())["code_sha256"]
+    files = json.loads(w.paths.frozen.read_text())["files"]
+    files |= {key: _digest(w.paths.file(key)) for key in opening.sat_manifests(w.paths)}
+    w.freeze(files=files, code_sha256={**code, **pins},
+             satellite={"branch": "mac", "factory": "awr.nowcast.sat_features:CropSource", "slot_anchor": ANCHOR_SLOT})
+    w.gates()
+    return sat_extract.manifest_root(w.paths.data_dir, "custody") / "2025-01.jsonl"
+
+
+def _add_part(w, manifest):
+    """What another extraction would do: a new part of the month, with its row appended."""
+    folder = sat_extract.output_root(w.paths.data_dir, "custody") / "2025-01"
+    record = {"meta": {"slot": "2025-01-02T00:00:00Z", "present": ["CLM", "CTH"]},
+              "clm": np.zeros((12, 15, 15), np.uint8), "cth": np.zeros((12, 7, 7)), "pixel_rc": np.zeros((12, 2))}
+    row = sat_extract.write_part(folder, [record], list(PHASE7_AIRPORTS), closed=True)
+    with open(manifest, "a") as handle:
+        handle.write(json.dumps(row) + "\n")
+    return Path(row["part"]).name
+
+
+def test_a_manifest_changed_before_the_lock_reserves_nothing(w, monkeypatch):
+    manifest = _with_satellite(w)
+    opening.check_frozen(w.paths)
+    original = opening.custody_lock
+
+    def late(paths):
+        _add_part(w, manifest)  # between any earlier check and the lock
+        TOUCHED.clear()  # what the test itself wrote
+        return original(paths)
+
+    monkeypatch.setattr(opening, "custody_lock", late)
+    TOUCHED.clear()
+    with pytest.raises(opening.OpeningRefused, match="2025-01.jsonl"):
+        w.open()
+    # the manifest is hashed; no part of the custody is opened
+    assert not w.paths.opened.exists() and not [t for t in TOUCHED if "/data/phase8/custody/" in t[1]]
+
+
+def test_the_opening_reads_the_parts_it_captured_to_the_end(w, monkeypatch):
+    manifest = _with_satellite(w)
+    added, read = [], []
+    prepare, locked = ot.prepare, opening._read_locked
+
+    def later(*args):
+        inputs = prepare(*args)
+        added.append(_add_part(w, manifest))  # after the capture, as a process ignoring the lock would
+        return inputs
+
+    def spy(path, digest):
+        read.append(path.name)
+        return locked(path, digest)
+
+    monkeypatch.setattr(ot, "prepare", later)
+    monkeypatch.setattr(opening, "_read_locked", spy)
+    w.open()
+    parts = [name for name in read if name.startswith("part-")]
+    assert len(parts) == 1 and added[0] not in read
+
+
+# --------------------------------------------------------------------------- what each weight file is
+def _swap(models, a, b):
+    models[a[0]][a[1]], models[b[0]][b[1]] = models[b[0]][b[1]], models[a[0]][a[1]]
+
+
+@pytest.mark.parametrize("pair", [(("wind", "N"), ("wind", "N_sens")), (("wind", "N"), ("fog", "N"))])
+def test_two_valid_artefacts_in_each_other_s_place_are_refused(w, pair):
+    models = json.loads(w.paths.frozen.read_text())["models"]
+    _swap(models, *pair)
+    w.freeze(models=models)
+    with pytest.raises(opening.OpeningRefused, match="is not the fit of"):
+        opening.check_frozen(w.paths)
+
+
+def test_two_artefacts_with_swapped_contents_are_refused(w):
+    a, b = (w.paths.repo / _weights("wind", name) for name in ("N", "N_sens"))
+    first, second = a.read_bytes(), b.read_bytes()
+    w.repin(_weights("wind", "N"), second.decode())
+    w.repin(_weights("wind", "N_sens"), first.decode())
+    with pytest.raises(opening.OpeningRefused, match="is not the file listed"):
+        opening.check_frozen(w.paths)
+
+
+@pytest.mark.parametrize(("change", "match"), [
+    (lambda a: a["artefacts"].pop(0), "is not listed"),
+    (lambda a: a["artefacts"].append(a["artefacts"][0]), "listed twice"),
+    (lambda a: a["artefacts"][0].update(cut="2024-01-01"), "is not the fit of"),
+    (lambda a: a["artefacts"][0].update(config={"max_leaf_nodes": 31}), "not in the fit inventory"),
+    (lambda a: a["artefacts"][0].update(rung="b"), "N\\* needs"),
+    (lambda a: a.update(schema="other"), "unknown schema"),
+])
+def test_the_artefact_manifest_is_checked(w, change, match):
+    opening.check_frozen(w.paths)
+    _change_json(w, opening.ARTEFACTS_KEY, change)
+    with pytest.raises(opening.OpeningRefused, match=match):
+        opening.check_frozen(w.paths)
+
+
+def test_the_variants_of_a_rung_share_its_configuration(w):
+    other = {"max_leaf_nodes": 31}
+    table = _inventory()
+    row = table.loc[(table["item"] == "ladder") & (table["hazard"] == "wind")].assign(config=json.dumps(other))
+    w.repin(opening.INVENTORY_KEY, pd.concat([table, row]).to_csv(index=False))
+    _change_json(w, opening.ARTEFACTS_KEY, lambda a: a["artefacts"][1].update(config=other))
+    with pytest.raises(opening.OpeningRefused, match="share one configuration"):
+        opening.check_frozen(w.paths)
+
+
+def test_the_freeze_needs_the_artefact_manifest(w):
+    files = json.loads(w.paths.frozen.read_text())["files"]
+    del files[opening.ARTEFACTS_KEY]
+    w.freeze(files=files)
+    with pytest.raises(opening.OpeningRefused, match="not pinned"):
+        opening.check_frozen(w.paths)

@@ -7,7 +7,8 @@ is never deleted: one opening.
 
 Before any file named by the freeze is opened, its key is checked against a closed list of places
 (:func:`check_keys`): no absolute or escaping path, no link and nothing under a custody.  The one custody file
-that is open at a time is written in the record first, so that a resume can close it after an abrupt end.
+that is open at a time is written in the record first: after an abrupt end the next ``--final``, under the locks,
+closes that one before looking at anything else, whether or not it may go on to read.
 
 Files of ``results/phase8`` this guard reads and never writes (the coordinator writes them):
 
@@ -25,7 +26,7 @@ import os
 import platform
 import re
 from collections.abc import Callable
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError, version
@@ -66,6 +67,9 @@ ANNEX_KEY = "results/phase8/g0/annex.json"
 INVENTORY_KEY = "results/phase8/fit_inventory.csv"
 REFS_DIR = "results/phase8/refs/cut_2025-01-01"
 REFS_MANIFEST_KEY = f"{REFS_DIR}/manifest.json"
+ARTEFACTS_KEY = "results/phase8/artefacts.json"
+ARTEFACTS_SCHEMA = "awr-phase8-artefacts-v1"
+COMPONENTS = {"a": (), "b": ("b",), "c": ("c",), "d": ("d",), "e": ("b", "c", "d")}  # rungs fitted for N*
 REFERENCE_KEYS = {name: f"{REFS_DIR}/{name}.{'json' if name == 'maps' else 'csv'}" for name in REFERENCES}
 # model id -> variant of the fit inventory (protocol 8.4)
 VARIANTS = {"N": "main", "N_noL2": "without_l2", "N_3h": "wind3h", "N_V1500": "v1500", "N_sens": "since_2020_10"}
@@ -73,7 +77,7 @@ _SEGMENT = r"(?!\.)[A-Za-z0-9_.=-]+"
 _CODE_KEY = re.compile(rf"requirements-lock\.txt|(awr|scripts)(/{_SEGMENT})+\.py")
 _MODEL_KEY = re.compile(rf"(results/phase8/models|\$AWR_DATA_DIR/phase8/(models|dev))(/{_SEGMENT})+")
 _SAT_KEY = re.compile(r"\$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/\d{4}-\d{2}\.jsonl")
-_FIXED_KEYS = frozenset({ANNEX_KEY, INVENTORY_KEY, REFS_MANIFEST_KEY, *REFERENCE_KEYS.values()})
+_FIXED_KEYS = frozenset({ANNEX_KEY, INVENTORY_KEY, ARTEFACTS_KEY, REFS_MANIFEST_KEY, *REFERENCE_KEYS.values()})
 _ENTRY = re.compile(r"(awr|scripts)(\.[A-Za-z_]\w*)+:[A-Za-z_]\w*")
 
 
@@ -224,8 +228,8 @@ _KEYS = ("schema", "mode", "protocol_sha256", "amendment_sha256", "code_sha256",
 
 
 def allowed_key(key) -> bool:
-    """A file the freeze may pin: G0 annex, fit inventory, references of the artefact cut, model artefacts or a
-    manifest (never a part) of the satellite custody."""
+    """A file the freeze may pin: G0 annex, fit inventory, references of the artefact cut, model artefacts and
+    their manifest, or a manifest (never a part) of the satellite custody."""
     if not isinstance(key, str):
         return False
     if key in _FIXED_KEYS or _SAT_KEY.fullmatch(key):
@@ -260,7 +264,8 @@ def check_frozen(paths: Paths) -> tuple[dict, bytes]:
     """Every pin of ``frozen_choices.json``; nothing of custody is opened.
 
     Keys beyond those of :func:`pins`: ``mode`` ("final" in the real layout, "synthetic" elsewhere); ``files``
-    (key -> SHA-256), which must hold the G0 annex, ``fit_inventory.csv`` and the manifest of the references;
+    (key -> SHA-256), which must hold the G0 annex, ``fit_inventory.csv``, ``artefacts.json`` (see
+    :func:`_check_artefacts`) and the manifest of the references;
     ``n_star_rung`` and ``rival`` per hazard; ``models`` {hazard: {model id: [file keys]}}; ``references``
     {climatology, persistence, maps: file key}; ``predictor`` "module:factory"; ``satellite``
     {"branch": "none"} or {"branch", "factory": "module:factory", "slot_anchor"}.
@@ -300,7 +305,7 @@ def check_frozen(paths: Paths) -> tuple[dict, bytes]:
         files = frozen["files"]
         bad += [f"file {key}" for key, digest in files.items()
                 if not paths.file(key).is_file() or sha(paths.file(key)) != digest]
-        used = [ANNEX_KEY, INVENTORY_KEY, REFS_MANIFEST_KEY]
+        used = [ANNEX_KEY, INVENTORY_KEY, ARTEFACTS_KEY, REFS_MANIFEST_KEY]
         for hazard, ids in MODEL_IDS.items():
             models = frozen["models"].get(hazard, {})
             if frozen["n_star_rung"].get(hazard) not in tuple("abcde"):
@@ -322,7 +327,8 @@ def check_frozen(paths: Paths) -> tuple[dict, bytes]:
             used += sat_manifests(paths)
         bad += [f"file {key} not pinned" for key in sorted(set(used) - set(files))]
         if not bad:
-            bad = [*_check_annex(paths, frozen), *_check_inventory(paths, frozen), *_check_references(paths, frozen)]
+            bad = [*_check_annex(paths, frozen), *_check_inventory(paths, frozen), *_check_artefacts(paths, frozen),
+                   *_check_references(paths, frozen)]
     except (KeyError, TypeError, AttributeError, ValueError, OSError) as error:
         raise OpeningRefused(f"frozen_choices.json or one of its inputs is malformed: {error!r}") from None
     if bad:
@@ -382,6 +388,49 @@ def _check_inventory(paths: Paths, frozen: dict) -> list[str]:
         end = utc(period.split("..")[-1])
         if end >= ARTEFACT_CUT:
             bad.append(f"fit inventory: a fit reaches {period}, past the cut")
+    return bad
+
+
+def _check_artefacts(paths: Paths, frozen: dict) -> list[str]:
+    """``artefacts.json``, written at the freeze, says what each weight file is:
+    ``{"schema": "awr-phase8-artefacts-v1", "artefacts": [{"key", "sha256", "hazard", "variant", "rung", "config",
+    "cut"}]}``.  Every file of every pinned model must be listed once as the fit of that hazard and variant at the
+    cut, with the configuration of a ladder fit of the inventory, the same for all variants of a rung."""
+    manifest = json.loads(paths.file(ARTEFACTS_KEY).read_bytes())
+    rows = manifest.get("artefacts", [])
+    listed = {row["key"]: row for row in rows}
+    bad = []
+    if manifest.get("schema") != ARTEFACTS_SCHEMA:
+        bad.append("artefacts: unknown schema")
+    if len(listed) != len(rows):
+        bad.append("artefacts: a file is listed twice")
+    inventory = pd.read_csv(paths.file(INVENTORY_KEY), dtype=str, keep_default_na=False)
+    grid = inventory.loc[inventory["item"] == "ladder"]
+    chosen: dict[tuple, str] = {}
+    for hazard in evaluate.HAZARDS:
+        needed = set(COMPONENTS[frozen["n_star_rung"][hazard]])
+        if not needed:
+            continue
+        for model, keys in frozen["models"][hazard].items():
+            found = set()
+            for key in keys:
+                row = listed.get(key)
+                if row is None:
+                    bad.append(f"artefacts: {key} is not listed")
+                    continue
+                rung = row["rung"]
+                found.add(rung)
+                if (row["hazard"], row["variant"], row["cut"]) != (hazard, VARIANTS[model], f"{ARTEFACT_CUT:%Y-%m-%d}"):
+                    bad.append(f"artefacts: {key} is not the fit of {hazard} {model} at the cut")
+                if row["sha256"] != frozen["files"][key]:
+                    bad.append(f"artefacts: {key} is not the file listed")
+                config = json.dumps(row["config"], sort_keys=True)
+                if config not in set(grid.loc[(grid["hazard"] == hazard) & (grid["rung"] == rung), "config"]):
+                    bad.append(f"artefacts: {key} has a configuration that is not in the fit inventory")
+                if chosen.setdefault((hazard, rung), config) != config:
+                    bad.append(f"artefacts: {key}: the variants of rung ({rung}) of {hazard} share one configuration")
+            if found != needed:
+                bad.append(f"artefacts: {hazard} {model} holds rungs {sorted(found)}, N* needs {sorted(needed)}")
     return bad
 
 
@@ -491,8 +540,30 @@ def _months(start: pd.Timestamp, stop: pd.Timestamp) -> list[str]:
                                                inclusive="left")]
 
 
-def check_custody_closed(paths: Paths, frozen: dict, start=TEST_START, stop=TEST_END) -> None:
-    """Every custody input of the test exists and is locked.  Only ``stat``: no byte is read."""
+def satellite_entries(paths: Paths, frozen: dict) -> dict[str, dict]:
+    """``{part: row}`` of the pinned satellite manifests, each read once and checked against the freeze.  The
+    opening takes them with the custody lock held and uses these same rows to the end."""
+    if frozen["satellite"]["branch"] == "none":
+        return {}
+    keys = sat_manifests(paths)
+    if set(keys) != {key for key in frozen["files"] if _SAT_KEY.fullmatch(key)}:
+        raise OpeningRefused("the satellite manifests are not those of the freeze")
+    entries = {}
+    for key in keys:
+        data = plain_file(paths.data_dir, key.removeprefix("$AWR_DATA_DIR/")).read_bytes()
+        if sha_bytes(data) != frozen["files"][key]:
+            raise OpeningRefused(f"{key} is not that of the freeze")
+        for line in data.decode().splitlines():
+            with suppress(ValueError):  # a line torn by a power cut, as sat_extract reads them
+                row = json.loads(line)
+                if isinstance(row, dict) and "part" in row:
+                    entries[row["part"]] = row
+    return entries
+
+
+def check_custody_closed(paths: Paths, frozen: dict, start=TEST_START, stop=TEST_END,
+                         entries: dict | None = None) -> None:
+    """Every custody input of the test exists and is locked.  Only ``stat``: no byte of it is read."""
     problems = []
     for site, entry in custody_files(paths).items():
         path = paths.data_dir / entry["path"]
@@ -503,12 +574,16 @@ def check_custody_closed(paths: Paths, frozen: dict, start=TEST_START, stop=TEST
     if frozen["satellite"]["branch"] != "none":
         found = {Path(key).stem for key in sat_manifests(paths)}
         problems += [f"satellite month {m} not extracted" for m in _months(start, stop) if m not in found]
-        entries = sat_extract.manifest_entries(paths.data_dir, "custody")
-        valid = sat_extract.valid_parts(paths.data_dir, "custody")
+        entries = satellite_entries(paths, frozen) if entries is None else entries
         out = sat_extract.output_root(paths.data_dir, "custody")
-        problems += [f"satellite part {n} missing or changed" for n, row in entries.items()
-                     if row["size"] >= 0 and n not in valid]
-        problems += [f"satellite part {n} unlocked" for n in valid if (out / n).stat().st_mode & 0o777]
+        for name, row in entries.items():
+            if row["size"] < 0:  # excluded by the extraction
+                continue
+            part = out / name
+            if not part.is_file() or part.stat().st_size != row["size"]:
+                problems.append(f"satellite part {name} missing or changed")
+            elif part.stat().st_mode & 0o777:
+                problems.append(f"satellite part {name} unlocked")
     if problems:
         raise OpeningRefused(f"opening refused before the reservation: {problems[:20]}")
 
@@ -593,9 +668,13 @@ def _to_resume(paths: Paths, raw: bytes, seal) -> dict:
     return record
 
 
-def relock(paths: Paths, raw: bytes, seal: Callable[[], str] | None = None) -> None:
-    """Close the custody file that an abrupt end (SIGKILL, power) left open: the one the record names, no other."""
-    record = _to_resume(paths, raw, seal)
+def relock(paths: Paths) -> None:
+    """Close (mode 000) the custody file that an abrupt end left open: the one the record names, no other.  It
+    needs no authorisation because it opens and reads nothing; call it with the locks held."""
+    check_paths(paths)
+    if not paths.opened.is_file():
+        return
+    record = read_json(paths.opened, "opening record")
     rel = record.get("unlocked")
     if not rel:
         return
@@ -643,8 +722,10 @@ def _read_locked(path: Path, digest: str) -> bytes:
 class Custody:
     """The only reader of 2025+ labels and satellite crops."""
 
-    def __init__(self, order: Order):
+    def __init__(self, order: Order, satellite: dict | None = None):
+        """``satellite``: the rows of :func:`satellite_entries`."""
         self.order = require(order)
+        self.entries = satellite
 
     def _read(self, rel: str, digest: str) -> bytes:
         """One closed file: authorisation checked, its name written down, read and closed again."""
@@ -664,10 +745,11 @@ class Custody:
     def satellite(self) -> dict[str, dict]:
         """``{slot: record}`` of the closed crops."""
         paths = require(self.order).paths
+        if self.entries is None:
+            raise OpeningRefused("the satellite custody is read only through the manifests captured for the opening")
         out = sat_extract.output_root(paths.data_dir, "custody").relative_to(paths.data_dir).as_posix()
-        entries = sat_extract.manifest_entries(paths.data_dir, "custody")
         return sat_records(
-            {name: entries[name] for name in sat_extract.valid_parts(paths.data_dir, "custody")},
+            {name: row for name, row in self.entries.items() if row["size"] >= 0},
             lambda name, digest: self._read(f"{out}/{name}", digest),
         )
 

@@ -527,10 +527,10 @@ def _hashes(folder: Path, kind: str) -> dict:
             for h in evaluate.HAZARDS}
 
 
-def _finish(order: opening.Order, inputs: Inputs, n_boot: int) -> dict:
+def _finish(order: opening.Order, inputs: Inputs, n_boot: int, satellite: dict) -> dict:
     paths = order.paths
     record = opening.read_json(paths.opened, "opening record")
-    custody = opening.Custody(order)
+    custody = opening.Custody(order, satellite)
     started = time.monotonic()
     if "predictions" in record:  # resumed after the seal: no new prediction
         if _hashes(paths.sealed, "predictions") != {h: v["sha256"] for h, v in record["predictions"].items()}:
@@ -569,19 +569,20 @@ def _one_process(paths: Paths):
 def run_final(paths: Paths = opening.REAL, hooks: Hooks | None = None, resume: str | None = None) -> dict:
     hooks = hooks or Hooks()
     check_hooks(paths, hooks)
-    frozen, raw = opening.check_frozen(paths)
+    opening.check_paths(paths)
     with _one_process(paths), opening.custody_lock(paths):
+        opening.relock(paths)  # first: close what an abrupt end left open, whatever follows
+        frozen, raw = opening.check_frozen(paths)  # under the lock, so the satellite manifests cannot move
         if resume is None and paths.opened.exists():
             raise OpeningRefused(f"the test was already opened or reserved ({paths.opened}): no second opening")
         opening.check_resources(paths, hooks.resources)
         opening.check_gates(paths, opening.sha_bytes(raw), hooks.seal)  # before loading anything
-        if resume is not None:  # close what an abrupt end left open, under the locks and with G4 checked
-            opening.relock(paths, raw, hooks.seal)
-        opening.check_custody_closed(paths, frozen, hooks.test.start, hooks.test.stop)
+        satellite = opening.satellite_entries(paths, frozen)
+        opening.check_custody_closed(paths, frozen, hooks.test.start, hooks.test.stop, satellite)
         inputs = prepare(paths, frozen, hooks.test, hooks)
         order = (opening.reserve(paths, raw, hooks.seal) if resume is None
                  else opening.reopen(paths, raw, resume, hooks.seal))
-        return _finish(order, inputs, hooks.n_boot)
+        return _finish(order, inputs, hooks.n_boot, satellite)
 
 
 def run_rehearsal(paths: Paths = opening.REAL, hooks: Hooks | None = None) -> dict:
