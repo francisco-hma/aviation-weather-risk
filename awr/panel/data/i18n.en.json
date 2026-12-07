@@ -363,5 +363,10 @@
  "nowverif.col.csi": "CSI",
  "nowverif.col.events": "Events",
  "nowverif.col.event_share": "Share of the events",
- "nowverif.col.brier_share": "Share of the Brier score"
+ "nowverif.col.brier_share": "Share of the Brier score",
+ "nowverif.coverage": "Coverage by contrast, lead and version",
+ "nowverif.col.version": "IFS version",
+ "nowverif.col.n_model": "With the model",
+ "nowverif.col.n_comparator": "With the reference",
+ "nowverif.col.n_paired": "With both"
 }

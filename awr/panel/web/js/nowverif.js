@@ -184,6 +184,16 @@
   const airportsTable = (data) => table(['table.airport', 'nowverif.col.events', 'nowverif.col.event_share', 'nowverif.col.brier_share'],
     data.airports.map((r) => [`${t('risk.' + r.hazard)}: ${r.icao}`, num(r.events, 0), pct(r.event_share), pct(r.brier_share)]));
 
+  /** Protocol 13.1: the cases of each contrast by lead and version, over its airports. */
+  function coverageTable(data) {
+    const c = data.coverage;
+    return table(['nowverif.col.contrast', 'nowverif.lead', 'nowverif.col.version', 'perf.n', 'nowverif.col.n_model', 'nowverif.col.n_comparator', 'nowverif.col.n_paired'],
+      c.rows.map((row) => {
+        const r = Object.fromEntries(c.columns.map((k, i) => [k, row[i]]));
+        return [`${r.contrast_id} · ${t('risk.' + r.hazard)}`, `+${r.lead}`, String(r.version), num(r.n_cases, 0), num(r.n_model, 0), num(r.n_comparator, 0), num(r.n_paired, 0)];
+      }));
+  }
+
   /** The section of the Verification tab, or ``null`` when the site has no ``static/nowverif``. */
   AWR.nowVerifSection = function () {
     const data = AWR.data['static/nowverif'];
@@ -200,7 +210,7 @@
       h('h3', { text: t('nowverif.star') }), h('p', { class: 'small muted', text: t('nowverif.descriptive') }),
       h('div', { class: 'nv-grid' }, HAZARDS.map((hz) => starFigure(data, hz))),
       h('h3', { text: t('nowverif.reliability') }), h('div', { class: 'rel-grid-wrap' }, HAZARDS.map((hz) => relFigure(data, hz))),
-      folded('nowverif.metrics', metricsTable(data)), folded('nowverif.scores', scoresTable(data)), folded('nowverif.airports', airportsTable(data)));
+      folded('nowverif.metrics', metricsTable(data)), folded('nowverif.scores', scoresTable(data)), folded('nowverif.airports', airportsTable(data)), folded('nowverif.coverage', coverageTable(data)));
     return section;
   };
 })(typeof window !== 'undefined' ? window : globalThis);

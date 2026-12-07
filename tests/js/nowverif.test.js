@@ -94,9 +94,13 @@ test('after the opening the section writes the figures of the file', () => {
     metrics: [{ hazard: 'wind', series: 'N', reference: 'P', n_cases: 77, brier: 0.01234, brier_reference: 0.02, bss: 0.383 }],
     scores: [{ hazard: 'wind', series: 'N', n_cases: 77, reliability_term: 0.000012, auc: 0.912, auc_ci_lo: 0.9, auc_ci_hi: 0.92, pod: 0.5, far: null, csi: 0.25 }],
     airports: [{ hazard: 'wind', icao: 'LEAL', events: 9, event_share: 0.25, brier_share: 0.5 }],
+    coverage: { columns: ['contrast_id', 'hazard', 'lead', 'version', 'n_cases', 'n_model', 'n_comparator', 'n_paired'], rows: [['H1<b>', 'wind', 4, '50r1', 901, 902, 903, 899]] },
   });
   for (const want of ['-0.00123', '-0.00200 … -0.00040', '0.0123', 'nowverif.verdict.demonstrated', 'nowverif.verdict.nr', 'LEAL, LEBL', '0.01234', '0.912', '25.0 %', 'nowverif.crossing:3']) {
     assert.ok(texts.includes(want), `${want} in ${JSON.stringify(texts)}`);
   }
   assert.ok(texts.some((s) => s.includes('0.046') && s.includes('nowverif.earlier_headline')));
+  const at = texts.indexOf('H1<b> · risk.wind'); // written as text, never as markup
+  assert.ok(at > 0, JSON.stringify(texts));
+  assert.deepStrictEqual(texts.slice(at, at + 7), ['H1<b> · risk.wind', '+4', '50r1', '901', '902', '903', '899']);
 });

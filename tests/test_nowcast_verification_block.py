@@ -14,6 +14,7 @@ from test_nowcast_opening import World, template  # noqa: F401  (a fixture)
 from test_panel_site import NODE, REPO, needs_node
 
 from awr.panel import i18n, nowverif, site
+from scripts.phase8_open_test import OUTPUTS
 from tests import panel_factory as pf
 
 PENDING = {"schema": 1, "kind": "nowverif", "state": "pending"}
@@ -78,9 +79,23 @@ def test_an_opening_that_has_not_completed_shows_nothing(opened):
     assert nowverif.build(opened.results) == PENDING
 
 
-@pytest.mark.parametrize("name", nowverif.FILES)
-def test_a_file_that_is_not_that_of_the_opening_hides_every_figure(opened, name):
+@pytest.mark.parametrize("name", OUTPUTS)  # every output of the evaluator, shown or not
+def test_an_altered_output_of_the_opening_hides_every_figure(opened, name):
     (opened.out / name).write_text((opened.out / name).read_text() + "\n")
+    assert nowverif.build(opened.results) == UNAVAILABLE
+
+
+@pytest.mark.parametrize("name", OUTPUTS)
+def test_a_missing_output_of_the_opening_hides_every_figure(opened, name):
+    (opened.out / name).unlink()
+    assert nowverif.build(opened.results) == UNAVAILABLE
+
+
+@pytest.mark.parametrize("name", nowverif.FILES)
+def test_a_record_that_does_not_declare_a_file_that_is_read_hides_every_figure(opened, name):
+    record = json.loads(opened.opened.read_text())
+    del record["outputs"][name]
+    opened.opened.write_text(json.dumps(record))
     assert nowverif.build(opened.results) == UNAVAILABLE
 
 
@@ -113,6 +128,13 @@ def test_every_table_equals_its_csv(opened):
     summary = json.loads((opened.out / "summary.json").read_text())
     assert block["crossing"] == summary["crossing_lead_of_P_and_D_B"]
     assert block["success"] == summary["success"] and block["airports"] == summary["airports"]
+
+
+def test_the_coverage_by_contrast_lead_and_version_equals_its_csv(opened):
+    block = nowverif.build(opened.results)["coverage"]
+    totals = [r for r in rows(opened, "coverage.csv") if r["icao"] == "all"]
+    assert block["columns"] == [c for c in totals[0] if c != "icao"]
+    assert_equals_csv([dict(zip(block["columns"], row)) for row in block["rows"]], totals)
 
 
 def test_the_site_carries_the_block_of_its_repository(opened, tmp_path):

@@ -363,5 +363,10 @@
  "nowverif.col.csi": "Índice crítico (CSI)",
  "nowverif.col.events": "Sucesos",
  "nowverif.col.event_share": "Parte de los sucesos",
- "nowverif.col.brier_share": "Parte del Brier"
+ "nowverif.col.brier_share": "Parte del Brier",
+ "nowverif.coverage": "Cobertura por contraste, plazo y versión",
+ "nowverif.col.version": "Versión del IFS",
+ "nowverif.col.n_model": "Con el modelo",
+ "nowverif.col.n_comparator": "Con la referencia",
+ "nowverif.col.n_paired": "Con ambos"
 }
