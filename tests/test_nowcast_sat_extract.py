@@ -1,12 +1,15 @@
 """Bulk extraction of MSG CLM/CTH crops (phase 8, T6b): resume, custody, lock, guards.  No network, no ecCodes."""
 import hashlib
+import importlib.util
 import json
 import logging
 import os
 import signal
+import socket
 import stat
 import threading
 import time
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -16,6 +19,7 @@ import pytest
 import requests
 
 from awr.nowcast import sat_extract as sx
+from awr.nowcast import sat_pilot as sp
 from awr.nowcast import sat_store, satellite
 
 SITES = {"LEMD": (40.47, -3.56), "LEBL": (41.3, 2.08)}
@@ -506,27 +510,110 @@ def test_a_missing_satellite_number_or_another_orientation_is_refused(monkeypatc
             crop({"CLM": "c", "CTH": "h"})
 
 
-def test_a_download_that_never_ends_is_cut_by_the_clock(tmp_path):
-    release = threading.Event()
+class Trickle:
+    """A local server that answers and then sends one byte at a time for ever (or never ends its headers)."""
 
-    class Source:
-        def __enter__(self):
-            return self
+    def __init__(self, headers_end=True):
+        self.listener = socket.create_server(("127.0.0.1", 0))
+        self.url = f"http://127.0.0.1:{self.listener.getsockname()[1]}/"
+        self.closed = threading.Event()
+        self.head = b"HTTP/1.1 200 OK\r\nContent-Length: 1000000\r\n" + (b"\r\n" if headers_end else b"X-Slow: ")
+        threading.Thread(target=self.serve, daemon=True).start()
 
-        def __exit__(self, *a):
-            return False
+    def serve(self):
+        while True:
+            try:
+                client, _ = self.listener.accept()
+            except OSError:
+                return
+            client.recv(65536)
+            try:
+                client.sendall(self.head)
+                while True:
+                    client.sendall(b"a")
+                    time.sleep(0.02)  # far inside any socket timeout
+            except OSError:
+                self.closed.set()
+            finally:
+                client.close()
 
-        def read(self, n):
-            release.wait(20)  # a response that trickles: every single read stays within the socket timeout
-            return b""
+
+def fake_store(url, opened):
+    class Product:
+        @contextmanager
+        def open(self):
+            with requests.get(url, stream=True, timeout=20) as response:
+                opened.append(response)
+                yield response.raw
 
     store = object.__new__(sat_store.Store)
-    store.datastore = type("D", (), {"get_product": lambda *a: type("P", (), {"open": lambda self: Source()})()})()
-    started = time.monotonic()
-    with sat_store.budget(0.3), pytest.raises(sat_store.DeadlineExceeded):
-        store.download("CLM", "id", tmp_path / "x.zip")
-    assert time.monotonic() - started < 2
-    release.set()
+    store.datastore = type("D", (), {"get_product": lambda *a: Product()})()
+    return store
+
+
+@pytest.mark.parametrize("headers_end", [True, False])
+def test_a_trickling_request_is_closed_at_the_deadline_and_nothing_stays_running(tmp_path, headers_end):
+    server = Trickle(headers_end)
+    sat_store._guard_transport(20)
+    alive = threading.active_count()
+    for _ in range(3):
+        server.closed.clear()
+        started = time.monotonic()
+        with sat_store.budget(0.5), pytest.raises(sat_store.DeadlineExceeded):
+            fake_store(server.url, []).download("CLM", "id", tmp_path / "x.zip")
+        assert time.monotonic() - started < 3
+        assert server.closed.wait(2)  # the server sees the connection gone: the stream is really over
+        assert threading.active_count() <= alive
+        (tmp_path / "x.zip").unlink(missing_ok=True)
+    server.listener.close()
+
+
+def test_the_lock_protects_the_closing_of_parts(tmp_path, capsys):
+    assert extract(tmp_path) == 0
+    part = parts(tmp_path)[0]
+    part.chmod(0o400)  # another process is hashing it
+    spec = importlib.util.spec_from_file_location(
+        "sat_extract_cli", Path(__file__).resolve().parent.parent / "scripts" / "phase8_sat_extract.py")
+    cli = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cli)
+    args = ["--data-dir", str(tmp_path), "--set", "custody", "--verify"]
+    with sp.exclusive(sx.state_root(tmp_path)) as alone:
+        assert alone and extract(tmp_path) == 2 and cli.main(args) == 2
+        assert stat.S_IMODE(part.stat().st_mode) == 0o400
+    assert cli.main(args) == 0 and stat.S_IMODE(part.stat().st_mode) == 0
+    assert "closed 1 custody parts" in capsys.readouterr().out
+
+
+def test_parts_without_a_descriptor_are_never_attributed(tmp_path):
+    assert extract(tmp_path) == 0
+    before = [p.name for p in parts(tmp_path)]
+    sx.checkpoint_path(tmp_path, "custody").unlink()  # as left by a code that wrote none
+    asked, messages = [], []
+    assert extract(tmp_path, work=lambda s, i: asked.append(s) or ok_work(s, i), log=messages.append) == 0
+    assert len(asked) == 8 and any("without a descriptor" in m for m in messages)
+    aside = sorted(p.name for p in sx.output_root(tmp_path, "custody").glob("*/*.unbound"))
+    assert aside == sorted(f"{n}.unbound" for n in before)
+    assert all(stat.S_IMODE(p.stat().st_mode) == 0 for p in sx.output_root(tmp_path, "custody").glob("*/*.unbound"))
+    assert not set(before) & {p.name for p in parts(tmp_path)}
+
+
+@pytest.mark.parametrize("harm", ["gone", "shorter"])
+def test_a_part_lost_between_the_coverage_and_the_hash_is_not_reconciled(tmp_path, monkeypatch, harm):
+    real = sx.verify_hashes
+
+    def harmed(data_dir, set_name, expected):
+        victim = parts(tmp_path)[0]
+        if harm == "gone":
+            victim.unlink()
+        else:
+            victim.chmod(0o600)
+            victim.write_bytes(victim.read_bytes()[:-1])
+            victim.chmod(0)
+        return real(data_dir, set_name, expected)
+
+    monkeypatch.setattr(sx, "verify_hashes", harmed)
+    messages = []
+    assert extract(tmp_path, log=messages.append) == 1 and "due again" in messages[-1]
 
 
 def test_same_size_corruption_never_ends_as_reconciled(tmp_path):

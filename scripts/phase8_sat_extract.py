@@ -108,8 +108,6 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--end", type=lambda s: sl.parse(s if "T" in s else s + "T23:30:00Z"), help="a date includes it")
     a = p.parse_args(argv)
     try:
-        if opened := sx.lock_custody(a.data_dir):  # first of all, whatever the command
-            log(f"closed {opened} custody parts found open")
         return dispatch(a)
     except sx.Terminated:
         return 130
@@ -126,6 +124,8 @@ def dispatch(a: argparse.Namespace) -> int:
             if not alone:
                 log("an extraction is running: stop it first")
                 return 2
+            if opened := sx.lock_custody(a.data_dir):
+                log(f"closed {opened} custody parts found open")
             if a.source:
                 log(json.dumps(sx.import_checkpoint(a.source, a.data_dir, *sx.window("dev"), site_inputs()[0])))
             elif a.reopen:

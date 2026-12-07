@@ -7,10 +7,11 @@ connection that dies during sleep would hang a launchd job for good.
 from __future__ import annotations
 
 import logging
+import socket
 import threading
 import time
 from collections.abc import Callable
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -71,28 +72,81 @@ def remaining() -> float:
     return left
 
 
-def bounded(function: Callable, seconds: float):
-    """``function()`` with a wall-clock limit.  A socket timeout only measures silence, so a response that trickles can
-    last for ever: the work runs in a daemon thread that is abandoned when the time (or the budget) is up."""
+class _Connections:
+    """The connections opened by one operation, so that its deadline can shut them down."""
+
+    def __init__(self) -> None:
+        self.expired, self._sockets, self._lock = False, [], threading.Lock()
+
+    def add(self, sock: socket.socket) -> None:
+        with self._lock:
+            self._sockets.append(sock.dup())  # still reaches the connection after TLS takes the original over
+            if self.expired:
+                self._shutdown()
+
+    def expire(self) -> None:
+        with self._lock:
+            self.expired = True
+            self._shutdown()
+
+    def _shutdown(self) -> None:
+        for sock in self._sockets:
+            with suppress(OSError):
+                sock.shutdown(socket.SHUT_RDWR)
+
+    def close(self) -> None:
+        with self._lock:
+            for sock in self._sockets:
+                sock.close()
+            self._sockets.clear()
+
+
+def _track_connections() -> None:
+    from urllib3.connection import HTTPConnection
+
+    original = HTTPConnection._new_conn
+    if getattr(original, "_awr_tracked", False):
+        return
+
+    def new_conn(self):
+        sock = original(self)
+        connections = getattr(_BUDGET, "connections", None)
+        if connections is not None:
+            connections.add(sock)
+        return sock
+
+    new_conn._awr_tracked = True
+    HTTPConnection._new_conn = new_conn
+
+
+@contextmanager
+def wall_clock(seconds: float):
+    """A wall-clock limit on the network work of this thread.  A socket timeout only measures silence, so a response
+    that trickles can last for ever: at the deadline (or at that of the budget) its connections are shut down, and the
+    blocked call returns here.  Nothing is left running, so the caller keeps its place until request and files are
+    closed.  eumdac opens a new session, and so a new connection, for every request."""
     seconds = min(seconds, remaining())
-    done: list = []
-    failed: list = []
-
-    def target():
-        try:
-            with budget(seconds):
-                done.append(function())
-        except BaseException as e:  # noqa: BLE001 - handed to the caller
-            failed.append(e)
-
-    worker = threading.Thread(target=target, daemon=True)
-    worker.start()
-    worker.join(seconds)
-    if worker.is_alive():
-        raise DeadlineExceeded("wall-clock limit")
-    if failed:
-        raise failed[0]
-    return done[0]
+    _track_connections()
+    connections, previous = _Connections(), getattr(_BUDGET, "connections", None)
+    _BUDGET.connections = connections
+    timer = threading.Timer(seconds, connections.expire)
+    timer.daemon = True
+    timer.start()
+    try:
+        with budget(seconds):
+            yield
+    except Exception as e:
+        if connections.expired:
+            raise DeadlineExceeded("wall-clock limit") from e
+        raise
+    else:
+        if connections.expired:  # what arrived may be cut short without an error
+            raise DeadlineExceeded("wall-clock limit")
+    finally:
+        timer.cancel()
+        timer.join()
+        connections.close()
+        _BUDGET.connections = previous
 
 
 @contextmanager
@@ -181,7 +235,8 @@ class Store:
     def list_products(self, product: str, start: datetime, end: datetime) -> dict[str, dict]:
         """``{id: {"ingested", "sensing"}}`` from the search pages themselves.  Reading a date from a product object of
         eumdac costs one request per product, to an endpoint that often takes more than the timeout."""
-        return bounded(lambda: self._list_products(product, start, end), LISTING_WALL_S)
+        with wall_clock(LISTING_WALL_S):
+            return self._list_products(product, start, end)
 
     def _list_products(self, product: str, start: datetime, end: datetime) -> dict[str, dict]:
         results = self._results(product, start, end)
@@ -207,7 +262,8 @@ class Store:
         return out
 
     def download(self, product: str, product_id: str, dest: Path) -> int:
-        return bounded(lambda: self._download(product, product_id, dest), DOWNLOAD_WALL_S)
+        with wall_clock(DOWNLOAD_WALL_S):
+            return self._download(product, product_id, dest)
 
     def _download(self, product: str, product_id: str, dest: Path) -> int:
         item = self.datastore.get_product(COLLECTIONS[product], product_id)

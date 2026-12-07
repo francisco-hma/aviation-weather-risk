@@ -12,7 +12,8 @@ SHA-256, size and slot keys of every part) and ``sat_extract/index/<set>/YYYY-MM
 and ``sat_extract/checkpoint/<set>.json`` (schema, airports and grids the parts are bound to).  A part is made durable,
 then entered in the manifest, then its slots in the index.  A slot counts only while its part is there with the size
 of the manifest, so a lost part is extracted again; and the period is only reconciled after the blind SHA-256 of every
-part has passed.  Every start closes (mode 000) whatever custody part was left open.
+part has passed.  Every start closes (mode 000), under the lock, whatever custody part was left open.  Parts found
+without a descriptor are never attributed to it: they are set aside (``.unbound``) and their slots extracted again.
 
 A pair is saved only if both ids name the same platform, both fields carry the nominal time of the slot and the same
 satellite number, and both grids are the reference 0 degree grids.  Final states: complete, absent or partial (the
@@ -411,8 +412,10 @@ def classify(seen: Counter) -> str:
     return "pending"
 
 
-def coverage(data_dir: Path, set_name: str, wanted: list[datetime]) -> dict[str, list[str]]:
-    parts, months, out = valid_parts(data_dir, set_name), {}, {}
+def coverage(data_dir: Path, set_name: str, wanted: list[datetime],
+             parts: set[str] | None = None) -> dict[str, list[str]]:
+    parts = valid_parts(data_dir, set_name) if parts is None else parts
+    months, out = {}, {}
     for t in wanted:
         month, key = f"{t:%Y-%m}", iso(t)
         if month not in months:
@@ -488,22 +491,29 @@ def lock_custody(data_dir: Path) -> int:
     return opened
 
 
-def verify_hashes(data_dir: Path, set_name: str) -> list[str]:
-    """Blind check of every part against its SHA-256: bytes are hashed, nothing is decoded.  A part that differs is
-    renamed to ``.bad``, so its slots are extracted again.  A closed file is opened only for the hashing."""
+def verify_hashes(data_dir: Path, set_name: str, parts: set[str] | None = None) -> list[str]:
+    """Blind check of ``parts`` (those that count now, unless given) against their SHA-256: bytes are hashed, nothing is
+    decoded.  Returns those that are gone, have another size or differ; a file that differs is renamed to ``.bad``, so
+    its slots are extracted again.  A closed file is opened only for the hashing, and only under the lock."""
     out, bad = output_root(data_dir, set_name), []
     with _terminable():
         entries = manifest_entries(data_dir, set_name)
-        for name in sorted(valid_parts(data_dir, set_name)):  # the ones that count; the rest are already due again
-            path, row = out / name, entries[name]
-            mode = 0 if set_name == "custody" else path.stat().st_mode & 0o777
+        for name in sorted(valid_parts(data_dir, set_name) if parts is None else parts):
+            path, row = out / name, entries.get(name)
             try:
-                path.chmod(0o400)
-                same = hashlib.sha256(path.read_bytes()).hexdigest() == row["sha256"]
-            finally:
-                path.chmod(mode)
+                same = row is not None and path.stat().st_size == row["size"]
+                if same:
+                    mode = 0 if set_name == "custody" else path.stat().st_mode & 0o777
+                    try:
+                        path.chmod(0o400)
+                        same = hashlib.sha256(path.read_bytes()).hexdigest() == row["sha256"]
+                    finally:
+                        path.chmod(mode)
+                if not same:
+                    path.rename(path.with_suffix(".bad"))
+            except OSError:
+                same = False
             if not same:
-                path.rename(path.with_suffix(".bad"))
                 bad.append(name)
     return bad
 
@@ -530,13 +540,21 @@ def _write_atomic(path: Path, data: bytes) -> None:
     _fsync_dir(path.parent)
 
 
-def bind(data_dir: Path, set_name: str, coords: dict) -> None:
-    """Write the descriptor of a checkpoint, or refuse to add to one made for something else."""
+def bind(data_dir: Path, set_name: str, coords: dict) -> int:
+    """Write the descriptor of a checkpoint, or refuse to add to one made for something else.  Parts that were there
+    without a descriptor are set aside unopened, never attributed to it.  Returns how many."""
     path = checkpoint_path(data_dir, set_name)
-    if not path.exists():
-        _write_atomic(path, (json.dumps(descriptor(coords), indent=1) + "\n").encode())
-    elif json.loads(path.read_text()) != descriptor(coords):
-        raise ValueError("this checkpoint is bound to other airports, grids or schema")
+    if path.exists():
+        if json.loads(path.read_text()) != descriptor(coords):
+            raise ValueError("this checkpoint is bound to other airports, grids or schema")
+        return 0
+    unbound = [output_root(data_dir, set_name) / name for name in manifest_entries(data_dir, set_name)]
+    unbound = [part for part in unbound if part.is_file()]
+    for part in unbound:
+        part.rename(part.with_name(f"{part.name}.unbound"))
+        _fsync_dir(part.parent)
+    _write_atomic(path, (json.dumps(descriptor(coords), indent=1) + "\n").encode())
+    return len(unbound)
 
 
 def _load_part(path: Path) -> tuple[list[str], list[dict], dict]:
@@ -669,12 +687,12 @@ def run(set_name: str, data_dir: Path, coords: dict, work: Callable[[str, dict],
     stop = stop or threading.Event()
     sleep = sleep or stop.wait
     airports = list(coords)
-    if opened := lock_custody(data_dir):
-        log(f"closed {opened} custody parts found open")
     with exclusive(state_root(data_dir)) as alone:
         if not alone:
             log("another extraction holds the lock: not started")
             return 2
+        if opened := lock_custody(data_dir):  # under the lock: a verification of another process is not cut
+            log(f"closed {opened} custody parts found open")
         out = output_root(data_dir, set_name)
         closed = set_name == "custody"
         for folder in (out.parent, out):
@@ -689,7 +707,8 @@ def run(set_name: str, data_dir: Path, coords: dict, work: Callable[[str, dict],
             state_root(data_dir).joinpath("flows").write_text("1")
 
         try:
-            bind(data_dir, set_name, coords)
+            if unbound := bind(data_dir, set_name, coords):
+                log(f"{unbound} parts without a descriptor set aside: their slots are due again")
             with sat_store.on_throttle(one_flow):
                 _passes(set_name, data_dir, airports, work, slots(start, end), out, closed, lister=lister, flows=flows,
                         shard=shard, stop=stop, sleep=sleep, resources=resources, log=log, beat=beat)
@@ -701,18 +720,19 @@ def run(set_name: str, data_dir: Path, coords: dict, work: Callable[[str, dict],
         if stop.is_set():
             log("stopped; run again to resume")
             return 130
-        found = {k: len(v) for k, v in coverage(data_dir, set_name, slots(start, end)).items()}
+        parts = valid_parts(data_dir, set_name)
+        found = {k: len(v) for k, v in coverage(data_dir, set_name, slots(start, end), parts).items()}
         log(f"{set_name}: end of run; " + ", ".join(
             f"{name} {found.get(name, 0)}" for name in ("complete", "absent", "partial", "pending", "exhausted")))
         if found.get("pending") or found.get("exhausted"):
             return 1 if found.get("pending") else 3
         try:
-            bad = verify_hashes(data_dir, set_name)
+            bad = verify_hashes(data_dir, set_name, parts)
         except Terminated:
             log("stopped while verifying; run again")
             return 130
         if bad:
-            log(f"{len(bad)} parts fail their SHA-256 and are set aside: their slots are due again")
+            log(f"{len(bad)} parts are gone or fail their size or SHA-256: their slots are due again")
             return 1
         log(f"{set_name}: every part passes its SHA-256: reconciled")
         return 0
