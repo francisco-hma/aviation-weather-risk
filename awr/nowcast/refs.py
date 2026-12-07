@@ -31,7 +31,8 @@ import pandas as pd
 from scipy.special import expit, logit
 
 from awr.custody import PHASE7_AIRPORTS
-from awr.nowcast.asof import DAILY_DELAY, latest_versions
+from awr.nowcast.asof import DAILY_DELAY
+from awr.nowcast.asof import predictor_versions as _predictor_versions
 from awr.nowcast.daily import DAILY_START, PROB_FLOOR
 from awr.nowcast.labels import wind_event, wind_quantities, window_labels
 from awr.nowcast.metar_text import Report, decode
@@ -131,8 +132,8 @@ def _indicators(site: str, decoded: pd.DataFrame) -> pd.DataFrame:
 
 def predictor_versions(site: str, reports: Iterable[Report]) -> list[Report]:
     """Protocol 2.5: no COR, and one report per (station, observation time), by the selection the as-of reader
-    uses (:func:`awr.nowcast.asof.latest_versions`).  Chosen before any magnitude is looked at."""
-    return latest_versions(r for r in reports if r.station == site and not r.is_correction)
+    uses (:func:`awr.nowcast.asof.predictor_versions`).  Chosen before any magnitude is looked at."""
+    return _predictor_versions(r for r in reports if r.station == site)
 
 
 def _state_columns(site: str, versions: list[Report], cut: pd.DatetimeIndex, lat_metar: pd.Timedelta) -> dict:

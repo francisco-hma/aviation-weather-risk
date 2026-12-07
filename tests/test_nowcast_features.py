@@ -591,9 +591,10 @@ def test_labels_count_one_report_per_instant_in_the_archive_and_live(rows, count
     pd.testing.assert_series_equal(*out)
 
 
-@pytest.mark.parametrize(("receipts", "label"), [((3, 5, 8), 1), ((None, None, None), 1)])
-def test_a_late_exact_copy_of_the_old_version_changes_neither_label_nor_state(receipts, label):
-    """Calm, then fog with an event, then an exact copy of the calm one: the copy is not a new version."""
+@pytest.mark.parametrize("receipts", [(3, 5, 8), (None, None, None)])
+def test_a_then_b_then_a_copy_gives_predictor_a_and_label_b(receipts):
+    """Calm A, then B with wind and fog, then an exact copy of A (protocol 2.5): the predictor is the last row or
+    the last received, the copy of A; the label is the last distinct version, B."""
     at, later = utc("2024-06-12 06:00Z"), utc("2024-06-12 06:30Z")
     calm, foggy = f"{SITE} 120600Z {CALM}", f"{SITE} 120600Z 34028G35KT 0400 FG 12/12 Q1010"
 
@@ -604,12 +605,18 @@ def test_a_late_exact_copy_of_the_old_version_changes_neither_label_nor_state(re
     versions = [report(raw, minutes) for raw, minutes in zip((calm, foggy, calm), receipts)]
     reports = [*versions, report(f"{SITE} 120630Z {CALM}", receipts[0], later)]
     got = window_labels(SITE, report_events(SITE, reports), [utc("2024-06-12 06:50Z")]).iloc[0]
-    assert got["v800"] == got["wind"] == label and got["v800_reports"] == 2
-    assert refs.predictor_versions(SITE, versions) == [versions[1]]
+    assert got["v800"] == got["wind"] == 1 and got["v800_reports"] == 2
+    assert refs.predictor_versions(SITE, versions) == [versions[2]]
+    t0 = utc("2024-06-12 06:20Z")
+    cutoff = t0 - pd.Timedelta(minutes=8)
     history, realtime = _readers()
     for reader in (history, realtime) if receipts[0] is not None else (history,):
-        out = _emit(reader, utc("2024-06-12 06:20Z"), versions, {}, [])
-        assert out.features["wind_event_last_two"] == 1 and out.features["log_vis_m"] == pytest.approx(np.log(400))
+        chosen = reader.select(Case(t0, 1), station=SITE, risk="wind", event="aip_lebl_dia", versions=versions).metar
+        assert list(chosen) == [versions[2]]
+        out = _emit(reader, t0, versions, {}, [])
+        assert out.features["wind_event_last_two"] == 0 and out.features["log_vis_m"] > np.log(800)
+        state = refs.metar_state(SITE, versions, [cutoff], LAT["lat_metar"], live=reader.live).iloc[0]
+        assert state["wind"] == 0 and state["v800"] == 0
 
 
 @pytest.mark.parametrize("captured", ["first", "second"])

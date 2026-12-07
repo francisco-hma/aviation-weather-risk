@@ -29,16 +29,32 @@ class MetarVersion(Protocol):
     def key(self) -> tuple: ...
 
 
+def _by_arrival(reports: Iterable[MetarVersion]) -> list[MetarVersion]:
+    """The one order of METAR versions: receipt, then first capture (a missing capture time counts as the latest),
+    then input order (a stable sort), so the archive keeps its row order."""
+    first, last = pd.Timestamp.min.tz_localize("UTC"), pd.Timestamp.max.tz_localize("UTC")
+    return sorted(reports, key=lambda r: (r.received_at or first, r.first_seen_at or last))
+
+
+def predictor_versions(reports: Iterable[MetarVersion]) -> list[MetarVersion]:
+    """The one predictor selection (protocol 2.5), for the as-of reader, the state of P and the features.
+
+    COR are excluded; per (station, observation time), whatever the METAR/SPECI type, the last version by
+    :func:`_by_arrival`: the last received live, the last row in the archive.  No deduplication: a late exact copy
+    of an older version is the last one received, so it is the predictor.
+    """
+    chosen = {(r.station, r.observed_at): r for r in _by_arrival(r for r in reports if not r.is_correction)}
+    return [chosen[time] for time in sorted(chosen)]
+
+
 def latest_versions(reports: Iterable[MetarVersion]) -> list[MetarVersion]:
-    """The one version selection of METAR, for predictors, state and labels (protocol 2.5).
+    """The label selection of METAR (protocol 2.5), on the same order as :func:`predictor_versions`.
 
     Per (station, observation time), whatever the METAR/SPECI type: the last *distinct* version, a COR taking
-    precedence.  Versions are ordered by receipt, then first capture (a missing capture time counts as the latest),
-    and input order on ties, so the archive keeps its row order.  An exact copy (same ``key``) arriving later is
-    not a new version: only its first appearance counts.
+    precedence.  An exact copy (same ``key``) arriving later is not a new version: only its first appearance counts.
     """
-    first, last = pd.Timestamp.min.tz_localize("UTC"), pd.Timestamp.max.tz_localize("UTC")
-    ordered = sorted(reports, key=lambda r: (r.is_correction, r.received_at or first, r.first_seen_at or last))
+    ordered = _by_arrival(reports)
+    ordered = [r for r in ordered if not r.is_correction] + [r for r in ordered if r.is_correction]
     seen: set[tuple] = set()
     chosen: dict[tuple, MetarVersion] = {}
     for report in ordered:
@@ -126,14 +142,14 @@ class AsofReader:
         self.slot_calendar = slot_calendar
 
     def metar_at(self, station: str, case: Case, versions: Iterable[MetarVersion]) -> tuple[MetarVersion, ...]:
-        """One non-COR report per observation time among those available at ``t_cut`` (:func:`latest_versions`)."""
+        """One non-COR report per observation time among those available at ``t_cut`` (:func:`predictor_versions`)."""
         available = (
             report for report in versions
             if report.station == station and not report.is_correction
             and report.observed_at + self.lat_metar <= case.cutoff
             and (not self.live or (report.received_at is not None and report.received_at <= case.cutoff))
         )
-        return tuple(latest_versions(available))
+        return tuple(predictor_versions(available))
 
     def slot_ends(self, case: Case) -> tuple[pd.Timestamp, ...]:
         """Scan ends an emission may read: the expected slot and the two of its trends."""
