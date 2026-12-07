@@ -708,7 +708,7 @@ def _sha(data: bytes) -> str:
 
 def _annex():
     """A closed G0 annex with every field the official fit requires."""
-    return {"closed_utc": "2026-12-20T12:00:00Z", "LAT_METAR_min": 10, "LAT_SAT_min": 20, "satellite_branch": "mac",
+    return {"closed_utc": "2026-01-20T12:00:00Z", "LAT_METAR_min": 10, "LAT_SAT_min": 20, "satellite_branch": "mac",
             "slot_grid": {"scan_end_anchor": "2020-10-15T00:12:30Z", "step_min": 30},
             "latency_logs": {
                 "metar": {"days": 6, "reports": 10, "on_time": 8, "late": 1, "undetermined": 1,
@@ -770,7 +770,7 @@ def _run(script, protocol, config, annex, verify):
     calls = []
     script.main(["--fit", "--protocol", str(protocol), "--receipts-config", str(config), "--g0-annex", str(annex)],
                 verify=verify, run_fit=lambda lat, digest: calls.append((lat, digest)),
-                amendment=protocol.parent / "nowcast_protocol_amendment_01.md")
+                amendment=protocol.parent / "nowcast_protocol_amendment_01.md", canonical=(protocol, config))
     return calls
 
 
@@ -899,10 +899,11 @@ def test_fit_always_checks_the_amendment_of_the_tree(tmp_path, monkeypatch):
     calls = []
     for extra in ([], ["--amendment", str(copy)]):
         with pytest.raises(SystemExit):
-            script.main([*argv, *extra], verify=verify, run_fit=lambda *args: calls.append(args))
+            script.main([*argv, *extra], verify=verify, run_fit=lambda *args: calls.append(args),
+                        canonical=(protocol, config))
     assert not calls
     tree.write_bytes(copy.read_bytes())
-    script.main(argv, verify=verify, run_fit=lambda *args: calls.append(args))
+    script.main(argv, verify=verify, run_fit=lambda *args: calls.append(args), canonical=(protocol, config))
     assert len(calls) == 1
 
 
@@ -947,6 +948,7 @@ def _changed(path, value=None):
 @pytest.mark.parametrize("stated", [
     *(_changed(path) for path in _FIELDS_OF_ANNEX),
     _changed(("closed_utc",), "pending"),
+    _changed(("closed_utc",), "2999-01-01T00:00:00Z"),
     _changed(("satellite_branch",), "undecided"),
     _changed(("slot_grid", "step_min"), 15),
     _changed(("slot_grid", "scan_end_anchor"), "2020-10-15T00:12:00Z"),
@@ -963,3 +965,99 @@ def test_an_incomplete_or_inconsistent_g0_annex_is_refused(tmp_path, stated):
     script = _script()
     with pytest.raises(script.Refused):
         script.lat_metar_from_annex(annex)
+
+
+def test_a_fit_takes_only_the_canonical_protocol_and_configuration(tmp_path):
+    """A sealed copy with its own pins would vouch for itself; the receipts repository may be anywhere."""
+    script = _script()
+    protocol, config, repo, annex, sealed = _receipts(tmp_path)
+    moved = tmp_path / "moved"
+    repo.rename(moved)
+    verify, _ = _verifier(sealed)
+    amendment = protocol.parent / "nowcast_protocol_amendment_01.md"
+    argv = ["--fit", "--protocol", str(protocol), "--receipts-config", str(config), "--g0-annex", str(annex),
+            "--receipts-repo", str(moved)]
+    calls = []
+
+    def run(**kw):
+        script.main(argv, verify=verify, amendment=amendment, run_fit=lambda *a: calls.append(a), **kw)
+
+    for kw in ({}, {"canonical": (script.PROTOCOL, config)}, {"canonical": (protocol, script.RECEIPTS_CONFIG)}):
+        with pytest.raises(SystemExit, match="canonical"):
+            run(**kw)
+    assert not calls
+    run(canonical=(protocol, config))
+    assert len(calls) == 1
+
+
+def _with_early_hours(daily):
+    """The archive A0 also holds +3 and +6 h."""
+    mine = daily.loc[daily["risk"].eq("wind") & daily["series"].eq("A0")]
+    first = mine.drop_duplicates(["icao", "init_time"])
+    early = [first.assign(valid_time=first["init_time"] + pd.Timedelta(hours=h)) for h in (3, 6)]
+    return pd.concat([daily, *early], ignore_index=True)
+
+
+def test_the_official_fit_keeps_the_wind_a0_map_despite_its_early_hours(world):
+    script = _script()
+    _, cases, daily = world
+    archive = _with_early_hours(daily)
+    unfiltered = refs.fit_maps(cases, archive)
+    assert all("outside the grid" in entry["failures"]["D_A0_wind"] for entry in unfiltered.values())
+    with pytest.raises(SystemExit, match="D_A0_wind"):
+        script.check_maps(unfiltered)
+    wind = archive["risk"].eq("wind")
+    filtered = refs.fit_maps(cases, pd.concat([script.wind_hours_in_use(archive.loc[wind]), archive.loc[~wind]]))
+    clean = refs.fit_maps(cases, daily)
+    for cut in refs.CUTS:
+        assert filtered[cut]["maps"]["D_A0_wind"] == clean[cut]["maps"]["D_A0_wind"]
+    script.check_maps(filtered)
+
+
+def test_only_a_failure_of_the_estimator_lets_the_fit_go_on():
+    script = _script()
+    names = ("D_B_wind", "D_B_fog", "D_A0_wind", "D_A0_fog")
+
+    def maps(**failures):
+        return {refs.CUTS[0]: {"maps": {n: {} for n in names if n not in failures}, "failures": failures}}
+
+    for reason in ("the design matrix does not have full column rank", "Firth: no convergence in 100 iterations",
+                   "Singular matrix"):
+        script.check_maps(maps(D_B_fog=reason))
+    for reason in ("sin filas fuera de muestra", "preparaci\u00f3n: ValueError: two daily probabilities",
+                   "ModuleNotFoundError: No module named 'x'"):
+        with pytest.raises(SystemExit, match="D_B_fog 2023-01-01"):
+            script.check_maps(maps(D_B_fog=reason))
+    with pytest.raises(SystemExit, match="not attempted"):
+        script.check_maps({refs.CUTS[0]: {"maps": {}, "failures": {}}})
+
+
+def test_the_official_fit_stops_before_writing_when_a_map_is_broken(tmp_path, monkeypatch):
+    from awr.nowcast import daily as daily_module
+
+    script = _script()
+    empty = pd.DataFrame({"icao": ["LEBL"], "init_time": [pd.Timestamp("2023-01-01", tz="UTC")],
+                          "valid_time": [pd.Timestamp("2023-01-01 09:00", tz="UTC")], "source": ["s"],
+                          "source_sha256": ["h"]})
+
+    class Metar:
+        files = {"m": {"sha256": "h"}}
+
+        def metar_path(self, site):
+            return "m"
+
+        def metar(self, site, columns):
+            return pd.DataFrame({"valid": pd.DatetimeIndex([], tz="UTC"), "metar": []})
+
+    cases = _cases([("LEBL", "wind", "2023-06-01 00:20", 1, 0, 0)])
+    monkeypatch.setattr(script, "PHASE7_AIRPORTS", ("LEBL",))
+    monkeypatch.setattr(script, "DevelopmentMetar", Metar)
+    monkeypatch.setattr(script.refs, "site_frames", lambda *a: (_labels_of(cases), cases, pd.DataFrame()))
+    monkeypatch.setattr(daily_module, "wind_a0", lambda site: empty)
+    monkeypatch.setattr(daily_module, "rolling_b", lambda risk: empty)
+    monkeypatch.setattr(daily_module, "fog_a0_dev", lambda: empty)
+    broken = {"maps": {}, "failures": {"D_A0_wind": "preparaci\u00f3n: ValueError: outside the grid"}, "meta": {}}
+    monkeypatch.setattr(script.refs, "fit_maps", lambda *a: {cut: broken for cut in refs.CUTS})
+    with pytest.raises(SystemExit, match="should exist"):
+        script.fit(pd.Timedelta(minutes=10), "digest", tmp_path / "refs")
+    assert not (tmp_path / "refs").exists()

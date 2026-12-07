@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import shutil
 from argparse import Namespace
 from dataclasses import replace
 from pathlib import Path
@@ -19,14 +20,15 @@ from awr.nowcast.tramo import CUT_DELAY, Case, assign_tramo
 LAT = pd.Timedelta(minutes=10)
 
 
-def _script(name):
-    spec = importlib.util.spec_from_file_location(name, Path(__file__).parents[1] / "scripts" / f"{name}.py")
+def _script(name, folder="scripts"):
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).parents[1] / folder / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
 cli = _script("phase8_ladder")
+sealed_world = _script("test_nowcast_refs", "tests")  # its synthetic receipts repository and G0 annex
 
 
 def _days(first, n):
@@ -101,13 +103,12 @@ def test_masking_is_by_calendar_block_and_leaves_the_rest():
     start = pd.Timestamp("2012-01-01 00:20Z")
     t0 = pd.DatetimeIndex([start + pd.Timedelta(days=int(7 * b + d)) for b in (only_daily, only_sat, neither)
                            for d in (0, 6)])
-    names = ladder.feature_names(2)
+    names = ladder.feature_names("fog", 2)
     X = np.full((len(t0), len(names)), 5.0)
     ladder.apply_masking(X, names, t0)
     column = {n: X[:, i] for i, n in enumerate(names)}
-    for risk in ("wind", "fog"):
-        np.testing.assert_array_equal(column[f"a0_{risk}_logit_k2"], [np.nan, np.nan, 5, 5, 5, 5])
-        np.testing.assert_array_equal(column[f"a0_{risk}_missing_k2"], [1, 1, 5, 5, 5, 5])
+    np.testing.assert_array_equal(column["a0_fog_logit_k2"], [np.nan, np.nan, 5, 5, 5, 5])
+    np.testing.assert_array_equal(column["a0_fog_missing_k2"], [1, 1, 5, 5, 5, 5])
     np.testing.assert_array_equal(column["sat_missing"], [5, 5, 1, 1, 5, 5])
     np.testing.assert_array_equal(column["d60_cth_min_r1"], [5, 5, np.nan, np.nan, 5, 5])
     np.testing.assert_array_equal(column["s"], np.full(6, 5.0))
@@ -116,13 +117,14 @@ def test_masking_is_by_calendar_block_and_leaves_the_rest():
 
 
 # --------------------------------------------------------------------------- features and cases
-def test_a_model_sees_only_the_features_of_its_lead():
-    names = ladder.feature_names(3)
+@pytest.mark.parametrize("hazard", ["wind", "fog"])
+def test_a_model_sees_both_metar_blocks_and_only_the_a0_of_its_hazard_at_its_lead(hazard):
+    names = ladder.feature_names(hazard, 3)
+    assert set(ft.METAR_COLUMNS) <= set(names)
     assert "sun_elev_k3_deg" in names and "sun_elev_t0_deg" in names and "sun_elev_k2_deg" not in names
-    assert [n for n in names if n.startswith("a0_")] == [
-        "a0_wind_logit_k3", "a0_wind_missing_k3", "a0_fog_logit_k3", "a0_fog_missing_k3"]
+    assert [n for n in names if n.startswith("a0_")] == [f"a0_{hazard}_logit_k3", f"a0_{hazard}_missing_k3"]
     assert set(names) <= set(ft.FEATURE_COLUMNS)
-    without = ladder.feature_names(3, satellite=False)
+    without = ladder.feature_names(hazard, 3, satellite=False)
     assert set(names) - set(without) == set(ft.SATELLITE_COLUMNS)
 
 
@@ -181,6 +183,19 @@ def test_logistic_design_has_deviation_coding_indicators_and_scaling():
     np.testing.assert_array_equal(airport[2], -np.ones(11))
 
 
+@pytest.mark.parametrize("period", ["train", "refit"])
+def test_the_design_built_in_place_is_that_of_the_whole_matrix(tables, period):
+    design, scaler, y, names = ladder.load_design(tables, WIND, 1, period)
+    block = ladder.load_block(tables, WIND, 1, period, np.float32)
+    expected = ladder.scaler_of(block.X)
+    assert names == block.names and scaler["absent"] == expected["absent"] and scaler["absent"]
+    np.testing.assert_array_equal(scaler["mean"], expected["mean"])
+    np.testing.assert_array_equal(scaler["scale"], expected["scale"])
+    assert design.dtype == np.float32
+    np.testing.assert_array_equal(design, ladder.logistic_design(block.X, expected, np.float32))
+    np.testing.assert_array_equal(y, block.y)
+
+
 def test_rung_b_learns_chooses_on_2023_and_never_reads_2024_labels(tables, tmp_path):
     configs = ({"C": 1e-6}, {"C": 1.0})
     result = ladder.fit_rung(tables, WIND, "b", configs)
@@ -226,10 +241,21 @@ def test_rung_c_stops_on_2023_and_the_refit_takes_those_iterations(tables):
         assert model["rows"] > result["rows"][lead]["train"] + result["rows"][lead]["internal"]
 
 
-def test_hitting_the_iteration_cap_is_recorded(tables, monkeypatch):
+def test_reaching_the_cap_fits_again_with_the_higher_one_before_predicting(tables, monkeypatch):
+    one = replace(WIND, leads=(1,))
+    whole = ladder.fit_rung(tables, one, "c", SMALL_C[:1])
+    assert whole["scores"]["max_iter"].eq(600).all() and not whole["scores"]["hit_cap"].any()
+
     monkeypatch.setattr(ladder, "HGB_MAX_ITER", 2)
-    result = ladder.fit_rung(tables, replace(WIND, leads=(1,)), "c", SMALL_C[:1])
-    assert result["scores"]["hit_cap"].all()
+    monkeypatch.setattr(ladder, "HGB_RETRY_MAX_ITER", 600)
+    again = ladder.fit_rung(tables, one, "c", SMALL_C[:1])
+    assert again["scores"]["max_iter"].eq(600).all() and not again["scores"]["hit_cap"].any()
+    np.testing.assert_array_equal(again["predictions"]["p"], whole["predictions"]["p"])
+
+    monkeypatch.setattr(ladder, "HGB_RETRY_MAX_ITER", 4)
+    capped = ladder.fit_rung(tables, one, "c", SMALL_C[:1])
+    assert capped["scores"]["hit_cap"].all() and capped["scores"]["max_iter"].eq(4).all()
+    assert capped["models"][1]["estimator"].n_iter_ == 4
 
 
 # --------------------------------------------------------------------------- (a)
@@ -251,9 +277,15 @@ def test_persistence_reads_the_written_references_and_checks_the_state(tmp_path)
     built = refs.build_refs(labels, cases, None, cut, LAT)
     refs.write_refs(built, tmp_path)
     folder = tmp_path / "cut_2024-01-01"
-    ptables, climatology = ladder.load_refs(folder, LAT)
+    ptables, climatology = ladder.load_refs(folder, LAT, cut)
     with pytest.raises(ValueError, match="LAT_METAR"):
-        ladder.load_refs(folder, pd.Timedelta(minutes=15))
+        ladder.load_refs(folder, pd.Timedelta(minutes=15), cut)
+    # a whole, consistent set of another cut (it saw the labels of 2024) in the folder of the validation one
+    refs.write_refs(refs.build_refs(labels, cases, None, pd.Timestamp("2025-01-01", tz="UTC"), LAT), tmp_path)
+    wrong = tmp_path / "wrong" / "cut_2024-01-01"
+    shutil.copytree(tmp_path / "cut_2025-01-01", wrong)
+    with pytest.raises(ValueError, match="cut 2025-01-01"):
+        ladder.load_refs(wrong, LAT, ladder.VALIDATION_CUT)
 
     t0 = pd.date_range("2024-06-01 00:20Z", periods=200, freq="30min").as_unit("ns")
     states = cli.archive_states(LAT, metar=lambda s: metar)
@@ -280,7 +312,7 @@ def test_persistence_reads_the_written_references_and_checks_the_state(tmp_path)
     with open(folder / "persistence.csv", "a") as handle:
         handle.write("\n")
     with pytest.raises(ValueError, match="SHA-256"):
-        ladder.load_refs(folder, LAT)
+        ladder.load_refs(folder, LAT, cut)
 
 
 # --------------------------------------------------------------------------- inventory
@@ -305,74 +337,245 @@ def test_inventory_is_the_closed_list_of_the_protocol():
     assert "without_l2" not in set(without["variant"]) and len(table) - len(without) == 4
 
 
+# --------------------------------------------------------------------------- publication
+def test_a_fit_is_published_whole_or_not_at_all(tmp_path, monkeypatch):
+    unit = tmp_path / "ladder" / "main_wind_b"
+    first = pd.DataFrame({"p": [0.1, 0.2]})
+
+    def dies(*args, **kwargs):
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr(ladder.joblib, "dump", dies)  # after the predictions, before the model and the manifest
+        with pytest.raises(KeyboardInterrupt):
+            ladder.publish(unit, {"run": 1}, models={1: "m"}, predictions=first)
+    with pytest.raises(ValueError, match="missing"):
+        ladder.read_unit(unit)
+
+    ladder.publish(unit, {"run": 1}, models={1: "m"}, predictions=first)
+    assert ladder.read_unit(unit)["run"] == 1
+    with monkeypatch.context() as patch:
+        patch.setattr(ladder.joblib, "dump", dies)
+        with pytest.raises(KeyboardInterrupt):
+            ladder.publish(unit, {"run": 2}, models={1: "n"}, predictions=first * 2)
+    assert ladder.read_unit(unit)["run"] == 1  # the earlier unit, untouched
+    pd.testing.assert_frame_equal(pd.read_parquet(unit / "predictions.parquet"), first)
+
+    ladder.publish(unit, {"run": 3}, models={1: "n"}, predictions=first * 2)
+    assert ladder.read_unit(unit)["run"] == 3
+    (first * 3).to_parquet(unit / "predictions.parquet")
+    with pytest.raises(ValueError, match="predictions.parquet"):
+        ladder.read_unit(unit)
+
+
 # --------------------------------------------------------------------------- command line
-def test_the_fit_refuses_without_the_seal_before_touching_anything(tmp_path):
-    called = []
-    for stage in (["--stage", "ladder"], ["--stage", "refit", "--nstar", "wind=c,fog=b"]):
-        with pytest.raises(cli.seal.Refused):
-            cli.main(["--fit", *stage, "--receipts-config", str(tmp_path / "none.json"),
-                      "--table-dir", str(tmp_path / "none"), "--out", str(tmp_path / "out")],
-                     run_fit=lambda *a: called.append(a))
-    assert not called and not (tmp_path / "out").exists()
+def _guarded(tmp_path, monkeypatch):
+    """The real guard over a synthetic sealed world; ``go`` runs ``--fit`` and records what was reached."""
+    protocol, config, repo, annex, sealed = sealed_world._receipts(tmp_path)
+    verify, _ = sealed_world._verifier(sealed)
+    seen = []
+    monkeypatch.setattr(cli.base_table, "check_manifest", lambda folder, stated: seen.append("manifest"))
+    monkeypatch.setattr(cli.ladder, "check_tables", lambda t, t0s: seen.append(len(t0s)))
+
+    def go(*extra, stage=("--stage", "ladder"), **kw):
+        cli.main(["--fit", *stage, "--protocol", str(protocol), "--receipts-config", str(config),
+                  "--g0-annex", str(annex), "--out", str(tmp_path / "out"), *extra],
+                 verify=verify, amendment=protocol.parent / "nowcast_protocol_amendment_01.md",
+                 canonical=kw.get("canonical", (protocol, config)),
+                 run_fit=lambda args, tables, lat, digest: seen.append((len(tables), lat, args.satellite_branch)))
+
+    return go, repo, annex, seen
 
 
-def test_the_fit_runs_only_after_seal_annex_and_a_full_table(tmp_path, monkeypatch):
-    order = []
-    monkeypatch.setattr(cli.seal, "check_seal", lambda *a: order.append("seal") or "digest")
-    monkeypatch.setattr(cli.ladder, "check_tables", lambda t, t0s: order.append(len(t0s)))
-    annex = tmp_path / "annex.json"
-    argv = ["--fit", "--stage", "ladder", "--g0-annex", str(annex)]
-    with pytest.raises(cli.seal.Refused, match="G0 annex"):
-        cli.main(argv, run_fit=lambda *a: order.append("run"))
-    annex.write_text(json.dumps({"LAT_METAR_min": 10}))
-    cli.main(argv, run_fit=lambda args, tables, lat, digest: order.append((len(tables), lat, digest)))
+def test_the_fit_runs_with_both_digicert_seals_and_the_fixed_latencies(tmp_path, monkeypatch):
+    go, repo, annex, seen = _guarded(tmp_path, monkeypatch)
+    (repo / "stamps/freetsa/preregistration.tsr").unlink()  # DigiCert suffices (A1.2)
+    go()
     # 2012-2024, 48 issues a day, is what a table must hold
-    assert order == ["seal", "seal", 227_952, (12, LAT, "digest")]
+    assert seen == ["manifest", 227_952, (12, LAT, "mac")]
+
+
+@pytest.mark.parametrize("damage", ["no_prereg_stamp", "no_a1_stamp", "no_annex", "lat_metar_15", "lat_sat_25",
+                                    "future_g0", "other_config"])
+def test_the_fit_is_refused_before_any_table_is_read(tmp_path, monkeypatch, damage):
+    go, repo, annex, seen = _guarded(tmp_path, monkeypatch)
+    stated = sealed_world._annex() | {
+        "lat_metar_15": {"LAT_METAR_min": 15}, "lat_sat_25": {"LAT_SAT_min": 25},
+        "future_g0": {"closed_utc": "2999-01-01T00:00:00Z"}}.get(damage, {})
+    annex.write_text(json.dumps(stated))
+    if damage == "no_prereg_stamp":
+        (repo / "stamps/digicert/preregistration.tsr").unlink()
+    if damage == "no_a1_stamp":
+        (repo / "stamps/digicert/amendment_A1.tsr").unlink()
+    if damage == "no_annex":
+        annex.unlink()
+    kw = {"canonical": None} if damage == "other_config" else {}  # a copy instead of the files of the tree
+    for stage in (("--stage", "ladder"), ("--stage", "refit", "--nstar", "wind=c,fog=b")):
+        with pytest.raises(cli.seal.Refused):
+            go(stage=stage, **kw)
+    assert not seen and not (tmp_path / "out").exists()
+
+
+def test_secondary_and_refit_need_the_rung_of_n_star(tmp_path, monkeypatch):
+    go, _, _, seen = _guarded(tmp_path, monkeypatch)
     with pytest.raises(SystemExit):
-        cli.main(["--fit", "--stage", "secondary", "--nstar", "wind=c"], run_fit=lambda *a: order.append("run"))
-    assert "run" not in order
+        go(stage=("--stage", "secondary", "--nstar", "wind=c"))
+    assert not seen
+
+
+# --------------------------------------------------------------------------- the manifest of the base table
+def _built(folder, **changes):
+    """Twelve stand-in parquets pinned by the functions ``phase8_features --build`` uses."""
+    annex = sealed_world._annex()
+    settings = {"lat_metar_min": 10, "lat_sat_min": 20, "satellite_branch": "mac",
+                "slot_grid": {"scan_end_anchor": "2024-01-01T00:12:30+00:00", "step_min": 30}} | changes
+    manifest = cli.base_table.open_manifest(folder, settings, PHASE7_AIRPORTS)
+    for site in PHASE7_AIRPORTS:
+        (folder / f"{site}.parquet").write_bytes(site.encode())
+        cli.base_table.pin_site(folder, manifest, site)
+    return annex, settings
+
+
+def test_a_table_is_taken_only_with_the_latencies_branch_and_grid_of_g0(tmp_path):
+    check = cli.base_table.check_manifest
+    annex, settings = _built(tmp_path / "ok")
+    check(tmp_path / "ok", annex)
+    for name, changes in {
+        "metar": {"lat_metar_min": 5}, "sat": {"lat_sat_min": 15}, "branch": {"satellite_branch": "kaggle"},
+        "grid": {"slot_grid": {"scan_end_anchor": "2024-01-01T00:27:30+00:00", "step_min": 30}},
+    }.items():
+        _built(tmp_path / name, **changes)
+        with pytest.raises(SystemExit, match="base table built"):
+            check(tmp_path / name, annex)
+    (tmp_path / "ok/LEMD.parquet").write_bytes(b"another build")
+    with pytest.raises(SystemExit, match="LEMD"):
+        check(tmp_path / "ok", annex)
+    # rebuilding one airport with other settings leaves the other eleven unpinned
+    manifest = cli.base_table.open_manifest(tmp_path / "ok", settings | {"lat_sat_min": 15}, ["LEMD"])
+    assert manifest["files"] == {}
+    # and with the same ones, only that airport waits for its new pin
+    _built(tmp_path / "again")
+    assert set(cli.base_table.open_manifest(tmp_path / "again", settings, ["LEMD"])["files"]) == (
+        set(PHASE7_AIRPORTS) - {"LEMD"})
+    with pytest.raises(SystemExit, match="LEMD"):
+        check(tmp_path / "again", annex)
+    with pytest.raises(SystemExit, match="no manifest"):
+        check(tmp_path, annex)
+
+
+def test_a_whole_table_built_with_a_wrong_latency_stops_the_fit(tmp_path, monkeypatch):
+    check = cli.base_table.check_manifest
+    go, _, _, seen = _guarded(tmp_path, monkeypatch)
+    monkeypatch.setattr(cli.base_table, "check_manifest", check)  # the real one
+    _built(tmp_path / "table", lat_metar_min=5)
+    with pytest.raises(SystemExit, match="lat_metar_min"):
+        go("--table-dir", str(tmp_path / "table"))
+    assert not seen
+
+
+def test_the_build_pins_what_it_writes(tmp_path, monkeypatch):
+    script = cli.base_table
+
+    class Metar:
+        def metar_path(self, site):
+            return site
+
+        def read_bytes(self, rel):
+            return b""
+
+    empty = pd.DataFrame({"icao": [], "init_time": pd.DatetimeIndex([], tz="UTC")})
+    monkeypatch.setattr(script, "OUT", tmp_path)
+    monkeypatch.setattr(script, "DevelopmentMetar", Metar)
+    monkeypatch.setattr(script.ft, "airport_elevations", lambda: dict.fromkeys(PHASE7_AIRPORTS, 1.0))
+    monkeypatch.setattr(script, "fog_a0_dev", lambda: empty)
+    monkeypatch.setattr(script, "wind_a0", lambda site: empty)
+    monkeypatch.setattr(script, "write_site", lambda path, *a: path.write_bytes(path.stem.encode()))
+    script.main(["--build", "--no-satellite", "--lat-metar-min", "10", "--lat-sat-min", "20"])
+    script.check_manifest(tmp_path, sealed_world._annex() | {"satellite_branch": "none"})
+    manifest = json.loads((tmp_path / "manifest.json").read_text())
+    assert manifest["files"]["LEIB"] == sha256_file(tmp_path / "LEIB.parquet") and manifest["slot_grid"] is None
+    with pytest.raises(SystemExit):  # the branch of G0 is stated with a satellite source
+        script.main(["--build", "--satellite", "a:b", "--sat-anchor", "2024-01-01T00:12:30Z",
+                     "--lat-metar-min", "10", "--lat-sat-min", "20"])
+
+
+def test_the_inventory_takes_the_branch_of_the_annex(tmp_path, monkeypatch):
+    monkeypatch.setattr(cli, "INVENTORY", tmp_path / "fit_inventory.csv")
+    annex = tmp_path / "annex.json"
+    with pytest.raises(cli.seal.Refused):
+        cli.main(["--write-inventory", "--g0-annex", str(annex)])
+    for branch, rows in (("mac", True), ("none", False)):
+        annex.write_text(json.dumps(sealed_world._annex() | {"satellite_branch": branch}))
+        cli.main(["--write-inventory", "--g0-annex", str(annex)])
+        assert ("without_l2" in set(pd.read_csv(cli.INVENTORY)["variant"])) is rows
+
+
+# --------------------------------------------------------------------------- the three stages
+def _small(monkeypatch):
+    leads = {"wind3h": (3,)}
+    monkeypatch.setattr(cli.ladder, "MAIN", tuple(replace(v, leads=(1,)) for v in ladder.MAIN))
+    monkeypatch.setattr(cli.ladder, "SECONDARY",
+                        tuple(replace(v, leads=leads.get(v.name, (1,))) for v in ladder.SECONDARY))
+    monkeypatch.setattr(cli.ladder, "GRIDS", {"b": ({"C": 0.1}, {"C": 1.0}), "c": SMALL_C})
+
+
+def _args(out, stage, rung=None, nstar=None, branch="mac"):
+    return Namespace(out=out, stage=stage, hazard=None, rung=rung, nstar=nstar, satellite_branch=branch)
+
+
+def _units(folder):
+    return {p.name for p in folder.iterdir()}
 
 
 def test_stages_ladder_secondary_and_refit_chain(tables, tmp_path, monkeypatch):
-    small = {"main": (1,), "wind3h": (3,)}
-    monkeypatch.setattr(cli.ladder, "MAIN", tuple(replace(v, leads=(1,)) for v in ladder.MAIN))
-    monkeypatch.setattr(cli.ladder, "SECONDARY",
-                        tuple(replace(v, leads=small.get(v.name, (1,))) for v in ladder.SECONDARY))
-    monkeypatch.setattr(cli.ladder, "GRIDS", {"b": ({"C": 0.1}, {"C": 1.0}), "c": SMALL_C})
-    args = Namespace(out=tmp_path, stage="ladder", hazard=None, rung="b", nstar=None)
-    cli.run(args, tables, LAT, "digest")
-    args.rung = "c"
-    cli.run(args, tables, LAT, "digest")
-    args = Namespace(out=tmp_path, stage="refit", hazard=None, rung=None, nstar={"wind": "c", "fog": "b"})
+    _small(monkeypatch)
+    cli.run(_args(tmp_path, "ladder", rung="b"), tables, LAT, "digest")
+    cli.run(_args(tmp_path, "ladder", rung="c"), tables, LAT, "digest")
+    nstar = {"wind": "c", "fog": "b"}
     with pytest.raises(SystemExit, match="secondary"):
-        cli.run(args, tables, LAT, "digest")  # a secondary has no early stopping of its own yet
+        cli.run(_args(tmp_path, "refit", nstar=nstar), tables, LAT, "digest")  # no early stopping of its own yet
     assert not (tmp_path / "refit").exists()  # and nothing was refitted half way
-    args.stage = "secondary"
-    cli.run(args, tables, LAT, "digest")
-    args.stage = "refit"
-    cli.run(args, tables, LAT, "digest")
+    cli.run(_args(tmp_path, "secondary", nstar=nstar), tables, LAT, "digest")
+    cli.run(_args(tmp_path, "refit", nstar=nstar), tables, LAT, "digest")
 
     names = {"main_wind_c", "main_fog_b", "without_l2_wind_c", "without_l2_fog_b", "v1500_fog_b", "wind3h_wind_c",
              "since_2020_10_wind_c", "since_2020_10_fog_b"}
-    assert {p.stem for p in (tmp_path / "refit").glob("*.joblib")} == names
+    assert _units(tmp_path / "refit") == names
     for name in names:
-        record = json.loads((tmp_path / "refit" / f"{name}.json").read_text())
-        folder = "ladder" if name.startswith("main") else "secondary"
-        first = json.loads((tmp_path / folder / f"{name}.json").read_text())
-        assert record["config"] == first["config"] and (tmp_path / "predictions" / f"{name}.parquet").is_file()
-        assert record["models_sha256"] == sha256_file(tmp_path / "refit" / f"{name}.joblib")
-        models = joblib.load(tmp_path / "refit" / f"{name}.joblib")  # written by this test: safe to unpickle
+        record = ladder.read_unit(tmp_path / "refit" / name)
+        source = tmp_path / ("ladder" if name.startswith("main") else "secondary") / name
+        first = ladder.read_unit(source)
+        assert record["config"] == first["config"] and set(first["files"]) == {"models.joblib", "predictions.parquet"}
+        assert record["cut_2024_manifest_sha256"] == sha256_file(source / "manifest.json")
+        assert record["bin_sample_rows"] == 200_000
+        models = joblib.load(tmp_path / "refit" / name / "models.joblib")  # written by this test: safe to unpickle
         if name.endswith("_c"):
             assert {str(k): m["estimator"].n_iter_ for k, m in models.items()} == first["iterations"]
-        assert ("sat_missing" in models[min(models)]["features"]) == (not name.startswith("without_l2"))
-    main = json.loads((tmp_path / "ladder/main_fog_b.json").read_text())
-    other = json.loads((tmp_path / "secondary/v1500_fog_b.json").read_text())
+        features = models[min(models)]["features"]
+        assert ("sat_missing" in features) == (not name.startswith("without_l2"))
+        assert {f.split("_")[1] for f in features if f.startswith("a0_")} == {name.rsplit("_", 2)[1]}
+    main = ladder.read_unit(tmp_path / "ladder/main_fog_b")
+    other = ladder.read_unit(tmp_path / "secondary/v1500_fog_b")
     assert len(other["scores"]) == 1 and other["config"] == main["config"] and len(main["scores"]) == 2
     measured = pd.read_csv(tmp_path / "measurements.csv")
     assert measured["ok"].all() and (measured["seconds"] >= 0).all() and (measured["peak_rss_bytes"] > 1e7).all()
     assert measured["step"].str.startswith("refit ").sum() == 8
+
     with pytest.raises(SystemExit, match="lat_metar_min"):
-        cli.run(args, tables, pd.Timedelta(minutes=15), "digest")
+        cli.run(_args(tmp_path, "refit", nstar=nstar), tables, pd.Timedelta(minutes=15), "digest")
+    (tmp_path / "secondary/v1500_fog_b/predictions.parquet").write_bytes(b"of another run")
+    with pytest.raises(SystemExit, match="predictions.parquet"):
+        cli.run(_args(tmp_path, "refit", nstar=nstar), tables, LAT, "digest")
+
+
+def test_without_satellite_no_model_without_l2_is_fitted(tables, tmp_path, monkeypatch):
+    _small(monkeypatch)
+    cli.run(_args(tmp_path, "ladder", rung="b", branch="none"), tables, LAT, "digest")
+    for stage in ("secondary", "refit"):
+        cli.run(_args(tmp_path, stage, nstar={"wind": "b", "fog": "b"}, branch="none"), tables, LAT, "digest")
+    expected = {"v1500_fog_b", "wind3h_wind_b", "since_2020_10_wind_b", "since_2020_10_fog_b"}
+    assert _units(tmp_path / "secondary") == expected
+    assert _units(tmp_path / "refit") == expected | {"main_wind_b", "main_fog_b"}
 
 
 def test_measurements_record_a_failed_step_too(tmp_path):

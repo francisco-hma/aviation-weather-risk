@@ -9,26 +9,31 @@ validation predictions on 2024; final refit on 2012-2024 with the configuration 
 
 Conventions fixed here (†), none of them written in the protocol:
 
-* every model gets all the features of section 9 whatever its hazard (both METAR blocks, both A0); what the
-  protocol puts "at t_k" (solar elevation, A0 logit and its indicator) is that of the model's own lead;
+* every model gets both METAR blocks whatever its hazard, but only the A0 of its own hazard (logit and
+  indicator); what the protocol puts "at t_k" (solar elevation, A0) is that of the model's own lead;
 * one configuration per hazard and rung, the one of lowest log-loss on the 2023 cases of its six leads together;
 * (b): numeric features standardised on the fit rows, absent values at the fit mean plus one indicator per
   feature absent anywhere in the fit rows; the satellite class ``clm_px`` stays numeric; single precision;
 * (c): the airport is 12 indicator columns (the library's native categorical copies the whole matrix twice, which
-  does not fit the Mac); at most ``HGB_MAX_ITER`` iterations; the early-stopping value
-  is the iteration of lowest 2023 loss, with the library's patience and tolerance;
+  does not fit the Mac); at most ``HGB_MAX_ITER`` iterations, and a (hazard, configuration, lead) that reaches
+  them is fitted again with ``HGB_RETRY_MAX_ITER`` before 2024 is predicted (reaching that one too is recorded as
+  ``hit_cap``); the early-stopping value is the iteration of lowest 2023 loss, with patience 10 and tolerance 1e-7;
+* (c): the library estimates the bin thresholds of each feature on ``HGB_BIN_SAMPLE`` rows drawn with the seed
+  (the trees are then built on every row);
 * the sensitivity "2020-10 -> 2024" starts at 2020-10-15, where the daily model and the satellite start.
 """
 from __future__ import annotations
 
 import itertools
 import json
+import shutil
 import warnings
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 
+import joblib
 import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
@@ -51,6 +56,8 @@ HGB_GRID = tuple(
 GRU_GRID = tuple({"hidden": h, "dropout": d} for h, d in itertools.product((32, 64), (0.0, 0.2)))  # rung (d): T9
 GRU_SEEDS = (20261201, 20261202, 20261203)
 HGB_MAX_ITER = 600
+HGB_RETRY_MAX_ITER = 1200
+HGB_BIN_SAMPLE = 200_000  # fixed inside scikit-learn (_BinMapper subsample), not a parameter of the estimator
 HGB_PATIENCE = 10
 HGB_TOL = 1e-7
 LOGIT_MAX_ITER = 2000
@@ -87,10 +94,15 @@ def main_variant(hazard: str) -> Variant:
     return next(v for v in MAIN if v.hazard == hazard)
 
 
-def feature_names(lead: int, satellite: bool = True) -> list[str]:
+def secondaries(satellite: bool) -> tuple[Variant, ...]:
+    """The secondaries of the branch: without satellite, N* without L2 and S2 do not exist (protocol 17)."""
+    return tuple(v for v in SECONDARY if satellite or v.name != "without_l2")
+
+
+def feature_names(hazard: str, lead: int, satellite: bool = True) -> list[str]:
     """Features of the model of one lead, without the airport (the last columns of every matrix)."""
     calendar = [n for n in ft.CALENDAR_COLUMNS if not n.startswith("sun_elev_k")] + [f"sun_elev_k{lead}_deg"]
-    daily = [f"a0_{risk}_{part}_k{lead}" for risk in ft.RISKS for part in ("logit", "missing")]
+    daily = [f"a0_{hazard}_{part}_k{lead}" for part in ("logit", "missing")]
     return [*ft.METAR_COLUMNS, *calendar, *daily, *(ft.SATELLITE_COLUMNS if satellite else ()), *ft.STATIC_COLUMNS]
 
 
@@ -163,52 +175,105 @@ class Block:
     names: list[str]
 
 
+def _case_masks(tables: Mapping[str, Path], variant: Variant, lead: int, period: str) -> dict[str, np.ndarray]:
+    keys = _case_columns(variant, lead, period)
+    masks = {s: case_mask(pq.read_table(tables[s], columns=keys).to_pandas(), variant, lead, period)
+             for s in PHASE7_AIRPORTS if s in tables}
+    if not sum(int(m.sum()) for m in masks.values()):
+        raise ValueError(f"{variant.name} {variant.hazard} lead {lead}: no case in {period}")
+    return masks
+
+
+def _airport_blocks(tables, variant: Variant, lead: int, period: str, masks, dtype: type):
+    """``(first row, features, airport, y, cases)`` of one airport at a time; training periods come masked."""
+    names = feature_names(variant.hazard, lead, variant.satellite)
+    daily = f"a0_{variant.hazard}_missing_k{lead}"
+    columns = list(dict.fromkeys([*_case_columns(variant, lead, period), *names, daily]))
+    at = 0
+    for site, keep in masks.items():
+        frame = pq.read_table(tables[site], columns=columns).to_pandas().loc[keep]
+        X = np.empty((len(frame), len(names)), dtype=dtype)
+        for i, name in enumerate(names):
+            X[:, i] = frame[name].to_numpy(dtype=dtype)
+        cases = pd.DataFrame({"icao": site, "t0": pd.to_datetime(frame["t0"], utc=True).array,
+                              "daily_present": frame[daily].to_numpy() == 0})
+        if period in ("train", "refit"):
+            apply_masking(X, names, cases["t0"])
+        yield at, X, PHASE7_AIRPORTS.index(site), frame[f"y_{variant.event}_k{lead}"].to_numpy(), cases
+        at += len(frame)
+
+
 def load_block(tables: Mapping[str, Path], variant: Variant, lead: int, period: str,
                dtype: type = np.float64) -> Block:
-    """One matrix, airport by airport into a preallocated array; training periods come masked (protocol 8.2)."""
-    names = feature_names(lead, variant.satellite)
-    sites = [s for s in PHASE7_AIRPORTS if s in tables]
-    keys = _case_columns(variant, lead, period)
-    daily = f"a0_{variant.hazard}_missing_k{lead}"
-    masks = [case_mask(pq.read_table(tables[s], columns=keys).to_pandas(), variant, lead, period) for s in sites]
-    total = int(sum(m.sum() for m in masks))
-    if not total:
-        raise ValueError(f"{variant.name} {variant.hazard} lead {lead}: no case in {period}")
+    """One matrix, airport by airport into a preallocated array."""
+    names = feature_names(variant.hazard, lead, variant.satellite)
+    masks = _case_masks(tables, variant, lead, period)
+    total = int(sum(m.sum() for m in masks.values()))
     X = np.zeros((total, len(names) + N_SITES), dtype=dtype)
     y = np.empty(total, dtype=np.int8)
-    cases, at = [], 0
-    for site, keep in zip(sites, masks):
-        frame = pq.read_table(tables[site], columns=list(dict.fromkeys([*keys, *names, daily]))).to_pandas()
-        frame = frame.loc[keep]
-        end = at + len(frame)
-        for i, name in enumerate(names):
-            X[at:end, i] = frame[name].to_numpy(dtype=dtype)
-        X[at:end, len(names) + PHASE7_AIRPORTS.index(site)] = 1
-        y[at:end] = frame[f"y_{variant.event}_k{lead}"].to_numpy()
-        cases.append(pd.DataFrame({"icao": site, "t0": frame["t0"].to_numpy(),
-                                   "daily_present": frame[daily].to_numpy() == 0}))
-        at = end
-    cases = pd.concat(cases, ignore_index=True)
-    cases["t0"] = pd.to_datetime(cases["t0"], utc=True)
-    if period in ("train", "refit"):
-        apply_masking(X, names, cases["t0"])
-    return Block(X, y, cases, names)
+    cases = []
+    for at, values, airport, labels, rows in _airport_blocks(tables, variant, lead, period, masks, dtype):
+        end = at + len(values)
+        X[at:end, :len(names)] = values
+        X[at:end, len(names) + airport] = 1
+        y[at:end] = labels
+        cases.append(rows)
+    return Block(X, y, pd.concat(cases, ignore_index=True), names)
+
+
+def load_design(tables: Mapping[str, Path], variant: Variant, lead: int,
+                period: str) -> tuple[np.ndarray, dict, np.ndarray, list[str]]:
+    """``(design, scaler, y, names)`` of a fit of (b): ``logistic_design(X, scaler_of(X))`` of the single-precision
+    block, bit for bit, built in place so the raw matrix and the design are never held together."""
+    names = feature_names(variant.hazard, lead, variant.satellite)
+    p = len(names)
+    masks = _case_masks(tables, variant, lead, period)
+    total = int(sum(m.sum() for m in masks.values()))
+    missing = np.zeros(p, bool)
+    for _, values, *_ in _airport_blocks(tables, variant, lead, period, masks, np.float32):
+        missing |= np.isnan(values).any(axis=0)
+    absent = [int(i) for i in np.flatnonzero(missing)]
+    design = np.zeros((total, p + len(absent) + N_SITES - 1), dtype=np.float32)
+    y = np.empty(total, dtype=np.int8)
+    first = p + len(absent)
+    for at, values, airport, labels, _ in _airport_blocks(tables, variant, lead, period, masks, np.float32):
+        end = at + len(values)
+        design[at:end, :p] = values
+        design[at:end, p:first] = np.isnan(values[:, absent])
+        if airport == N_SITES - 1:  # deviation coding: the last airport is -1 in every column
+            design[at:end, first:] = -1
+        else:
+            design[at:end, first + airport] = 1
+        y[at:end] = labels
+    mean, scale = np.zeros(p), np.ones(p)
+    for i in range(p):
+        mean[i], scale[i] = _moments(design[:, i])
+        design[:, i] = _standardised(design[:, i], mean[i], scale[i])
+    return design, {"mean": mean, "scale": scale, "absent": absent}, y, names
 
 
 # --------------------------------------------------------------------------- (b) logistic regression
+def _moments(values: np.ndarray) -> tuple[float, float]:
+    present = values[~np.isnan(values)].astype(np.float64)
+    if not len(present):
+        return 0.0, 1.0
+    sd = present.std()
+    return present.mean(), sd if sd > 1e-12 else 1.0
+
+
+def _standardised(values: np.ndarray, mean: float, scale: float) -> np.ndarray:
+    z = (values.astype(np.float64) - mean) / scale
+    return np.where(np.isnan(z), 0.0, z)
+
+
 def scaler_of(X: np.ndarray) -> dict:
     """Mean, SD and absent columns of the features of the fit rows (the airport indicators are left out)."""
     p = X.shape[1] - N_SITES
     mean, scale, absent = np.zeros(p), np.ones(p), []
     for i in range(p):
-        values = X[:, i]
-        present = values[~np.isnan(values)].astype(np.float64)
-        if len(present) < len(values):
+        if np.isnan(X[:, i]).any():
             absent.append(i)
-        if len(present):
-            mean[i] = present.mean()
-            sd = present.std()
-            scale[i] = sd if sd > 1e-12 else 1.0
+        mean[i], scale[i] = _moments(X[:, i])
     return {"mean": mean, "scale": scale, "absent": absent}
 
 
@@ -217,8 +282,7 @@ def logistic_design(X: np.ndarray, scaler: dict, dtype: type = np.float64) -> np
     p, absent = X.shape[1] - N_SITES, scaler["absent"]
     out = np.zeros((len(X), p + len(absent) + N_SITES - 1), dtype=dtype)
     for i in range(p):
-        z = (X[:, i].astype(np.float64) - scaler["mean"][i]) / scaler["scale"][i]
-        out[:, i] = np.where(np.isnan(z), 0.0, z)
+        out[:, i] = _standardised(X[:, i], scaler["mean"][i], scaler["scale"][i])
     for j, i in enumerate(absent):
         out[:, p + j] = np.isnan(X[:, i])
     first = p + len(absent)
@@ -250,19 +314,21 @@ def fit_boosting(X: np.ndarray, y: np.ndarray, config: Mapping, *, X_val=None, y
     stopping = iterations is None
     if stopping == (X_val is None):
         raise ValueError("either a stopping set or a fixed number of iterations")
-    estimator = HistGradientBoostingClassifier(
-        **config, max_iter=HGB_MAX_ITER if stopping else int(iterations), early_stopping=stopping,
-        scoring="loss", n_iter_no_change=HGB_PATIENCE, tol=HGB_TOL, categorical_features=None,
-        random_state=SEED,
-    )
-    if stopping:
-        estimator.fit(X, y, X_val=X_val, y_val=y_val)
-        best = int(np.argmax(estimator.validation_score_[1:])) + 1  # entry 0 is the model without trees
-    else:
-        estimator.fit(X, y)
-        best = int(iterations)
-    return {"estimator": estimator, "iterations": best,
-            "hit_cap": bool(stopping and estimator.n_iter_ == HGB_MAX_ITER)}  # the cap, not the patience, ended it
+    for cap in (HGB_MAX_ITER, HGB_RETRY_MAX_ITER) if stopping else (int(iterations),):
+        estimator = HistGradientBoostingClassifier(
+            **config, max_iter=cap, early_stopping=stopping, scoring="loss", n_iter_no_change=HGB_PATIENCE,
+            tol=HGB_TOL, categorical_features=None, random_state=SEED,
+        )
+        if stopping:
+            estimator.fit(X, y, X_val=X_val, y_val=y_val)
+        else:
+            estimator.fit(X, y)
+        hit = stopping and estimator.n_iter_ == cap  # the cap, not the patience, ended it
+        if not hit:
+            break
+    # entry 0 of the scores is the model without trees
+    best = int(np.argmax(estimator.validation_score_[1:])) + 1 if stopping else int(iterations)
+    return {"estimator": estimator, "iterations": best, "max_iter": cap, "hit_cap": bool(hit)}
 
 
 # --------------------------------------------------------------------------- prediction
@@ -319,30 +385,32 @@ def fit_rung(tables: Mapping[str, Path], variant: Variant, rung: str, configs: S
     """
     scores, models, predictions, targets, rows = [], {}, {}, {}, {}
     for lead in variant.leads:
-        dtype = np.float32 if rung == "b" else np.float64
-        train = load_block(tables, variant, lead, "train", dtype)
-        internal = load_block(tables, variant, lead, "internal")
-        validation = load_block(tables, variant, lead, "validation")
-        rows[lead] = {"train": len(train.y), "internal": len(internal.y), "validation": len(validation.y)}
         if rung == "b":
-            scaler = scaler_of(train.X)
-            design = logistic_design(train.X, scaler, np.float32)
-            train.X = None
+            design, scaler, y, names = load_design(tables, variant, lead, "train")
+        else:
+            train = load_block(tables, variant, lead, "train")
+            y, names = train.y, train.names
+        internal = load_block(tables, variant, lead, "internal")
+        rows[lead] = {"train": len(y), "internal": len(internal.y)}
         for i, config in enumerate(configs):
             with measure(f"{variant.name} {variant.hazard} {rung} k{lead} {json.dumps(config)}"):
                 if rung == "b":
-                    model = fit_logistic(design, train.y, config["C"]) | {"scaler": scaler}
+                    model = fit_logistic(design, y, config["C"]) | {"scaler": scaler}
                 else:
-                    model = fit_boosting(train.X, train.y, config, X_val=internal.X, y_val=internal.y)
-            model |= {"rung": rung, "features": train.names, "lead": lead, "config": dict(config)}
+                    model = fit_boosting(train.X, y, config, X_val=internal.X, y_val=internal.y)
+            model |= {"rung": rung, "features": names, "lead": lead, "config": dict(config)}
             loss = log_loss_sum(internal.y, predict(model, internal.X))
             scores.append({"lead": lead, "config": i, **config, "n": len(internal.y), "log_loss_sum": loss,
                            "iterations": model.get("iterations", model.get("solver_iterations")),
-                           "hit_cap": model.get("hit_cap", False)})
+                           "max_iter": model.get("max_iter", LOGIT_MAX_ITER), "hit_cap": model.get("hit_cap", False)})
             models[i, lead] = model
-            predictions[i, lead] = predict(model, validation.X)
+        train = design = internal = None  # the fit matrices go before the validation one comes
+        validation = load_block(tables, variant, lead, "validation")
+        rows[lead]["validation"] = len(validation.y)
+        for i in range(len(configs)):
+            predictions[i, lead] = predict(models[i, lead], validation.X)
         targets[lead] = validation.cases, validation.y
-        train = design = internal = validation = None
+        validation = None
     table = pd.DataFrame(scores)
     pooled = table.groupby("config")[["log_loss_sum", "n"]].sum()
     chosen = int((pooled["log_loss_sum"] / pooled["n"]).idxmin())
@@ -362,30 +430,72 @@ def refit_rung(tables: Mapping[str, Path], variant: Variant, rung: str, config: 
     """Final refit on 2012-2024 (cut 2025-01-01), no internal validation: ``{lead: model}``."""
     models = {}
     for lead in variant.leads:
-        train = load_block(tables, variant, lead, "refit", np.float32 if rung == "b" else np.float64)
+        if rung == "b":
+            design, scaler, y, names = load_design(tables, variant, lead, "refit")
+        else:
+            train = load_block(tables, variant, lead, "refit")
+            y, names = train.y, train.names
         with measure(f"refit {variant.name} {variant.hazard} {rung} k{lead}"):
             if rung == "b":
-                scaler = scaler_of(train.X)
-                design = logistic_design(train.X, scaler, np.float32)
-                train.X = None
-                model = fit_logistic(design, train.y, config["C"]) | {"scaler": scaler}
-                design = None
+                model = fit_logistic(design, y, config["C"]) | {"scaler": scaler}
             else:
-                model = fit_boosting(train.X, train.y, config, iterations=iterations[lead])
-        models[lead] = model | {"rung": rung, "features": train.names, "lead": lead, "config": dict(config),
-                                "rows": len(train.y)}
-        train = None
+                model = fit_boosting(train.X, y, config, iterations=iterations[lead])
+        models[lead] = model | {"rung": rung, "features": names, "lead": lead, "config": dict(config), "rows": len(y)}
+        train = design = None
     return models
+
+
+# --------------------------------------------------------------------------- publication of one fit
+MANIFEST = "manifest.json"
+
+
+def publish(unit: Path, record: Mapping, *, models: Mapping | None = None,
+            predictions: pd.DataFrame | None = None) -> None:
+    """One fit as one folder: models, predictions and a manifest that pins both, built aside and renamed in one step.
+
+    A run that dies half way leaves the previous unit whole, or none.  A joblib file is a pickle: load it only
+    after :func:`read_unit` has checked it.
+    """
+    unit = Path(unit)
+    staging = unit.with_name(unit.name + ".staging")
+    shutil.rmtree(staging, ignore_errors=True)
+    staging.mkdir(parents=True)
+    if predictions is not None:
+        predictions.to_parquet(staging / "predictions.parquet", index=False, compression="zstd")
+    if models is not None:
+        joblib.dump(dict(models), staging / "models.joblib")
+    files = {path.name: sha256_file(path) for path in sorted(staging.iterdir())}
+    (staging / MANIFEST).write_text(json.dumps({**record, "files": files}, indent=2, sort_keys=True) + "\n")
+    shutil.rmtree(unit, ignore_errors=True)
+    staging.replace(unit)
+
+
+def read_unit(unit: Path) -> dict:
+    """The manifest of a published fit, only if every file it pins is there and unchanged.  Whoever reads
+    predictions or models (rung selection, refit, freeze) goes through here."""
+    unit = Path(unit)
+    if not (unit / MANIFEST).is_file():
+        raise ValueError(f"missing {unit}: no published fit")
+    record = json.loads((unit / MANIFEST).read_text())
+    for name, digest in record["files"].items():
+        if not (unit / name).is_file() or sha256_file(unit / name) != digest:
+            raise ValueError(f"{unit.name}/{name}: differs from the SHA-256 of its manifest")
+    return record
 
 
 # --------------------------------------------------------------------------- (a) persistence
 STATE_OF = {"wind": "wind", "v800": "v800", "v1500": "v1500"}  # label event -> event of the state and of P
 
 
-def load_refs(folder: Path, lat_metar: pd.Timedelta) -> tuple[dict, pd.DataFrame]:
+VALIDATION_CUT = refs.CUTS[1]  # 2024-01-01: the references that predict 2024
+
+
+def load_refs(folder: Path, lat_metar: pd.Timedelta, cut: pd.Timestamp) -> tuple[dict, pd.DataFrame]:
     """``(ptables, climatology)`` of one cut as ``refs.write_refs`` wrote them, checked against their manifest."""
     folder = Path(folder)
     manifest = json.loads((folder / "manifest.json").read_text())
+    if manifest["cut"] != refs.check_cut(cut).isoformat():
+        raise ValueError(f"{folder.name}: references of the cut {manifest['cut']}, expected {cut.isoformat()}")
     for name in ("climatology.csv", "persistence.csv"):
         if sha256_file(folder / name) != manifest["files"][name]:
             raise ValueError(f"{folder.name}/{name}: differs from the SHA-256 of its manifest")
@@ -442,8 +552,7 @@ INVENTORY_COLUMNS = ("item", "variant", "hazard", "rung", "event", "leads", "con
 
 
 def inventory(satellite: bool = True) -> pd.DataFrame:
-    """Every fit of the phase, and nothing else.  ``satellite=False``: the branch without satellite, where N*
-    without L2 and S2 do not exist (protocol 17)."""
+    """Every fit of the phase, and nothing else, for the satellite branch or the one without."""
     rows = []
 
     def add(item, variant="", hazard="", rung="", event="", leads=(), config=None, seeds=(), features="",
@@ -453,7 +562,7 @@ def inventory(satellite: bool = True) -> pd.DataFrame:
             json.dumps(config, sort_keys=True) if isinstance(config, dict) else (config or ""),
             " ".join(map(str, seeds)), features, fit, stop, cut))))
 
-    every = "all of section 9" if satellite else "all of section 9 (satellite absent)"
+    every = "section 9, A0 of the hazard only" + ("" if satellite else " (satellite absent)")
     for v in MAIN:
         for rung, grid in (("b", GRIDS["b"]), ("c", GRIDS["c"]), ("d", GRU_GRID)):
             for config in grid:
@@ -462,9 +571,7 @@ def inventory(satellite: bool = True) -> pd.DataFrame:
                     "2012-01-01..2022-12-31", "2023", "2024-01-01")
         add("final_refit", v.name, v.hazard, "N*", v.event, v.leads, "chosen on 2023", features=every,
             fit="2012-01-01..2024-12-31", cut="2025-01-01")
-    for v in SECONDARY:
-        if v.name == "without_l2" and not satellite:
-            continue
+    for v in secondaries(satellite):
         first = "2012-01-01" if v.start is None else f"{v.start:%Y-%m-%d}"
         used = every if v.satellite else "without satellite features and sat_missing"
         add("secondary", v.name, v.hazard, "N*", v.event, v.leads, "chosen on 2023", features=used,

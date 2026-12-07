@@ -4,7 +4,9 @@
 Default: ``--check-inputs`` checks the development inputs (path, schema footer, SHA-256 against its pin) without
 reading any row into a table.  ``--fit`` builds and writes the tables and maps under ``results/phase8/refs/``; it
 refuses to run, before reading or writing anything, unless the pre-registration and its amendment A1 each carry a
-verified DigiCert stamp and the G0 annex is complete, with the latencies of A1.1 (``LAT_METAR`` 10, ``LAT_SAT`` 20).
+verified DigiCert stamp and the G0 annex is complete, with the latencies of A1.1 (``LAT_METAR`` 10, ``LAT_SAT`` 20)
+and a ``closed_utc`` already past.  Only the protocol and the receipts configuration of the tree are accepted (the
+copy of the receipts repository may be elsewhere).
 """
 from __future__ import annotations
 
@@ -36,6 +38,8 @@ SATELLITE_BRANCHES = ("mac", "mixed", "kaggle", "none")  # protocol 17
 REQUIRED_TSA = "digicert"  # amendment A1.2: one verified stamp suffices before G0
 OPTIONAL_TSA = "freetsa"  # added late when the authority answers; verified if present
 FOG_A0_RECORD = RESULTS / "g0/fog_a0.json"
+# The failures of the estimator that protocol 7 foresees: that mapping is absent in that cut and the fit goes on.
+ESTIMATOR_FAILURES = ("the design matrix does not have full column rank", "Firth:", "Singular matrix")
 
 
 class Refused(SystemExit):
@@ -133,7 +137,7 @@ def _check_counts(logs, name: str, total: str, others: tuple[str, ...] = ()) -> 
 def lat_metar_from_annex(annex: Path = G0_ANNEX) -> pd.Timedelta:
     """``LAT_METAR``, only from a complete G0 annex.
 
-    Required: ``closed_utc`` (the date G0 closed); ``LAT_METAR_min`` and ``LAT_SAT_min``, exactly the values of
+    Required: ``closed_utc`` (the date G0 closed, not in the future); ``LAT_METAR_min`` and ``LAT_SAT_min``, exactly the values of
     amendment A1.1; ``satellite_branch`` (protocol 17); ``slot_grid`` (protocol 4.4: ``scan_end_anchor``, one scan
     end of the grid, and ``step_min``); and ``latency_logs`` with the counts of A1.1, as printed by
     ``scripts/phase8_latency_counts.py``.
@@ -143,6 +147,7 @@ def lat_metar_from_annex(annex: Path = G0_ANNEX) -> pd.Timedelta:
     stated = json.loads(Path(annex).read_text())
     _need(isinstance(stated, dict), "not a JSON object")
     _need(_is_time(stated.get("closed_utc")), "closed_utc")
+    _need(utc(stated["closed_utc"]) <= pd.Timestamp.now(tz="UTC"), "closed_utc is in the future")
     for key, fixed in (("LAT_METAR_min", LAT_METAR), ("LAT_SAT_min", LAT_SAT)):
         value = stated.get(key)
         if type(value) is not int or pd.Timedelta(minutes=value) != fixed:
@@ -158,6 +163,21 @@ def lat_metar_from_annex(annex: Path = G0_ANNEX) -> pd.Timedelta:
     _check_counts(logs, "satellite", "due")
     _need(logs["metar"]["captures_scheduled"] > 0, "latency_logs.metar.captures_scheduled")
     return LAT_METAR
+
+
+def check_fit(protocol: Path, config: Path, repo: Path | None, annex: Path, verify: Callable | None = None,
+              amendment: Path | None = None, canonical: tuple[Path, Path] | None = None):
+    """The guard of every official fit: ``(LAT_METAR, protocol SHA-256, G0 annex)``.
+
+    ``protocol`` and ``config`` must be the canonical ones, those of the tree: a copy with its own pins would
+    vouch for itself.  ``amendment`` and ``canonical`` are for tests only; no command line reaches them.
+    """
+    for given, own in zip((protocol, config), canonical or (PROTOCOL, RECEIPTS_CONFIG)):
+        if Path(given).resolve() != Path(own).resolve():
+            raise Refused(f"an official fit takes only the canonical {Path(own).name}, not {given}")
+    digest = check_seal(protocol, config, repo, verify, amendment or AMENDMENT)
+    lat = lat_metar_from_annex(annex)
+    return lat, digest, json.loads(Path(annex).read_text())
 
 
 def input_schemas() -> list[dict]:
@@ -187,6 +207,27 @@ def input_schemas() -> list[dict]:
     return rows
 
 
+def wind_hours_in_use(daily: pd.DataFrame) -> pd.DataFrame:
+    """Without the hours before the first of the wind field: the archive A0 also holds +3 and +6 h, which can never
+    bracket a t_k (a run counts from R + 8 h, protocol 4.5, so t_k >= R + 9 h).  Any other off-grid hour stays and
+    is rejected by ``refs``."""
+    offset = (daily["valid_time"] - daily["init_time"]) / pd.Timedelta(hours=1)
+    return daily.loc[offset >= refs.GRID_H["wind"][0]]
+
+
+def check_maps(maps: dict) -> None:
+    """Every cut has its four mappings; one that is missing for anything but a failure of the estimator (no rows,
+    inputs off the grid, an unexpected error) stops the fit."""
+    broken = []
+    for cut, entry in maps.items():
+        for name in (f"D_{series}_{risk}" for series in ("B", "A0") for risk in ("wind", "fog")):
+            reason = entry["failures"].get(name, "not attempted")
+            if name not in entry["maps"] and not reason.startswith(ESTIMATOR_FAILURES):
+                broken.append(f"{name} {cut:%Y-%m-%d}: {reason}")
+    if broken:
+        raise Refused("mappings that should exist failed: " + "; ".join(broken))
+
+
 def fit(lat_metar: pd.Timedelta, protocol_sha256: str, out: Path = OUT) -> None:
     from awr.nowcast.daily import fog_a0_dev, rolling_b, wind_a0
     from awr.nowcast.metar_text import from_iem
@@ -203,7 +244,7 @@ def fit(lat_metar: pd.Timedelta, protocol_sha256: str, out: Path = OUT) -> None:
         cases.append(refs.compact(site_cases))
         excluded.append(site_excluded)
         del reports, site_labels, site_cases
-    wind = [wind_a0(site) for site in PHASE7_AIRPORTS]  # LEMD and LEMG: the phase 1 A0 (protocol 6.2)
+    wind = [wind_hours_in_use(wind_a0(site)) for site in PHASE7_AIRPORTS]  # LEMD, LEMG: phase 1 A0 (protocol 6.2)
     daily = pd.concat([*wind, rolling_b("wind"), rolling_b("fog"), fog_a0_dev()], ignore_index=True)
     daily = daily.loc[daily["init_time"] < TEST_START]
     labels = refs.compact_labels(pd.concat(labels, ignore_index=True))
@@ -213,14 +254,16 @@ def fit(lat_metar: pd.Timedelta, protocol_sha256: str, out: Path = OUT) -> None:
     extra = {"protocol_sha256": protocol_sha256, "metar_sha256": metar_sha, "daily_sha256": daily_sha}
     maps = refs.fit_maps(cases, daily, refs.CUTS)  # one (risk, series) and one airport at a time
     del daily
+    check_maps(maps)  # before anything is written
     out.mkdir(parents=True, exist_ok=True)
     pd.concat(excluded, ignore_index=True).to_csv(out / "excluded_keys.csv", index=False, lineterminator="\n")
     for cut in refs.CUTS:
         refs.write_refs(refs.build_refs(labels, cases, None, cut, lat_metar, maps=maps[cut], extra=extra), out)
 
 
-def main(argv=None, verify: Callable | None = None, run_fit: Callable = fit, amendment: Path | None = None) -> None:
-    """``amendment`` is for tests only: from the command line the one of the tree is always the one checked."""
+def main(argv=None, verify: Callable | None = None, run_fit: Callable = fit, amendment: Path | None = None,
+         canonical: tuple[Path, Path] | None = None) -> None:
+    """``amendment`` and ``canonical`` are for tests only: from the command line those of the tree are checked."""
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check-inputs", action="store_true", help="schemas and pins only (default)")
@@ -231,9 +274,8 @@ def main(argv=None, verify: Callable | None = None, run_fit: Callable = fit, ame
     parser.add_argument("--g0-annex", type=Path, default=G0_ANNEX)
     args = parser.parse_args(argv)
     if args.fit:
-        digest = check_seal(args.protocol, args.receipts_config, args.receipts_repo, verify,  # before anything is
-                            amendment or AMENDMENT)                                          # read or written
-        lat = lat_metar_from_annex(args.g0_annex)
+        lat, digest, _ = check_fit(args.protocol, args.receipts_config, args.receipts_repo, args.g0_annex,
+                                   verify, amendment, canonical)  # before anything is read or written
         run_fit(lat, digest)
         return
     rows = input_schemas()

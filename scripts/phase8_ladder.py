@@ -2,17 +2,18 @@
 """Rungs (a), (b) and (c) of the phase 8 ladder (protocol 8): fits, validation predictions and fit inventory.
 
 ``--check`` (default) reads only parquet footers.  ``--write-inventory`` writes
-``results/phase8/fit_inventory.csv`` (``--no-satellite`` for that branch).  ``--fit --stage ...`` is the real run,
-only after G0: it refuses, before reading or writing anything, unless the seal check of the references fit passes
-and the G0 annex gives ``LAT_METAR``.
+``results/phase8/fit_inventory.csv`` for the satellite branch of the G0 annex.  ``--fit --stage ...`` is the real
+run, only after G0: it refuses, before reading or writing anything, unless the guard of every official fit
+(``phase8_refs.check_fit``: both seals and the complete annex) passes and the manifest of the base table matches
+that annex.
 
 * ``ladder``: per hazard and rung, fit 2012-2022, choose on 2023, write the 2024 predictions;
 * ``secondary --nstar wind=c,fog=b``: N* without L2, of V1500, of the 3 h window and since 2020-10, with the rung
   and configuration of N* (protocol 8.4);
 * ``refit --nstar ...``: final refit on 2012-2024 of N* and of every secondary.
 
-Outputs go to ``$AWR_DATA_DIR/phase8/dev/ladder/``; every step appends its time and peak RSS to
-``measurements.csv``.  One heavy job at a time (protocol 16).
+Outputs go to ``$AWR_DATA_DIR/phase8/dev/ladder/<stage>/<variant>_<hazard>_<rung>/`` (``ladder.publish``); every
+step appends its time and peak RSS to ``measurements.csv``.  One heavy job at a time (protocol 16).
 """
 from __future__ import annotations
 
@@ -24,7 +25,6 @@ from collections.abc import Callable, Mapping, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 
-import joblib
 import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
@@ -77,29 +77,10 @@ class Measurements:
             row.to_csv(self.path, mode="a", header=not self.path.exists(), index=False, lineterminator="\n")
 
 
-def write_parquet(frame: pd.DataFrame, path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    partial = path.with_suffix(".partial")
-    frame.to_parquet(partial, index=False, compression="zstd")
-    partial.replace(path)
-
-
-def write_fit(folder: Path, name: str, models: Mapping[int, dict] | None, record: dict) -> None:
-    """The models (joblib) and the record of one fit; the record pins the models and what they were fitted on.
-
-    A joblib file is a pickle: load only the ones written here, after checking ``models_sha256``.
-    """
-    folder.mkdir(parents=True, exist_ok=True)
-    if models is not None:
-        path = folder / f"{name}.joblib"
-        joblib.dump(dict(models), path)
-        record = record | {"models_sha256": sha256_file(path)}
-    (folder / f"{name}.json").write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
-
-
-def provenance(tables: Mapping[str, Path], protocol_sha256: str, lat_metar: pd.Timedelta) -> dict:
+def provenance(tables: Mapping[str, Path], protocol_sha256: str, lat_metar: pd.Timedelta, branch: str) -> dict:
     code = REPO / "awr/nowcast"
     return {
+        "satellite_branch": branch, "bin_sample_rows": ladder.HGB_BIN_SAMPLE,
         "protocol_sha256": protocol_sha256, "lat_metar_min": lat_metar / pd.Timedelta(minutes=1),
         "base_table_sha256": {site: sha256_file(path) for site, path in tables.items()},
         "code_sha256": {n: sha256_file(code / n) for n in ("ladder.py", "features.py", "refs.py")},
@@ -125,39 +106,36 @@ def archive_states(lat_metar: pd.Timedelta, metar: Callable | None = None) -> Ca
     return states
 
 
-def fit_and_write(tables, variant: ladder.Variant, rung: str, configs, out: Path, folder: str, extra: dict,
-                  measure) -> None:
+def fit_and_write(tables, variant: ladder.Variant, rung: str, configs, unit: Path, extra: dict, measure) -> None:
     result = ladder.fit_rung(tables, variant, rung, configs, measure)
-    name = f"{variant.name}_{variant.hazard}_{rung}"
-    write_parquet(result["predictions"], out / "predictions" / f"{name}.parquet")
     scores = result["scores"]
-    write_fit(out / folder, name, result["models"], extra | {
+    ladder.publish(unit, extra | {
         "config": result["config"], "rows": result["rows"], "iterations": result["iterations"],
-        "hit_cap": bool(scores["hit_cap"].any()), "scores": scores.to_dict("records")})
-    if any(result["scores"]["hit_cap"]):
-        print(f"WARNING {name}: boosting reached {ladder.HGB_MAX_ITER} iterations without stopping", flush=True)
+        "hit_cap": bool(scores["hit_cap"].any()), "scores": scores.to_dict("records"),
+    }, models=result["models"], predictions=result["predictions"])
+    if scores["hit_cap"].any():
+        print(f"WARNING {unit.name}: boosting reached {ladder.HGB_RETRY_MAX_ITER} iterations without stopping",
+              flush=True)
 
 
-def persist(tables, variant, out: Path, extra: dict, lat_metar, measure, refs_dir: Path, states) -> None:
-    name = f"{variant.name}_{variant.hazard}_a"
-    with measure(name):
-        ptables, climatology = ladder.load_refs(refs_dir, lat_metar)
+def persist(tables, variant, unit: Path, extra: dict, lat_metar, measure, refs_dir: Path, states) -> None:
+    with measure(unit.name):
+        ptables, climatology = ladder.load_refs(refs_dir, lat_metar, ladder.VALIDATION_CUT)
         predictions = ladder.persistence_predictions(
             tables, variant, ptables, climatology, states or archive_states(lat_metar))
-    write_parquet(predictions, out / "predictions" / f"{name}.parquet")
-    write_fit(out / ("ladder" if variant.name == "main" else "secondary"), name, None,
-              extra | {"refs_manifest_sha256": sha256_file(refs_dir / "manifest.json")})
+    ladder.publish(unit, extra | {"refs_manifest_sha256": sha256_file(refs_dir / "manifest.json")},
+                   predictions=predictions)
 
 
-def read_record(out: Path, folder: str, name: str, extra: dict) -> dict:
-    """The record of an earlier stage, only if it was fitted on the same base table, protocol and latency."""
-    path = out / folder / f"{name}.json"
-    if not path.is_file():
-        raise SystemExit(f"missing {path}: run the stage {folder!r} first")
-    record = json.loads(path.read_text())
-    for key in ("protocol_sha256", "lat_metar_min", "base_table_sha256"):
+def read_record(unit: Path, extra: dict) -> dict:
+    """The manifest of an earlier stage: whole, unchanged and fitted on the same inputs and code."""
+    try:
+        record = ladder.read_unit(unit)
+    except ValueError as error:
+        raise SystemExit(f"{error} (stage {unit.parent.name!r})") from error
+    for key in ("protocol_sha256", "lat_metar_min", "satellite_branch", "base_table_sha256", "code_sha256"):
         if record[key] != extra[key]:
-            raise SystemExit(f"{path.name} was fitted with another {key}")
+            raise SystemExit(f"{unit.parent.name}/{unit.name} was fitted with another {key}")
     return record
 
 
@@ -165,21 +143,24 @@ def run(args, tables: Mapping[str, Path], lat_metar: pd.Timedelta, protocol_sha2
         refs_dir: Path = REFS_VALIDATION, states: Callable | None = None) -> None:
     out = Path(args.out)
     measure = Measurements(out / "measurements.csv")
-    extra = provenance(tables, protocol_sha256, lat_metar)
+    extra = provenance(tables, protocol_sha256, lat_metar, args.satellite_branch)
+    satellite = args.satellite_branch != "none"
     hazards = (args.hazard,) if args.hazard else HAZARDS
     if args.stage == "ladder":
         for hazard in hazards:
             variant = ladder.main_variant(hazard)
             for rung in (args.rung,) if args.rung else ("a", "b", "c"):
+                unit = out / "ladder" / f"{variant.name}_{hazard}_{rung}"
                 if rung == "a":
-                    persist(tables, variant, out, extra, lat_metar, measure, refs_dir, states)
+                    persist(tables, variant, unit, extra, lat_metar, measure, refs_dir, states)
                 else:
-                    fit_and_write(tables, variant, rung, ladder.GRIDS[rung], out, "ladder", extra, measure)
+                    fit_and_write(tables, variant, rung, ladder.GRIDS[rung], unit, extra, measure)
                 print(f"{hazard} ({rung}): done, peak RSS {base_table.peak_rss() / 1e9:.2f} GB", flush=True)
         return
     # Every earlier record is read before the first fit, so a missing stage stops the run with nothing half done.
+    variants = ladder.secondaries(satellite)
     todo = []
-    for variant in (*ladder.MAIN, *ladder.SECONDARY) if args.stage == "refit" else ladder.SECONDARY:
+    for variant in (*ladder.MAIN, *variants) if args.stage == "refit" else variants:
         if variant.hazard not in hazards:
             continue
         if not COMPONENTS[args.nstar[variant.hazard]]:
@@ -188,29 +169,32 @@ def run(args, tables: Mapping[str, Path], lat_metar: pd.Timedelta, protocol_sha2
             if rung == "a":
                 # N* = P: only N*V1500 = P of V1500 has predictions to make; nothing is refitted (protocol 8.4)
                 if args.stage == "secondary" and variant.name == "v1500":
-                    todo.append((variant, rung, None, None))
+                    todo.append((variant, rung, None, None, None))
                 continue
-            chosen = read_record(out, "ladder", f"main_{variant.hazard}_{rung}", extra)["config"]
-            iterations = None
+            chosen = read_record(out / "ladder" / f"main_{variant.hazard}_{rung}", extra)["config"]
+            iterations = source = None
             if args.stage == "refit":
                 folder = "ladder" if variant.name == "main" else "secondary"
-                name = f"{variant.name}_{variant.hazard}_{rung}"
-                cut_2024 = read_record(out, folder, name, extra)  # its own early stopping (protocol 8.3, 8.4)
+                unit = out / folder / f"{variant.name}_{variant.hazard}_{rung}"
+                cut_2024 = read_record(unit, extra)  # its own early stopping (protocol 8.3, 8.4)
                 if cut_2024["config"] != chosen:
-                    raise SystemExit(f"{name}: fitted with another configuration than N*")
+                    raise SystemExit(f"{unit.name}: fitted with another configuration than N*")
                 iterations = {int(k): v for k, v in cut_2024["iterations"].items()}
-            todo.append((variant, rung, chosen, iterations))
-    for variant, rung, chosen, iterations in todo:
+                source = sha256_file(unit / ladder.MANIFEST)
+            todo.append((variant, rung, chosen, iterations, source))
+    for variant, rung, chosen, iterations, source in todo:
         name = f"{variant.name}_{variant.hazard}_{rung}"
+        unit = out / args.stage / name
         if rung == "a":
-            persist(tables, variant, out, extra, lat_metar, measure, refs_dir, states)
+            persist(tables, variant, unit, extra, lat_metar, measure, refs_dir, states)
         elif args.stage == "secondary":
-            fit_and_write(tables, variant, rung, [chosen], out, "secondary", extra, measure)
+            fit_and_write(tables, variant, rung, [chosen], unit, extra, measure)
         else:
             models = ladder.refit_rung(tables, variant, rung, chosen, iterations, measure)
-            write_fit(out / "refit", name, models, extra | {
+            ladder.publish(unit, extra | {
                 "config": chosen, "rows": {k: m["rows"] for k, m in models.items()},
-                "iterations": iterations if rung == "c" else None})
+                "iterations": iterations if rung == "c" else None, "cut_2024_manifest_sha256": source,
+            }, models=models)
         print(f"{args.stage} {name}: done, peak RSS {base_table.peak_rss() / 1e9:.2f} GB", flush=True)
 
 
@@ -235,13 +219,14 @@ def check_inputs(table_dir: Path) -> list[str]:
     return problems
 
 
-def main(argv: Sequence[str] | None = None, verify: Callable | None = None, run_fit: Callable = run) -> None:
+def main(argv: Sequence[str] | None = None, verify: Callable | None = None, run_fit: Callable = run,
+         amendment: Path | None = None, canonical: tuple[Path, Path] | None = None) -> None:
+    """``amendment`` and ``canonical`` are for tests only (see ``phase8_refs.check_fit``)."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="schemas only (default)")
     mode.add_argument("--fit", action="store_true", help="the real run (only after G0)")
     mode.add_argument("--write-inventory", action="store_true")
-    parser.add_argument("--no-satellite", action="store_true", help="inventory of the branch without satellite")
     parser.add_argument("--stage", choices=("ladder", "secondary", "refit"))
     parser.add_argument("--hazard", choices=HAZARDS)
     parser.add_argument("--rung", choices=("a", "b", "c"), help="ladder stage: only this rung")
@@ -254,8 +239,10 @@ def main(argv: Sequence[str] | None = None, verify: Callable | None = None, run_
     parser.add_argument("--g0-annex", type=Path, default=seal.G0_ANNEX)
     args = parser.parse_args(argv)
     if args.write_inventory:
+        seal.lat_metar_from_annex(args.g0_annex)  # only from a complete annex: the branch is the one of G0
+        satellite = json.loads(args.g0_annex.read_text())["satellite_branch"] != "none"
         INVENTORY.parent.mkdir(parents=True, exist_ok=True)
-        ladder.inventory(not args.no_satellite).to_csv(INVENTORY, index=False, lineterminator="\n")
+        ladder.inventory(satellite).to_csv(INVENTORY, index=False, lineterminator="\n")
         return
     if not args.fit:
         problems = check_inputs(args.table_dir)
@@ -269,11 +256,13 @@ def main(argv: Sequence[str] | None = None, verify: Callable | None = None, run_
         needed = (args.hazard,) if args.hazard else HAZARDS
         if args.nstar is None or set(needed) - set(args.nstar):
             parser.error(f"--stage {args.stage} needs --nstar for {', '.join(needed)}")
-    digest = seal.check_seal(args.protocol, args.receipts_config, args.receipts_repo, verify)  # before anything else
-    lat = seal.lat_metar_from_annex(args.g0_annex)
+    lat, digest, annex = seal.check_fit(args.protocol, args.receipts_config, args.receipts_repo, args.g0_annex,
+                                        verify, amendment, canonical)  # before anything is read or written
+    base_table.check_manifest(args.table_dir, annex)  # the 12 parquets are those built with the values of G0
     tables = {site: args.table_dir / f"{site}.parquet" for site in PHASE7_AIRPORTS}
     months = base_table.month_chunks()
     ladder.check_tables(tables, months[0].append(months[1:]))
+    args.satellite_branch = annex["satellite_branch"]
     run_fit(args, tables, lat, digest)
 
 

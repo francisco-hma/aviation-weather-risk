@@ -6,7 +6,10 @@
 amendment A1.1 (any other value is refused).  ``--write-matrix`` writes ``results/phase8/g0/feature_matrix.csv``.
 
 Satellite: ``--satellite module:factory`` (a zero-argument factory of ``awr.nowcast.features.SatelliteSource``)
-with ``--sat-anchor``, the scan end of one slot; or ``--no-satellite``.  The development source is
+with ``--sat-anchor``, the scan end of one slot, and ``--satellite-branch``, that of G0; or ``--no-satellite``.
+
+``--build`` also writes ``manifest.json`` beside the table: latencies, satellite branch and slot grid, and the
+SHA-256 of every airport.  A fit takes the table only if ``check_manifest`` matches it with the G0 annex.  The development source is
 ``awr.nowcast.sat_features:dev_source``, whose slots end 12 min 30 s after HH:00 and HH:30.
 """
 from __future__ import annotations
@@ -25,7 +28,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from awr.config import DATA_DIR
-from awr.custody import PHASE7_AIRPORTS, TEST_START
+from awr.custody import PHASE7_AIRPORTS, TEST_START, sha256_file
 from awr.nowcast import features as ft
 from awr.nowcast.asof import AsofReader, SlotCalendar
 from awr.nowcast.custody import (
@@ -197,16 +200,72 @@ def month_chunks() -> list[pd.DatetimeIndex]:
     return [t0[months == month] for month in months.unique()]
 
 
+MANIFEST = "manifest.json"
+
+
+def _write_manifest(folder: Path, manifest: dict) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    partial = folder / (MANIFEST + ".partial")
+    partial.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+    partial.replace(folder / MANIFEST)
+
+
+def open_manifest(folder: Path, settings: dict, sites: Sequence[str]) -> dict:
+    """The manifest before ``sites`` are rebuilt: without their pins, and without any pin if ``settings`` changed."""
+    path = Path(folder) / MANIFEST
+    old = json.loads(path.read_text()) if path.is_file() else {}
+    files = old.get("files", {}) if {k: v for k, v in old.items() if k != "files"} == settings else {}
+    manifest = settings | {"files": {s: h for s, h in files.items() if s not in sites}}
+    _write_manifest(Path(folder), manifest)
+    return manifest
+
+
+def pin_site(folder: Path, manifest: dict, site: str) -> None:
+    manifest["files"][site] = sha256_file(Path(folder) / f"{site}.parquet")
+    _write_manifest(Path(folder), manifest)
+
+
+def check_manifest(folder: Path, annex: dict) -> None:
+    """Refuse a base table that was not built with the latencies, satellite branch and slot grid of the G0 annex,
+    or whose 12 parquets are not the ones that build wrote."""
+    folder = Path(folder)
+    if not (folder / MANIFEST).is_file():
+        raise SystemExit(f"no manifest of the base table in {folder}")
+    manifest = json.loads((folder / MANIFEST).read_text())
+    for built, stated in (("lat_metar_min", "LAT_METAR_min"), ("lat_sat_min", "LAT_SAT_min"),
+                          ("satellite_branch", "satellite_branch")):
+        if manifest.get(built) != annex[stated]:
+            raise SystemExit(f"base table built with {built} = {manifest.get(built)!r}; G0 states {annex[stated]!r}")
+    if annex["satellite_branch"] != "none":
+        grid, stated = manifest.get("slot_grid") or {}, annex["slot_grid"]
+        step = pd.Timedelta(minutes=stated["step_min"])
+        if grid.get("step_min") != stated["step_min"] or (
+                utc(grid["scan_end_anchor"]) - utc(stated["scan_end_anchor"])) % step:
+            raise SystemExit("base table built on another satellite slot grid than that of G0")
+    for site in PHASE7_AIRPORTS:
+        path = folder / f"{site}.parquet"
+        if not path.is_file() or manifest["files"].get(site) != sha256_file(path):
+            raise SystemExit(f"base table {site}: not the file its manifest pins")
+
+
 def build(lat_metar: pd.Timedelta, lat_sat: pd.Timedelta, calendar: SlotCalendar | None, satellite,
-          sites: Sequence[str]) -> None:
+          sites: Sequence[str], branch: str = "none") -> None:
+    if (branch == "none") != (calendar is None):
+        raise ValueError("the satellite branch and the slot calendar disagree")
     reader = AsofReader(live=False, lat_metar=lat_metar, lat_sat=lat_sat, slot_calendar=calendar)
     metar, elevations = DevelopmentMetar(), ft.airport_elevations()
     fog = fog_a0_dev()
+    grid = None if calendar is None else {"scan_end_anchor": calendar.anchor.isoformat(),
+                                          "step_min": calendar.step // pd.Timedelta(minutes=1)}
+    manifest = open_manifest(OUT, {
+        "lat_metar_min": lat_metar // pd.Timedelta(minutes=1), "lat_sat_min": lat_sat // pd.Timedelta(minutes=1),
+        "satellite_branch": branch, "slot_grid": grid}, sites)
     for site in sites:
         archive = MetarArchive(site, metar.read_bytes(metar.metar_path(site)))
         daily = pd.concat([wind_a0(site), fog.loc[fog["icao"].eq(site)]], ignore_index=True)
         daily = daily.loc[daily["init_time"] < TEST_START]
         write_site(OUT / f"{site}.parquet", month_chunks(), site, archive.between, daily, reader, elevations[site], satellite)
+        pin_site(OUT, manifest, site)
         print(f"{site}: written, peak RSS {peak_rss() / 1e9:.2f} GB", flush=True)
 
 
@@ -382,6 +441,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--satellite", metavar="MODULE:FACTORY")
     parser.add_argument("--no-satellite", action="store_true")
     parser.add_argument("--sat-anchor", help="scan end (UTC) of one slot of the 30 min grid")
+    parser.add_argument("--satellite-branch", choices=("mac", "mixed", "kaggle"), help="with --satellite (G0)")
     parser.add_argument("--site", choices=PHASE7_AIRPORTS)
     args = parser.parse_args(argv)
     if args.write_matrix:
@@ -398,11 +458,12 @@ def main(argv: Sequence[str] | None = None) -> None:
         parser.error("--build needs --lat-metar-min and --lat-sat-min, the latencies of amendment A1.1")
     if bool(args.satellite) == args.no_satellite:
         parser.error("--build needs exactly one of --satellite or --no-satellite")
-    if args.satellite and not args.sat_anchor:
-        parser.error("--satellite needs --sat-anchor")
+    if args.satellite and not (args.sat_anchor and args.satellite_branch):
+        parser.error("--satellite needs --sat-anchor and --satellite-branch")
     calendar = SlotCalendar(utc(args.sat_anchor), pd.Timedelta(minutes=30)) if args.satellite else None
     build(pd.Timedelta(minutes=args.lat_metar_min), pd.Timedelta(minutes=args.lat_sat_min), calendar,
-          load_satellite(args.satellite) if args.satellite else None, (args.site,) if args.site else PHASE7_AIRPORTS)
+          load_satellite(args.satellite) if args.satellite else None, (args.site,) if args.site else PHASE7_AIRPORTS,
+          args.satellite_branch if args.satellite else "none")
 
 
 if __name__ == "__main__":
