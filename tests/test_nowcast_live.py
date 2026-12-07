@@ -207,6 +207,21 @@ def test_lebl_wind_keys_only_for_valid_times_in_the_local_window(tmp_path):
         tuple(k) for k in doc["keys"]["wind"]}
 
 
+def test_candidate_keys_are_per_hazard_the_one_whose_magnitude_was_reported(tmp_path):
+    seen = utc("2027-01-12 09:00")
+    extra = [{"icaoId": site, "obsTime": int(seen.timestamp()), "receiptTime": (seen + pd.Timedelta(minutes=4)).isoformat(),
+              "rawOb": f"METAR {site} 120900Z {body} FEW012 15/07 Q1015"}
+             for site, body in (("LEVC", "/////KT 9999"), ("LEAL", "27003KT ////"))]
+    clock = Clock(at(T0))
+    emit, _ = emitter(tmp_path, clock, sources=Sources(clock, extra=extra, satellite=Satellite()))
+    assert live.run_once(emit).status == "emitted"
+    doc = manifest(tmp_path, T0)
+    assert {k[0] for k in doc["keys"]["wind"]} == {*SITES, "LEAL"}
+    assert {k[0] for k in doc["keys"]["fog"]} == {*SITES, "LEVC"}
+    for risk, absent in (("wind", "LEVC"), ("fog", "LEAL")):
+        assert absent not in {r["icao"] for r in doc["predictions"] if r["risk"] == risk}
+
+
 def test_the_batch_of_the_audit_is_rebuilt_from_the_inputs_alone(tmp_path):
     artifact = Artifact()
     emit, _ = emitter(tmp_path, artifact=artifact)

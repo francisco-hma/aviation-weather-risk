@@ -498,7 +498,7 @@ def _freeze(emitter: Emitter, t0: pd.Timestamp, sources: Sources) -> tuple[dict,
                             t for t in (certificate["avail_assumed"], got.certificate.avail_assumed) if t is not None)
                     daily.append([icao, risk, lead, series, value])
         airports[icao] = {
-            "has_metar": emission.has_metar,
+            "usable": dict(emission.usable),
             "features": {name: _number(value) for name, value in emission.features.items()},
             "certificate": {name: _iso(value) for name, value in certificate.items()},
             "reports": [[_iso(r.observed_at), r.report_type, _iso(r.received_at), _iso(r.first_seen_at), r.raw]
@@ -517,7 +517,7 @@ def _freeze(emitter: Emitter, t0: pd.Timestamp, sources: Sources) -> tuple[dict,
 def load_batch(document: dict, taf: str | None = None) -> Batch:
     """The batch of an emission from its ``inputs`` (``taf``: the body of the capture named in ``taf_used``)."""
     airports = document["airports"]
-    sites = [icao for icao in PHASE7_AIRPORTS if airports[icao]["has_metar"]]
+    sites = [icao for icao in PHASE7_AIRPORTS if any(airports[icao]["usable"].values())]
     table = np.array([[airports[icao]["features"][name] for name in ft.FEATURE_COLUMNS] for icao in sites], float)
     table = table.reshape(len(sites), len(ft.FEATURE_COLUMNS))
     metar = {
@@ -534,15 +534,17 @@ def load_batch(document: dict, taf: str | None = None) -> Batch:
 
 # --------------------------------------------------------------------------- inference and manifest
 def candidate_keys(t0: pd.Timestamp, airports: Mapping[str, dict]) -> dict[str, list[list]]:
-    """Per hazard, every ``[airport, lead]`` sealed (protocol 2.1): a usable METAR and, in wind, the local window."""
+    """Per hazard, every ``[airport, lead]`` sealed (protocol 2.1): a usable METAR of that hazard and, in wind, the
+    local window."""
     valid = pd.DatetimeIndex([Case(t0, lead).valid for lead in ft.LEADS])
     keys = {risk: [] for risk in ft.RISKS}
     for icao in PHASE7_AIRPORTS:
-        if not airports[icao]["has_metar"]:
-            continue
-        inside = crosswind_spain.in_local_window(valid.to_numpy(), wind_event(icao))
-        keys["wind"] += [[icao, lead] for lead, keep in zip(ft.LEADS, inside, strict=True) if keep]
-        keys["fog"] += [[icao, lead] for lead in ft.LEADS]
+        usable = airports[icao]["usable"]
+        if usable["wind"]:
+            inside = crosswind_spain.in_local_window(valid.to_numpy(), wind_event(icao))
+            keys["wind"] += [[icao, lead] for lead, keep in zip(ft.LEADS, inside, strict=True) if keep]
+        if usable["fog"]:
+            keys["fog"] += [[icao, lead] for lead in ft.LEADS]
     return keys
 
 
