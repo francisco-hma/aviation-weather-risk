@@ -1,7 +1,7 @@
 """Causal selection of inputs. All feature code uses the same cut in archive and live."""
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from dataclasses import dataclass
 from math import isfinite
 from typing import Protocol
@@ -11,10 +11,8 @@ import pandas as pd
 from awr.nowcast.tramo import Case, utc
 
 DAILY_DELAY = pd.Timedelta(hours=8)
-# The trends d30 / d60 compare the slot in use with the slots 30 and 60 min before it (plan 2.2, E8-3 hueco 12).
+# The trends d30 / d60 compare the expected slot with the slots 30 and 60 min before it (protocol 4.4, E8-3).
 SAT_LAGS = (pd.Timedelta(minutes=30), pd.Timedelta(minutes=60))
-SAT_START = pd.Timestamp("2020-10-15", tz="UTC")  # no satellite input before it (protocol 3.1)
-_SEARCH_SLOTS = 48  # slots asked for at a time when looking back for a usable pair
 
 
 class MetarVersion(Protocol):
@@ -129,51 +127,33 @@ class AsofReader:
                 available[report.observed_at] = report
         return tuple(sorted(available.values(), key=lambda report: report.key))
 
-    def _usable(self, case: Case, pair: SatellitePair) -> bool:
-        """A complete pair of a calendar slot that was available at ``t_cut``."""
+    def slot_ends(self, case: Case) -> tuple[pd.Timestamp, ...]:
+        """Scan ends an emission may read: the expected slot and the two of its trends."""
         if self.slot_calendar is None:
             raise ValueError("satellite pairs need the slot calendar of the reader")
-        end = utc(pair.scan_end)
-        if (end - self.slot_calendar.anchor) % self.slot_calendar.step != pd.Timedelta(0):
-            return False
-        if pair.clm is None or pair.cth is None or end + self.lat_sat > case.cutoff:
-            return False
-        if self.live:
-            publications = (pair.clm_published_at, pair.cth_published_at)
-            if any(time is None or utc(time) > case.cutoff for time in publications):
-                return False
-            if pair.downloaded_at is None or utc(pair.downloaded_at) >= case.t0:
-                return False
-        return True
+        end = self.slot_calendar.latest_end(case.cutoff - self.lat_sat)
+        return (end, *(end - lag for lag in SAT_LAGS))
 
     def _pair_at(self, case: Case, pairs: Iterable[SatellitePair], end: pd.Timestamp) -> SatellitePair | None:
-        return next((pair for pair in pairs if utc(pair.scan_end) == end and self._usable(case, pair)), None)
+        """The complete pair of the slot ``end``, if it was available at ``t_cut``."""
+        for pair in pairs:
+            if utc(pair.scan_end) != end or pair.clm is None or pair.cth is None or end + self.lat_sat > case.cutoff:
+                continue
+            if self.live:
+                publications = (pair.clm_published_at, pair.cth_published_at)
+                if any(time is None or utc(time) > case.cutoff for time in publications):
+                    continue
+                if pair.downloaded_at is None or utc(pair.downloaded_at) >= case.t0:
+                    continue
+            return pair
+        return None
 
     def satellite_at(self, case: Case, pairs: Iterable[SatellitePair]) -> SatellitePair | None:
-        """The most recent complete CLM + CTH pair that meets the availability rule (protocol 4.4, E8-3)."""
-        usable = (pair for pair in pairs if self._usable(case, pair))
-        return max(usable, key=lambda pair: utc(pair.scan_end), default=None)
-
-    def satellite_candidates(
-        self, case: Case, fetch: Callable[[tuple[pd.Timestamp, ...]], Iterable[SatellitePair]],
-    ) -> tuple[SatellitePair, ...]:
-        """The pairs ``select`` needs, asked from ``fetch`` by scan end.
-
-        Looks back slot by slot, newest first and with no age limit (back to SAT_START), until a usable pair
-        appears, and adds those of its two trends.
-        """
-        if self.slot_calendar is None:
-            raise ValueError("satellite pairs need the slot calendar of the reader")
-        step = self.slot_calendar.step
-        end = self.slot_calendar.latest_end(case.cutoff - self.lat_sat)
-        while end >= SAT_START:
-            ends = tuple(e for e in (end - i * step for i in range(_SEARCH_SLOTS)) if e >= SAT_START)
-            found = tuple(fetch(ends))
-            current = self.satellite_at(case, found)
-            if current is not None:
-                return (*found, *fetch(tuple(utc(current.scan_end) - lag for lag in SAT_LAGS)))
-            end -= _SEARCH_SLOTS * step
-        return ()
+        """The pair of the expected slot; an older one never replaces it (protocol 4.4, E8-3)."""
+        pairs = tuple(pairs)
+        if not pairs:
+            return None
+        return self._pair_at(case, pairs, self.slot_ends(case)[0])
 
     def select(
         self, case: Case, *, station: str, risk: str, event: str, series: str = "A0",
@@ -184,7 +164,7 @@ class AsofReader:
         pairs = tuple(pairs)
         pair = self.satellite_at(case, pairs)
         lags = (None, None) if pair is None else tuple(
-            self._pair_at(case, pairs, utc(pair.scan_end) - lag) for lag in SAT_LAGS
+            self._pair_at(case, pairs, end) for end in self.slot_ends(case)[1:]
         )
         daily = None
         expected = (case.cutoff - self.daily_delay).normalize()

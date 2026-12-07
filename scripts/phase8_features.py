@@ -329,8 +329,8 @@ def _matrix_row(name: str) -> tuple[str, str, str, str, str, str, str]:
         return ("A0 niebla (g0/fog_a0.json; manifiesto en vivo)", "p de V800 de la noche", transform, window,
                 "2022-07-01", gaps,
                 "LEZL: presente en el histórico (descriptivo) y ausente en vivo. Cobertura en g0/daily_series.csv.")
-    window = "par CLM + CTH completo más reciente con fin de barrido + LAT_SAT <= t_cut"
-    gaps = "ningún par disponible desde 2020-10-15"
+    window = "slot esperado: el más reciente de la rejilla con fin de barrido + LAT_SAT <= t_cut"
+    gaps = "par del slot esperado ausente, incompleto o tardío (no se usa otro más antiguo)"
     if name == "sat_missing":
         field, transform = "presencia del par CLM + CTH", "1 si falta"
         gaps = "ninguno"

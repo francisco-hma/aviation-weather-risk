@@ -289,40 +289,24 @@ def _late_pairs(kind, end, t0):
 
 
 @pytest.mark.parametrize("kind", ["absent", "no_clm", "no_cth", "published_late", "downloaded_late"])
-def test_the_most_recent_usable_pair_is_taken_and_its_trends_use_its_own_slots(kind):
+def test_only_the_expected_slot_is_used_and_its_trends_count_from_it(kind):
     _, realtime = _readers()
     t0 = utc("2024-06-12 06:20Z")
-    end = utc("2024-06-12 05:42Z")  # the latest slot with end + 20 min <= t_cut (06:12); its value is 23
+    end = utc("2024-06-12 05:42Z")  # the expected slot: end + 20 min <= t_cut (06:12); its value is 23
     none = {"wind": None, "fog": None}
     base = _emit(realtime, t0, [], none, _pairs(live=True))
     assert base.certificate["sat_slot_end"] == end and base.features["clm_px"] == 23
+    assert base.features["d30_cth_min_r1"] == 1 and base.features["d60_cth_min_r1"] == 2
 
-    out = _emit(realtime, t0, [], none, _late_pairs(kind, end, t0))
-    assert out.features["sat_missing"] == 0 and out.features["clm_px"] == 22
-    assert out.certificate["sat_slot_end"] == end - pd.Timedelta(minutes=30)
-    assert out.features["d30_cth_min_r1"] == 1 and out.features["d60_cth_min_r1"] == 2
+    # older complete pairs are there, but none replaces the expected one
+    lost = _emit(realtime, t0, [], none, _late_pairs(kind, end, t0))
+    assert lost.features["sat_missing"] == 1 and lost.certificate["sat_slot_end"] is None
+    assert all(np.isnan(lost.features[n]) for n in features.SATELLITE_COLUMNS if n != "sat_missing")
 
-    # the same defect 30 min before the slot in use: its trend is absent, never taken from another slot
+    # the same defect 30 min before: its trend is absent, never taken from another slot
     gap = _emit(realtime, t0, [], none, _late_pairs(kind, end - pd.Timedelta(minutes=30), t0)).features
-    assert gap["clm_px"] == 23
-    assert np.isnan(gap["d30_cth_min_r1"])
-    assert gap["d60_cth_min_r1"] == 2
-
-
-def test_an_old_pair_is_found_beyond_the_first_search_block_and_none_before_the_satellite_era():
-    history, _ = _readers()
-    t0 = utc("2024-06-14 06:20Z")  # the last synthetic slot is two days older
-    pairs = _pairs(live=False)
-    out = _emit(history, t0, [], {}, pairs)
-    assert out.certificate["sat_slot_end"] == pairs[-1].scan_end
-    assert out.features["sat_missing"] == 0 and out.features["d60_cth_min_r1"] == 2
-
-    asked = []
-    source = Satellite([])
-    source.pairs = lambda station, ends: asked.append(ends) or []
-    early = emission_features(SITE, utc("2019-06-12 06:20Z"), history, versions=[], daily={},
-                              elevation_m=ELEVATION, satellite=source)
-    assert early.features["sat_missing"] == 1 and not asked
+    assert gap["sat_missing"] == 0 and gap["clm_px"] == 23
+    assert np.isnan(gap["d30_cth_min_r1"]) and gap["d60_cth_min_r1"] == 2
 
 
 def test_satellite_source_with_other_columns_is_rejected_and_no_source_means_missing():

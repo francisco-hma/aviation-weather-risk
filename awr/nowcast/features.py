@@ -75,8 +75,8 @@ _VALUES = (*CONTINUOUS, *FLAGS, "wind_event", "vis_m", "wind_usable", "fog_usabl
 class SatelliteSource(Protocol):
     """What the satellite block needs, per (airport, slot).
 
-    ``pairs`` returns the :class:`SatellitePair` of the requested scan ends that exist.  It may be called several
-    times per emission, looking back; any extra or missing one is dealt with by the reader.  The content of
+    ``pairs`` returns the :class:`SatellitePair` of the requested scan ends that exist (the expected slot and the
+    two of its trends; any extra or missing one is dealt with by the reader).  The content of
     ``clm`` / ``cth`` is private to the source.  ``features`` gets only pairs the reader accepted and returns
     exactly :data:`SATELLITE_COLUMNS`, NaN where a value is absent.
     """
@@ -250,8 +250,7 @@ def emission_features(
     ``satellite=None`` is the branch without satellite.
     """
     first = Case(t0, 1)
-    pairs = () if satellite is None else reader.satellite_candidates(
-        first, lambda ends: satellite.pairs(station, ends))
+    pairs = () if satellite is None else tuple(satellite.pairs(station, reader.slot_ends(first)))
     event = {"wind": wind_event(station).event_id, "fog": "v800"}
     inputs = reader.select(first, station=station, risk="wind", event=event["wind"], versions=versions, pairs=pairs)
     metar, usable = metar_block(station, first, inputs, values=values)

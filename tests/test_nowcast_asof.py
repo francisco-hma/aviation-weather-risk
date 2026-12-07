@@ -91,7 +91,7 @@ def test_satellite_slot_is_the_latest_the_calendar_allows():
     reader = AsofReader(slot_calendar=calendar, **settings)
     old, due = (SatellitePair(utc(f"2024-01-03 {end}"), 1, 2) for end in ("07:37", "07:52"))
     assert reader.satellite_at(case, [old, due]) == due
-    assert reader.satellite_at(case, [old]) == old  # the most recent usable pair (E8-3)
+    assert reader.satellite_at(case, [old]) is None  # an older pair never replaces the expected one (E8-3)
     assert reader.satellite_at(case, [replace(due, scan_end=utc("2024-01-03 07:50"))]) is None  # not a slot
     assert reader.satellite_at(case, []) is None
     with pytest.raises(ValueError, match="slot calendar"):
