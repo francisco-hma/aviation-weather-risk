@@ -44,8 +44,10 @@ NOT_SERVED_LABEL = "the nowcast does not beat persistence here"
 ABSENT = "absent"
 ABSENT_LABEL = "fog at LEZL is descriptive and absent live: nothing is served"
 BLIND_COLUMNS = ("hazard", "icao", "event", "t0", "lead", "valid", "state", "night", "o", "reason",
-                 *(f"has_{name}" for name in SERIES))
+                 *(f"has_{name}" for name in (*SERIES, "TAF")),
+                 "version")  # has_TAF and version (providers of the sealed evidence): only in the prospective window
 NA, NR = "no aplica", "n/r"
+DESCRIPTIVE = "descriptive"
 
 
 def _entry(cid, family, hazard, comparator, *, model="N", event=None, where=None, statistic="brier",
@@ -236,7 +238,7 @@ class BlindCounter:
         if not len(batch):
             return
         present = set(batch["hazard"].astype(str))
-        version = versions(batch["t0"])
+        version = batch["version"].to_numpy() if "version" in batch else versions(batch["t0"])
         for c in self.inventory:
             if c["hazard"] not in present:
                 continue
@@ -407,9 +409,12 @@ def _reading(result: sg.ContrastResult, rejected: bool, sign: str) -> str:
 
 
 def evaluate(cases, counts: pd.DataFrame, inventory: list[dict], na: dict[str, str], anchor,
-             n_boot: int = sg.N_BOOT) -> pd.DataFrame:
+             n_boot: int = sg.N_BOOT, families: dict = FAMILIES, descriptive=frozenset()) -> pd.DataFrame:
     """Every contrast with 7-day blocks (the reading) and 14-day blocks (the sensitivity note), corrected by
-    family with fixed sizes.  ``cases`` may be a :class:`Scorer` already fed."""
+    family with fixed sizes.  ``cases`` may be a :class:`Scorer` already fed.
+
+    A contrast in ``descriptive``, or of a family not in ``families``, keeps its estimate and nominal interval, is
+    never rejected (inside a family it enters with p = 1) and reads "descriptive"."""
     counts = counts.set_index("contrast_id")
     scorer = cases if isinstance(cases, Scorer) else score_cases(cases, inventory, anchor)
     all_results: dict[int, dict] = {days: {} for days in Scorer.DAYS}
@@ -425,13 +430,15 @@ def evaluate(cases, counts: pd.DataFrame, inventory: list[dict], na: dict[str, s
                                              counts.loc[c["id"]])
     by_days: dict[int, tuple] = {}
     for days, results in all_results.items():
-        corrected = {}
-        for family, (method, size) in FAMILIES.items():
+        corrected = {c["id"]: (False, np.nan) for c in inventory}
+        for family, (method, size) in families.items():
             ids = [c["id"] for c in inventory if c["family"] == family]
             if len(ids) != size:
                 raise ValueError(f"{family}: {len(ids)} contrasts, the family has {size}")
-            rejected, adjusted = (holm if method == "holm" else bh)([results[i].p for i in ids], ALPHA)
-            corrected.update({i: (bool(r), float(a)) for i, r, a in zip(ids, rejected, adjusted)})
+            p = [1.0 if i in descriptive else results[i].p for i in ids]
+            rejected, adjusted = (holm if method == "holm" else bh)(p, ALPHA)
+            corrected.update({i: (bool(r), np.nan if i in descriptive else float(a))
+                              for i, r, a in zip(ids, rejected, adjusted)})
         by_days[days] = (results, corrected)
 
     rows = []
@@ -444,6 +451,8 @@ def evaluate(cases, counts: pd.DataFrame, inventory: list[dict], na: dict[str, s
         for days, (results, corrected) in by_days.items():
             result, (rejected, adjusted) = results[c["id"]], corrected[c["id"]]
             verdicts[days] = _reading(result, rejected, sign)
+            if (c["id"] in descriptive or c["family"] not in families) and verdicts[days] not in (NA, NR):
+                verdicts[days] = DESCRIPTIVE
             if days == sg.BLOCK_DAYS:
                 row = {"contrast_id": c["id"], "family": c["family"], "hazard": c["hazard"],
                        "icao": c["where"].get("icao", ""), "event": c["event"], "model": c["model"],
