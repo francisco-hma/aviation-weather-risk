@@ -15,9 +15,10 @@ import pandas as pd
 import pytest
 from test_nowcast_live import T0, Artifact, Clock, Satellite, Sources, at, emitter
 from test_nowcast_receipts import Env, Tsas, _authority, config, git
+from test_nowcast_taf import capture
 
 from awr.custody import PHASE7_AIRPORTS
-from awr.nowcast import live, opening, window
+from awr.nowcast import live, opening, taf, window
 from awr.nowcast import receipts_nc as nc
 from awr.nowcast.opening import OpeningRefused
 from awr.nowcast.tramo import utc
@@ -36,7 +37,7 @@ OPENS = utc("2027-01-12") + pd.Timedelta(days=325, hours=6)
 
 
 class Taf(Artifact):
-    """The fake artefact plus a TAF series, and an optional shift of N for the audit."""
+    """The fake artefact plus the 3 h wind, and an optional shift of N for the audit."""
 
     shift = 0.0
 
@@ -44,10 +45,8 @@ class Taf(Artifact):
         out = super().predict(batch)
         three = out[(out["event"] == "wind") & out["series"].isin(["N", "N_noL2", "C", "P"])].assign(event="wind3h")
         out = pd.concat([out, three], ignore_index=True)
-        taf = out[(out["series"] == "P") & out["event"].isin(["wind", "v800"])].assign(series="TAF")
-        taf["p"] = 0.2 if batch.taf else 0.1
         out.loc[out["series"] == "N", "p"] = (out.loc[out["series"] == "N", "p"] * 0.9 + self.shift)
-        return pd.concat([out, taf], ignore_index=True)
+        return out
 
 
 def shifted(by):
@@ -64,7 +63,7 @@ def build_world(root: Path, authorities: Path, branch: str, second_index: bool =
     with pytest.MonkeyPatch.context() as patch:
         env = Env(root, authorities, patch, branch=branch)
         env.emitter, _ = emitter(root, env.clock, artifact=Taf(), sources=Sources(
-            env.clock, satellite=Satellite(), taf=lambda now: f"TAF {now:%H%M}".encode()))
+            env.clock, satellite=Satellite(), taf=capture))
 
         def stamp(t0, when):
             env.clock.now = utc(when)
@@ -435,6 +434,53 @@ def test_inputs_that_no_index_lists_are_not_used_even_with_the_right_hash(w):
     assert {c["receipt"] for c in cases} == {"inputs_not_sealed"} and all(np.isnan(c["state"]) for c in cases)
 
 
+def test_the_audit_compares_the_taf_only_where_the_manifest_declares_it(w):
+    _, _, snapshot = w.receipts()
+    slot = live.slot_key(SLOTS[1])  # it used the capture of day 0
+    relative = live._relative("manifest", slot)
+
+    def sealed_as(change):
+        doc = json.loads(snapshot.read(relative))
+        assert doc["taf_used"] and any(r["p"].get("TAF") is not None for r in doc["predictions"])
+        change(doc)
+        data = live._bytes(doc)
+        (snapshot.root / relative).write_bytes(data)
+        return window.rerun(replace(snapshot, batch=snapshot.batch | {relative: live._sha(data)}), slot, Taf())
+
+    original = (snapshot.root / relative).read_bytes()
+
+    def before_t17(doc):
+        del doc["taf_reports"]
+        for row in doc["predictions"]:
+            row["p"].pop("TAF", None)
+
+    def altered(doc):
+        row = next(r for r in doc["predictions"] if r["p"].get("TAF") is not None)
+        row["p"]["TAF"] += 0.25
+
+    def series_omitted(doc):
+        for row in doc["predictions"]:
+            row["p"].pop("TAF", None)
+
+    assert sealed_as(before_t17) is None
+    (snapshot.root / relative).write_bytes(original)
+    assert sealed_as(altered).startswith("difference")
+    (snapshot.root / relative).write_bytes(original)
+    assert sealed_as(series_omitted) == "TAF series missing"
+
+
+def test_a_null_taf_cannot_be_omitted_either(w):
+    _, _, snapshot = w.receipts()
+    relative = live._relative("manifest", DAY0)  # no capture before it: every TAF is null
+    doc = json.loads(snapshot.read(relative))
+    row = next(r for r in doc["predictions"] if r["event"] == "v800")
+    assert row["p"].pop("TAF", 0) is None
+    data = live._bytes(doc)
+    (snapshot.root / relative).write_bytes(data)
+    changed = replace(snapshot, batch=snapshot.batch | {relative: live._sha(data)})
+    assert window.rerun(changed, DAY0, Taf()) == "TAF series missing"
+
+
 def test_a_broken_chain_is_refused(w):
     (w.repo / name(AFTER_INDEX).replace("manifest", "missed").replace("0520", "0450")).unlink()
     with pytest.raises(OpeningRefused, match="chain is broken"):
@@ -677,6 +723,111 @@ def test_a_changed_authorisation_or_changed_cases_stop_the_resume(w):
     assert not w.fetched
 
 
+# --------------------------------------------------------------------------- TEMPO sensitivities of the TAF
+SENSITIVITIES = ["TAF.wind.tempo_0.3", "TAF.wind.tempo_0.7", "TAF.fog.tempo_0.3", "TAF.fog.tempo_0.7"]
+
+
+def test_the_opening_writes_the_tempo_sensitivities_apart_from_the_contrasts(w):
+    w.final()
+    out = w.paths.out
+    table = pd.read_csv(out / "taf_sensitivity.csv").set_index("contrast_id")
+    contrasts = pd.read_csv(out / "contrasts.csv").set_index("contrast_id")
+    assert sorted(table.index) == sorted(SENSITIVITIES) and not set(SENSITIVITIES) & set(contrasts.index)
+    assert set(table["family"]) == {"descriptive"} and not [c for c in table.columns if c == "rejected" or
+                                                            c.startswith("p_") or c == "p"]
+    for cid, row in table.iterrows():
+        main = contrasts.loc[cid.split(".tempo_")[0]]
+        assert (row["n_cases"], row["n_without_text"]) == (main["n_cases"], 0) and row["verdict"] == main["verdict"]
+    assert "taf_sensitivity.csv" in opening.read_json(w.paths.opened, "record")["outputs"]
+
+
+def test_the_sensitivities_read_the_same_cases_and_change_no_main_number(whole, tmp_path):
+    _, table = scored(whole, tmp_path / "a")
+    found = pd.read_csv(tmp_path / "a/taf_sensitivity.csv").set_index("contrast_id")
+    cases = pd.read_parquet(whole / "cases_all.parquet")
+    labels = pd.read_parquet(whole / "labels_all.parquet")
+    wind = cases["hazard"] == "wind"
+    o = labels.loc[wind, "o"]
+    for tempo, p in ((0.3, 0.15), (0.7, 0.35)):
+        row = found.loc[f"TAF.wind.tempo_{tempo}"]
+        expected = ((cases.loc[wind, "p_N"] - o) ** 2 - (p - o) ** 2).mean()
+        assert row["estimate"] == pytest.approx(expected) and row["verdict"] == "descriptive"
+        assert row["ci_lo"] < row["estimate"] < row["ci_hi"] and row["n_cases"] == table.loc["TAF.wind", "n_cases"]
+    other = tmp_path / "other"
+    other.mkdir()
+    cases.assign(p_TAF_tempo03=np.nan, p_TAF_tempo07=0.9).to_parquet(other / "cases_all.parquet")
+    labels.to_parquet(other / "labels_all.parquet")
+    scored(other, tmp_path / "b")
+    assert (tmp_path / "a/contrasts.csv").read_bytes() == (tmp_path / "b/contrasts.csv").read_bytes()
+    assert (tmp_path / "a/summary.json").read_bytes() == (tmp_path / "b/summary.json").read_bytes()
+    without = pd.read_csv(tmp_path / "b/taf_sensitivity.csv").set_index("contrast_id").loc["TAF.wind.tempo_0.3"]
+    assert (without["n_cases"], without["n_without_text"], without["verdict"]) == (0, wind.sum(), "n/r")
+
+
+def test_a_sensitivity_is_published_only_on_exactly_the_cases_of_the_main_contrast(whole, tmp_path):
+    cases = pd.read_parquet(whole / "cases_all.parquet")
+    cases.loc[cases.index[cases["hazard"] == "wind"][0], "p_TAF_tempo03"] = np.nan
+    folder = tmp_path / "cases"
+    folder.mkdir()
+    cases.to_parquet(folder / "cases_all.parquet")
+    shutil.copy(whole / "labels_all.parquet", folder)
+    _, table = scored(folder, tmp_path / "out")
+    found = pd.read_csv(tmp_path / "out/taf_sensitivity.csv").set_index("contrast_id")
+    short, full = found.loc["TAF.wind.tempo_0.3"], found.loc["TAF.wind.tempo_0.7"]
+    assert (short["verdict"], short["n_without_text"]) == ("n/r", 1)
+    assert short["n_cases"] == table.loc["TAF.wind", "n_cases"] - 1
+    assert short[["estimate", "ci_lo", "ci_hi", "brier_model", "brier_comparator"]].isna().all()
+    assert full["verdict"] == "descriptive" and np.isfinite(full["estimate"]) and full["n_without_text"] == 0
+
+
+def test_the_sensitivities_are_read_from_the_sealed_text_only(w):
+    emissions, _, snapshot = w.receipts()
+    slot = live.slot_key(SLOTS[1])
+    relative = live._relative("manifest", slot)
+    row = next(r for r in window.status(emissions, {"reconstructed": {}}, Artifact.sha256).itertuples()
+               if r.slot == slot)
+    previous = live._relative("inputs", DAY0)
+    text = json.dumps([{"icaoId": icao, "issueTime": "2027-01-12T08:00:00Z",
+                        "rawTAF": f"TAF {icao} 120800Z 1209/1315 00000KT 9999 TEMPO 1209/1315 0300"}
+                       for icao in PHASE7_AIRPORTS])
+    keys = {"wind": [], "fog": [[icao, 1] for icao in PHASE7_AIRPORTS]}
+    texts = {icao: r["sha256"] for icao, r in taf.probabilities(text, keys, T0)[1].items()}
+
+    def read(*, body_sha=None, text_sha=None, earlier_format=False):
+        """The emission of ``slot`` as if the sealed capture were ``text``, with the sealed hashes given."""
+        inputs = json.loads(snapshot.read(previous))
+        inputs["taf_capture"]["body"] = text
+        manifest = json.loads(snapshot.read(relative))
+        manifest["hashes"]["taf"] = body_sha or live._sha(text.encode())
+        for icao, record in manifest["taf_reports"].items():
+            record["sha256"] = (text_sha or {}).get(icao, texts[icao])
+        if earlier_format:
+            del manifest["taf_reports"]
+        batch, kept = dict(snapshot.batch), {}
+        for path, doc in ((previous, inputs), (relative, manifest)):
+            kept[path] = (snapshot.root / path).read_bytes()
+            data = live._bytes(doc)
+            (snapshot.root / path).write_bytes(data)
+            batch[path] = live._sha(data)
+        cases, _ = script._emission(replace(snapshot, batch=batch), row._replace(manifest_sha256=batch[relative]),
+                                    REGISTER, True)
+        for path, data in kept.items():
+            (snapshot.root / path).write_bytes(data)
+        fog = pd.DataFrame(cases)
+        return fog[(fog["event"] == "v800") & (fog["lead"] == 1)].set_index("icao")
+
+    good = read()
+    assert set(good["p_TAF_tempo03"]) == {0.3} and set(good["p_TAF_tempo07"]) == {0.7}
+    assert set(good["p_TAF"]) == {0.4}  # the sealed value of the manifest, untouched
+    one = read(text_sha={"LEBL": "0" * 64})
+    assert np.isnan(one.loc["LEBL", ["p_TAF_tempo03", "p_TAF_tempo07"]].astype(float)).all()
+    assert one.loc["LEBL", "p_TAF"] == 0.4 and one.loc["LEMD", "p_TAF_tempo03"] == 0.3
+    none = read(body_sha="0" * 64)
+    assert none["p_TAF_tempo03"].isna().all() and none["p_TAF_tempo07"].isna().all()
+    earlier = read(earlier_format=True)  # sealed before T17: no per-airport record, and nothing aborts
+    assert earlier["p_TAF_tempo03"].isna().all() and earlier["p_TAF_tempo07"].isna().all()
+
+
 # --------------------------------------------------------------------------- contrasts over a whole window
 def synthetic_cases(folder: Path) -> None:
     """46 weeks, three airports: N knows more than every comparator."""
@@ -699,7 +850,9 @@ def synthetic_cases(folder: Path) -> None:
     frame["version"] = "no daily; MSG L2"
     frame["p_N"] = 0.05 + 0.8 * frame["o"]
     folder.mkdir()
-    frame[[*script.CASE_COLUMNS, *(f"p_{s}" for s in script.SERIES)]].to_parquet(folder / "cases_all.parquet")
+    frame["p_TAF_tempo03"], frame["p_TAF_tempo07"] = 0.15, 0.35
+    columns = [*script.CASE_COLUMNS, *(f"p_{s}" for s in (*script.SERIES, *script.TAF_SENSITIVITY.values()))]
+    frame[columns].to_parquet(folder / "cases_all.parquet")
     frame.assign(reason="")[["o", "reason"]].to_parquet(folder / "labels_all.parquet")
 
 

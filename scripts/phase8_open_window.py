@@ -47,6 +47,7 @@ from awr.custody import PHASE7_AIRPORTS  # noqa: E402
 from awr.nowcast import evaluate, live, opening, verification, window  # noqa: E402
 from awr.nowcast import receipts_nc as nc  # noqa: E402
 from awr.nowcast import rehearsal as rh  # noqa: E402
+from awr.nowcast import taf as official_taf  # noqa: E402
 from awr.nowcast.asof import LAT_METAR  # noqa: E402
 from awr.nowcast.labels import report_events  # noqa: E402
 from awr.nowcast.metar_text import Report, from_iem  # noqa: E402
@@ -69,6 +70,7 @@ test_opening = _sibling("phase8_open_test")  # the label of a key, as in the clo
 
 SERIES = (*evaluate.SERIES, "TAF")
 SEALED_SERIES = (*live.SERIES, *live.OPTIONAL_SERIES)
+TAF_SENSITIVITY = {0.3: "TAF_tempo03", 0.7: "TAF_tempo07"}  # TAF protocol 5: descriptive, recomputed from the texts
 CASE_COLUMNS = ["hazard", "icao", "event", "t0", "lead", "valid", "state", "night",
                 *(f"has_{name}" for name in SERIES), "version", "receipt"]
 UNKNOWN_PROVIDERS = {"ifs": "unknown", "gefs": "unknown", "satellite": "MSG L2"}
@@ -76,7 +78,8 @@ UNKNOWN_PROVIDERS = {"ifs": "unknown", "gefs": "unknown", "satellite": "MSG L2"}
 REHEARSAL_CHOICES = {"rival": {"wind": "D_B", "fog": "D_B"}, "n_star_rung": {"wind": "b", "fog": "b"},
                      "models": {h: {"N": [], "N_noL2": []} for h in evaluate.HAZARDS}, "satellite": {"branch": "l2"}}
 OUTPUTS = ("emissions.csv", "blocks.csv", "cells.csv", "coverage.csv", "exclusions.csv", "contrasts.csv",
-           "metrics.csv", "reliability.csv", "scores.csv", "star.csv", "reconstructed.csv", "summary.json")
+           "metrics.csv", "reliability.csv", "scores.csv", "star.csv", "reconstructed.csv", "taf_sensitivity.csv",
+           "summary.json")
 
 
 @dataclass(frozen=True)
@@ -108,6 +111,26 @@ def load_artifact(spec: str, sha256: str, hooks: Hooks):
 
 
 # --------------------------------------------------------------------------- cases, from the sealed manifests
+def _taf_again(snapshot: window.Snapshot, manifest: dict) -> dict:
+    """``{(tempo, hazard, airport, lead): p}`` with the other TEMPO weights, from the capture the manifest names.  A
+    response, or the text of an airport, whose SHA-256 is not the sealed one is not used."""
+    if "taf_reports" not in manifest:  # sealed before the series existed: no record of the texts
+        return {}
+    used = manifest["taf_used"]
+    relative = live._relative("inputs", used["slot"]) if used else None
+    if not (relative and snapshot.has(relative)):
+        return {}
+    body = (json.loads(snapshot.read(relative))["taf_capture"] or {}).get("body")
+    if body is None or live._sha(body.encode()) != manifest["hashes"]["taf"]:
+        return {}
+    out = {}
+    for tempo in TAF_SENSITIVITY:
+        values, reports = official_taf.probabilities(body, manifest["keys"], utc(manifest["t0"]), tempo=tempo)
+        out.update({(tempo, *key): p for key, p in values.items()
+                    if reports[key[1]]["sha256"] == manifest["taf_reports"][key[1]]["sha256"]})
+    return out
+
+
 def _emission(snapshot: window.Snapshot, row, register: dict, satellite: bool) -> tuple[list[dict], dict]:
     """The candidate keys of one emission with their sealed probabilities, state at emission and what stands
     between each and the confirmatory contrasts; and which inputs the emission lacked."""
@@ -128,6 +151,7 @@ def _emission(snapshot: window.Snapshot, row, register: dict, satellite: bool) -
             states[icao] = metar_state(icao, reports, [t0 - CUT_DELAY], LAT_METAR).iloc[0]
         daily = {(icao, risk, lead, series): value for icao, risk, lead, series, value in inputs["daily"]}
     leads = {int(k) for k in row.leads}
+    again = _taf_again(snapshot, manifest)
     out = []
     for prediction in manifest["predictions"]:
         hazard, event, icao, lead = (prediction[k] for k in ("risk", "event", "icao", "lead"))
@@ -149,6 +173,10 @@ def _emission(snapshot: window.Snapshot, row, register: dict, satellite: bool) -
                 value = None if logit is None else float(expit(logit))
             case[f"p_{name}"] = np.nan if value is None else value
             case[f"has_{name}"] = value is not None
+        for tempo, name in TAF_SENSITIVITY.items():  # the same cases as the sealed TAF, or none
+            paired = event == live.HEADLINE[hazard] and case["has_TAF"]
+            value = again.get((tempo, hazard, icao, lead)) if paired else None
+            case[f"p_{name}"] = np.nan if value is None else value
         out.append(case)
     usable = [a["usable"] for a in inputs["airports"].values()] if inputs else []
     absent = {"satellite": bool(manifest["sat_missing"]),
@@ -279,6 +307,27 @@ def blind(folder: Path, months, choices: dict, cal: window.Calendar, out: Path) 
     return counts
 
 
+def taf_sensitivity(scorer: evaluate.Scorer, counts: pd.DataFrame, anchor, n_boot: int) -> pd.DataFrame:
+    """N* - TAF with the other TEMPO weights: estimate and nominal interval, no p-value and in no family.  Published
+    only on exactly the cases of the main contrast, and where that one is reportable; ``n_without_text`` counts its
+    cases whose sealed text could not be used."""
+    main = counts.set_index("contrast_id")
+    own, short = [], []
+    for c in scorer.inventory:
+        sums = scorer.merged(c["id"], evaluate.sg.BLOCK_DAYS)
+        n = 0 if sums is None else int(sums["n"].sum())
+        row = main.loc[f"TAF.{c['hazard']}"]
+        short.append(int(row["n_cases"]) - n)  # its cases are a subset of those of the main contrast
+        own.append({"contrast_id": c["id"], "n_cases": n, "reportable": bool(row["reportable"]) and not short[-1],
+                    "units": row["units"]})
+    table = evaluate.evaluate(scorer, pd.DataFrame(own), scorer.inventory, {}, anchor, n_boot, families={})
+    table["tempo"] = [c["tempo"] for c in scorer.inventory]
+    table["n_without_text"] = short
+    table.loc[table["n_without_text"] > 0, ["brier_model", "brier_comparator"]] = np.nan
+    return table[["contrast_id", "family", "hazard", "event", "model", "comparator", "tempo", "estimate", "ci_lo",
+                  "ci_hi", "ci_label", "n_cases", "n_without_text", "brier_model", "brier_comparator", "verdict"]]
+
+
 def score(folder: Path, months, counts, choices: dict, cal: window.Calendar, out: Path, extra: dict, *,
           usable: int, not_reproducible: bool, fog_descriptive: bool, n_boot: int) -> dict:
     """The window is descriptive as a whole below 30 usable blocks (protocol 15.4) or when it is not reproducible
@@ -288,7 +337,7 @@ def score(folder: Path, months, counts, choices: dict, cal: window.Calendar, out
     na = window.not_applicable(choices, inventory)
     descriptive = frozenset(c["id"] for c in inventory
                             if whole or (fog_descriptive and c["hazard"] == "fog"))
-    columns = [*CASE_COLUMNS, *(f"p_{name}" for name in SERIES)]
+    columns = [*CASE_COLUMNS, *(f"p_{name}" for name in (*SERIES, *TAF_SENSITIVITY.values()))]
     reconstructed = verification.Verification(cal.anchor)
 
     def load(hazard):
@@ -301,7 +350,10 @@ def score(folder: Path, months, counts, choices: dict, cal: window.Calendar, out
                 yield batch.reset_index(drop=True)
 
     described = verification.Verification(cal.anchor)
-    scorer = evaluate.score_cases(load, inventory, cal.anchor, described)
+    sensitivity = evaluate.Scorer(
+        [{**evaluate._entry(f"TAF.{hazard}.tempo_{tempo}", "descriptive", hazard, name), "tempo": tempo}
+         for hazard in evaluate.HAZARDS for tempo, name in TAF_SENSITIVITY.items()], cal.anchor)
+    scorer = evaluate.score_cases(load, inventory, cal.anchor, described, sensitivity)
     table = evaluate.evaluate(scorer, counts, inventory, na, cal.anchor, n_boot, window.FAMILIES, descriptive)
     success = evaluate.success(table, inventory)
     for hazard in evaluate.HAZARDS:
@@ -318,6 +370,7 @@ def score(folder: Path, months, counts, choices: dict, cal: window.Calendar, out
     }
     out.mkdir(parents=True, exist_ok=True)
     table.to_csv(out / "contrasts.csv", index=False)
+    taf_sensitivity(sensitivity, counts, cal.anchor, n_boot).to_csv(out / "taf_sensitivity.csv", index=False)
     described.metrics().to_csv(out / "metrics.csv", index=False)
     described.reliability().to_csv(out / "reliability.csv", index=False)
     described.scores(n_boot).to_csv(out / "scores.csv", index=False)

@@ -77,6 +77,7 @@ REQUIRED_CODE = (
     "awr/contrasts.py", "awr/nowcast/labels.py", "awr/nowcast/metar_text.py", "awr/nowcast/refs.py",
     "awr/nowcast/solar.py", "awr/nowcast/tramo.py", "awr/nowcast/asof.py", "awr/nowcast/live.py",
     "awr/nowcast/receipts_nc.py", "awr/nowcast/rehearsal.py", "awr/nowcast/gentime.py", "awr/sources/metar.py",
+    "awr/nowcast/taf.py",
     "awr/crosswind.py", "awr/crosswind_spain.py", "awr/fog.py", "awr/runways.py", "awr/custody.py",
 )
 
@@ -652,13 +653,17 @@ def rerun(snapshot: Snapshot, slot: str, artifact) -> str | None:
     keys = live.candidate_keys(utc(inputs["t0"]), inputs["airports"])
     if keys != manifest["keys"]:
         return "candidate keys"
-    again = live._predictions(artifact.predict(batch), keys, inputs["daily"]) if len(batch.features) else []
+    again, _ = live.predictions(artifact, batch, keys, inputs["daily"])
 
     def values(rows):
         return {(r["risk"], r["event"], r["icao"], r["lead"], series): p
                 for r in rows for series, p in r["p"].items() if p is not None}
 
     sealed, found = values(manifest["predictions"]), values(again)
+    if "taf_reports" not in manifest:  # sealed before the series existed (rehearsal)
+        found = {key: p for key, p in found.items() if key[-1] != "TAF"}
+    elif any("TAF" not in r["p"] for r in manifest["predictions"] if r["event"] == live.HEADLINE[r["risk"]]):
+        return "TAF series missing"
     if set(sealed) != set(found):
         return "different series or cases"
     worst = max((abs(sealed[k] - found[k]) for k in sealed), default=0.0)

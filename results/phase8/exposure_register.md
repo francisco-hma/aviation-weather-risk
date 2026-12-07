@@ -9,3 +9,4 @@ Actualizado el 2026-12-03, antes de G0.
 5. T3 consultó tres pares de satélite. El slot reciente del 2026-12-03 está en tierra de nadie. T6b incorporará rasgos de satélite de 2025 en adelante a su custodia.
 6. La pestaña «Próximas 6 h» mostrará el último METAR como entrada. El autor podrá ver aciertos y fallos junto a la emisión con el marcador cerrado.
 7. V5 y N7 se eligieron con resultados de 2023 y 2024. Las predicciones de origen rodante de B en esos años están fuera de muestra respecto a su ajuste y participaron en la elección del candidato. Afecta al mapa D_B, cuyo test empieza en 2025.
+8. El 2026-12-07 se leyeron los textos TAF del archivo E-7 (capturas de diciembre de 2026) para comprobar el formato y que el descodificador de la fase 8 los lee. Sin observaciones: no se emparejó ni se puntuó ningún TAF.
