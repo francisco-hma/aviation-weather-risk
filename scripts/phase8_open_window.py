@@ -5,6 +5,8 @@
 ``--pins``             prints the rules record as this checkout gives it (the coordinator completes it).
 ``--seal-rules FILE``  after the milestones of protocol 15.3 and before day 0: copies the completed record to the
                        receipts working copy and asks both authorities for its stamp (sends a hash).
+``--fix-day0``         writes ``window_day0.json`` once, with the manifest and stamps of the first emission after
+                       the sealed rules.
 ``--rehearsal NAME [--start SLOT]``  the same pipeline over a rehearsal attempt (``phase8_rehearsal.py``), with
                        SYNTHETIC labels: no report is downloaded or read.  It counts for nothing; writes under the
                        folder of the attempt.
@@ -13,7 +15,7 @@
 
 Order of the opening: records, authorisation, calendar and room -> receipts (index stamps, snapshot of the commit
 blobs, chain, every stamp) and 5 % reproduction audit over that snapshot, without labels -> reservation (``window_opened.json``) ->
-cases from the sealed manifests, hashed -> IEM download, once -> labels -> blind counter (never reads a probability)
+cases from the sealed manifests, hashed -> IEM download (whole and month by month, kept once) -> labels -> blind counter (never reads a probability)
 -> contrasts, families and descriptive verification in ``results/phase8/window/``.
 
 ``--final`` and ``--rehearsal`` fetch the receipts branch and read the push records with the token of ``gh``.
@@ -183,9 +185,15 @@ def build_cases(snapshot: window.Snapshot, emissions: pd.DataFrame, folder: Path
 
 
 # --------------------------------------------------------------------------- labels: IEM, once, after maturation
+def _reports(text: str) -> pd.DataFrame:
+    """The parsed archive without the lines whose report is missing: ``M`` never reaches the decoder."""
+    frame = metar.parse_csv(text)
+    return frame.loc[~frame["metar"].astype(str).str.strip().isin(("", "M"))]
+
+
 def ingest(order: window.Order, cal: window.Calendar, hooks: Hooks) -> dict[str, pd.DataFrame]:
-    """The IEM archive of the window, downloaded once per airport after the calendar condition; each response is
-    written down with its hash and never asked again."""
+    """The IEM archive of the window, per airport after the calendar condition; a response found complete
+    (:func:`window.iem_archive`) is written down with its hash and never asked again."""
     paths = window.require(order).paths
     first, last = cal.label_dates()
     out = {}
@@ -196,12 +204,16 @@ def ingest(order: window.Order, cal: window.Calendar, hooks: Hooks) -> dict[str,
         if icao in done:
             if not path.is_file() or opening.sha(path) != done[icao]["sha256"]:
                 raise OpeningRefused(f"{icao}: the downloaded archive is not the one written down")
-            out[icao] = metar.parse_csv(path.read_text())
+            out[icao] = _reports(path.read_text())
             continue
-        hooks.sleep(metar.SLEEP_S)
-        text = hooks.fetch(icao, first, last)
-        window.check_iem(text, icao, metar.COLUMNS, first, last)  # before its hash is written down
-        out[icao] = metar.parse_csv(text)
+
+        def ask(a, b, icao=icao):
+            window.require(order)
+            hooks.sleep(metar.SLEEP_S)
+            return hooks.fetch(icao, a, b)
+
+        text = window.iem_archive(ask, icao, metar.COLUMNS, first, last)  # before its hash is written down
+        out[icao] = _reports(text)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
         window.record_step(order, iem={**done, icao: {"sha256": opening.sha(path), "first": str(first),
@@ -320,20 +332,24 @@ VERIFIED = ("emissions.csv", "receipts.json", "audit.json", "batch.json", "provi
 
 
 def verify(repo: Path, cfg: nc.Config, branch: str, cal: window.Calendar, artifact, hooks: Hooks, folder: Path,
-           providers: dict, publish: Sequence[str] = ()) -> None:
-    """The snapshot of the batch and the files of :data:`VERIFIED` in ``folder``."""
+           providers: dict, publish: Sequence[str] = (), anchor: str | None = None) -> None:
+    """The snapshot of the batch and the files of :data:`VERIFIED` in ``folder``.  ``providers``: the initial
+    versions; their later annexes are those of the remote commit that verifies the batch.  ``anchor``: SHA-256 of the
+    manifest of day 0, in a verified index or not."""
     emissions, receipts, snapshot = window.verify_receipts(repo, cfg, branch, cal, folder / "snapshot",
                                                            publish=publish, http_get=hooks.http_get)
     first = emissions.loc[emissions["slot"] == live.slot_key(cal.first)]
-    if list(first["artefact_sha256"]) != [artifact.sha256] or not first["in_verified_index"].all():
-        raise OpeningRefused("day 0 is not an emission of this artefact in a verified index")
+    if list(first["artefact_sha256"]) != [artifact.sha256] or (
+            anchor is not None and list(first["manifest_sha256"]) != [anchor]):
+        raise OpeningRefused("the chain does not hold the emission of day 0")
+    changes = [doc for _, doc in window.annexes(repo, "providers", receipts["remote_head"])]
     found = window.audit(snapshot, emissions, artifact)
     folder.mkdir(parents=True, exist_ok=True)
     window.status(emissions, found, artifact.sha256).to_csv(folder / "emissions.csv", index=False)
     opening.write_json(folder / "receipts.json", receipts)
     opening.write_json(folder / "audit.json", found)
     opening.write_json(folder / "batch.json", dict(snapshot.batch))
-    opening.write_json(folder / "providers.json", providers)
+    opening.write_json(folder / "providers.json", {"initial": providers, "changes": changes})
 
 
 def _verified(folder: Path) -> tuple[pd.DataFrame, dict, dict, window.Snapshot, dict]:
@@ -435,14 +451,14 @@ def run_final(paths: window.Paths = window.REAL, hooks: Hooks | None = None, res
         opening.check_resources(paths, hooks.resources)
         if resume is None:
             artifact = load_artifact(day0["artifact_spec"], day0["artefact_sha256"], hooks)
-            changes = window.annexes(paths.receipts, "providers")
             publish = [window.RULES, *(window.rules_stamp(t.name) for t in cfg.tsas),
-                       *(name for name, _ in [*window.annexes(paths.receipts, "chains"), *changes])]
-            providers = {"initial": day0["providers"], "changes": [doc for _, doc in changes]}
-            verify(paths.receipts, cfg, cfg.branch, cal, artifact, hooks, paths.work, providers, publish)
-            # day 0 again, over the verified blobs: a working copy that lost a record cannot move it
-            if window.derive_day0(paths.work / "snapshot", window.rules_sealed_at(paths.receipts, cfg),
-                                  day0["artefact_sha256"]) != day0["day0"]:
+                       *(name for name, _ in window.annexes(paths.receipts, "chains"))]
+            verify(paths.receipts, cfg, cfg.branch, cal, artifact, hooks, paths.work, day0["providers"], publish,
+                   day0["manifest_sha256"])
+            # again over the verified blobs: a working copy that lost an earlier record cannot move day 0
+            first = window.first_emission(paths.work / "snapshot", window.rules_sealed_at(paths.receipts, cfg),
+                                          day0["artefact_sha256"])
+            if first is None or first < day0["day0"]:
                 raise OpeningRefused("day 0 differs between the working copy and the verified batch")
             order = window.reserve(paths, cfg, hooks.now,
                                    verification={name: opening.sha(paths.work / name) for name in VERIFIED})
@@ -466,8 +482,7 @@ def run_rehearsal(name: str, data_dir: Path = DATA_DIR, hooks: Hooks | None = No
     cal = window.calendar(start or emitted[0])
     artifact = load_artifact(attempt["artifact_spec"], attempt["artefact"], hooks)
     clock = time.monotonic()
-    verify(repo, cfg, attempt["branch"], cal, artifact, hooks, folder,
-           {"initial": UNKNOWN_PROVIDERS, "changes": []})
+    verify(repo, cfg, attempt["branch"], cal, artifact, hooks, folder, UNKNOWN_PROVIDERS)
     emissions, receipts, found, snapshot, register = _verified(folder)
     files, missing = build_cases(snapshot, emissions, folder, register, True)
     months = sorted(files)
@@ -489,6 +504,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--pins", action="store_true")
     mode.add_argument("--seal-rules", type=Path, metavar="FILE")
+    mode.add_argument("--fix-day0", action="store_true")
     mode.add_argument("--rehearsal", metavar="NAME")
     mode.add_argument("--final", action="store_true")
     parser.add_argument("--resume", metavar="REASON")
@@ -504,6 +520,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                                   opening.read_json(args.seal_rules, "completed rules record"))
         print(f"commit and push in {window.REAL.receipts}: {' '.join(files)}; "
               f"rules_sha256 {opening.sha(window.REAL.receipts / window.RULES)}")
+        return 0
+    if args.fix_day0:
+        slot = window.fix_day0(window.REAL, nc.Config.load(window.REAL.config))
+        print(f"day 0 {slot} fixed in {window.REAL.day0}: commit it")
         return 0
     if args.rehearsal or args.final:
         config = (Path(opening.read_json(DATA_DIR / "phase8/ensayo" / args.rehearsal / "attempt.json",

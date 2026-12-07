@@ -10,16 +10,19 @@ authorisation of the author.  The record and its lock live beside the shared sta
 milestones of protocol 15.3, stamped by every authority (``window/rules.<tsa>.tsr``) and pushed.  It pins the frozen
 choices, G3, the TAF protocol, the window inventory, documents, code, artefact, P5, the receipts destination with
 its authorities and chains, and the provider versions.  **Day 0 is derived from it**: the first emission of that
-artefact whose ``t_cut`` is later than the ``genTime`` of every one of those stamps.
+artefact whose ``t_cut`` is later than the ``genTime`` of every one of those stamps.  When it is fixed
+(:func:`fix_day0`), ``window_day0.json`` keeps that manifest and its stamps: that anchor holds the calendar even if
+the index of its day is later refused, which only leaves those emissions out of the evidence.
 
 Later changes enter only as annexes pushed to the receipts repository, each with ``approved_by`` and ``date``:
 ``annexes/chains/*.json`` (``authority, version, ca_file, untrusted, ca_sha256, untrusted_sha256``; amendment A2.2)
 and ``annexes/providers/*.json`` (``provider`` in ifs, gefs, satellite; ``version``; ``from``).
 
-Files of ``results/phase8`` the guard reads and never writes (the coordinator writes and commits them):
+Files of ``results/phase8`` the guard reads (the coordinator writes or fixes, and commits them):
 
 * ``frozen_choices.json`` and ``g3.json``;
-* ``window_day0.json``: ``{"schema": "awr-phase8-day0-v2", "day0": "YYYYMMDDTHHMM", "rules_sha256"}``;
+* ``window_day0.json``, written once by ``--fix-day0``: ``{"schema": "awr-phase8-day0-v3", "day0", "rules_sha256",
+  "manifest_sha256", "manifest", "stamps": {authority: base64}}``;
 * ``g6_authorization.json``: ``{"gate": "G6", "authorized": true, "authorized_by", "phrase" (the words of the
   author), "date", "day0_sha256"}``.  As the G4 record, it carries no signature of identity.
 
@@ -27,13 +30,14 @@ Verification reads manifests, inputs and stamps, never a label.
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import os
 import shutil
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -56,7 +60,7 @@ AUDIT_SEED = 20261201
 TOLERANCE = 1e-6
 DESCRIPTIVE_IN_WINDOW = ("S3.", "S5.", "S6.", "S7.", "S11.")  # S8 exists only in the test (protocol 15.4)
 FAMILIES = {"principal": ("holm", 6), "secondary": ("bh", 108)}  # H1-H6; 72 seals, S1, S2, S4, S9, S10 and TAF
-SCHEMA = "awr-phase8-day0-v2"
+SCHEMA = "awr-phase8-day0-v3"
 RULES_SCHEMA = "awr-phase8-window-rules-v1"
 RULES = "window/rules.json"
 TAF_PROTOCOL = "docs/taf_nowcast_protocol.md"
@@ -250,13 +254,25 @@ def rules_stamp(tsa: str) -> str:
     return f"window/rules.{tsa}.tsr"
 
 
-def annexes(repo: Path, kind: str) -> list[tuple[str, dict]]:
+def annexes(repo: Path, kind: str, commit: str | None = None) -> list[tuple[str, dict]]:
+    """The approved annexes of ``kind``: of the working copy, or all and only those of ``commit``."""
+    if commit is None:
+        found = {p.relative_to(repo).as_posix(): p.read_bytes()
+                 for p in sorted(Path(repo).glob(f"annexes/{kind}/*.json"))}
+    else:
+        names = nc.git(repo, "ls-tree", "--name-only", commit, f"annexes/{kind}/").stdout.decode().splitlines()
+        found = {name: nc.git(repo, "cat-file", "blob", f"{commit}:{name}").stdout
+                 for name in sorted(names) if name.endswith(".json")}
     out = []
-    for path in sorted(Path(repo).glob(f"annexes/{kind}/*.json")):
-        doc = opening.read_json(path, f"annex {path.name}")
-        if not str(doc.get("approved_by") or "").strip() or not str(doc.get("date") or "").strip():
-            raise OpeningRefused(f"annex {path.name} is not approved and dated")
-        out.append((path.relative_to(repo).as_posix(), doc))
+    for name, data in found.items():
+        try:
+            doc = json.loads(data)
+            approved = str(doc.get("approved_by") or "").strip() and str(doc.get("date") or "").strip()
+        except (ValueError, AttributeError):
+            raise OpeningRefused(f"annex {name} is malformed") from None
+        if not approved:
+            raise OpeningRefused(f"annex {name} is not approved and dated")
+        out.append((name, doc))
     return out
 
 
@@ -298,30 +314,27 @@ def rules_sealed_at(repo: Path, cfg: nc.Config) -> pd.Timestamp:
     return max(times)
 
 
-def derive_day0(repo: Path, sealed_at: pd.Timestamp, artefact_sha256: str) -> str:
-    """The first emission of the frozen artefact whose ``t_cut`` is after the rules record was sealed."""
+def first_emission(repo: Path, sealed_at: pd.Timestamp, artefact_sha256: str) -> str | None:
+    """The first emission in ``repo`` of the frozen artefact whose ``t_cut`` is after the rules record was sealed."""
     for path in sorted(Path(repo).glob("manifest/*/*.json")):
         slot = f"{path.parent.name}T{path.stem}"
         if live._t0_of(slot) - CUT_DELAY > sealed_at and json.loads(path.read_bytes())["hashes"][
                 "artefact"] == artefact_sha256:
             return slot
-    raise OpeningRefused("no emission of the frozen artefact after the rules record: the window has no day 0")
+    return None
 
 
-def check_day0(paths: Paths, cfg: nc.Config) -> tuple[dict, dict, str]:
-    """``(day 0 and its rules, frozen choices, SHA-256 of the day-0 record)``.  The confirmatory rules of the window
+def check_rules(paths: Paths, cfg: nc.Config) -> tuple[dict, dict, str, pd.Timestamp]:
+    """``(rules, frozen choices, SHA-256 of the rules, when they were sealed)``.  The confirmatory rules of the window
     are those stamped before day 0 (protocols 15.3 and 19).  No request is made."""
     check_paths(paths)
-    record, digest = opening._record(paths.day0, "day-0 record")
     frozen, frozen_sha = opening._record(paths.frozen, "frozen_choices.json")
     g3, g3_sha = opening._record(paths.g3, "G3 record")
     rules, rules_sha = opening._record(paths.receipts / RULES, "rules record")
     bad = []
     try:
-        if record["schema"] != SCHEMA or rules["schema"] != RULES_SCHEMA:
+        if rules["schema"] != RULES_SCHEMA:
             bad.append("schema")
-        if record["rules_sha256"] != rules_sha:
-            bad.append("the rules record is not the one of day 0")
         if rules["frozen_sha256"] != frozen_sha:
             bad.append("frozen_choices.json is not the one of the rules")
         if (rules["g3_sha256"] != g3_sha or g3.get("gate") != "G3" or g3.get("passed") is not True
@@ -345,14 +358,66 @@ def check_day0(paths: Paths, cfg: nc.Config) -> tuple[dict, dict, str]:
                 if rules["code_sha256"].get(name) != opening.sha(paths.repo / name)]
         if not bad:
             check_config(paths, cfg, rules["receipts"])
-            first = derive_day0(paths.receipts, rules_sealed_at(paths.receipts, cfg), rules["artefact_sha256"])
-            if record["day0"] != first:
-                bad.append(f"day 0 is {first}, the first emission after the sealed rules, not {record['day0']}")
+            sealed_at = rules_sealed_at(paths.receipts, cfg)
     except (KeyError, TypeError, ValueError, AttributeError, OSError) as error:
-        raise OpeningRefused(f"the day-0 record or the rules are malformed: {error!r}") from None
+        raise OpeningRefused(f"the rules record is malformed: {error!r}") from None
     if bad:
         raise OpeningRefused(f"window opening refused; {sorted(bad)}")
-    return {**rules, "day0": record["day0"]}, frozen, digest
+    return rules, frozen, rules_sha, sealed_at
+
+
+def _check_anchor(paths: Paths, cfg: nc.Config, record: Mapping, rules: Mapping, sealed_at: pd.Timestamp) -> None:
+    """The record holds the emission of day 0 itself: its manifest, of the frozen artefact, with ``t_cut`` after the
+    rules and a stamp of an authority over those bytes; and the working copy has no earlier one."""
+    try:
+        data = record["manifest"].encode()
+        digest, doc = live._sha(data), json.loads(data)
+        slot = record["day0"]
+        if (digest != record["manifest_sha256"] or live.slot_key(utc(doc["t0"])) != slot
+                or doc["hashes"]["artefact"] != rules["artefact_sha256"]):
+            raise OpeningRefused("the anchored manifest is not the emission of day 0 by the frozen artefact")
+        first = first_emission(paths.receipts, sealed_at, rules["artefact_sha256"])
+        if live._t0_of(slot) - CUT_DELAY <= sealed_at or (first is not None and first < slot):
+            raise OpeningRefused(f"day 0 is {first}, the first emission after the sealed rules, not {slot}")
+        for tsa in cfg.tsas:
+            if tsa.name in record["stamps"]:
+                response = base64.b64decode(record["stamps"][tsa.name])
+                if (nc.verified_at_gentime(paths.receipts, tsa, response, digest) is not None
+                        and nc.timestamp_time(response, nc.openssl3()) > sealed_at):
+                    return
+    except (KeyError, TypeError, ValueError, AttributeError, OSError) as error:
+        raise OpeningRefused(f"the day-0 record is malformed: {error!r}") from None
+    raise OpeningRefused("the emission of day 0 has no verified stamp in its record")
+
+
+def fix_day0(paths: Paths, cfg: nc.Config) -> str:
+    """Write ``window_day0.json`` once, after the first emission that follows the sealed rules is stamped."""
+    rules, _, rules_sha, sealed_at = check_rules(paths, cfg)
+    if paths.day0.exists():
+        raise OpeningRefused(f"day 0 is already fixed ({paths.day0})")
+    slot = first_emission(paths.receipts, sealed_at, rules["artefact_sha256"])
+    if slot is None:
+        raise OpeningRefused("no emission of the frozen artefact after the rules record: the window has no day 0")
+    relative = live._relative("manifest", slot)
+    data = (paths.receipts / relative).read_bytes()
+    stamps = {t.name: base64.b64encode((paths.receipts / nc.stamp_rel(relative, t.name)).read_bytes()).decode()
+              for t in cfg.tsas if (paths.receipts / nc.stamp_rel(relative, t.name)).is_file()}
+    record = {"schema": SCHEMA, "day0": slot, "rules_sha256": rules_sha, "manifest_sha256": live._sha(data),
+              "manifest": data.decode(), "stamps": stamps}
+    _check_anchor(paths, cfg, record, rules, sealed_at)
+    opening._publish_new(paths.day0, record)
+    return slot
+
+
+def check_day0(paths: Paths, cfg: nc.Config) -> tuple[dict, dict, str]:
+    """``(day 0 and its rules, frozen choices, SHA-256 of the day-0 record)``.  No request is made."""
+    check_paths(paths)
+    record, digest = opening._record(paths.day0, "day-0 record")
+    rules, frozen, rules_sha, sealed_at = check_rules(paths, cfg)
+    if record.get("schema") != SCHEMA or record.get("rules_sha256") != rules_sha:
+        raise OpeningRefused("window opening refused; the rules record is not the one of day 0")
+    _check_anchor(paths, cfg, record, rules, sealed_at)
+    return {**rules, "day0": record["day0"], "manifest_sha256": record["manifest_sha256"]}, frozen, digest
 
 
 def check_authorisation(paths: Paths, day0_sha256: str) -> str:
@@ -495,6 +560,7 @@ def verify_receipts(repo: Path, cfg: nc.Config, branch: str, cal: Calendar, root
         raise OpeningRefused(f"the remote evidence could not be read, try again: {retry}")
     if not good:
         raise OpeningRefused(f"no verified index in the remote: {errors}")
+    head = nc.git(repo, "rev-parse", "FETCH_HEAD").stdout.decode().strip()  # the remote branch just verified
     for relative in publish:
         check_published(repo, cfg, branch, relative)
     shutil.rmtree(root, ignore_errors=True)
@@ -551,7 +617,7 @@ def verify_receipts(repo: Path, cfg: nc.Config, branch: str, cal: Calendar, root
                      "leads": "".join(str(k) for k in nc.confirmatory_leads(t0, first))})
     emissions = pd.DataFrame(rows, columns=["slot", "t0", "manifest_sha256", "artefact_sha256", "in_verified_index",
                                             "stamps", "gentime", "k7_authority", "chain_versions", "leads"])
-    report = {"verified_indexes": len(good), "refused_indexes": errors, "invalid_stamps": invalid,
+    report = {"remote_head": head, "verified_indexes": len(good), "refused_indexes": errors, "invalid_stamps": invalid,
               "chain_records": len(chain), "missed_slots": missed,
               "slots_of_the_window": int((cal.end - cal.first) / live.STEP),
               "index_chain_versions": sorted({v for found in good.values() for v in found["chain_versions"]})}
@@ -652,22 +718,20 @@ def case_version(register: dict, manifest: Mapping, icao: str, hazard: str, sate
 
 
 # --------------------------------------------------------------------------- the IEM response
-def check_iem(text: str, icao: str, columns: Sequence[str], first, last) -> None:
-    """Refuse a response that is not the whole archive of ``icao`` for ``[first, last]``: another or a mixed station,
-    a day outside the request, a cut line, or nothing within 3 days of either end.  A report missing inside a valid
-    response is a missing label."""
+def check_iem(text: str, icao: str, columns: Sequence[str], first, last) -> list[str]:
+    """The report lines of one response; refuses another station (its column), a day outside ``[first, last]`` or a
+    cut or malformed line.  A report whose text is missing (``M``) is a valid line."""
     def bad(why):
         raise OpeningRefused(f"{icao}: IEM {why}; resume to ask again")
 
     lines = text.splitlines()
     if not text.endswith("\n") or not lines or lines[0] != ",".join(columns):
         bad("response truncated or without its header")
-    days = []
     for line in lines[1:]:
         row = line.split(",", len(columns) - 1)
-        if len(row) != len(columns) or not row[-1].strip():
+        if len(row) != len(columns):
             bad(f"truncated or malformed line {line[:60]!r}")
-        if row[0] != icao or icao not in row[-1].split()[:3]:
+        if row[0] != icao:
             bad(f"report of another station {row[0]!r}")
         try:
             day = datetime.strptime(row[1], "%Y-%m-%d %H:%M").date()
@@ -675,6 +739,28 @@ def check_iem(text: str, icao: str, columns: Sequence[str], first, last) -> None
             bad(f"unreadable time {row[1]!r}")
         if not first <= day <= last:
             bad(f"report of {day}, outside {first}..{last}")
-        days.append(day)
-    if not days or min(days) > first + timedelta(days=3) or max(days) < last - timedelta(days=3):
-        bad(f"response does not cover {first}..{last}")
+    return lines[1:]
+
+
+def months(first: date, last: date) -> list[tuple[date, date]]:
+    """``[first, last]`` cut at the ends of the calendar months."""
+    out = []
+    while first <= last:
+        following = (first.replace(day=1) + timedelta(days=32)).replace(day=1)
+        out.append((first, min(last, following - timedelta(days=1))))
+        first = following
+    return out
+
+
+def iem_archive(fetch: Callable[[date, date], str], icao: str, columns: Sequence[str], first: date,
+                last: date) -> str:
+    """The response for the whole window, accepted only if asking month by month gives the same lines.  IEM sends no
+    end mark or row count; a response cut anywhere, a line end included, or capped by its size, differs between the
+    two.  No report is expected anywhere: a day or an airport without any is the same in both."""
+    whole = fetch(first, last)
+    rows = check_iem(whole, icao, columns, first, last)
+    parts = [line for a, b in months(first, last) for line in check_iem(fetch(a, b), icao, columns, a, b)]
+    if sorted(parts) != sorted(rows):
+        raise OpeningRefused(f"{icao}: IEM incomplete: {len(rows)} lines at once and {len(parts)} month by month; "
+                             "resume to ask again")
+    return whole

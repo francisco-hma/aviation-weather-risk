@@ -1,11 +1,13 @@
 """The prospective opening (T18, gate G6) on synthetic data: emissions of the real live pipeline stamped by two local
 TSAs, indexed and pushed to a local bare repository; labels from a synthetic IEM; nothing leaves the machine."""
+import base64
 import fcntl
 import importlib.util
 import json
 import shutil
 import sys
 from dataclasses import replace
+from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -58,7 +60,7 @@ def name(t0):
     return f"manifest/{t0:%Y%m%d}/{t0:%H%M}.json"
 
 
-def build_world(root: Path, authorities: Path, branch: str) -> dict:
+def build_world(root: Path, authorities: Path, branch: str, second_index: bool = False) -> dict:
     with pytest.MonkeyPatch.context() as patch:
         env = Env(root, authorities, patch, branch=branch)
         env.emitter, _ = emitter(root, env.clock, artifact=Taf(), sources=Sources(
@@ -79,6 +81,8 @@ def build_world(root: Path, authorities: Path, branch: str) -> dict:
         assert env.seal("2027-01-13 00:35Z") == "sealed"
         env.emit(AFTER_INDEX)  # in no index
         stamp(AFTER_INDEX, at(AFTER_INDEX, -5))
+        if second_index:
+            assert env.seal("2027-01-14 00:35Z") == "sealed"
         return env.tsas.times
 
 
@@ -97,10 +101,11 @@ def template(tmp_path_factory, authorities):
 
 
 def iem(icao, first, last):
+    """The synthetic archive has reports on two days only; every other day of the window is empty."""
     lines = ["station,valid,drct,sknt,gust,vsby,metar"]
-    times = [*pd.date_range("2027-01-12 06:00", "2027-01-13 12:00", freq="30min"),
-             pd.Timestamp(last) - pd.Timedelta(hours=1)]  # the archive reaches the end of the request
-    for t in times:
+    for t in pd.date_range("2027-01-12 06:00", "2027-01-13 12:00", freq="30min"):
+        if not first <= t.date() <= last:
+            continue
         step = int(t.timestamp() // 1800)
         raw = (f"{icao} {t:%d%H%M}Z {('27003KT', '34028G35KT', '09012KT')[step % 3]} "
                f"{('9999 FEW012', '0500 FG VV002')[step % 5 == 0]} 12/07 Q1015")
@@ -167,8 +172,19 @@ class World:
         files = window.seal_rules(self.paths, self.cfg, content, post=self.tsas.post)
         if push:
             self.push(*files)
+        self.anchor(day0)
+
+    def anchor(self, day0, **changes):
+        """A day-0 record written by hand, for any emission: what ``fix_day0`` writes, or a forgery of it."""
+        relative = live._relative("manifest", day0)
+        source = self.repo / relative
+        data = source.read_bytes() if source.is_file() else git(self.bare, "show", f"main:{relative}").encode()
+        stamps = {t.name: base64.b64encode((self.repo / nc.stamp_rel(relative, t.name)).read_bytes()).decode()
+                  for t in self.cfg.tsas}
         self.write("window_day0.json", {"schema": window.SCHEMA, "day0": day0,
-                                        "rules_sha256": opening.sha(self.repo / window.RULES)})
+                                        "rules_sha256": opening.sha(self.repo / window.RULES),
+                                        "manifest_sha256": live._sha(data), "manifest": data.decode(),
+                                        "stamps": stamps, **changes})
         self.authorise()
 
     def authorise(self, **changes):
@@ -271,6 +287,49 @@ def test_a_working_copy_that_lost_a_record_cannot_move_day_0(w):
     (w.repo / name(T0)).unlink()  # the record then names the second emission, the first one left on disk
     w.records(day0=live.slot_key(SLOTS[1]))
     w.refused("day 0 differs")
+
+
+def test_day_0_is_fixed_once_with_the_manifest_and_its_stamps(w):
+    by_hand = opening.read_json(w.paths.day0, "record")
+    with pytest.raises(OpeningRefused, match="already fixed"):
+        window.fix_day0(w.paths, w.cfg)
+    w.paths.day0.unlink()
+    assert window.fix_day0(w.paths, w.cfg) == DAY0
+    assert opening.read_json(w.paths.day0, "record") == by_hand
+
+
+@pytest.mark.parametrize(("change", "match"), [
+    ({"stamps": {}}, "no verified stamp"),
+    ({"stamps": {"one": base64.b64encode(b"not a token").decode()}}, "no verified stamp"),
+    ({"manifest": "{}"}, "anchored manifest"),
+    ({"manifest_sha256": "0" * 64}, "anchored manifest"),
+])
+def test_the_anchor_of_day_0_is_verified(w, change, match):
+    w.anchor(DAY0, **change)
+    w.refused(match)
+
+
+def test_a_refused_index_of_day_0_leaves_its_emissions_out_and_does_not_stop_the_opening(
+        tmp_path, authorities, monkeypatch):
+    (tmp_path / "built").mkdir()
+    times = build_world(tmp_path / "built", authorities, "main", second_index=True)
+    (tmp_path / "w").mkdir()
+    w = World(tmp_path / "w", authorities, (tmp_path / "built", times), monkeypatch)
+    first = sorted(git(w.bare, "ls-tree", "--name-only", "main", "index/").split())[0]
+    lost = git(w.bare, "log", "main", "--diff-filter=A", "--format=%H", "--", first).split()[0]
+
+    def activity(url, headers, params):
+        status, head, found = w.activity(url, headers, params)
+        return status, head, [r for r in found if r["after"] != lost]
+
+    summary = w.final(http_get=activity)
+    assert list(summary["receipts"]["refused_indexes"]) == [Path(first).stem]
+    emissions = pd.read_csv(w.paths.out / "emissions.csv", dtype={"slot": str}).set_index("slot")
+    assert emissions.loc[DAY0, "status"] == "unsealed"
+    assert emissions.loc[live.slot_key(AFTER_INDEX), "status"] != "unsealed"
+    assert summary["day0"] == DAY0
+    cases = pd.read_parquet(w.paths.work / "cases_202701.parquet")
+    assert utc(T0) not in set(cases["t0"]) and utc(AFTER_INDEX) in set(cases["t0"])
 
 
 def test_the_rules_need_both_stamps_and_must_be_pushed(w):
@@ -451,10 +510,8 @@ def test_provider_versions_follow_the_sealed_daily_run_and_satellite():
 @pytest.mark.parametrize(("damage", "match"), [
     (lambda t: t.replace("\nLEBL,", "\nLEMD,"), "another station"),
     (lambda t: t.replace("\nLEBL,", "\nLEMD,", 3), "another station"),
-    (lambda t: t.replace(",LEBL 12", ",LEMD 12", 1), "another station"),
     (lambda t: t[:-20], "truncated"),
-    (lambda t: t[:t.rindex("LEBL ") - 25] + "\n", "truncated or malformed|does not cover"),
-    (lambda t: "\n".join(t.splitlines()[:-1]) + "\n", "does not cover"),
+    (lambda t: t[:t.rindex("LEBL ") - 25] + "\n", "truncated or malformed"),
     (lambda t: t.replace("2027-01-12 06:00", "2026-12-01 06:00"), "outside"),
     (lambda t: "ERROR\n", "header"),
 ])
@@ -464,6 +521,60 @@ def test_an_iem_response_is_checked_before_it_is_written_down(damage, match):
     window.check_iem(whole, "LEBL", script.metar.COLUMNS, first, last)
     with pytest.raises(OpeningRefused, match=match):
         window.check_iem(damage(whole), "LEBL", script.metar.COLUMNS, first, last)
+
+
+def archive(fetch):
+    first, last = window.calendar(DAY0).label_dates()
+    return window.iem_archive(fetch, "LEBL", script.metar.COLUMNS, first, last)
+
+
+def cut(text, lines=1):
+    return "\n".join(text.splitlines()[:-lines]) + "\n"  # at the end of a line: every line left is whole
+
+
+def test_the_months_of_the_window_cover_it_once():
+    parts = window.months(date(2027, 1, 11), date(2027, 11, 30))
+    assert parts[0] == (date(2027, 1, 11), date(2027, 1, 31)) and parts[-1] == (date(2027, 11, 1), date(2027, 11, 30))
+    days = [d for a, b in parts for d in pd.date_range(a, b).date]
+    assert days == list(pd.date_range("2027-01-11", "2027-11-30").date)
+
+
+@pytest.mark.parametrize("which", ["whole", "month", "size cap"])
+def test_an_iem_response_cut_at_a_line_end_is_refused(which):
+    def fetch(a, b):
+        text, long = iem("LEBL", a, b), (b - a).days > 31
+        if which == "size cap":  # the same cut every time, of any response over 40 lines
+            return "\n".join(text.splitlines()[:41]) + "\n" if long else text
+        return cut(text) if (which == "whole") == long and len(text.splitlines()) > 1 else text
+
+    with pytest.raises(OpeningRefused, match="IEM incomplete"):
+        archive(fetch)
+
+
+def test_days_and_airports_without_reports_do_not_stop_the_download():
+    whole = archive(lambda a, b: iem("LEBL", a, b))  # reports on two days of 324
+    assert len(whole.splitlines()) > 40
+    header = whole.splitlines()[0] + "\n"
+    assert archive(lambda a, b: header) == header
+    assert script._reports(header).empty
+
+
+def test_a_missing_report_is_a_valid_line_that_never_reaches_the_decoder():
+    def fetch(a, b):
+        return iem("LEBL", a, b).replace("\n", "\nLEBL,2027-01-12 05:00,M,M,M,M,M\n", 1) if a.month == 1 else (
+            iem("LEBL", a, b))
+
+    reports = script._reports(archive(fetch))
+    assert len(reports) > 40 and "M" not in set(reports["metar"])
+
+
+def test_an_airport_without_a_single_report_does_not_block_the_opening(w):
+    def silent(icao, first, last):
+        text = iem(icao, first, last)
+        return text.splitlines()[0] + "\n" if icao == PHASE7_AIRPORTS[0] else text
+
+    w.final(fetch=silent)
+    assert opening.read_json(w.paths.opened, "record")["status"] == "completed"
 
 
 def test_the_response_of_another_airport_is_never_recorded(w):
@@ -478,14 +589,23 @@ def test_the_response_of_another_airport_is_never_recorded(w):
 
 
 # --------------------------------------------------------------------------- the opening
+def asked(w):
+    return list(dict.fromkeys(f[0] for f in w.fetched))
+
+
 def test_one_opening_end_to_end(w):
     opening.write_json(w.repo / "annexes/providers/satellite.json", {
         "provider": "satellite", "version": "FCI L2", "from": "2027-01-12T12:00:00Z", "approved_by": "author",
         "date": "2027-01-12"})
     w.push("annexes/providers/satellite.json")
+    (w.repo / "annexes/providers/satellite.json").unlink()  # in the remote commit, not in this checkout
+    opening.write_json(w.repo / "annexes/providers/local.json", {  # and one that was never pushed
+        "provider": "satellite", "version": "local", "from": "2027-01-12T00:00:00Z", "approved_by": "author",
+        "date": "2027-01-12"})
     summary = w.final()
-    assert [f[0] for f in w.fetched] == list(PHASE7_AIRPORTS)
-    assert {f[1:] for f in w.fetched} == {("2027-01-11", "2027-11-30")}
+    assert asked(w) == list(PHASE7_AIRPORTS)
+    assert {f[1:] for f in w.fetched if f[0] == "LEBL"} == {("2027-01-11", "2027-11-30"), *(
+        (str(a), str(b)) for a, b in window.months(date(2027, 1, 11), date(2027, 11, 30)))}
     record = opening.read_json(w.paths.opened, "record")
     assert record["status"] == "completed" and set(record["iem"]) == set(PHASE7_AIRPORTS)
     assert summary["emissions"] == {"sealed": 22, "unsealed": 2} and not summary["not_reproducible"]
@@ -534,7 +654,7 @@ def test_an_interrupted_download_is_resumed_without_asking_twice(w):
     with pytest.raises(OpeningRefused, match="needs a reason"):
         w.final(resume=" ")
     w.final(resume="IEM was down", artifact=lambda: pytest.fail("the audit is not run again"))
-    assert [f[0] for f in w.fetched] == list(PHASE7_AIRPORTS)
+    assert asked(w) == list(PHASE7_AIRPORTS) and len(w.fetched) == 12 * len(PHASE7_AIRPORTS)
     assert opening.read_json(w.paths.opened, "record")["cases"] == sealed["cases"]
 
 
