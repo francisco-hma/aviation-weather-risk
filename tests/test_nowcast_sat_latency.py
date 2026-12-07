@@ -116,7 +116,7 @@ def test_selected_pairs_spread_over_day_and_night():
     assert hours == set(range(24))
 
 
-def seed(root, slot, product, seen_min=None, miss_min=None, published_min=13.5, status="ok"):
+def seed(root, slot, product, seen_min=None, miss_min=None, published_min=13.5, status="ok", asked_min=None):
     """One row, with times in minutes after the nominal slot time."""
     def t(m):
         return None if m is None else sl.iso(slot + timedelta(minutes=m))
@@ -124,6 +124,7 @@ def seed(root, slot, product, seen_min=None, miss_min=None, published_min=13.5, 
     sl.append_row(root, {"slot": sl.iso(slot), "product": product, "status": status, "first_seen": t(seen_min),
                          "prior_miss_at": t(miss_min), "published": t(published_min) if status == "ok" else None,
                          "scan_end_est": sl.iso(sl.scan_end(slot)),
+                         **({"asked_at": t(asked_min)} if asked_min is not None else {}),
                          **({"looked_until": t(seen_min or miss_min)} if status == "not_seen" else {})})
 
 
@@ -185,7 +186,7 @@ def test_incomplete_never_polled_pending_and_backlog_are_counted_apart(tmp_path)
     observed_pair(tmp_path, at("12:45"))  # 12:30 has no row at all
     rep = sl.report(tmp_path, now=at("16:00"))
     got = rep["pairs"]
-    assert (got["observed"], got["incomplete"], got["never_polled"], got["backlog_before_start"]) == (2, 1, 1, 1)
+    assert (got["observed"], got["incomplete"], got["never_polled"], got["backlog_before_start"]) == (2, 1, 2, 1)
     assert got["pending"] == 1  # 13:00 is exactly 3 h old: still being looked for
     assert rep["lat_sat_rule_high_min"] is None  # the incomplete pair has no upper bound
 
@@ -374,8 +375,9 @@ def test_a_slow_search_is_timed_at_its_answer_not_at_the_start_of_the_run(tmp_pa
 
     store.search = slow
     sl.poll_once(tmp_path, lambda: store, now=lambda: clock[0])
-    row = next(r for r in rows(tmp_path) if r["slot"] == "2026-12-07T12:00:00Z")
-    assert row["first_seen"] == "2026-12-07T12:15:30Z"  # after both searches
+    got = {r["product"]: r for r in rows(tmp_path) if r["slot"] == "2026-12-07T12:00:00Z"}
+    assert (got["CLM"]["asked_at"], got["CLM"]["first_seen"]) == ("2026-12-07T12:14:00Z", "2026-12-07T12:14:45Z")
+    assert (got["CTH"]["asked_at"], got["CTH"]["first_seen"]) == ("2026-12-07T12:14:45Z", "2026-12-07T12:15:30Z")
 
 
 def test_the_watchdog_raises_inside_the_run_instead_of_killing_it(monkeypatch):
@@ -391,3 +393,70 @@ def test_the_watchdog_raises_inside_the_run_instead_of_killing_it(monkeypatch):
     finally:
         signal.alarm(0)
         signal.signal(signal.SIGALRM, before)
+
+
+def test_recent_misses_move_p99_while_the_slots_are_still_being_looked_for(tmp_path):
+    week(tmp_path)
+    miss = {f"{sl.iso(at('20:15', 7) + i * sl.SLOT)}|{p}": sl.iso(at('20:28', 7) + i * sl.SLOT)
+            for i in range(10) for p in sl.PRODUCTS}  # all of them under 3 h old
+    (tmp_path / "state.json").write_text(json.dumps({"misses": miss}))
+    rep = sl.report(tmp_path, now=at("23:00", 7))
+    assert rep["pairs"]["unresolved"] == 10
+    assert rep["lat_sat_rule_high_min"] is None and rep["lat_sat_status"] == "insuficiente, no congelable"
+
+
+def test_a_query_started_in_the_window_and_answered_after_it_is_on_time(tmp_path):
+    started(tmp_path, at("12:00"))
+    for product in sl.PRODUCTS:
+        seed(tmp_path, at("12:00"), product, seen_min=24, asked_min=22)
+    rep = sl.report(tmp_path, now=at("18:00"))
+    assert rep["pairs"]["present_at_first_poll"] == 1 and rep["pairs"]["lost_to_our_gaps"] == 0
+    assert rep["pair_latency_observed_min"]["max"] == 11.5  # the answer, not the start, bounds the latency
+
+
+def test_a_pair_is_lost_only_when_both_products_were_asked_late(tmp_path):
+    started(tmp_path, at("12:00"))
+    seed(tmp_path, at("12:00"), "CLM", seen_min=62, miss_min=61)  # asked late and not there: it counts
+    seed(tmp_path, at("12:00"), "CTH", seen_min=61, asked_min=61)
+    seed(tmp_path, at("12:15"), "CLM", seen_min=23, asked_min=22.9)
+    seed(tmp_path, at("12:15"), "CTH", seen_min=24, asked_min=23.5)
+    rep = sl.report(tmp_path, now=at("18:00"))
+    got = rep["pairs"]
+    assert (got["observed"], got["present_at_first_poll"], got["lost_to_our_gaps"]) == (1, 1, 0)
+    assert rep["pair_latency_observed_min"]["max"] == 49.5
+
+
+def test_a_slot_older_than_the_logger_that_was_asked_and_missed_counts(tmp_path):
+    started(tmp_path, at("12:00"))
+    observed_pair(tmp_path, at("12:00"))
+    miss = {f"{sl.iso(at('10:00'))}|{p}": sl.iso(at("12:00")) for p in sl.PRODUCTS}
+    (tmp_path / "state.json").write_text(json.dumps({"misses": miss}))
+    rep = sl.report(tmp_path, now=at("18:00"))
+    assert rep["pairs"]["unresolved"] == 1 and rep["lat_sat_rule_high_min"] is None
+
+
+def test_a_search_that_fails_for_one_product_keeps_what_the_other_one_said(tmp_path):
+    store = FakeStore()
+    store.now = at("12:13")  # 12:00 is not published yet
+    answer = store.search
+
+    def half(product, start, end):
+        if product == "CTH":
+            raise ConnectionError("reset")
+        return answer(product, start, end)
+
+    store.search = half
+    out = sl.poll_once(tmp_path, lambda: store, now=lambda: store.now)
+    assert out["status"] == "failed"
+    assert f"{sl.iso(at('12:00'))}|CLM" in json.loads((tmp_path / "state.json").read_text())["misses"]
+
+
+def test_the_misses_are_on_disk_before_the_download_starts(tmp_path):
+    slot, seen = first_selected(), []
+
+    def look(store, ids):
+        seen.append(json.loads((tmp_path / "state.json").read_text())["misses"])
+        return good_pair(store, ids)
+
+    drive(tmp_path, slot, (27.5,), look)  # the next slot is asked and not there yet
+    assert f"{sl.iso(slot + sl.SLOT)}|CLM" in seen[0]

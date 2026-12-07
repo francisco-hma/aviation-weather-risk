@@ -8,15 +8,17 @@ The report gives every slot that was asked for a lower and an upper bound of its
 and one at most 150 s later saw it), PRESENT AT THE FIRST POLL (that instant is the upper bound), and, with no upper
 bound, CENSORED (missed, then seen without a bracket), UNAVAILABLE (not there when last asked), INCOMPLETE (only one
 product) and UNRESOLVED (missed and never asked again).  A slot we did not ask for in its window because of our own gap
-(asleep, offline, failed run) is lost data: counted and published, never a latency.  The catalogue publication times
+(asleep, offline, failed run) is lost data: counted and published, never a latency.  Only a slot nothing is known
+about is left out: one still being looked for already counts, with no upper bound.  The catalogue publication times
 never stand in for an observation.  LAT_SAT is freezable only with 7 covered days and the same rounded value from the
 p99 of the lower bounds and from the p99 of the upper ones; otherwise «insuficiente, no congelable».
 
 Files under ``$AWR_DATA_DIR/phase8/latency/sat/``:
 
 * ``slots/YYYY-MM-DD.jsonl`` (UTC day of the slot): one row per slot and product, written once: nominal time, estimated
-  scan end, first time this logger saw it, the previous poll that did not (so first_seen is only trusted when the two
-  are close), and the publication time of the catalogue;
+  scan end, when the query that found it was started (``asked_at``) and when its answer came (``first_seen``), the
+  previous poll that did not see it (so first_seen is only trusted when the two are close) and the publication time of
+  the catalogue;
 * ``downloads.jsonl`` and ``live/YYYYMMDDTHHMM.npz``: for one slot in seven (rotates over day and night) the pair is
   downloaded while fresh, timed, and the CLM/CTH windows of the 12 airports are kept for the archive comparison.
   Features are computed only to time them and are never written;
@@ -153,25 +155,27 @@ def _poll(root: Path, store, now: datetime, rows: list[dict], state: dict, clock
     if not (overdue or in_window or (pending and (last is None or now - parse(last) >= LATE_EVERY))):
         return None
     pending += overdue
-    found = {}
     client = store()
-    for product in PRODUCTS:
+    for product in PRODUCTS:  # one at a time: if the second search fails, what the first one said is kept
         slots = [s for s, p in pending if p == product]
-        if slots:
-            found.update({(i.nominal, product): i for i in client.search(product, min(slots), max(slots))})
+        if not slots:
+            continue
+        asked_at = clock()
+        found = {i.nominal: i for i in client.search(product, min(slots), max(slots))}
+        seen_at = clock()  # a slow answer counts: a sighting is when it arrives, a miss when the run was started
+        for slot in slots:
+            key = f"{iso(slot)}|{product}"
+            item = found.get(slot)
+            if item is None and now - slot > GIVE_UP:
+                record(slot, product, status="not_seen", first_seen=None, published=None,
+                       prior_miss_at=misses.pop(key), looked_until=iso(now))
+            elif item is None:
+                misses[key] = iso(now)
+            else:
+                record(slot, product, status="ok", asked_at=iso(asked_at), first_seen=iso(seen_at),
+                       prior_miss_at=misses.pop(key, None),
+                       published=iso(item.published) if item.published else None, product_id=item.id)
     state["last_query"] = iso(now)
-    seen_at = clock()  # a slow answer counts: a sighting is when it arrives, a miss when it was asked
-    for slot, product in pending:
-        key = f"{iso(slot)}|{product}"
-        item = found.get((slot, product))
-        if item is None and now - slot > GIVE_UP:
-            record(slot, product, status="not_seen", first_seen=None, published=None,
-                   prior_miss_at=misses.pop(key), looked_until=iso(now))
-        elif item is None:
-            misses[key] = iso(now)
-        else:
-            record(slot, product, status="ok", first_seen=iso(seen_at), prior_miss_at=misses.pop(key, None),
-                   published=iso(item.published) if item.published else None, product_id=item.id)
     return new
 
 
@@ -252,18 +256,22 @@ def poll_once(root: Path, store: Callable, now: Callable[[], datetime] = lambda:
             state = json.loads(state_path.read_text()) if state_path.exists() else {}
         except json.JSONDecodeError:
             state = {}
+        def save():
+            tmp = state_path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(state))
+            tmp.replace(state_path)
+
         try:
             rows = slot_rows(root, since=t - GIVE_UP - timedelta(days=1))
             new = _poll(root, lazy, t, rows, state, now)
+            save()  # before a download that may be killed half way
             got, lost = _download(root, lazy, t, rows, fetch_pair) if fetch_pair else (0, 0)
         except Exception as e:  # noqa: BLE001 - logged with its cause; the next minute retries
             out = {"schema": SCHEMA, "at": iso(t), "status": "failed", "cause": f"{type(e).__name__}: {e}"[:300]}
             append_jsonl(root / "runs.jsonl", out)
             return out
         finally:
-            tmp = state_path.with_suffix(".tmp")
-            tmp.write_text(json.dumps(state))
-            tmp.replace(state_path)
+            save()
         if new is None and not got and not lost:
             return {"status": "idle"}
         out = {"schema": SCHEMA, "at": iso(t), "status": "ok", "new": new or 0, "pairs_downloaded": got,
@@ -315,45 +323,44 @@ def _bounds(row: dict | None, miss: str | None, slot: datetime) -> tuple[str, fl
         if _bracketed(row):
             return "observed", after(row["prior_miss_at"]), after(row["first_seen"])
         return "censored", after(row["prior_miss_at"]), math.inf
-    if parse(row["first_seen"]) - slot > POLL_TO:
-        return "lost", 0.0, math.inf  # first asked after its window: our gap, whatever its latency was
-    return "first_poll", 0.0, after(row["first_seen"])
+    # on time or not is a matter of when we asked (rows from before asked_at: when the answer came)
+    late = parse(row.get("asked_at") or row["first_seen"]) - slot > POLL_TO
+    return "lost" if late else "first_poll", 0.0, after(row["first_seen"])
 
 
 def classify(rows: list[dict], started: datetime, now: datetime, misses: dict[str, str] | None = None) -> dict:
-    """One class per slot whose scan ended after the logger started.  ``bounds`` holds ``(lower, upper)`` of the pair
-    for every slot that gives information; the rest is pending or lost."""
+    """One class per slot whose window was still open when the logger started, plus any earlier one it asked for and
+    missed.  ``bounds`` holds ``(lower, upper)`` of the pair for every slot that gives information; the rest is pending
+    (nothing known yet) or lost to our gaps."""
     misses = misses or {}
     by_slot: dict[datetime, dict[str, dict]] = {}
     for r in rows:
         by_slot.setdefault(parse(r["slot"]), {})[r["product"]] = r
-    out = {"bounds": {}, "kind": {}, "backlog": [s for s in by_slot if scan_end(s) < started], "one_product": 0}
-    slot = floor_slot(started - SCAN) + SLOT
-    last = max([floor_slot(now - GIVE_UP), *by_slot])
-    while slot <= last:
+    missed = ({parse(k.split("|")[0]) for k in misses}
+              | {parse(r["slot"]) for r in rows if r.get("prior_miss_at")})
+    first = floor_slot(started - POLL_TO - timedelta(microseconds=1)) + SLOT
+    last = max([floor_slot(now - GIVE_UP), *by_slot, *missed])
+    slots = {first + i * SLOT for i in range((last - first) // SLOT + 1)} | missed
+    out = {"bounds": {}, "kind": {}, "backlog": [s for s in by_slot if s not in slots], "one_product": 0}
+    for slot in sorted(slots):
         pair = by_slot.get(slot, {})
-        got = {p: _bounds(pair.get(p), misses.get(f"{iso(slot)}|{p}"), slot) for p in PRODUCTS}
-        kinds = {g[0] for g in got.values() if g}
-        gone = "unavailable" in kinds
-        if len(pair) < len(PRODUCTS) and not gone and now - slot <= GIVE_UP:
-            kind = "pending"
-        elif not kinds:
-            kind = "never_polled"
-        elif gone:
+        got = [g for p in PRODUCTS if (g := _bounds(pair.get(p), misses.get(f"{iso(slot)}|{p}"), slot))]
+        kinds = {g[0] for g in got}
+        if not kinds:
+            kind = "pending" if now - slot <= GIVE_UP else "never_polled"
+        elif "unavailable" in kinds:
             kind = "unavailable"
             out["one_product"] += any(r["status"] == "ok" for r in pair.values())
         elif not pair:
             kind = "unresolved"
         elif len(pair) < len(PRODUCTS):
             kind = "lost" if kinds == {"lost"} else "incomplete"
-        else:  # a product without an upper bound says more than one lost to our gap
-            kind = next(k for k in ("censored", "unresolved", "lost", "first_poll", "observed") if k in kinds)
+        else:  # lost only when both products were asked late and were already there
+            kind = next(k for k in ("censored", "first_poll", "observed", "lost") if k in kinds)
         out["kind"][slot] = kind
         if kind not in ("pending", "never_polled", "lost"):
-            known = [g for g in got.values() if g and g[0] != "lost"]
-            upper = math.inf if kind == "incomplete" else max(g[2] for g in known)
-            out["bounds"][slot] = (max(g[1] for g in known), upper)
-        slot += SLOT
+            upper = math.inf if kind == "incomplete" else max(g[2] for g in got)
+            out["bounds"][slot] = (max(g[1] for g in got), upper)
     return out
 
 
