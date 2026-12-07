@@ -1,7 +1,7 @@
 """Phase 7 panel: the schema of the files the site is made of (plan v7 plan, section 5.2).
 
 ``validate(kind, obj)`` checks one file of the site (``meta``, ``surface``, ``upper``, ``obs``, ``score``, ``seals``,
-``verification``).  The generator validates before it writes; the browser checks ``schema`` when it loads.  Schemas are
+``verification``, and ``nowcast`` of phase 8).  The generator validates before it writes; the browser checks ``schema`` when it loads.  Schemas are
 closed: an unknown key is an error, so a typo in one builder cannot reach the web side unseen.
 
 Also here, because both ends depend on them:
@@ -24,7 +24,7 @@ from collections.abc import Iterable, Sequence
 import numpy as np
 
 SCHEMA_VERSION = 1
-KINDS = ("meta", "surface", "upper", "obs", "score", "seals", "verification")
+KINDS = ("meta", "surface", "upper", "obs", "score", "seals", "verification", "nowcast")
 
 # The 12 airports of the panel (E-2: 12 of the first 14): LEMD and LEMG of phases 1-2 plus the ten of phase 7.
 AIRPORTS = ("LEMD", "LEMG", "LEBL", "LEPA", "LEAL", "GCLP", "GCTS", "GCXO", "LEVC", "LEZL", "LEBB", "LEIB")
@@ -43,12 +43,20 @@ LABEL_KEYS = ("demonstrated", "not_demonstrated", "nr", "worse", "sensitivity", 
 CONTRAIL_LEADS = (24, 36)  # the contrail model only distinguishes these two leads (plan 2.4)
 MIN_EVENTS = 20  # the scoreboard shows a BSS only with this many hours with and without the event (plan 3.6)
 
+# Phase 8, 0-6 h (docs/nowcast_panel_data.md)
+NOWCAST_LEADS = tuple(range(1, 7))
+SEAL_VS_P = ("demonstrated", "not_demonstrated", "nr", "worse")
+SEAL_VS_DB = (*SEAL_VS_P, "not_applicable")
+IMAGE_SOURCES = ("eumetview", "clm_cth")
+
 NO_DATA_PCT = 255
 NO_DATA_SIGNED = 255
 SIGNED_OFFSET = 127
 
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _DATE = re.compile(r"^\d{8}$")
+_SLOT = re.compile(r"^\d{8}T\d{4}$")
+_IMAGE_FILE = re.compile(r"^data/nowcast/sat/[a-z0-9_]+-[a-z0-9_]+-\d{8}T\d{4}\.png$")
 _MONTH = re.compile(r"^\d{4}-\d{2}$")
 _DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _ISO = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
@@ -711,9 +719,95 @@ def _validate_verification(o: dict, w: str) -> None:
         _fail(f"{w}.blocks", "a block id twice")
 
 
+# =========================================================================== nowcast (phase 8)
+def _validate_nowcast_cell(c, seal, where: str) -> None:
+    if c is None:
+        return
+    _closed(c, ("valid", "p", "served", "x_clim"), (), where)
+    _pattern(c["valid"], _ISO, "time", f"{where}.valid")
+    _opt_num(c["p"], f"{where}.p", 0, 1)
+    _opt_num(c["x_clim"], f"{where}.x_clim", 0)
+    want = "P" if seal is not None and seal["vs_p"] == "worse" else "N"
+    if c["served"] != want:
+        _fail(f"{where}.served", f"{c['served']!r}, but the seal serves {want!r}")
+
+
+def _validate_nowcast_airport(a, evidence: str, where: str) -> None:
+    _closed(a, (*SURFACE_RISKS, "seal", "metar", "satellite"), (), where)
+    _closed(a["seal"], SURFACE_RISKS, (), f"{where}.seal")
+    for risk in SURFACE_RISKS:
+        seal = a["seal"][risk]
+        if (seal is None) != (evidence == "test_pending"):
+            _fail(f"{where}.seal.{risk}", "a seal exists exactly once the test is opened")
+        if seal is not None:
+            _closed(seal, ("vs_p", "vs_db"), (), f"{where}.seal.{risk}")
+            _enum(seal["vs_p"], SEAL_VS_P, f"{where}.seal.{risk}.vs_p")
+            _enum(seal["vs_db"], SEAL_VS_DB, f"{where}.seal.{risk}.vs_db")
+        if not isinstance(a[risk], list) or len(a[risk]) != len(NOWCAST_LEADS):
+            _fail(f"{where}.{risk}", f"expected one cell or null per lead ({len(NOWCAST_LEADS)})")
+        for i, cell in enumerate(a[risk]):
+            _validate_nowcast_cell(cell, seal, f"{where}.{risk}[{i}]")
+    if not isinstance(a["metar"], list):
+        _fail(f"{where}.metar", "expected a list")
+    for i, r in enumerate(a["metar"]):
+        w = f"{where}.metar[{i}]"
+        _closed(r, ("observed_at", "received_at", "type", "raw", "wind", "visibility_m", "ceiling_ft"), (), w)
+        _pattern(r["observed_at"], _ISO, "time", f"{w}.observed_at")
+        _pattern(r["received_at"], _ISO, "time", f"{w}.received_at", null=True)
+        _enum(r["type"], ("METAR", "SPECI"), f"{w}.type")
+        _str(r["raw"], f"{w}.raw")
+        _opt_num(r["visibility_m"], f"{w}.visibility_m", 0)
+        _opt_num(r["ceiling_ft"], f"{w}.ceiling_ft", 0)
+        for j, end in enumerate(r["wind"]):
+            _closed(end, ("runway_true_deg", "crosswind_kt", "tailwind_kt"), (), f"{w}.wind[{j}]")
+            _opt_num(end["runway_true_deg"], f"{w}.wind[{j}].runway_true_deg", 0, 360)
+            _opt_num(end["crosswind_kt"], f"{w}.wind[{j}].crosswind_kt", 0)
+            _opt_num(end["tailwind_kt"], f"{w}.wind[{j}].tailwind_kt", 0)
+    sat = _closed(a["satellite"], ("missing", "slot_end", "features"), (), f"{where}.satellite")
+    _bool(sat["missing"], f"{where}.satellite.missing")
+    _pattern(sat["slot_end"], _ISO, "time", f"{where}.satellite.slot_end", null=True)
+    for name, value in sat["features"].items():
+        _opt_num(value, f"{where}.satellite.features.{name}")
+
+
+def _validate_nowcast(o: dict, w: str) -> None:
+    _closed(o, ("schema", "kind", "slot", "t0", "t_cut", "generated_at", "manifest_sha256", "satellite", "evidence",
+                "airports", "line", "images"), (), w)
+    _pattern(o["slot"], _SLOT, "slot", f"{w}.slot")
+    for key in ("t0", "t_cut", "generated_at"):
+        _pattern(o[key], _ISO, "time", f"{w}.{key}")
+    _pattern(o["manifest_sha256"], _HEX64, "SHA-256", f"{w}.manifest_sha256")
+    _enum(o["satellite"], ("msg_l2", "unavailable"), f"{w}.satellite")
+    _enum(o["evidence"], ("test_pending", "test_opened"), f"{w}.evidence")
+    _closed(o["airports"], AIRPORTS, (), f"{w}.airports")
+    for icao, airport in o["airports"].items():
+        _validate_nowcast_airport(airport, o["evidence"], f"{w}.airports.{icao}")
+    if o["line"] is not None:
+        line = _closed(o["line"], ("runs", "hours", "series"), (), f"{w}.line")
+        _closed(line["runs"], SURFACE_RISKS, (), f"{w}.line.runs")
+        for risk, run in line["runs"].items():
+            _pattern(run, _ISO, "time", f"{w}.line.runs.{risk}", null=True)
+        for i, hour in enumerate(line["hours"]):
+            _pattern(hour, _ISO, "time", f"{w}.line.hours[{i}]")
+        _closed(line["series"], AIRPORTS, (), f"{w}.line.series")
+        for icao, series in line["series"].items():
+            _closed(series, SURFACE_RISKS, (), f"{w}.line.series.{icao}")
+            for risk, values in series.items():
+                _series(values, len(line["hours"]), f"{w}.line.series.{icao}.{risk}", 0, 1)
+    for i, image in enumerate(o["images"]):
+        wi = f"{w}.images[{i}]"
+        _closed(image, ("zone", "slot_end", "source", "attribution", "file"), (), wi)
+        _enum(image["zone"], ZONES, f"{wi}.zone")
+        _enum(image["source"], IMAGE_SOURCES, f"{wi}.source")
+        _pattern(image["slot_end"], _ISO, "time", f"{wi}.slot_end")
+        _str(image["attribution"], f"{wi}.attribution")
+        _pattern(image["file"], _IMAGE_FILE, "image path", f"{wi}.file")
+
+
 _VALIDATORS = {
     "meta": _validate_meta, "surface": _validate_surface, "upper": _validate_upper, "obs": _validate_obs,
     "score": _validate_score, "seals": _validate_seals, "verification": _validate_verification,
+    "nowcast": _validate_nowcast,
 }
 
 
@@ -741,6 +835,8 @@ def kind_of(key: str) -> str:
         return "score"
     if head[0] == "static" and len(head) == 2 and head[1] in ("seals", "verification"):
         return head[1]
+    if re.fullmatch(r"nowcast/(latest|\d{8}/\d{4})", key):
+        return "nowcast"
     raise PanelSchemaError(f"no schema for the data key {key!r}")
 
 

@@ -548,6 +548,7 @@ def check_site(ctx: Ctx) -> list[str]:
                                 problems.append(f"{rel}: {what}.js is not the file the day was archived with")
             except (sch.PanelSchemaError, ValueError, OSError) as e:
                 problems.append(f"{rel}: {e}")
+    problems += nowcast_problems(ctx)
     # the page and its scripts are those of the repository
     try:
         want = {"index.html": site.index_html().encode(), "assets/app.css": site.app_css().encode()}
@@ -573,24 +574,52 @@ def check_site(ctx: Ctx) -> list[str]:
     return problems
 
 
+def nowcast_problems(ctx: Ctx) -> list[str]:
+    """Phase 8 (docs/nowcast_panel_data.md): each emission under the name of its slot, and every image a PNG that exists.
+    (The schema of every ``.js`` is checked with the other data files.)"""
+    folder = ctx.data / "nowcast"
+    problems: list[str] = []
+    for p in sorted(folder.rglob("*")):
+        if not p.is_file():
+            continue
+        rel = p.relative_to(ctx.site).as_posix()
+        if not NOWCAST_FILE.fullmatch(rel):
+            problems.append(f"{rel}: not a file of the nowcast")
+        elif p.suffix == ".png" and not p.read_bytes().startswith(PNG_SIGNATURE):
+            problems.append(f"{rel}: not a PNG")
+        elif p.suffix == ".js":
+            try:
+                obj = sch.from_js(p.read_text())[1]
+                if p.name != "latest.js" and obj["slot"] != f"{p.parent.name}T{p.stem}":
+                    problems.append(f"{rel}: holds the emission {obj['slot']}")
+                problems += [f"{rel}: names the missing image {i['file']}" for i in obj["images"] if not (ctx.site / i["file"]).is_file()]
+            except (ValueError, KeyError, TypeError, OSError) as e:
+                problems.append(f"{rel}: {e}")
+    return problems
+
+
 def private_problems(ctx: Ctx, items) -> list[str]:
     """What is private in ``items`` (``(relative path, bytes)``): a token of ``TOKEN_PATTERNS`` or the owner of the receipts repository."""
     problems: list[str] = []
-    owner = _receipts_owner(ctx)
+    owners = _receipts_owners(ctx)
     for rel, data in items:
         for rx in TOKEN_PATTERNS:
             if rx.search(data):
                 problems.append(f"{rel}: contains {rx.pattern.decode()!r}")
-        if owner and owner.lower().encode() in data.lower():
+        if any(owner.lower().encode() in data.lower() for owner in owners):
             problems.append(f"{rel}: names the owner of the receipts repository")
     return problems
 
 
-def _receipts_owner(ctx: Ctx) -> str | None:
-    try:
-        return pin.read_result_json(ctx.paths, "phase7/receipts_config.json").get("owner")
-    except pin.PanelInputError:
-        return None
+def _receipts_owners(ctx: Ctx) -> set[str]:
+    """The owners of the receipts repositories of phases 7 and 8."""
+    owners = set()
+    for phase in ("phase7", "phase8"):
+        try:
+            owners.add(pin.read_result_json(ctx.paths, f"{phase}/receipts_config.json").get("owner"))
+        except pin.PanelInputError:
+            pass
+    return {o for o in owners if o}
 
 
 def cmd_check(ctx: Ctx, a) -> int:
@@ -603,6 +632,11 @@ def cmd_check(ctx: Ctx, a) -> int:
 
 # --------------------------------------------------------------------------- zip
 SITE_DATA = re.compile(r"data/(static/[a-z0-9_]+|days/index|days/\d{8}/(meta|surface|upper)|obs/[A-Z]{4}/\d{4}-\d{2}|score/[A-Za-z0-9_]+)\.js")
+# Phase 8, 0-6 h: the files of awr.nowcast.panel_data
+NOWCAST_FILE = re.compile(r"data/nowcast/(latest\.js|(?P<day>\d{8})/(?P<hm>\d{4})\.js|sat/(?:iberia_baleares|canarias)-(?:eumetview|clm_cth)-(?P<at>\d{8}T\d{4})\.png)")
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+ZIP_NOWCAST_ARCHIVE = pd.Timedelta(hours=24)  # plan 8.6, back from the t0 of latest.js
+ZIP_NOWCAST_IMAGES = pd.Timedelta(hours=6)  # the EUMETView licence (CC BY 4.0, results/phase8/g0/pilot_report.json) allows them
 
 
 def is_site_file(rel: str) -> bool:
@@ -614,7 +648,29 @@ def is_site_file(rel: str) -> bool:
         return rel[len("assets/js/"):-3] in site.js_files() and rel.endswith(".js")
     if rel.startswith("assets/vendor/"):
         return rel[len("assets/vendor/"):] in site.VENDOR_FILES
-    return bool(SITE_DATA.fullmatch(rel))
+    return bool(SITE_DATA.fullmatch(rel) or NOWCAST_FILE.fullmatch(rel))
+
+
+def nowcast_zip_files(ctx: Ctx) -> set[str]:
+    """The nowcast files of the zip (plan 8.6): ``latest.js``, the archive of its last 24 h and the images of its last 6 h."""
+    obj = read_key(ctx, "nowcast/latest")
+    if obj is None:
+        return set()
+    t0 = utc(obj["t0"])
+    keep = set()
+    for p in site_files(ctx):
+        rel = p.relative_to(ctx.site).as_posix()
+        m = NOWCAST_FILE.fullmatch(rel)
+        if not m:
+            continue
+        stamp = f"{m['day']}T{m['hm']}" if m["day"] else m["at"]
+        if stamp is None:
+            keep.add(rel)
+            continue
+        at = utc(pd.to_datetime(stamp, format="%Y%m%dT%H%M"))
+        if (t0 - ZIP_NOWCAST_ARCHIVE < at <= t0) if m["day"] else at >= t0 - ZIP_NOWCAST_IMAGES:
+            keep.add(rel)
+    return keep
 
 
 def zip_plan(ctx: Ctx, date: str | None, days: int) -> tuple[list[str], list[str]]:
@@ -630,11 +686,12 @@ def zip_plan(ctx: Ctx, date: str | None, days: int) -> tuple[list[str], list[str
     keep = [d for d in have if lo <= utc(d) <= utc(top)]
     months = {t.strftime("%Y-%m") for d in keep for t in (utc(d), utc(d) + OBS_AFTER)}
     rel = []
+    nowcast = nowcast_zip_files(ctx)
     for p in site_files(ctx):
         r = p.relative_to(ctx.site).as_posix()
         m = re.fullmatch(r"data/days/(\d{8})/.+", r)
         o = re.fullmatch(r"data/obs/[A-Z]{4}/(\d{4}-\d{2})\.js", r)
-        if not is_site_file(r) or (m and m[1] not in keep) or (o and o[1] not in months) or r == "data/days/index.js":
+        if not is_site_file(r) or (m and m[1] not in keep) or (o and o[1] not in months) or r == "data/days/index.js" or (r.startswith("data/nowcast/") and r not in nowcast):
             continue
         rel.append(r)
     return rel, keep

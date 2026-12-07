@@ -1,0 +1,360 @@
+"""Panel data for 0-6 h (T13): synthetic emissions of the live pipeline, written into temporary folders."""
+import json
+import os
+import zipfile
+
+import pandas as pd
+import pytest
+import test_nowcast_live as nl
+import test_panel_cli as pc
+from scipy.special import expit, logit
+
+from awr.custody import PHASE7_AIRPORTS
+from awr.nowcast import features, live, panel_data
+from awr.nowcast.asof import DailyRun
+from awr.nowcast.tramo import utc
+from awr.panel import schema as sch
+from awr.panel import site
+
+T0 = nl.T0
+NOW = T0 - pd.Timedelta(minutes=5)
+PNG = b"\x89PNG\r\n\x1a\n" + b"synthetic"
+RISKS = ("wind", "fog")
+
+
+def emit(tmp_path, *t0s, **sources):
+    """Run the live emission at each t0 (in order); the slots in between are recorded as missed."""
+    clock = nl.Clock(nl.at(t0s[0]))
+    src = nl.Sources(clock, **({"satellite": nl.Satellite()} | sources))
+    em, _ = nl.emitter(tmp_path, clock, sources=src)
+    for t0 in t0s:
+        clock.now = utc(nl.at(t0))
+        assert live.run_once(em).status == "emitted"
+    return tmp_path / "repo"
+
+
+def key(path):
+    k, obj = sch.validate_js(path.read_text())
+    return k, obj
+
+
+def latest(root):
+    k, obj = key(root / "site/data/nowcast/latest.js")
+    assert k == "nowcast/latest"
+    return obj
+
+
+def image(zone="canarias", at=None, source="eumetview"):
+    return panel_data.Image(zone, at if at is not None else T0 - pd.Timedelta(minutes=20), PNG, source)
+
+
+def all_seals():
+    out = {risk: {icao: {"vs_p": "not_demonstrated", "vs_db": "nr"} for icao in PHASE7_AIRPORTS} for risk in RISKS}
+    return out
+
+
+# --------------------------------------------------------------------------- round trip
+def test_latest_and_archive_say_what_the_manifest_and_inputs_say(tmp_path):
+    repo = emit(tmp_path, T0)
+    root = tmp_path / "panel"
+    done = panel_data.publish(repo, root, now=NOW)
+    assert done.status == "published" and done.slot == "20270112T0920"
+    got = latest(root)
+    manifest_path = repo / "manifest/20270112/0920.json"
+    manifest = json.loads(manifest_path.read_bytes())
+    inputs = json.loads((repo / "inputs/20270112/0920.json").read_bytes())
+    assert (got["t0"], got["t_cut"]) == ("2027-01-12T09:20:00Z", "2027-01-12T09:12:00Z")
+    assert got["manifest_sha256"] == nl.hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+    assert got["satellite"] == "msg_l2" and got["evidence"] == "test_pending" and got["line"] is None
+    assert tuple(got["airports"]) == tuple(sorted(sch.AIRPORTS))
+
+    headline = {(r["risk"], r["icao"], r["lead"]): r["p"] for r in manifest["predictions"]
+                if r["event"] == live.HEADLINE[r["risk"]]}
+    assert headline
+    for risk in RISKS:
+        for icao in PHASE7_AIRPORTS:
+            assert got["airports"][icao]["seal"][risk] is None
+            for lead, cell in enumerate(got["airports"][icao][risk], start=1):
+                p = headline.get((risk, icao, lead))
+                if p is None:
+                    assert cell is None
+                    continue
+                assert cell == {"valid": f"{T0 + pd.Timedelta(hours=lead):%Y-%m-%dT%H:%M:%SZ}", "p": p["N"],
+                                "served": "N", "x_clim": round(p["N"] / p["C"], 2)}
+
+    bl = got["airports"]["LEBL"]
+    reports = bl["metar"]
+    want = [r for r in inputs["airports"]["LEBL"]["reports"] if utc(r[0]) > utc("2027-01-12 03:12")]
+    assert [r["raw"] for r in reports] == [r[4] for r in want] and len(reports) == 12  # the strip of the last 6 h
+    assert reports[-1]["observed_at"] == "2027-01-12T09:00:00Z" and reports[-1]["received_at"] == "2027-01-12T09:04:00Z"
+    for report in reports:
+        assert report["visibility_m"] == (500 if " 0500 " in report["raw"] else 9999)
+        assert [e["runway_true_deg"] for e in report["wind"]] == pytest.approx(
+            list(features.wind_event("LEBL").bearings))
+    calm = next(r for r in reports if "27003KT" in r["raw"])
+    for end in calm["wind"]:
+        head, cross = features.wind_components(3.0, 270.0, end["runway_true_deg"])
+        assert end["crosswind_kt"] == pytest.approx(cross, abs=0.05)
+        assert end["tailwind_kt"] == pytest.approx(max(-head, 0), abs=0.05)
+    assert bl["satellite"]["missing"] is False and bl["satellite"]["slot_end"] is not None
+    assert set(bl["satellite"]["features"]) == set(features.SATELLITE_COLUMNS) - {"sat_missing"}
+    assert got["airports"]["LEIB"]["metar"] == []  # no report: no cell, no strip
+    assert got["airports"]["LEIB"]["wind"] == [None] * 6
+
+    k, archived = key(root / "site/data/nowcast/20270112/0920.js")
+    assert k == "nowcast/20270112/0920" and archived == got | {"line": None, "images": []}
+
+
+def test_without_satellite_the_header_says_so(tmp_path):
+    repo = emit(tmp_path, T0, satellite=None)
+    panel_data.publish(repo, tmp_path / "panel", now=NOW)
+    got = latest(tmp_path / "panel")
+    assert got["satellite"] == "unavailable" and got["airports"]["LEBL"]["satellite"]["missing"] is True
+
+
+# --------------------------------------------------------------------------- seals (protocol 14.2)
+def test_after_the_opening_p_is_served_exactly_where_n_is_worse_than_p(tmp_path):
+    repo = emit(tmp_path, T0)
+    seals = all_seals()
+    seals["fog"]["LEMD"] = {"vs_p": "worse", "vs_db": "not_applicable"}
+    panel_data.publish(repo, tmp_path / "panel", now=NOW, seals=seals)
+    got = latest(tmp_path / "panel")
+    manifest = json.loads((repo / "manifest/20270112/0920.json").read_bytes())
+    p = {(r["risk"], r["icao"], r["lead"]): r["p"] for r in manifest["predictions"] if r["event"] != "v1500"}
+    assert got["evidence"] == "test_opened" and got["airports"]["LEMD"]["seal"]["fog"] == seals["fog"]["LEMD"]
+    for lead, cell in enumerate(got["airports"]["LEMD"]["fog"], start=1):
+        assert (cell["served"], cell["p"]) == ("P", p["fog", "LEMD", lead]["P"])
+    for lead, cell in enumerate(got["airports"]["LEBL"]["fog"], start=1):
+        assert (cell["served"], cell["p"]) == ("N", p["fog", "LEBL", lead]["N"])
+
+
+def test_an_incomplete_table_of_seals_is_refused_and_nothing_is_written(tmp_path):
+    repo = emit(tmp_path, T0)
+    seals = all_seals()
+    del seals["wind"]["GCXO"]
+    with pytest.raises(panel_data.PanelDataError, match="GCXO"):
+        panel_data.publish(repo, tmp_path / "panel", now=NOW, seals=seals)
+    assert not (tmp_path / "panel/site").exists()
+
+
+@pytest.mark.parametrize("damage", [
+    lambda o: o.update(extra=1),
+    lambda o: o["airports"]["LEBL"]["fog"][0].update(served="P"),  # P while the test is pending
+    lambda o: o["airports"]["LEBL"]["fog"][0].update(p=1.5),
+    lambda o: o["airports"]["LEBL"].update(seal={"wind": {"vs_p": "worse", "vs_db": "nr"}, "fog": None}),
+    lambda o: o["airports"].pop("LEIB"),
+    lambda o: o["airports"]["LEBL"]["wind"].pop(),
+    lambda o: o["images"].append({"zone": "canarias", "slot_end": o["t0"], "file": "/Users/x.png",
+                                  "source": "eumetview", "attribution": "EUMETSAT"}),
+])
+def test_the_schema_is_closed(tmp_path, damage):
+    repo = emit(tmp_path, T0)
+    panel_data.publish(repo, tmp_path / "panel", now=NOW)
+    obj = latest(tmp_path / "panel")
+    sch.validate("nowcast", obj)
+    damage(obj)
+    with pytest.raises(sch.PanelSchemaError):
+        sch.validate("nowcast", obj)
+
+
+def test_inputs_that_are_not_those_of_the_manifest_are_never_published(tmp_path):
+    repo = emit(tmp_path, T0)
+    inputs = repo / "inputs/20270112/0920.json"
+    inputs.write_bytes(inputs.read_bytes().replace(b"Q10", b"Q09"))
+    with pytest.raises(panel_data.PanelDataError, match="inputs"):
+        panel_data.publish(repo, tmp_path / "panel", now=NOW)
+    assert not (tmp_path / "panel/site").exists()
+
+
+# --------------------------------------------------------------------------- the line after the nowcast (plan 8.1)
+def daily_runs():
+    run = utc("2027-01-12")
+    wind = {("wind", "LEBL", features.wind_event("LEBL").event_id, "B", run + pd.Timedelta(hours=h)): 0.1 + h / 1000
+            for h in range(9, 73, 3)}
+    wind["wind", "LEBL", features.wind_event("LEBL").event_id, "B", run + pd.Timedelta(hours=18)] = float("nan")
+    fog = {("fog", "LEBL", "v800", "B", run + pd.Timedelta(days=1, hours=h)): 0.2 for h in range(13)}
+    return {"wind": DailyRun(run, wind), "fog": DailyRun(run, fog)}
+
+
+def maps():
+    return {
+        "wind": {"risk": "wind", "event": "wind", "series": "B", "intercepts": {"LEBL": -0.5}, "b": 0.8},
+        "fog": {"risk": "fog", "event": "v800", "series": "B", "intercepts": {"2": 0.25}, "b": 1.0},
+    }
+
+
+def test_the_line_is_b_through_the_frozen_map_with_gaps_left_as_gaps(tmp_path):
+    repo = emit(tmp_path, T0)
+    panel_data.publish(repo, tmp_path / "panel", now=NOW, daily=daily_runs(), maps=maps())
+    line = latest(tmp_path / "panel")["line"]
+    assert line["runs"] == {"wind": "2027-01-12T00:00:00Z", "fog": "2027-01-12T00:00:00Z"}
+    assert line["hours"][0] == "2027-01-12T09:00:00Z" and line["hours"][-1] == "2027-01-15T00:00:00Z"
+    wind = dict(zip(line["hours"], line["series"]["LEBL"]["wind"], strict=True))
+    fog = dict(zip(line["hours"], line["series"]["LEBL"]["fog"], strict=True))
+    mid = (2 * logit(0.1 + 9 / 1000) + logit(0.1 + 12 / 1000)) / 3  # 10 UTC, interpolated in logit
+    assert wind["2027-01-12T10:00:00Z"] == pytest.approx(expit(-0.5 + 0.8 * mid), abs=1e-4)
+    assert wind["2027-01-12T17:00:00Z"] is None and wind["2027-01-12T19:00:00Z"] is None  # a missing hour, no bridge
+    assert wind["2027-01-12T21:00:00Z"] is not None
+    assert wind["2027-01-13T02:00:00Z"] is None  # outside the local window of LEBL
+    assert fog["2027-01-13T02:00:00Z"] == pytest.approx(expit(0.25 + logit(0.2)), abs=1e-4)
+    assert fog["2027-01-12T10:00:00Z"] is None and fog["2027-01-13T03:00:00Z"] is None  # no night, no intercept
+    assert line["series"]["LEIB"] == {"wind": [None] * len(line["hours"]), "fog": [None] * len(line["hours"])}
+
+
+def test_only_the_b_map_may_draw_the_line(tmp_path):
+    repo = emit(tmp_path, T0)
+    wrong = maps()
+    wrong["wind"]["series"] = "A0"
+    with pytest.raises(panel_data.PanelDataError, match="D_B"):
+        panel_data.publish(repo, tmp_path / "panel", now=NOW, daily=daily_runs(), maps=wrong)
+
+
+# --------------------------------------------------------------------------- files, lock, retention
+def test_a_failed_write_leaves_the_previous_latest_whole(tmp_path, monkeypatch):
+    repo = emit(tmp_path, T0)
+    root = tmp_path / "panel"
+    panel_data.publish(repo, root, now=NOW)
+    before = pc.tree(root / "site")
+    emit(tmp_path, T0 + nl.HALF)
+    real = os.replace
+
+    def broken(source, target):
+        if str(target).endswith("site/data/nowcast/latest.js"):
+            raise OSError("disk")
+        real(source, target)
+
+    monkeypatch.setattr(os, "replace", broken)
+    with pytest.raises(OSError, match="disk"):
+        panel_data.publish(repo, root, now=NOW + nl.HALF)
+    after = pc.tree(root / "site")
+    assert after["data/nowcast/latest.js"] == before["data/nowcast/latest.js"]
+    assert not [name for name in after if name.endswith(".tmp")]
+    monkeypatch.setattr(os, "replace", real)
+    assert panel_data.publish(repo, root, now=NOW + nl.HALF).status == "published"
+    assert latest(root)["slot"] == "20270112T0950"
+
+
+def test_while_the_panel_job_holds_the_site_the_data_wait_and_are_promoted_later(tmp_path):
+    repo = emit(tmp_path, T0)
+    root = tmp_path / "panel"
+    with pc.panel.panel_lock(root):
+        done = panel_data.publish(repo, root, now=NOW, images=[image()])
+        assert done.status == "staged" and not (root / "site").exists()
+    emit(tmp_path, T0 + nl.HALF)
+    assert panel_data.publish(repo, root, now=NOW + nl.HALF).status == "published"
+    names = set(pc.tree(root / "site/data/nowcast"))
+    assert names == {"latest.js", "20270112/0920.js", "20270112/0950.js", "sat/canarias-eumetview-20270112T0900.png"}
+    assert latest(root)["slot"] == "20270112T0950" and len(latest(root)["images"]) == 1
+    assert not pc.tree(root / "nowcast_pending")
+
+
+def test_images_newest_per_zone_within_six_hours(tmp_path):
+    repo = emit(tmp_path, T0)
+    root = tmp_path / "panel"
+    ago = lambda h: T0 - pd.Timedelta(hours=h)  # noqa: E731
+    panel_data.publish(repo, root, now=NOW, images=[
+        image("canarias", ago(2)), image("canarias", ago(1)), image("iberia_baleares", ago(7), "clm_cth")])
+    assert latest(root)["images"] == [{
+        "zone": "canarias", "slot_end": "2027-01-12T08:20:00Z", "source": "eumetview",
+        "attribution": panel_data.ATTRIBUTION, "file": "data/nowcast/sat/canarias-eumetview-20270112T0820.png"}]
+    with pytest.raises(panel_data.PanelDataError, match="PNG"):
+        panel_data.publish(repo, root, now=NOW, images=[panel_data.Image("canarias", T0, b"<html>", "eumetview")])
+
+
+def test_retention_is_30_days_of_archive_and_12_hours_of_images_and_never_touches_the_records(tmp_path):
+    repo = emit(tmp_path, T0)
+    root = tmp_path / "panel"
+    panel_data.publish(repo, root, now=NOW, images=[image()])
+    records = nl.snapshot(repo)
+    panel_data.publish(repo, root, now=NOW + pd.Timedelta(hours=13))
+    assert set(pc.tree(root / "site/data/nowcast")) == {"latest.js", "20270112/0920.js"}
+    assert latest(root)["images"] == []
+    panel_data.publish(repo, root, now=NOW + pd.Timedelta(days=31))
+    assert set(pc.tree(root / "site/data/nowcast")) == {"latest.js"}  # the last emission stays, shown as stale
+    assert nl.snapshot(repo) == records
+
+
+def test_nothing_is_published_without_a_manifest_and_nothing_under_phase7(tmp_path):
+    assert panel_data.publish(tmp_path / "repo", tmp_path / "panel", now=NOW).status == "empty"
+    assert not (tmp_path / "panel/site").exists()
+    with pytest.raises(ValueError, match="phase7"):
+        panel_data.publish(tmp_path / "repo", tmp_path / "phase7/panel", now=NOW)
+
+
+# --------------------------------------------------------------------------- the panel: loader, check, zip
+def test_the_loader_takes_the_nowcast_screen_when_it_exists(tmp_path, monkeypatch):
+    (tmp_path / "js").mkdir()
+    for name in ("core", "nowcast"):
+        (tmp_path / "js" / f"{name}.js").write_text("")
+    monkeypatch.setattr(site, "WEB_DIR", tmp_path)
+    assert site.js_files() == ["core", "nowcast"]
+    assert sch.kind_of("nowcast/latest") == sch.kind_of("nowcast/20270112/0920") == "nowcast"
+    with pytest.raises(sch.PanelSchemaError):
+        sch.kind_of("nowcast/other")
+
+
+@pytest.fixture
+def panel_site(tmp_path):
+    """A synthetic panel day plus emissions 25 h, 1 h and 0 h before T0, with images 5 h and 0 h before it."""
+    w = pc.World(tmp_path / "w")
+    w.products()
+    assert w.cli("daily", "--upper", "existing") == 0
+    t0s = (T0 - pd.Timedelta(hours=25), T0 - pd.Timedelta(hours=1), T0)
+    repo = emit(tmp_path, *t0s)
+    ago = lambda h: T0 - pd.Timedelta(hours=h)  # noqa: E731
+    panel_data.publish(repo, w.root, now=NOW, images=[image("canarias", ago(7)), image("canarias", ago(5)),
+                                                        image("iberia_baleares", ago(0))])
+    return w
+
+
+def test_check_accepts_the_nowcast_files_and_catches_what_is_wrong_in_them(panel_site):
+    w = panel_site
+    assert w.cli("check") == 0
+    data = w.site / "data/nowcast"
+    png = data / "sat/canarias-eumetview-20270112T0420.png"
+    for path, bad in (
+        (png, b"not an image"),
+        (data / "latest.js", (data / "latest.js").read_bytes().replace(b'"msg_l2"', b'"rumour"')),
+        (data / "20270112/0920.js", (data / "20270112/0820.js").read_bytes()),
+        (data / "20270112/0920.js", (data / "20270112/0920.js").read_bytes() + b"// ghp_" + b"a" * 30),
+    ):
+        good = path.read_bytes()
+        path.write_bytes(bad)
+        assert w.cli("check") == 1, (path, bad[:20])
+        path.write_bytes(good)
+    assert w.cli("check") == 0
+    png.unlink()  # latest.js names an image that is gone
+    assert w.cli("check") == 1
+
+
+def test_check_knows_the_owner_of_the_nowcast_receipts(panel_site):
+    w = panel_site
+    config = w.paths.results / "phase8/receipts_config.json"
+    config.parent.mkdir(parents=True, exist_ok=True)
+    config.write_text(json.dumps({"owner": "SomeoneElse"}))
+    assert w.cli("check") == 0
+    (w.site / "data/leak.txt").write_text("someoneelse")
+    assert w.cli("check") == 1
+
+
+def test_the_zip_carries_latest_24_hours_of_archive_and_6_hours_of_images(panel_site, tmp_path):
+    w = panel_site
+    (w.site / "data/nowcast/sat/notes.png").write_bytes(PNG)
+    out, again = tmp_path / "p.zip", tmp_path / "q.zip"
+    assert w.cli("zip", "--out", str(out)) == 0 and w.cli("zip", "--out", str(again)) == 0
+    assert out.read_bytes() == again.read_bytes()
+    clean = tmp_path / "clean"
+    with zipfile.ZipFile(out) as z:
+        assert z.testzip() is None
+        z.extractall(clean)
+    assert set(pc.tree(clean / "data/nowcast")) == {
+        "latest.js", "20270112/0820.js", "20270112/0920.js",
+        "sat/canarias-eumetview-20270112T0420.png", "sat/iberia_baleares-eumetview-20270112T0920.png"}
+    for path in sorted((clean / "data/nowcast").rglob("*.js")):
+        assert key(path)[0] == path.relative_to(clean / "data").with_suffix("").as_posix()
+    for entry in latest_of(clean)["images"]:
+        assert (clean / entry["file"]).is_file()
+
+
+def latest_of(folder):
+    return key(folder / "data/nowcast/latest.js")[1]

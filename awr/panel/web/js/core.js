@@ -17,14 +17,14 @@
   AWR.screens = AWR.screens || {};
   AWR.SCHEMA = 1;
 
-  const SCREENS = ['summary', 'airport', 'enroute', 'route', 'history', 'scoreboard', 'verification'];
+  const SCREENS = ['summary', 'nowcast', 'airport', 'enroute', 'route', 'history', 'scoreboard', 'verification'];
   const AIRPORTS = ['LEMD', 'LEMG', 'LEBL', 'LEPA', 'LEAL', 'GCLP', 'GCTS', 'GCXO', 'LEVC', 'LEZL', 'LEBB', 'LEIB'];
   const RISKS = ['wind', 'fog'];
   const LANGS = ['en', 'es'];
   const MAX_H = 72;
   const NBSP = ' ';
   const DEFAULTS = { screen: 'summary', ap: 'LEBL', risk: 'wind', h: 24, lang: 'en', day: null, model: 'default', cand: 0, pres: 0, map: 1 };
-  const HASH_KEYS = { s: 'screen', ap: 'ap', r: 'risk', h: 'h', l: 'lang', d: 'day', m: 'model', c: 'cand', p: 'pres', map: 'map' };
+  const HASH_KEYS = { s: 'screen', ap: 'ap', r: 'risk', h: 'h', l: 'lang', d: 'day', m: 'model', c: 'cand', p: 'pres', map: 'map', nh: 'at' }; // ``nh``: the hour chosen on the 0-6 h screen (no default: it follows the clock)
   // long names that people type are accepted too: ``#lang=es&tab=route`` is ``#l=es&s=route`` (the page writes the short ones)
   const HASH_ALIASES = { lang: 'l', tab: 's', screen: 's', airport: 'ap', risk: 'r', hour: 'h', day: 'd', model: 'm', compare: 'm' };
   const THRESHOLDS = { greenBelow: 0.1, redFrom: 0.4, zoneGreenBelow: 0.05, zoneRedFrom: 0.25 };
@@ -64,6 +64,7 @@
       else if (name === 'h') st.h = clampInt(v, 0, MAX_H, DEFAULTS.h);
       else if (name === 'lang' && LANGS.includes(v)) st.lang = v;
       else if (name === 'day' && /^\d{8}$/.test(v)) st.day = v;
+      else if (name === 'at') { if (/^\d{8}T\d{4}$/.test(v)) st.at = v; }
       else if (name === 'model') st.model = 'default'; // older links with m=A0, m=C, m=new or f=<cell>: ignored (f is no key any more); the probability shown is always the one of the default model
       else if (name === 'cand' || name === 'pres' || name === 'map') st[name] = v === '1' ? 1 : 0;
     }
@@ -985,7 +986,10 @@
     AWR.errors.push(String(what));
     if (document.body) document.body.setAttribute('data-errors', String(AWR.errors.length));
   };
-  window.addEventListener('error', (ev) => noteError(ev.target && ev.target.src ? 'load ' + ev.target.src : ev.message), true);
+  window.addEventListener('error', (ev) => {
+    if (ev.target && ev.target.getAttribute && ev.target.getAttribute('data-optional')) return; // a file that may well not be there (0-6 h)
+    noteError(ev.target && ev.target.src ? 'load ' + ev.target.src : ev.message);
+  }, true);
   window.addEventListener('unhandledrejection', (ev) => noteError(ev.reason && ev.reason.message || ev.reason));
 
   // ----------------------------------------------------------------- boot

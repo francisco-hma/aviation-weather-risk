@@ -59,6 +59,7 @@ RESULT_FILES = (
     r"phase7/test/summary\.json",
     r"phase7/g0/event_assignment\.csv",
     r"phase7/(test_opened|test_reservations_annulled|frozen_choices|prospective_windows|receipts_config)\.json",
+    r"phase8/receipts_config\.json",  # only for the privacy scan: the owner must not appear in the site
     r"phase7/panel/(served|evidence|cells)\.json",
     r"phase[1-6]/summary\.json",
     r"phase[1-6]/frozen_choices\.json",
