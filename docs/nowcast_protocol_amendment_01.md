@@ -27,9 +27,12 @@ grid of satellite slots of section 4.4 follows from `LAT_SAT` = 20 min.
 
 - The G0 annex states exactly these two values. A fit with any other value is refused; the doubled latencies of the
   descriptive stress (section 4.6) are the only other values used, and only there.
-- Both loggers keep running until G0. The G0 annex reports what they measured and over how many days; for every slot
-  and report due since each logger started it counts, separately, those on time, those confirmed later than the fixed
-  value, and those undetermined at the cut (not polled, or not yet resolved). These figures change no value.
+- Both loggers keep running until G0. The G0 annex reports what they measured and over how many days, counting
+  separately those on time, those confirmed later than the fixed value, and those undetermined at the cut. For the
+  satellite the denominator is the grid of slots due since the logger started (undetermined: not polled, or not yet
+  resolved). For METAR it is the non-COR reports observed by the captures (undetermined: observed without a computable
+  latency), with the coverage of captures run against captures scheduled published beside it. These figures change no
+  value.
 - Causality is unchanged. Live, a report counts only if its `receiptTime` is ≤ `t_cut`, and a pair only if it was
   published by `t_cut` and fully downloaded before t0 (section 4.2); a late pair gives `sat_missing` and no older
   pair is used (section 4.4). A fixed value that turned out too small would cost missing inputs live, never
@@ -61,7 +64,9 @@ change made after the data it judges can be seen (section 19).
 
 The rehearsal of the live pipeline (task T12b, plan 7.3) lasts **24 consecutive hours** instead of 7 days. Its content
 and its pass criteria are unchanged. It is passed only by 24 consecutive hours that meet all of them; after a fix, the
-24 hours start again. The real-data parity check of section 4.6, and any other check defined over the days of the
-rehearsal, is computed over those emissions, with the same thresholds. **Stated limitation:** a failure that appears
+24 hours start again. The real-data parity check of section 4.7, and any other check defined over the days of the
+rehearsal, is computed over those emissions, with the same thresholds. The 24 hours are those of the emissions: G3
+also waits for the verification of the daily index that takes in any stamp of those emissions arriving after the index
+before it (section 15.2), and for the parity of that same stretch. **Stated limitation:** a failure that appears
 only after more than a day is not seen before the window; the window's rules for lost emissions and usable blocks
 apply to it.
