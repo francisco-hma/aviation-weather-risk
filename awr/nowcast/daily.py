@@ -17,6 +17,8 @@ from awr.nowcast.tramo import utc
 
 DAILY_START = pd.Timestamp("2020-10-15", tz="UTC")
 PROB_FLOOR = 1 / 164
+FRAME_COLUMNS = {"wind": ["icao", "init_time", "valid_time", "lead_h"], "fog": ["icao", "run", "night"]}
+PRED_COLUMNS = ["rid", "year", "p"]
 
 
 def interpolate_logit(bracket: DailyBracket, valid: pd.Timestamp) -> float:
@@ -62,25 +64,24 @@ def wind_a0(site: str, data_dir: Path = DATA_DIR, allowlist: Path = ALLOWLIST) -
     path = data_dir / rel
     probability = f"p_pool_cor_{spec.event_id}"
     cols = ["init_time", "valid_time", "lead_h", probability]
-    data = DailySources(data_dir, allowlist).read(rel, cols) if legacy else pd.read_parquet(path, columns=cols)
+    data = DailySources(data_dir, allowlist).read(rel, cols)
     data = data.rename(columns={probability: "p"}).assign(icao=site)
     upper = TEST_END if legacy else TEST_START
     data = data.loc[(data["init_time"] >= DAILY_START) & (data["init_time"] < upper)]
     return _with_provenance(data, path, data_dir, "wind", "A0", data["init_time"], projection=True)
 
 
-def rolling_b(risk: str, data_dir: Path = DATA_DIR) -> pd.DataFrame:
+def rolling_b(risk: str, data_dir: Path = DATA_DIR, allowlist: Path = ALLOWLIST) -> pd.DataFrame:
     """Join the phase 7 rolling-origin predictions to their original case identities."""
     if risk not in ("wind", "fog"):
         raise ValueError(f"unknown risk {risk!r}")
     candidate = "V5" if risk == "wind" else "N7"
-    folder = data_dir / "phase7/m3"
-    path = folder / f"pred_{risk}_{candidate}.parquet"
-    frame_path = folder / f"frame_{risk}.parquet"
+    sources = DailySources(data_dir, allowlist)
+    rel = f"phase7/m3/pred_{risk}_{candidate}.parquet"
+    path = data_dir / rel
     labels = {"run": "init_time", "night": "valid_time"}
-    cols = ["icao", "init_time", "valid_time", "lead_h"] if risk == "wind" else ["icao", "run", "night"]
-    keys = pd.read_parquet(frame_path, columns=cols).rename(columns=labels)
-    pred = pd.read_parquet(path, columns=["rid", "year", "p"])
+    keys = sources.read(f"phase7/m3/frame_{risk}.parquet", FRAME_COLUMNS[risk]).rename(columns=labels)
+    pred = sources.read(rel, PRED_COLUMNS)
     joined = pred.join(keys, on="rid", validate="one_to_one")
     if joined["init_time"].isna().any() or not joined["init_time"].dt.year.eq(joined["year"]).all():
         raise ValueError(f"{candidate}: rolling origin does not match the case keys")

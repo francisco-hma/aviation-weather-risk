@@ -34,20 +34,28 @@ TEST_PREDICTIONS = "results/phase7/test/test_predictions.parquet"  # in the repo
 
 
 def daily_columns() -> dict[str, frozenset[str]]:
-    """Daily sources that hold 2025+ observations, with the only columns (keys and probabilities) to read."""
+    """Every daily source, with the only columns (case keys and probabilities) that may be read from it.
+
+    Some hold observations (2025+ in the published test and the phase 1 verification files).
+    """
     columns = {
         TEST_PREDICTIONS: frozenset(
             ("hazard", "icao", "event", "init_time", "valid_time", "lead_h", "night", "p_A0", "p_B")
         )
     }
-    for site in PROSPECTIVE_ONLY:
+    for site in PHASE7_AIRPORTS:
         probability = f"p_pool_cor_{wind_event(site).event_id}"
-        columns[f"phase1/verif_{site}.parquet"] = frozenset(("init_time", "valid_time", "lead_h", probability))
+        rel = f"phase1/verif_{site}" if site in PROSPECTIVE_ONLY else f"phase7/a0/predictions_wind_{site}"
+        columns[f"{rel}.parquet"] = frozenset(("init_time", "valid_time", "lead_h", probability))
+    for risk, candidate in (("wind", "V5"), ("fog", "N7")):
+        columns[f"phase7/m3/pred_{risk}_{candidate}.parquet"] = frozenset(("rid", "year", "p"))
+    columns["phase7/m3/frame_wind.parquet"] = frozenset(("icao", "init_time", "valid_time", "lead_h"))
+    columns["phase7/m3/frame_fog.parquet"] = frozenset(("icao", "run", "night"))
     return columns
 
 
 class DailySources:
-    """Pinned files with observations: no column outside :func:`daily_columns` is ever parsed."""
+    """Pinned daily files: digest checked first, and no column outside :func:`daily_columns` is parsed."""
 
     def __init__(self, data_dir: Path = DATA_DIR, allowlist: Path = ALLOWLIST, repo: Path = REPO):
         self.data_dir, self.repo = Path(data_dir), Path(repo)
