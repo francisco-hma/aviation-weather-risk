@@ -107,9 +107,56 @@ def test_becmg_keeps_the_elements_it_does_not_state():
     assert fog("TAF LEBB 120800Z 1209/1315 00000KT 0300 BECMG 1209/1210 36005KT") == [1.0] * 6
 
 
-def test_an_overlay_adds_nothing_for_an_element_it_does_not_state():
-    raw = "TAF LEBB 120800Z 1209/1315 00000KT 0300 FM120930 00000KT 9999 TEMPO 1209/1315 BKN010"
-    assert fog(raw) == [0.0] * 6  # the fog before the FM lasts 10 min of lead 1 and the TEMPO does not revive it
+# no state of lead 1, (09:20, 10:20], lasts 30 min
+THREE = ("TAF LEBB 120800Z 1209/1315 00000KT 0300 FM120940 00000KT 0300 FM121000 00000KT 0300 "
+         "FM121020 00000KT 9999")
+
+
+def test_an_overlay_inherits_at_each_instant_what_it_does_not_state():
+    assert fog(THREE, leads=[1]) == [0.0]
+    assert fog(f"{THREE} TEMPO 1209/1315 BKN010", leads=[1]) == [0.5]
+    assert fog(f"{THREE} PROB40 TEMPO 1209/1315 BKN010", leads=[1]) == [0.4]
+    assert fog(f"{THREE} TEMPO 1209/1315 9999", leads=[1]) == [0.0]  # it states its own visibility
+
+
+def test_the_inherited_state_crosses_fm_and_becmg():
+    clouds = "TEMPO 1209/1315 BKN010"
+    fm = "TAF LEBB 120800Z 1209/1315 00000KT 0300 FM120930 00000KT 9999"
+    assert fog(f"{fm} {clouds}") == [0.5, 0.0, 0.0, 0.0, 0.0, 0.0]  # 10 min of the fog before the FM
+    onset = f"{CLEAR} BECMG 1210/1212 0300"
+    assert (fog(onset, leads=[1]), fog(f"{onset} {clouds}", leads=[1])) == ([0.0], [0.5])
+    clearing = "TAF LEBB 120800Z 1209/1315 00000KT 0300 BECMG 1209/1210 9999"
+    text = body(entry(f"{clearing} {clouds}"))  # (09:50, 10:50]: the old state lasts until 10:00
+    assert probabilities(text, t0=T0 + HALF, leads=[1, 2])[0] == [0.5, 0.0]
+
+
+def test_only_the_instants_of_the_overlap_are_inherited():
+    raw = "TAF LEBB 120800Z 1209/1315 00000KT 0300 FM121000 00000KT 9999 TEMPO 1210/1215 BKN010"
+    assert probabilities(body(entry(raw)), t0=T0 + HALF, leads=[1])[0] == [0.0]  # the fog ended before the TEMPO
+
+
+def test_an_overlay_of_visibility_inherits_the_wind():
+    raw = ("TAF LEBB 120800Z 1209/1315 VRB45KT 9999 FM120940 VRB45KT 9999 FM121000 VRB45KT 9999 "
+           "FM121020 00000KT 9999 TEMPO 1209/1315 4000")
+    assert probabilities(body(entry(raw)), risk="wind", leads=[1])[0] == [0.5]
+
+
+@pytest.mark.parametrize("tempo", [0.3, 0.7])
+def test_the_tempo_weight_moves_only_the_cases_whose_maximum_comes_from_a_tempo(tempo):
+    cases = {  # text: (sealed, with the other TEMPO weight)
+        f"{CLEAR} TEMPO 1209/1315 0300": (0.5, tempo),
+        f"{THREE} TEMPO 1209/1315 BKN010": (0.5, tempo),
+        f"{CLEAR} PROB30 TEMPO 1209/1315 0300": (0.3, 0.3),
+        f"{CLEAR} PROB40 1209/1315 0300": (0.4, 0.4),
+        f"{CLEAR} PROB40 1209/1315 0300 TEMPO 1209/1315 0300": (0.5, max(0.4, tempo)),
+        "TAF LEBB 120800Z 1209/1315 00000KT 0300 TEMPO 1209/1315 0200": (1.0, 1.0),
+        CLEAR: (0.0, 0.0),
+    }
+    keys = {"wind": [], "fog": [["LEBB", 1]]}
+    for raw, (sealed, other) in cases.items():
+        text = body(entry(raw))
+        assert taf.probabilities(text, keys, T0)[0]["fog", "LEBB", 1] == sealed, raw
+        assert taf.probabilities(text, keys, T0, tempo=tempo)[0]["fog", "LEBB", 1] == other, raw
 
 
 def test_hour_24_and_the_change_of_month():
@@ -148,6 +195,15 @@ def test_a_bulletin_issued_after_the_cut_is_never_read():
         assert probabilities(body(late)) == ([None] * 6, "not_issued")
     on_the_cut = entry("TAF AMD LEBB 120912Z 1209/1315 00000KT 9999", issued="2027-01-12T09:12:00Z")
     assert probabilities(body(old, on_the_cut))[0] == [0.0] * 6
+
+
+@pytest.mark.parametrize("raw", ["TAF AMD LEBB", "TAF COR LEBB 1209", "", None])
+def test_a_report_issued_after_the_cut_is_discarded_before_its_text_is_read(raw):
+    older = entry("TAF LEBB 120800Z 1209/1315 00000KT 0300")
+    late = entry(raw, issued="2027-01-12T09:13:00Z")
+    for text in (body(older, late), body(late, older)):
+        assert probabilities(text) == ([1.0] * 6, "used")
+    assert probabilities(body(late)) == ([None] * 6, "not_issued")
 
 
 @pytest.mark.parametrize(("raw", "status"), [
@@ -230,3 +286,39 @@ def test_a_broken_taf_never_loses_the_emission(tmp_path, monkeypatch):
     clock.now = at(T0 + HALF)
     assert live.run_once(emit).status == "emitted"
     assert manifest(tmp_path, T0 + HALF)["taf_reports"]["LEBB"]["status"] == "unreadable"
+
+
+def test_a_text_that_cannot_be_hashed_leaves_only_that_airport_without_taf(tmp_path):
+    def surrogate(now):
+        rows = json.loads(capture(now))
+        for row in rows:
+            if row["icaoId"] == "LEBL":
+                row["rawTAF"] += " \ud800"
+        return json.dumps(rows).encode()  # escaped: the response itself is valid UTF-8
+
+    clock = Clock(at(T0))
+    emit, _ = emitter(tmp_path, clock, sources=Sources(clock, taf=surrogate))
+    live.run_once(emit)
+    clock.now = at(T0 + HALF)
+    result = live.run_once(emit)
+    assert result.status == "emitted", result.cause
+    doc = manifest(tmp_path, T0 + HALF)
+    assert doc["taf_reports"]["LEBL"]["status"] == "unreadable"
+    fog_rows = {r["icao"]: r["p"] for r in doc["predictions"] if r["event"] == "v800" and r["lead"] == 1}
+    assert fog_rows["LEBL"]["TAF"] is None and fog_rows["LEBL"]["N"] is not None
+    assert {p["TAF"] for icao, p in fog_rows.items() if icao != "LEBL"} == {0.4}
+
+
+def test_a_failure_in_judging_one_bulletin_stays_at_its_airport(monkeypatch):
+    judge = taf._meets
+
+    def broken(*args):
+        if "LEBB" in args:
+            raise RuntimeError("boom")
+        return judge(*args)
+
+    monkeypatch.setattr(taf, "_meets", broken)
+    keys = {"wind": [], "fog": [["LEBB", 1], ["LEMD", 1]]}
+    values, reports = taf.probabilities(capture(None).decode(), keys, T0)
+    assert values == {("fog", "LEBB", 1): None, ("fog", "LEMD", 1): 0.4}
+    assert reports["LEBB"]["status"] == "unreadable" and reports["LEMD"]["status"] == "used"

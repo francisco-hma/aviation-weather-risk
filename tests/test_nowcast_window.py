@@ -434,6 +434,35 @@ def test_inputs_that_no_index_lists_are_not_used_even_with_the_right_hash(w):
     assert {c["receipt"] for c in cases} == {"inputs_not_sealed"} and all(np.isnan(c["state"]) for c in cases)
 
 
+def test_the_audit_compares_the_taf_only_where_the_manifest_declares_it(w):
+    _, _, snapshot = w.receipts()
+    slot = live.slot_key(SLOTS[1])  # it used the capture of day 0
+    relative = live._relative("manifest", slot)
+
+    def sealed_as(change):
+        doc = json.loads(snapshot.read(relative))
+        assert doc["taf_used"] and any(r["p"].get("TAF") is not None for r in doc["predictions"])
+        change(doc)
+        data = live._bytes(doc)
+        (snapshot.root / relative).write_bytes(data)
+        return window.rerun(replace(snapshot, batch=snapshot.batch | {relative: live._sha(data)}), slot, Taf())
+
+    original = (snapshot.root / relative).read_bytes()
+
+    def before_t17(doc):
+        del doc["taf_reports"]
+        for row in doc["predictions"]:
+            row["p"].pop("TAF", None)
+
+    def altered(doc):
+        row = next(r for r in doc["predictions"] if r["p"].get("TAF") is not None)
+        row["p"]["TAF"] += 0.25
+
+    assert sealed_as(before_t17) is None
+    (snapshot.root / relative).write_bytes(original)
+    assert sealed_as(altered).startswith("difference")
+
+
 def test_a_broken_chain_is_refused(w):
     (w.repo / name(AFTER_INDEX).replace("manifest", "missed").replace("0520", "0450")).unlink()
     with pytest.raises(OpeningRefused, match="chain is broken"):

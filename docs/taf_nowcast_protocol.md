@@ -16,11 +16,13 @@ decoder reads them. No observation was paired with any TAF and no rule or number
    retrieval time is in [`t_cut` - 35 min, `t_cut`]. Otherwise no airport has a TAF.
 2. **Only `rawTAF` is decoded.** The API field `issueTime` gives the month and year of the days in the text. The
    decoded fields of the API are never read.
-3. **Causal:** a report counts only if both `issueTime` and the `DDHHMMZ` of its text are at or before `t_cut`.
+3. **Causal:** an entry whose `issueTime` is after `t_cut` is discarded first, without reading its text. Of the rest, a
+   report counts only if the `DDHHMMZ` of its text is also at or before `t_cut`.
 4. **One report per airport:** among those, the latest issue time (the later of the two). Equal times: AMD or COR
    before the plain one, then the later in the response.
 5. **No fallback.** If that report is NIL, CNL or unreadable (section 4), the airport has no TAF: an older report is
-   never used in its place. A report of the airport whose issue time cannot be read also leaves it without a TAF.
+   never used in its place. A report of the airport whose issue time cannot be read also leaves it without a TAF, unless
+   its `issueTime` already discarded it (rule 3).
 6. **Coverage of a case:** the whole label window (t0 + k - 1 h, t0 + k] must lie inside the validity written in the
    text (as in E-7). Otherwise the case has no TAF, also when a new TAF has been issued before its validity starts.
 
@@ -41,10 +43,12 @@ and V1500 have none.
   - A state holds until the next `FM`, until the `b` of the next `BECMG`, or to the end of the validity.
 - **Overlays:** `TEMPO a/b` (weight **0.5**), `PROB30 a/b` and `PROB30 TEMPO a/b` (**0.3**), `PROB40 a/b` and
   `PROB40 TEMPO a/b` (**0.4**), in force during [a, b).
-  - An overlay is judged only on the element of the event that it states. What it does not state is already judged,
-    with weight 1, through the prevailing states.
+  - As in E-7 section 3, the elements an overlay does not state are inherited from the prevailing state at each instant.
+    The group counts if it is in force at least 30 min of the window and its resulting state meets the event at some
+    instant of that overlap.
 - **A group counts** for a case if it is in force **at least 30 min** of the 1 h window. Each group is measured on its
-  own; the times of two states are not added.
+  own; the times of two states are not added. (An overlay may meet the event through an inherited state that lasts
+  less than 30 min.)
 - **p_TAF** = the largest weight among the groups that count and meet the event; 0 if none. A maximum, never a union.
 
 ## 3. The events, on the TAF
@@ -64,7 +68,8 @@ and V1500 have none.
 - **Unreadable** (no TAF for that airport): a header that is not `TAF [AMD|COR] <this airport> DDHHMMZ`; a validity or
   period that is missing, empty or outside the validity; `FM` or `BECMG` out of order; two winds or two visibilities in
   one group; an initial or `FM` group without wind or visibility; any other form of wind or visibility (`/////KT`,
-  `KMH`, `SM`); `INTER`, or a probability other than 30 or 40.
+  `KMH`, `SM`); `INTER`, or a probability other than 30 or 40; a text that is not valid Unicode, or any other failure in
+  reading or judging that bulletin.
 
 ## 5. The two contrasts
 
@@ -75,6 +80,8 @@ and V1500 have none.
 - If fog is declared descriptive before day 0 (P5), `TAF.fog` is descriptive with p = 1. If N\* is P for a hazard, the
   contrast compares P with the TAF.
 - Coverage is published by contrast and lead. Opened once, with the rest of the window; never before.
+
+Descriptive, outside BH and without a p-value (E-7 §3): the same two contrasts with TEMPO = 0.3 and TEMPO = 0.7 (PROB weights unchanged), computed at the opening from the sealed texts of the manifests. The manifest seals only TEMPO = 0.5.
 
 ## 6. Limitations (published with the result)
 

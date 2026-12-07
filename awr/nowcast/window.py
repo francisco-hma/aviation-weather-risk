@@ -660,6 +660,8 @@ def rerun(snapshot: Snapshot, slot: str, artifact) -> str | None:
                 for r in rows for series, p in r["p"].items() if p is not None}
 
     sealed, found = values(manifest["predictions"]), values(again)
+    if not any("TAF" in r["p"] for r in manifest["predictions"]):  # sealed before the series existed (rehearsal)
+        found = {key: p for key, p in found.items() if key[-1] != "TAF"}
     if set(sealed) != set(found):
         return "different series or cases"
     worst = max((abs(sealed[k] - found[k]) for k in sealed), default=0.0)

@@ -2,7 +2,8 @@
 
 Input: the body of the AWC capture chosen by the emission (retrieved up to ``t_cut``).  Only ``rawTAF`` is decoded,
 and ``issueTime`` anchors its month.  A report issued after ``t_cut`` is never read.  The probability is the largest
-weight among the groups in force at least :data:`MIN_IN_FORCE` of the window whose state meets the event.  It is a
+weight among the groups in force at least :data:`MIN_IN_FORCE` of the window whose state meets the event; a TEMPO or
+PROB group inherits, at each instant, what it does not state from the prevailing state (E-7 section 3).  It is a
 rival of the prospective window: nothing is fitted or chosen with it.
 """
 from __future__ import annotations
@@ -21,7 +22,8 @@ from awr.custody import PHASE7_AIRPORTS
 from awr.nowcast.labels import wind_event
 from awr.nowcast.tramo import Case, utc
 
-WEIGHTS = {"TEMPO": 0.5, "PROB30": 0.3, "PROB40": 0.4}  # initial, FM and BECMG: 1
+TEMPO_WEIGHT = 0.5  # the sealed one; 0.3 and 0.7 are descriptive, at the opening
+PROB_WEIGHTS = {"PROB30": 0.3, "PROB40": 0.4}  # initial, FM and BECMG: 1
 MIN_IN_FORCE = pd.Timedelta(minutes=30)
 MPS_TO_KT = 1.943844  # as awr.nowcast.metar_text
 _WIND = re.compile(r"(\d{3}|VRB)P?(\d{2,3})(?:GP?(\d{2,3}))?(KT|MPS)")
@@ -106,8 +108,8 @@ def _split(tokens: list[str]) -> list[tuple[str, str | None, list[str]]]:
     return groups
 
 
-def _decode(raw: str, icao: str, issued_at: pd.Timestamp) -> tuple:
-    """``(status, issue time of the text, validity, groups)``; status is used, nil or cnl."""
+def _decode(raw: str, icao: str, issued_at: pd.Timestamp, tempo: float = TEMPO_WEIGHT) -> tuple:
+    """``(status, issue time of the text, validity, (prevailing states, overlays))``; status is used, nil or cnl."""
     tokens = raw.upper().replace("=", " ").split()
     if not tokens or tokens.pop(0) != "TAF":
         raise _Unreadable("not a TAF")
@@ -118,7 +120,7 @@ def _decode(raw: str, icao: str, issued_at: pd.Timestamp) -> tuple:
     issued = _near(issued_at, *_ISSUED.fullmatch(tokens[1]).groups())
     rest = tokens[2:]
     if "NIL" in rest or "CNL" in rest:
-        return ("nil" if "NIL" in rest else "cnl"), issued, None, []
+        return ("nil" if "NIL" in rest else "cnl"), issued, None, ([], [])
     validity = _PERIOD.fullmatch(rest[0])
     if not validity:
         raise _Unreadable("validity")
@@ -139,7 +141,8 @@ def _decode(raw: str, icao: str, issued_at: pd.Timestamp) -> tuple:
     for kind, when, words in _split(rest[1:]):
         wind, visibility = _elements(words)
         if kind in ("TEMPO", "PROB30", "PROB40"):
-            overlays.append(_Group(*period(when), WEIGHTS[kind], wind, visibility))
+            weight = tempo if kind == "TEMPO" else PROB_WEIGHTS[kind]
+            overlays.append(_Group(*period(when), weight, wind, visibility))
             continue
         if kind == "BECMG":
             start, end = period(when)  # the old state holds until b, the new one from a
@@ -155,38 +158,48 @@ def _decode(raw: str, icao: str, issued_at: pd.Timestamp) -> tuple:
             raise _Unreadable(f"{kind} out of order")
         prevailing = [g if g.end <= end else _Group(g.start, end, g.weight, g.wind, g.visibility) for g in prevailing]
         prevailing.append(_Group(start, last, 1.0, wind, visibility))
-    return "used", issued, (first, last), prevailing + overlays
+    return "used", issued, (first, last), (prevailing, overlays)
 
 
 def _meets(group: _Group, risk: str, icao: str) -> bool:
     if risk == "fog":
-        return group.visibility is not None and group.visibility < fog.V_THRESH["v800"]
-    if group.wind is None:
-        return False
+        return group.visibility < fog.V_THRESH["v800"]
     spec = wind_event(icao)
     direction, mean, gust = group.wind
     speed = mean if spec.use_mean_speed else gust
     return bool(crosswind_spain.indicator(spec, speed, direction, bool(np.isnan(direction))) == 1)
 
 
-def _probability(validity: tuple, groups: list[_Group], risk: str, icao: str, case: Case) -> float | None:
+def _probability(validity: tuple, groups: tuple, risk: str, icao: str, case: Case) -> float | None:
     """None if the window is not wholly inside the validity."""
     if not (validity[0] <= case.start and case.valid <= validity[1]):
         return None
-    return max((g.weight for g in groups
-                if min(g.end, case.valid) - max(g.start, case.start) >= MIN_IN_FORCE and _meets(g, risk, icao)),
-               default=0.0)
+    prevailing, overlays = groups
+    element = "visibility" if risk == "fog" else "wind"
+    found = [0.0]
+    for group in (*prevailing, *overlays):
+        start, end = max(group.start, case.start), min(group.end, case.valid)
+        if end - start < MIN_IN_FORCE:
+            continue
+        # what an overlay does not state is that of the states prevailing at some instant of its overlap
+        states = [group] if getattr(group, element) is not None else [
+            p for p in prevailing if min(p.end, end) > max(p.start, start)]
+        if any(_meets(state, risk, icao) for state in states):
+            found.append(group.weight)
+    return max(found)
 
 
-def _choose(entries: list[tuple[int, dict]], icao: str, cutoff: pd.Timestamp) -> tuple[dict, tuple | None]:
-    """The record and the decoded report of one airport: the last one issued up to ``t_cut``.  Equal issue times: AMD or
-    COR before the plain one, then the later in the response.  A NIL, CNL or unreadable one is never replaced by an
-    older report."""
+def _choose(entries: list[tuple[int, dict]], icao: str, cutoff: pd.Timestamp, tempo: float) -> tuple[dict, tuple | None]:
+    """The record and the decoded report of one airport: the last one issued up to ``t_cut``.  An ``issueTime`` after
+    ``t_cut`` discards the entry unread.  Equal issue times: AMD or COR before the plain one, then the later in the
+    response.  A NIL, CNL or unreadable one is never replaced by an older report."""
     known = []
     for position, entry in entries:
-        raw = entry.get("rawTAF")
         try:
             field = utc(entry["issueTime"])
+            if field > cutoff:
+                continue
+            raw = entry["rawTAF"]
             head = raw.upper().split()[:6]
             stamp = next(match for match in map(_ISSUED.fullmatch, head) if match)
             issued = max(field, _near(field, *stamp.groups()))
@@ -198,16 +211,17 @@ def _choose(entries: list[tuple[int, dict]], icao: str, cutoff: pd.Timestamp) ->
     if not known:
         return {"status": "not_issued" if entries else "absent", "issued": None, "sha256": None}, None
     (issued, _, _), raw, field = max(known, key=lambda item: item[0])
-    record = {"status": "unreadable", "issued": issued.strftime("%Y-%m-%dT%H:%M:%SZ"),
-              "sha256": hashlib.sha256(raw.encode()).hexdigest()}
+    record = {"status": "unreadable", "issued": issued.strftime("%Y-%m-%dT%H:%M:%SZ"), "sha256": None}
     try:
-        status, _, validity, groups = _decode(raw, icao, field)
+        record["sha256"] = hashlib.sha256(raw.encode()).hexdigest()  # fails on a lone surrogate
+        status, _, validity, groups = _decode(raw, icao, field, tempo)
     except Exception:  # noqa: BLE001 - the TAF is a rival, never a reason to lose the emission
         return record, None
     return record | {"status": status}, (validity, groups) if status == "used" else None
 
 
-def probabilities(body: str | None, keys: Mapping[str, list], t0) -> tuple[dict, dict]:
+def probabilities(body: str | None, keys: Mapping[str, list], t0,
+                  tempo: float = TEMPO_WEIGHT) -> tuple[dict, dict]:
     """``({(risk, airport, lead): p or None}, {airport: {status, issued, sha256 of the text}})`` for the candidate keys
     of the emission of ``t0``; the events are the headline ones (wind of the airport and V800)."""
     empty = {"status": "no_capture", "issued": None, "sha256": None}
@@ -224,16 +238,17 @@ def probabilities(body: str | None, keys: Mapping[str, list], t0) -> tuple[dict,
         else:
             empty = empty | {"status": "absent"}
     cutoff = Case(t0, 1).cutoff
-    values, records = {}, {}
-    decoded = {}
+    values = {(risk, icao, lead): None for risk, pairs in keys.items() for icao, lead in pairs}
+    records = {}
     for icao in PHASE7_AIRPORTS:
-        if icao in entries:
-            records[icao], decoded[icao] = _choose(entries[icao], icao, cutoff)
-        else:
+        if icao not in entries:
             records[icao] = dict(empty)
-    for risk, pairs in keys.items():
-        for icao, lead in pairs:
-            found = decoded.get(icao)
-            values[risk, icao, lead] = None if found is None else _probability(
-                *found, risk, icao, Case(t0, lead))
+            continue
+        try:  # whatever fails in one bulletin stays at its airport
+            records[icao], found = _choose(entries[icao], icao, cutoff, tempo)
+            if found is not None:
+                values.update({(risk, icao, lead): _probability(*found, risk, icao, Case(t0, lead))
+                               for risk, pairs in keys.items() for site, lead in pairs if site == icao})
+        except Exception:  # noqa: BLE001 - the TAF is a rival, never a reason to lose the emission
+            records[icao] = {"status": "unreadable", "issued": None, "sha256": None}
     return values, records
