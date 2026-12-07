@@ -4,7 +4,7 @@
 Default: ``--check-inputs`` checks the development inputs (path, schema footer, SHA-256 against its pin) without
 reading any row into a table.  ``--fit`` builds and writes the tables and maps under ``results/phase8/refs/``; it
 refuses to run, before reading or writing anything, unless the pre-registration and its amendment A1 each carry a
-verified DigiCert stamp and the G0 annex states the latencies of A1.1 (``LAT_METAR`` 10, ``LAT_SAT`` 20).
+verified DigiCert stamp and the G0 annex is complete, with the latencies of A1.1 (``LAT_METAR`` 10, ``LAT_SAT`` 20).
 """
 from __future__ import annotations
 
@@ -24,13 +24,15 @@ from awr.nowcast import refs
 from awr.nowcast.asof import LAT_METAR, LAT_SAT
 from awr.nowcast.custody import ALLOWLIST, REPO, RESULTS, DailySources, DevelopmentMetar, daily_columns
 from awr.nowcast.fog_a0 import OUTPUT as FOG_A0_OUTPUT
-from awr.nowcast.tramo import TRAIN_START
+from awr.nowcast.sat_latency import SCAN
+from awr.nowcast.tramo import TRAIN_START, utc
 
 OUT = RESULTS / "refs"
 PROTOCOL = REPO / "docs/nowcast_protocol.md"
 AMENDMENT = REPO / "docs/nowcast_protocol_amendment_01.md"
 RECEIPTS_CONFIG = RESULTS / "receipts_config.json"  # pins the TSA chains and both sealed manifests
-G0_ANNEX = RESULTS / "g0/annex.json"  # {"LAT_METAR_min": 10, "LAT_SAT_min": 20, ...}
+G0_ANNEX = RESULTS / "g0/annex.json"  # the dated annex of G0; see lat_metar_from_annex
+SATELLITE_BRANCHES = ("mac", "mixed", "kaggle", "none")  # protocol 17
 REQUIRED_TSA = "digicert"  # amendment A1.2: one verified stamp suffices before G0
 OPTIONAL_TSA = "freetsa"  # added late when the authority answers; verified if present
 FOG_A0_RECORD = RESULTS / "g0/fog_a0.json"
@@ -106,15 +108,55 @@ def check_seal(protocol: Path = PROTOCOL, config: Path = RECEIPTS_CONFIG, repo: 
     return digest
 
 
+def _need(holds: bool, what: str) -> None:
+    if not holds:
+        raise Refused(f"the G0 annex is not complete: {what}")
+
+
+def _is_time(value) -> bool:
+    try:
+        return isinstance(value, str) and not pd.isna(utc(value))
+    except ValueError:
+        return False
+
+
+def _check_counts(logs, name: str, total: str, others: tuple[str, ...] = ()) -> None:
+    counts = logs.get(name) if isinstance(logs, dict) else None
+    _need(isinstance(counts, dict), f"latency_logs.{name}")
+    for key in ("days", total, "on_time", "late", "undetermined", *others):
+        value = counts.get(key)
+        _need(type(value) is int and value >= 0, f"latency_logs.{name}.{key}")
+    _need(counts["on_time"] + counts["late"] + counts["undetermined"] == counts[total],
+          f"latency_logs.{name}: on_time + late + undetermined is not {total}")
+
+
 def lat_metar_from_annex(annex: Path = G0_ANNEX) -> pd.Timedelta:
-    """``LAT_METAR`` of the G0 annex, which has to state exactly the two values of amendment A1.1."""
+    """``LAT_METAR``, only from a complete G0 annex.
+
+    Required: ``closed_utc`` (the date G0 closed); ``LAT_METAR_min`` and ``LAT_SAT_min``, exactly the values of
+    amendment A1.1; ``satellite_branch`` (protocol 17); ``slot_grid`` (protocol 4.4: ``scan_end_anchor``, one scan
+    end of the grid, and ``step_min``); and ``latency_logs`` with the counts of A1.1, as printed by
+    ``scripts/phase8_latency_counts.py``.
+    """
     if not Path(annex).is_file():
         raise Refused(f"no G0 annex at {annex}")
     stated = json.loads(Path(annex).read_text())
+    _need(isinstance(stated, dict), "not a JSON object")
+    _need(_is_time(stated.get("closed_utc")), "closed_utc")
     for key, fixed in (("LAT_METAR_min", LAT_METAR), ("LAT_SAT_min", LAT_SAT)):
         value = stated.get(key)
         if type(value) is not int or pd.Timedelta(minutes=value) != fixed:
             raise Refused(f"{key} of the G0 annex is {value!r}; amendment A1.1 fixes {fixed.seconds // 60}")
+    _need(stated.get("satellite_branch") in SATELLITE_BRANCHES, f"satellite_branch, one of {SATELLITE_BRANCHES}")
+    grid = stated.get("slot_grid")
+    _need(isinstance(grid, dict) and grid.get("step_min") == 30, "slot_grid.step_min, 30")
+    _need(_is_time(grid.get("scan_end_anchor")), "slot_grid.scan_end_anchor")
+    nominal = utc(grid["scan_end_anchor"]) - SCAN
+    _need(nominal == nominal.floor("30min"), "slot_grid.scan_end_anchor is not a scan end of an HH:00 / HH:30 slot")
+    logs = stated.get("latency_logs")
+    _check_counts(logs, "metar", "reports", ("captures_run", "captures_scheduled"))
+    _check_counts(logs, "satellite", "due")
+    _need(logs["metar"]["captures_scheduled"] > 0, "latency_logs.metar.captures_scheduled")
     return LAT_METAR
 
 
@@ -177,7 +219,8 @@ def fit(lat_metar: pd.Timedelta, protocol_sha256: str, out: Path = OUT) -> None:
         refs.write_refs(refs.build_refs(labels, cases, None, cut, lat_metar, maps=maps[cut], extra=extra), out)
 
 
-def main(argv=None, verify: Callable | None = None, run_fit: Callable = fit) -> None:
+def main(argv=None, verify: Callable | None = None, run_fit: Callable = fit, amendment: Path | None = None) -> None:
+    """``amendment`` is for tests only: from the command line the one of the tree is always the one checked."""
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check-inputs", action="store_true", help="schemas and pins only (default)")
@@ -186,11 +229,10 @@ def main(argv=None, verify: Callable | None = None, run_fit: Callable = fit) -> 
     parser.add_argument("--receipts-repo", type=Path, default=None, help="default: local_path of the configuration")
     parser.add_argument("--protocol", type=Path, default=PROTOCOL)
     parser.add_argument("--g0-annex", type=Path, default=G0_ANNEX)
-    parser.add_argument("--amendment", type=Path, default=AMENDMENT)
     args = parser.parse_args(argv)
     if args.fit:
         digest = check_seal(args.protocol, args.receipts_config, args.receipts_repo, verify,  # before anything is
-                            args.amendment)                                                  # read or written
+                            amendment or AMENDMENT)                                          # read or written
         lat = lat_metar_from_annex(args.g0_annex)
         run_fit(lat, digest)
         return

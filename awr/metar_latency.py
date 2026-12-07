@@ -38,6 +38,7 @@ API_URL = "https://aviationweather.gov/api/data/metar"
 USER_AGENT = "metar-latency-client/1.0"
 PARAMS = {"ids": ",".join(AIRPORTS), "format": "json", "hours": 2}
 TIMEOUT_S = 30
+CAPTURE_EVERY_S = 600  # StartInterval of scripts/launchd/com.francisco.awr-metar-latency.plist
 SCHEMA = "awr-metar-latency-v1"
 LAT_METAR_MIN = 10  # amendment A1.1; the same value as asof.LAT_METAR
 
@@ -163,3 +164,30 @@ def report(root: Path) -> dict:
         "by_airport": {a: stats([lat(r, "receipt_time") for r in rows if r["icao"] == a]) for a in AIRPORTS},
     }
     return out
+
+
+def annex_counts(root: Path, cut: datetime) -> dict:
+    """The METAR counts of the G0 annex (amendment A1.1), from what was logged up to ``cut``.
+
+    ``reports``: non-COR reports observed by the captures, one per airport, observation time and type, at its first
+    receipt.  ``on_time`` / ``late``: received within / after LAT_METAR; ``undetermined``: no computable latency.
+    ``captures_run`` are the successful ones, ``captures_scheduled`` one every 10 min since the first run.
+    """
+    received: dict[tuple, list[float]] = {}
+    for path in sorted(root.glob("????-??-??.jsonl")):
+        for r in _read(path):
+            if r["cor"] or _parse_time(r["first_seen"]) > cut:
+                continue
+            latencies = received.setdefault((r["icao"], r["obs_time"], r["metar_type"]), [])
+            if r["receipt_time"]:
+                latencies.append((_parse_time(r["receipt_time"]) - _parse_time(r["obs_time"])).total_seconds() / 60)
+    first = [min(x) for x in received.values() if x]
+    runs = [r for r in _read(root / "runs.jsonl") if _parse_time(r["at"]) <= cut]
+    started = min((_parse_time(r["at"]) for r in runs), default=None)
+    return {
+        "days": len({obs[:10] for _, obs, _ in received}), "reports": len(received),
+        "on_time": sum(x <= LAT_METAR_MIN for x in first), "late": sum(x > LAT_METAR_MIN for x in first),
+        "undetermined": len(received) - len(first),
+        "captures_run": sum(r["status"] == "ok" for r in runs),
+        "captures_scheduled": 0 if started is None else int((cut - started).total_seconds() // CAPTURE_EVERY_S) + 1,
+    }

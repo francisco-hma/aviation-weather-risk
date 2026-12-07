@@ -444,3 +444,37 @@ def report(root: Path, now: datetime | None = None) -> dict:
                                  "upper_bounds": round(high, 2) if math.isfinite(high) else None},
         "lat_sat_min": LAT_SAT_MIN,
     }
+
+
+def annex_counts(root: Path, cut: datetime) -> dict:
+    """The satellite counts of the G0 annex (amendment A1.1), from what was logged up to ``cut``.
+
+    ``due``: every 15 min slot of the logger, from the first one still open when it started to the last one whose scan
+    end + LAT_SAT is at or before ``cut``.  ``on_time``: both products seen within LAT_SAT of the scan end; ``late``:
+    one was asked for after that and was not there; ``undetermined``: the rest (not polled, or not yet resolved).
+    """
+    counts = dict.fromkeys(("on_time", "late", "undetermined"), 0)
+    days: set[str] = set()
+    started = _started_at(root)
+    if started is not None and started <= cut:
+        rows = {(r["slot"], r["product"]): r for r in slot_rows(root)}
+        try:
+            misses = json.loads((root / "state.json").read_text()).get("misses", {})
+        except (FileNotFoundError, json.JSONDecodeError):
+            misses = {}
+        slot = floor_slot(started - POLL_TO - timedelta(microseconds=1)) + SLOT
+        while scan_end(slot) + timedelta(minutes=LAT_SAT_MIN) <= cut:
+            limit = scan_end(slot) + timedelta(minutes=LAT_SAT_MIN)
+            seen, missed = [], []
+            for product in PRODUCTS:
+                row = rows.get((iso(slot), product), {})
+                first = row.get("first_seen")
+                seen.append(row.get("status") == "ok" and bool(first) and parse(first) <= limit)
+                asked = (row.get("prior_miss_at"), row.get("looked_until"), misses.get(f"{iso(slot)}|{product}"))
+                missed.append(any(t and limit < parse(t) <= cut for t in asked))
+            kind = "on_time" if all(seen) else "late" if any(missed) else "undetermined"
+            counts[kind] += 1
+            if kind != "undetermined":
+                days.add(f"{slot:%Y-%m-%d}")
+            slot += SLOT
+    return {"days": len(days), "due": sum(counts.values()), **counts}

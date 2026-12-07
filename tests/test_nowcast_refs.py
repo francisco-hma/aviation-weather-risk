@@ -706,6 +706,16 @@ def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _annex():
+    """A closed G0 annex with every field the official fit requires."""
+    return {"closed_utc": "2026-12-20T12:00:00Z", "LAT_METAR_min": 10, "LAT_SAT_min": 20, "satellite_branch": "mac",
+            "slot_grid": {"scan_end_anchor": "2020-10-15T00:12:30Z", "step_min": 30},
+            "latency_logs": {
+                "metar": {"days": 6, "reports": 10, "on_time": 8, "late": 1, "undetermined": 1,
+                          "captures_run": 700, "captures_scheduled": 720},
+                "satellite": {"days": 6, "due": 10, "on_time": 7, "late": 0, "undetermined": 3}}}
+
+
 def _receipts(tmp_path):
     """A synthetic receipts repository and configuration laid out as the real ones."""
     repo = tmp_path / "receipts"
@@ -739,7 +749,7 @@ def _receipts(tmp_path):
     config_path = tmp_path / "receipts_config.json"
     config_path.write_text(json.dumps(config))
     annex = tmp_path / "annex.json"
-    annex.write_text(json.dumps({"LAT_METAR_min": 10, "LAT_SAT_min": 20}))
+    annex.write_text(json.dumps(_annex()))
     return protocol, config_path, repo, annex, (_sha(manifest_bytes), _sha(a1_bytes))
 
 
@@ -758,9 +768,9 @@ def _verifier(sealed, trusted=(b"dc-ca", b"ft-ca"), bad=()):
 
 def _run(script, protocol, config, annex, verify):
     calls = []
-    script.main(["--fit", "--protocol", str(protocol), "--receipts-config", str(config), "--g0-annex", str(annex),
-                 "--amendment", str(protocol.parent / "nowcast_protocol_amendment_01.md")],
-                verify=verify, run_fit=lambda lat, digest: calls.append((lat, digest)))
+    script.main(["--fit", "--protocol", str(protocol), "--receipts-config", str(config), "--g0-annex", str(annex)],
+                verify=verify, run_fit=lambda lat, digest: calls.append((lat, digest)),
+                amendment=protocol.parent / "nowcast_protocol_amendment_01.md")
     return calls
 
 
@@ -865,8 +875,91 @@ def test_fit_refuses_before_reading_anything(tmp_path, damage):
     if damage == "no_annex":
         annex.unlink()
     if damage in _LATENCIES:
-        values = dict(zip(("LAT_METAR_min", "LAT_SAT_min"), _LATENCIES[damage]))
-        annex.write_text(json.dumps({k: v for k, v in values.items() if v is not None}))
+        stated = _annex()
+        for key, value in zip(("LAT_METAR_min", "LAT_SAT_min"), _LATENCIES[damage]):
+            stated[key] = value
+            if value is None:
+                del stated[key]
+        annex.write_text(json.dumps(stated))
     verify, _ = _verifier(sealed, trusted, bad)
     with pytest.raises(SystemExit):
         _run(script, protocol, config, annex, verify)
+
+
+def test_fit_always_checks_the_amendment_of_the_tree(tmp_path, monkeypatch):
+    """A sealed copy elsewhere does not vouch for an altered docs/nowcast_protocol_amendment_01.md."""
+    script = _script()
+    protocol, config, repo, annex, sealed = _receipts(tmp_path)
+    copy = protocol.parent / "nowcast_protocol_amendment_01.md"  # byte for byte the sealed one
+    tree = tmp_path / "tree_amendment.md"
+    tree.write_text("edited after the seal\n")
+    monkeypatch.setattr(script, "AMENDMENT", tree)
+    argv = ["--fit", "--protocol", str(protocol), "--receipts-config", str(config), "--g0-annex", str(annex)]
+    verify, _ = _verifier(sealed)
+    calls = []
+    for extra in ([], ["--amendment", str(copy)]):
+        with pytest.raises(SystemExit):
+            script.main([*argv, *extra], verify=verify, run_fit=lambda *args: calls.append(args))
+    assert not calls
+    tree.write_bytes(copy.read_bytes())
+    script.main(argv, verify=verify, run_fit=lambda *args: calls.append(args))
+    assert len(calls) == 1
+
+
+def test_two_latencies_are_not_a_closed_g0_annex(tmp_path):
+    script = _script()
+    protocol, config, repo, annex, sealed = _receipts(tmp_path)
+    annex.write_text(json.dumps({"LAT_METAR_min": 10, "LAT_SAT_min": 20}))
+    verify, _ = _verifier(sealed)
+    with pytest.raises(SystemExit, match="closed_utc"):
+        _run(script, protocol, config, annex, verify)
+
+
+@pytest.mark.parametrize("branch", ["mac", "mixed", "kaggle", "none"])
+def test_every_branch_of_section_17_can_close_g0(tmp_path, branch):
+    annex = tmp_path / "annex.json"
+    annex.write_text(json.dumps(_annex() | {"satellite_branch": branch}))
+    assert _script().lat_metar_from_annex(annex) == pd.Timedelta(minutes=10)
+
+
+_FIELDS_OF_ANNEX = [
+    ("closed_utc",), ("satellite_branch",), ("slot_grid",), ("slot_grid", "scan_end_anchor"),
+    ("slot_grid", "step_min"), ("latency_logs",), ("latency_logs", "metar"), ("latency_logs", "satellite"),
+    *(("latency_logs", "metar", k) for k in ("days", "reports", "on_time", "late", "undetermined", "captures_run",
+                                             "captures_scheduled")),
+    *(("latency_logs", "satellite", k) for k in ("days", "due", "on_time", "late", "undetermined")),
+]
+
+
+def _changed(path, value=None):
+    stated = _annex()
+    *parents, last = path
+    node = stated
+    for key in parents:
+        node = node[key]
+    if value is None:
+        del node[last]
+    else:
+        node[last] = value
+    return stated
+
+
+@pytest.mark.parametrize("stated", [
+    *(_changed(path) for path in _FIELDS_OF_ANNEX),
+    _changed(("closed_utc",), "pending"),
+    _changed(("satellite_branch",), "undecided"),
+    _changed(("slot_grid", "step_min"), 15),
+    _changed(("slot_grid", "scan_end_anchor"), "2020-10-15T00:12:00Z"),
+    _changed(("latency_logs", "metar", "on_time"), -1),
+    _changed(("latency_logs", "metar", "late"), "1"),
+    _changed(("latency_logs", "metar", "reports"), 11),  # the three counts do not add up to the denominator
+    _changed(("latency_logs", "satellite", "undetermined"), 2),
+    _changed(("latency_logs", "metar", "captures_scheduled"), 0),
+    [],
+])
+def test_an_incomplete_or_inconsistent_g0_annex_is_refused(tmp_path, stated):
+    annex = tmp_path / "annex.json"
+    annex.write_text(json.dumps(stated))
+    script = _script()
+    with pytest.raises(script.Refused):
+        script.lat_metar_from_annex(annex)

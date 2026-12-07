@@ -14,7 +14,7 @@ Not to be run on real data before G0.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import numpy as np
 import pandas as pd
@@ -24,6 +24,7 @@ from awr.nowcast import features, sat_extract
 from awr.nowcast.asof import SatellitePair
 from awr.nowcast.sat_latency import SCAN, iso, parse
 from awr.nowcast.satellite import CLM_CLOUD
+from awr.nowcast.tramo import utc
 
 FEATURES = ("clm_px", "cloud_frac_r1", "cloud_frac_r3", "low_frac_r1", "low_frac_r3", "cth_min_r1")
 TRENDS_MIN = (30, 60)
@@ -81,8 +82,20 @@ def features_at(records: Mapping[str, dict], slot: str, elevations: Mapping[str,
     return now
 
 
-def _time(value: str | None) -> pd.Timestamp | None:
-    return None if value is None else pd.Timestamp(value)
+def _times(meta: dict) -> tuple[pd.Timestamp | None, ...]:
+    """Publication of CLM and CTH and the download time, None where the record has no entry (the archive).  An entry
+    that is there and is not a time raises."""
+    def time(holder, key):
+        if key not in holder:
+            return None
+        if not isinstance(holder[key], (str, datetime)):
+            raise TypeError(f"{key} is not a time")
+        return utc(holder[key])
+
+    published = meta.get("published_at", {})
+    if not isinstance(published, Mapping):
+        raise TypeError("published_at is not a mapping")
+    return time(published, "CLM"), time(published, "CTH"), time(meta, "downloaded_at")
 
 
 class CropSource:
@@ -90,7 +103,8 @@ class CropSource:
 
     A slot's scan ends ``sat_latency.SCAN`` after its nominal time, so the slot calendar of the reader has to be
     anchored there.  Live, each record's ``meta`` also holds ``published_at`` (``{"CLM": time, "CTH": time}``) and
-    ``downloaded_at``; without them the live reader takes the pair as unavailable.
+    ``downloaded_at``; without them the live reader takes the pair as unavailable.  A pair with an entry that is not a
+    time is left out altogether, so one bad record never loses the emission.
     """
 
     def __init__(self, records: Mapping[str, dict], elevations: Mapping[str, float]):
@@ -107,10 +121,12 @@ class CropSource:
             if record is None:
                 continue
             meta = record["meta"]
-            published = meta.get("published_at", {})
+            try:
+                times = _times(meta)
+            except (TypeError, ValueError):  # unreadable: this pair is unavailable, the others are not touched
+                continue
             out.append(SatellitePair(
-                end, record if "CLM" in meta["present"] else None, record if "CTH" in meta["present"] else None,
-                _time(published.get("CLM")), _time(published.get("CTH")), _time(meta.get("downloaded_at")),
+                end, record if "CLM" in meta["present"] else None, record if "CTH" in meta["present"] else None, *times,
             ))
         return out
 

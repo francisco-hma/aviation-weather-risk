@@ -191,3 +191,31 @@ def test_the_development_source_reads_only_the_development_crops(monkeypatch):
     assert asked == ["dev"]
     pair = source.pairs("LEMD", [utc("2024-06-12 05:42:30Z")])[0]
     assert source.features("LEMD", pair, None, None)["cth_min_r1"] == 1000.0
+
+
+_BAD_TIMES = {
+    "downloaded_nat": ("downloaded_at", "NaT"), "downloaded_null": ("downloaded_at", None),
+    "downloaded_text": ("downloaded_at", "soon"), "downloaded_number": ("downloaded_at", 5),
+    "published_null": ("published_at", None), "published_list": ("published_at", ["CLM", "CTH"]),
+    "product_null": ("published_at", {"CLM": None, "CTH": "2024-06-12T05:00:00Z"}),
+    "product_text": ("published_at", {"CLM": "2024-06-12T04:00:00Z", "CTH": "2024-13-40"}),
+}
+
+
+@pytest.mark.parametrize("bad", _BAD_TIMES)
+@pytest.mark.parametrize("slot", [EXPECTED, MINUS30, MINUS60])
+def test_an_unreadable_time_only_makes_that_pair_unavailable(slot, bad):
+    key, value = _BAD_TIMES[bad]
+    records = crops(live=True)
+    records[slot]["meta"][key] = value
+    got, certificate = emit(records, live=True)  # the emission goes on
+    whole, _ = emit(crops(live=True), live=True)
+    if slot == EXPECTED:
+        assert got["sat_missing"] == 1 and certificate["sat_slot_end"] is None
+        assert all(np.isnan(v) for k, v in got.items() if k != "sat_missing")
+    else:
+        lost = "d30_" if slot == MINUS30 else "d60_"
+        assert got["sat_missing"] == 0
+        assert all(np.isnan(v) for k, v in got.items() if k.startswith(lost))
+        same({k: v for k, v in got.items() if not k.startswith(lost)},
+             {k: v for k, v in whole.items() if not k.startswith(lost)})
