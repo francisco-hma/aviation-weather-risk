@@ -351,7 +351,7 @@ def test_the_emitter_batch_has_no_history_so_rung_d_refuses_it(ladder_run, table
     _, out, _, _ = ladder_run
     model = joblib.load(out / "ladder/main_wind_d/models.joblib")  # published by this run
     row = pd.read_parquet(tables["LEMD"]).iloc[100]
-    document = {"t0": str(row["t0"]), "daily": [], "airports": {
+    document = {"schema": live.INPUTS_SCHEMA, "t0": str(row["t0"]), "daily": [], "airports": {
         site: {"usable": {"wind": site == "LEMD", "fog": False}, "reports": [],
                "features": {name: float(row[name]) for name in ft.FEATURE_COLUMNS}} for site in PHASE7_AIRPORTS}}
     with pytest.raises(gru.MissingHistory, match="11 earlier"):
