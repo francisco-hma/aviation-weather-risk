@@ -2,12 +2,16 @@
 
 **Version:** `phase8-nowcast-protocol-v1 (2026-12-07)`. Written from plan v2 of phase 8
 (`awr-notes/fase8-plan-v2.md`, outside the repo, dated 2026-12-02 and approved at G1 on 2026-12-07) and from its dated
-amendments of 2026-12-07 (`awr-notes/fase8-enmiendas.md`: G1, E8-1, E8-2, the T4 fact on D_B coverage, and E8-3, which settles twelve gaps of
-the plan before this file was sealed; rulings marked "E8-3" below). Section
+amendments of 2026-12-07 (`awr-notes/fase8-enmiendas.md`: G1, E8-1, E8-2, the T4 fact on D_B coverage, and E8-3, whose numbered items settle the gaps of the plan
+found before this file was sealed, together with the author's answer on the satellite branch; rulings marked "E8-3"
+below). Section
 numbers in brackets ("plan 2.5") point to plan v2.
 
-**Status:** pre-registration. Written **before G0 and before any model of phase 8 is fitted**. No feature table,
-reference table, mapping or model of phase 8 exists yet. Nothing of phase 8 has read a label of 2025-01-01 or later.
+**Status:** pre-registration. Written **before G0 and before any model of phase 8 is fitted**. No model, reference
+table or mapping of phase 8 has been fitted on real data. Nothing of phase 8 has read a label of 2025-01-01 or later.
+Before sealing, development-only G0 measurements existed (≤ 2024 METAR counts, satellite pilot, daily series, AWC-IEM
+parity, causal fog A0). The counting rule of section 3.2 and the satellite branch rows of section 17 were written after
+them; no label of 2025 or later and no phase-8 fit was involved (E8-3).
 
 **Sealing.** This file and the approved plan are time-stamped with the two RFC 3161 authorities of section 15.2
 (freetsa.org and DigiCert) and pushed to the private receipts repository `awr-receipts-nowcast` **before G0, that is,
@@ -45,11 +49,25 @@ this file is not edited to hold them. Any other change is a dated amendment made
 - **A case** = (airport, t0, k). It exists if its label exists **and** the emission has at least one usable METAR in
   the 2 h before `t_cut`.
 - **Candidate keys and scored cases (E8-3).** The second condition is known at `t_cut`; the first is not. An
-  emission therefore seals every **candidate key**: each (airport, t0, k) whose emission has a usable METAR in the 2 h
-  before `t_cut` (and, at LEBL in wind, whose t_k is in the local window). The sealed keys are never changed. At the
+  emission therefore seals every **candidate key**: each (airport, t0, k) whose emission has a usable METAR observed in
+  [`t_cut` - 2 h, `t_cut`] (and, in wind, at every airport whose effective event has a local window, whose t_k is in
+  it; section 2.3). The sealed keys are never changed. At the
   opening the blind counter joins them with the labels; a candidate key without a label (fewer than 2 reports, or
   fewer than 2 with visibility) is excluded and counted by reason, airport and lead. The same rule holds in the
   archive.
+- **Usable report, per hazard (E8-3).** A usable METAR is a report that is not a COR, is available at `t_cut` by the
+  rule of section 4.2, and carries the magnitude of the hazard: in wind, a decodable direction (or VRB) and speed, so
+  that `crosswind_spain.report_indicator` gives a value; in fog, a decodable prevailing visibility (`vis_m`). The same
+  definition serves the candidate keys, the state of P (section 7) and the inputs of N\*. A candidate key without a
+  state is not a case: it is excluded and counted by reason, airport and lead, never kept with P absent.
+- **The state (E8-3).** The state of a case is computed from the usable reports of the hazard observed in
+  [`t_cut` - 2 h, `t_cut`] (the interval of the candidate key, both ends closed), ordered by observation time; at most
+  one report per observation time (section 2.5). State = 1 if either of the two most recent of them has the event; if
+  the interval holds only one, the state is that report's. Reports observed before `t_cut` - 2 h never count, so the
+  state does not depend on the history kept. Example (`LAT_METAR` = 10 min, `t_cut` = 10:12): usable reports at 10:00
+  (no event), 09:30 (no event) and 08:00 (event). The interval is [08:12, 10:12]; 10:00 is available (10:10 ≤ 10:12)
+  and 09:30 too, so the state is 0; the 08:00 report is outside and ignored. With only 10:00 inside, the state is 0 from
+  that report alone. The same state serves P, P0, S10 and the state features of N\*.
 - **Base table:** one row per (airport, t0) with all the features and the labels of the 6 leads in columns. Features are
   common to the leads and are not copied.
 
@@ -63,8 +81,10 @@ this file is not edited to hold them. Any other change is a dated amendment made
 - **Effective event** of each airport (E3 at LEMD and LEMG), computed **per report** with
   `awr.crosswind_spain.report_indicator`.
 - The label is 1 if any report in (t_k - 1 h, t_k] gives 1. At least **2 reports** are required in the window.
-- **LEBL (local window):** the case exists only if t_k falls in [07:00, 23:00) local time
-  (`crosswind_spain.in_local_window`). All reports of the window count, even if some fall outside the local window.
+- **Local window (E8-3):** at every airport whose effective event has a local window (today LEBL, and LEMD with
+  E3; the window comes from the event definition of phase 7), the case exists only if t_k falls in [07:00, 23:00)
+  local time (`crosswind_spain.in_local_window` with the airport's event). All reports of the window count, even if
+  some fall outside the local window.
 - **Secondary 3 h (S5):** the 3 h window of phase 7, leads 3 to 6 h only.
 
 ### 2.4 Fog labels (plan 3.3)
@@ -76,16 +96,20 @@ this file is not edited to hold them. Any other change is a dated amendment made
 
 ### 2.5 METAR versions, duplicates, COR and SPECI (plan 2.1)
 
-- **Key of a report:** (station, observation time, type METAR/SPECI, COR yes/no, SHA-256 of the text).
+- **Key of a report:** (station, observation time, type METAR/SPECI, COR yes/no, SHA-256 of the text). The IEM text
+  does not keep the METAR/SPECI prefix, so in the archive the type is "unknown"; AWC gives it live (E8-3).
 - **Predictors:** **every COR is excluded**, in the archive and live. If at an observation time there is only a COR,
-  that observation does not exist as an input. SPECI enter like any report.
-- **Labels:** per (station, observation time, type) the **last** version (a COR replaces the original). Exact
-  duplicates are counted once.
+  that observation does not exist as an input. SPECI enter like any report. **One report per observation time
+  (E8-3):** when two non-COR reports share an observation time, exactly one enters as a predictor: the last received
+  (live, by `receiptTime`) or the last archive row (IEM), whatever its METAR/SPECI type.
+- **Labels:** per (station, observation time) the **last** version (a COR replaces the original), the same grouping in
+  both sources; the type is not used to group (E8-3). Exact duplicates are counted once.
 - **One reader from the raw text** (`awr/nowcast/metar_text.py`): wind, gust, variable wind, visibility, present
   weather, clouds, T, Td and QNH are decoded from the text (`metar` in IEM, `rawOb` in AWC). It reuses
   `fog.parse_reports` and the semantics of `crosswind_spain` for wind and visibility. **The decoded columns of either
   source are not used.**
-- G0 publishes the number of COR, SPECI and duplicates in development.
+- G0 publishes the number of COR and duplicates in development; the number of SPECI is published as "not
+  identifiable in IEM".
 
 ## 3. Periods, one cut and minimum sample
 
@@ -107,6 +131,19 @@ this file is not edited to hold them. Any other change is a dated amendment made
   to 3 years old".
 - **Membership and purge:** a case belongs to a period if t0, `t_cut`, t_k and the end of its window all fall in it.
   Otherwise it is **purged on both sides of the cut**. In S5 the rule applies to the 3 h window.
+- **What feeds the references of a cut (E8-3).** None of these rules uses `LAT_METAR`, which governs the inputs only
+  (section 4.2).
+  - **C** counts **labels**: each distinct label window (airport, t_k) once, whatever the emissions that share it,
+    if t_k (the end of the window) lies in the years of C and before the cut: [cut - 5 years, cut) in wind,
+    [2012-01-01, cut) in fog.
+  - **P and D** count **pairs** (emission t0, lead k) with their label: a pair enters only if t0, `t_cut`, t_k and the
+    end of the window all lie in the fit interval of that reference and before the cut (P: the years of C; D: the fit
+    years of section 7), with its input available by section 4.5 for D.
+  - Example, cut 2025-01-01: t0 = 2024-12-31 22:50, k = 1, t_k = 23:50: the label enters C and the pair enters P and
+    D. Same t0, k = 2, t_k = 2025-01-01 00:50: the label is not in C and the pair is in neither P nor D of that cut;
+    the case is purged from the test too (its t0 is before 2025). Start of the interval, wind, cut 2023-01-01:
+    t0 = 2017-12-31 23:50, k = 1, t_k = 2018-01-01 00:50: the label enters C (t_k in [2018-01-01, 2023-01-01)), but
+    the pair does not enter P (its t0 is outside).
 - **Single sensitivity:** the chosen rung refitted only with 2020-10 → 2024. It is one row of the fit inventory
   (section 8.4); it is not in the closed contrast list.
 
@@ -122,7 +159,8 @@ Adaptation of plan v4 §4.5 to the half-hour scale, declared as such. Per cell (
 
 - each labelled case is assigned by its t_k (the end of its window): wind to the UTC date of t_k; fog to the night
   [12 UTC of day D, 12 UTC of D + 1) that contains t_k; week to the 7-day block, anchored at the start of the period
-  (2024-01-01 in validation, 2025-01-01 in the test, day 0 in the window), that contains t_k;
+  (2024-01-01 in validation, 2025-01-01 in the test, the window anchor of section 15.4 in the window), that contains
+  t_k;
 - a unit counts if it has at least one labelled case; no further coverage is required;
 - the classes are exclusive: a unit is "with event" if any of its cases has the event, and "without event" only if
   none has;
@@ -139,6 +177,18 @@ it counts in week 1 (2025-01-08 → 2025-01-14, by t_k), on day 2025-01-08 in wi
 
 If any fails: **n/r** and p = 1. In contrasts with D, reportability is computed on the **paired intersection** of
 cases with D. Counted in G0 on training and validation only; never on the test before the opening.
+
+**Scope of the minimum (E8-3).**
+
+- It decides the reportability of each cell (airport x hazard) and of each per-airport seal.
+- An aggregated contrast (H1-H6 and every secondary except S6) uses the whole fixed population of section 13.1,
+  including airports whose cell is n/r. It is n/r only if it fails the minimum counted on its own eligible cases. Its
+  units are **airport x day** (airport x night, airport x week), and the counts are **summed over airports**: the
+  number of airport-days with event must be ≥ 20 and of airport-days without event ≥ 20, and likewise ≥ 10
+  airport-weeks with and ≥ 10 without; each unit is classed by the rule above (without event = no positive in that
+  airport and day). The **≥ 30 seven-day blocks** stay common calendar blocks (by t_k) with at least one eligible case.
+- S1 is counted per lead, on the cases of that lead.
+- S6 is a mean over the reportable airports, fixed before the bootstrap (as in phase 7).
 
 ## 4. Causal availability
 
@@ -169,14 +219,49 @@ Live, per report, the reader stores observation time, `receiptTime`, time of our
 appearance of each satellite slot, polled with `eumdac` every minute during the 10 min after the expected
 publication) and **frozen at G0, before any feature is built**. The values go to the G0 annex.
 
+**When a value can be frozen (E8-3).**
+
+- **Satellite.** The latency of a slot is the time of the first poll that saw it minus the end of its scan (section
+  4.4). A slot polled until the end of polling without being seen is checked in the archive 3 days later: if it is
+  **not there**, it is a **source gap**, excluded from both computations and reported; if it is there, it is **not
+  seen in time**, with a lower bound (last poll minus end of scan) and no upper bound. A slot never polled because of
+  our own gaps (logger not running) is **missing data**: it enters neither computation and is reported separately.
+  A day is **covered** when at least 50 % of its 96 slots were determined (polled, and either seen or found later in
+  the archive). The 99th percentile is computed twice over the determined slots of the covered days: **low**, with each
+  slot not seen in time at its lower bound, and **high**, with each of them as infinite. Let L(p) = max(20 min; p),
+  rounded up to 5 min.
+  - **Frozen as soon as** there are ≥ 7 covered days and L(low) = L(high); `LAT_SAT` = that value.
+  - **Fallback:** `LAT_SAT` = L(high) when the high percentile is finite; when it is infinite (more than 1 % of the
+    determined slots not seen in time), `LAT_SAT` = L(polling horizon), the largest latency the logger can observe,
+    and the share of slots not seen within it is published as a limitation. The larger value from the observed data
+    is taken; the satellite is never dropped for an indeterminate percentile.
+  - **G0 always closes (no endless wait), at the first of these moments:**
+    - ≥ 7 covered days and L(low) = L(high): freeze that value;
+    - 14 covered days reached with L(low) ≠ L(high): the fallback;
+    - **calendar day 28 after the logger starts (hard deadline):** with 7-13 covered days, L(low) = L(high) freezes
+      that value and L(low) ≠ L(high) takes the fallback; with fewer than 7 covered days the source is not available
+      and there is no satellite branch (said so).
+    Before day 28, with fewer than 14 covered days and no freeze, measuring continues. Every combination of covered
+    days, calendar day and equality therefore ends by day 28 at the latest.
+  - `LAT_SAT` is a condition only for enabling a satellite branch (section 17); G0 does not wait for it on the METAR
+    side. The live rule p95 ≤ 90 s per emission still applies.
+- **METAR.** The latency of a report is its AWC `receiptTime` minus its observation time, for every non-COR report seen
+  by the captures of the logger; a report seen at a later capture keeps its own `receiptTime`. Every seen report has
+  an exact value, so low and high coincide. A day is covered when at least 50 % of its 48 captures ran; captures
+  missed through our own gaps are missing data, reported separately. `LAT_METAR` can be frozen with **≥ 7 covered
+  days**: max(10 min; p99), rounded up to 5 min.
+
 ### 4.4 Time of a satellite slot
 
 - T3 fixes in writing which time field each product carries (start or end of scan), when Spain and the Canaries are
   actually scanned, and the publication delay **measured against the end of the scan**. The rule of 4.2 uses that
   time, not the nominal one.
 - A missing slot, or a pair with one of the two products missing, is absent (`sat_missing`).
-- **Slot used (E8-3):** the most recent complete CLM + CTH pair that meets the rule of 4.2. The trends `d30_*` and
-  `d60_*` are taken against the slots 30 and 60 min before that slot.
+- **Slot used (E8-3):** the pair of the **expected slot**, the most recent slot of the grid whose end of scan +
+  `LAT_SAT` ≤ `t_cut`. If that pair is absent or incomplete, or, live, not published by `t_cut` or not fully downloaded
+  before t0, then `sat_missing` = 1 and **no older pair is used** (the emission serves N\* without satellite, section
+  4.8). The trends `d30_*` and `d60_*` are measured from the expected slot against the slots 30 and 60 min before it,
+  and are absent if those slots are missing.
 - The grid of slots used per emission (two per hour, plan 2.2) follows from the rule of 4.2 with the frozen `LAT_SAT`
   and the emission times HH:12 / HH:42; it is written in the G0 annex.
 
@@ -229,7 +314,7 @@ publication) and **frozen at G0, before any feature is built**. The values go to
 |---|---|---|
 | 2025+ METAR of the 10 new airports | the physical custody of phase 7, **cited** by path and hash in `results/phase8/custody_manifest.json`; not copied | — |
 | 2025+ METAR of LEMD and LEMG | `$AWR_DATA_DIR/phase8/custody/metar/` (copy of the part ≥ 2025-01-01) | T1 |
-| Satellite features with t0 ≥ 2025-01-01 | `$AWR_DATA_DIR/phase8/custody/sat/` | T6b, directly |
+| Satellite features with t0 ≥ 2025-01-01 | `$AWR_DATA_DIR/phase8/custody/sat/` | T6b, directly on the Mac; in the all-in-Kaggle branch (section 17) the file arrives from Kaggle unopened and is written to custody (E8-3) |
 
 - The **daily probabilities of 2025+** (`results/phase7/test/test_predictions.parquet` and those of phases 1 and 2)
   are not labels and are already public: they are not in custody and are read as they are (T4).
@@ -255,6 +340,9 @@ publication) and **frozen at G0, before any feature is built**. The values go to
    emission, even with the scoreboard closed. It is unavoidable, because the METAR is an input. It is recorded as
    amendment E-4 was.
 7. Selection optimism of B in 2023-2024 (section 6.3).
+8. Before sealing, development-only G0 measurements existed (≤ 2024 METAR counts, satellite pilot, daily series,
+   AWC-IEM parity, causal fog A0). The counting rule of section 3.2 and the satellite branch rows of section 17 were
+   written after them; no label of 2025 or later and no phase-8 fit was involved (E8-3).
 
 ## 6. The daily model: input and rivals (plan 2.4)
 
@@ -293,16 +381,61 @@ respect to the fit but **not** with respect to the choice. It affects the D_B ma
 | Reference | Definition |
 |---|---|
 | **C**, climatology | Frequency of the 1 h event by airport x day of year x UTC hour of the end of the window, **smoothed with a moving window of ± 15 days and ± 1 h**. Wind: the 5 calendar years before the cut. Fog: from 2012-01-01 to the cut |
-| **P**, conditioned persistence ("two-state Markov chain") | Frequency of the event at lead k conditioned on the **state** (event in either of the two last reports available at `t_cut`). **Hierarchical back-off with a minimum of 30 pairs:** 1) airport x state x k x month x UTC hour of t0; 2) airport x state x k x season (DJF, MAM, JJA, SON) x day or night (night = solar elevation < 0° at the airport at t0; E8-3); 3) airport x state x k; 4) state x k, the 12 airports pooled; 5) C, only if level 4 does not reach 30. Same window of years as C. **No state** (no usable report): no case (section 2.1) |
+| **P**, conditioned persistence ("two-state Markov chain") | Frequency of the event at lead k conditioned on the **state** (event in either of the two last usable reports of the hazard available at `t_cut`; section 2.1). **Hierarchical back-off with a minimum of 30 pairs:** 1) airport x state x k x month x UTC hour of t0; 2) airport x state x k x season (DJF, MAM, JJA, SON) x day or night (night = solar elevation < 0° at the airport at t0; E8-3); 3) airport x state x k; 4) state x k, the 12 airports pooled; 5) C, only if level 4 does not reach 30. Same window of years as C. **No state** (no usable report): no case (section 2.1) |
 | P0 | The label is the state. Descriptive |
 | **D_B**, main rival | B at t_k, interpolated in logit between the two valid hours of its run that bracket t_k, clipped as in 6.1, and carried to the 1 h event. Wind: **logit D = a + b · logit(B) + airport intercept**. Fog: **logit D = a_h + b · logit(p_night)**, one intercept per hour of the night, only from 00 to 12 UTC. **The mapping is fitted only on out-of-sample predictions of B:** 2022 in the cut 2023, 2022-2023 in the cut 2024, 2022-2024 in the cut 2025 |
-| **D_A0**, secondary | The same with A0. Its fit years are those of causal A0 (section 6.2) |
+| **D_A0**, secondary | The same with A0. Its fit years are those of causal A0 (section 6.2). LEZL does not enter the fit of the fog D_A0 mapping, as for D_B; the mapping is applied to LEZL descriptively only (E8-3) |
 | Raw D (B and A0) | No change of event. Only in S5 |
 
 - **An absent D is an evaluation condition and is never filled.** There is no fallback from D to C: a case without D
   does not enter the contrasts with D.
 - **Tests:** year end; invariance to labels after the cut; with state = 1, P equals C only at level 5. G0 publishes how
   many cells each level resolves.
+
+**Rules of the references, fixed before any fit (E8-3).**
+
+- **Solar elevation.** One function, `solar_elevation(lat, lon, t)`, gives the elevation of the geometric centre of
+  the sun at the airport (its frozen coordinates) at the instant t, with the NOAA solar-position equations (declination
+  and equation of time from the fractional year), without atmospheric refraction. Night = elevation < 0°. The same
+  function serves level 2 of P (at the t0 of each case), S4 (at t_k) and the calendar features of section 9 (at t0 and
+  t_k). A cell is never classified by a representative day or hour.
+- **Back-off per case.** Level 1 does not nest in level 2 (one month x hour cell can hold t0 by day and by night).
+  The level is therefore resolved **per case**: level 1 if the case's level-1 cell has ≥ 30 pairs; otherwise the
+  case's own level-2 cell if it has ≥ 30; and so on to level 5. The counts of every level are stored. **G0 counts**
+  by unit = level-1 cell x day/night, where the resolving level is unique: the number of units resolved at each level,
+  and the number of cases resolved at each level.
+- **Calendar of the references.** Every calendar field of C and P is in UTC. Level 1 of P: month and hour of t0. Level 2: the season of the month
+  of t0 (DJF, MAM, JJA, SON). C: day of year and hour of the end of the window, t_k. 29 February counts as 28 February
+  (day of year on a 365-day calendar).
+- **Mapping estimator.** Every D_B and D_A0 mapping, in every cut, is fitted by **Firth's penalised logistic
+  regression**: maximise ℓ(β) + ½ log det I(β), with I(β) the Fisher information of the model (Jeffreys prior; no
+  tunable constant beyond the ½ of the definition). It gives finite coefficients even when an airport or an hour has
+  only one outcome, so D stays present there.
+- **Groups and identifiable parametrisation (E8-3).** A mapping is one fit per model (B or A0), hazard and cut. Its
+  groups are its intercepts, written in an identifiable form that is the same model as section 7:
+  - **wind:** one intercept per airport and one common slope, logit D = a_airport + b · logit(input) (the plan's
+    a + airport intercept without a separate a);
+  - **fog:** one intercept per UTC hour h of t_k, h = 00..11, and one common slope, logit D = a_h + b · logit(p_night);
+    there is no airport term.
+  - Only groups with at least one paired case in the fit interval enter the design; a group with none (an empty level)
+    is left out, and D is **absent** for that group. Before the fit the design matrix must have full column rank
+    (`numpy.linalg.matrix_rank` with its default tolerance); if it does not, the mapping is absent in that cut.
+  - **Fit:** Newton-Raphson on Firth's modified score U\*(β), starting from β = 0, at most 100 iterations. At each
+    iteration, **first** the convergence test: converged if max |U\*(β)| < 1e-8 or the full Newton step has
+    max |Δβ| < 1e-8 (so a design whose score is zero at the start converges at once). Otherwise the full step is tried
+    and halved while the penalised log-likelihood does not increase, at most 30 halvings. If the halvings are exhausted
+    with the score still outside the tolerance, or the 100 iterations end without convergence, the mapping is absent in
+    that cut and recorded.
+  - **A failure affects only its own mapping or group, never C, P or the other mappings of the cut.**
+- **Where D is present (E8-3).** A case has D if its own input (B or A0) exists at t_k by section 4.5 and the mapping
+  has every term the case uses. In wind this needs the airport's intercept, so D is present only at airports with
+  paired input in the fit years: D_B wind is absent at LEMD and LEMG everywhere (no B), and D_A0 wind is present there
+  (phase-1 A0). The fog mapping has no airport term, so it applies to any airport whose input exists at t_k (LEZL is
+  out of the fit and descriptive). LEMD and LEMG have no B fog in the fit years, the archive or the test, so they do
+  not enter the fit and D_B fog is absent there in the test; **in the window the common fog D_B mapping is applied to
+  the sealed live N7 candidate of LEMD and LEMG**, so D_B fog is present there, they enter H4 and their fog
+  N\* - D_B seals are computed (section 13.3). The G0 annex records this coverage per model, hazard, group, airport
+  and period.
 
 ## 8. Ladder (plan 5.2)
 
@@ -322,10 +455,12 @@ Kaggle: 2 hazards x 4 configurations x 3 seeds = 24 trainings, plus the final re
 ### 8.2 Masking in training
 
 In 15 % of the rows, chosen by 7-day blocks with seed 20261201, the daily features are set to absent. Likewise, in
-another independent 15 %, the satellite features. Both masks come from one generator
-`numpy.random.default_rng(20261201)`, drawn per 7-day block in a fixed order: first the daily mask, then the
-satellite mask (E8-3). The model thus sees absences like the IFS gap of 2024 or a lost
-slot live.
+another independent 15 %, the satellite features. The model thus sees absences like the IFS gap of 2024 or a lost
+slot live. **How (E8-3):** the blocks are calendar blocks of 7 days by date of t0, common to the 12 airports, anchored
+at 2012-01-01 and running to 2024-12-31 (n blocks). One generator `numpy.random.default_rng(20261201)` draws, in this
+order, `u_daily = rng.random(n)` and then `u_sat = rng.random(n)`; a block is masked for the daily features if
+`u_daily < 0.15` and for the satellite features if `u_sat < 0.15`. The same two vectors serve every cut and every
+model; each fit uses the rows of its own training interval.
 
 ### 8.3 Final refit
 
@@ -343,6 +478,14 @@ No internal validation. Boosting iterations and network epochs are fixed at the 
 
 **What is not in the inventory does not exist.**
 
+**How the secondary models are built (E8-3).** N\* without L2, N\*V1500, wind N\*3h and the sensitivity 2020-10 → 2024
+use the rung of N\* and the hyper-parameters it chose on 2023, with no new choice, and the same training procedure
+(masking of section 8.2 included). Their iterations or epochs follow the rule of section 8.3, from their own early
+stopping in the cut 2024. N\* without L2 drops only the satellite features and `sat_missing`. N\*V1500 uses the same
+features with the V1500 label. N\*3h uses the same features with the 3 h label and leads 3-6 only. If N\* is (e), each
+of them is the mean of its own (b), (c) and (d). If N\* is (a): N\* without L2 = P and S2 enters with p = 1
+("no aplica"); N\*V1500 = the P of V1500; and S5 enters with p = 1 ("no aplica": P is not defined for the 3 h event).
+
 ## 9. Features (plan 5.3, 2.2 and E8-2)
 
 G0 deliverable `results/phase8/g0/feature_matrix.csv`, columns `feature, source, field, transformation, window, from,
@@ -352,7 +495,7 @@ to, gaps, checked, note`. **No row with "no".**
 |---|---|
 | METAR, wind | g, mean speed, gust (or its absence), crosswind and tailwind per heading of the event, indicator in the last report and in the two last, variable wind; changes over 1, 2 and 3 h; hours since the last event; events in 6 h |
 | METAR, fog | log of `vis_m`, RVR present, FG, BR, DZ, RA, lowest BKN/OVC base, VV, T, Td, T - Td, QNH; changes over 1, 2 and 3 h; hours since visibility < 1 000 m |
-| Calendar | sine and cosine of local solar hour and of day of year; solar elevation at t0 and at t_k |
+| Calendar | sine and cosine of local solar hour and of day of year; solar elevation at t0 and at t_k (the single `solar_elevation` of section 7) |
 | Daily | logit of A0 at t_k (clipped), absent indicator |
 | Satellite | below, plus `sat_missing` |
 | Static | airport, elevation |
@@ -418,8 +561,8 @@ expected in crosswind.
 ### 12.2 Bootstrap and p-value (plan v4 §8.2)
 
 - `awr.significance` is imported unchanged.
-- 7-day blocks by date of t0, common to all airports. Anchors: 2024-01-01 in validation, 2025-01-01 in the test, day 0
-  in the window.
+- 7-day blocks by date of t0, common to all airports. Anchors: 2024-01-01 in validation, 2025-01-01 in the test, and
+  in the window 00:00 UTC of the date of day 0 (section 15.4).
 - 10 000 resamples, seed 20261201. Ties in both tails; p = 1 if undefined. Sensitivity with 14-day blocks.
 - **Reading:** "demostrado", "peor" or "no demostrado", as defined in plan v4 §8.2 and applied in phase 7
   (`docs/airports_protocol.md`, section 3). The interval is nominal.
@@ -428,7 +571,7 @@ expected in crosswind.
 
 ### 13.1 Population
 
-- Wind: the 12 airports (LEBL only in its local window).
+- Wind: the 12 airports (LEBL and LEMD only in their local window; section 2.3).
 - Fog: 11, **without LEZL**.
 - Weighting by cases; the 6 leads pooled.
 - In contrasts with D: the paired intersection of cases with D.
@@ -569,7 +712,10 @@ contribution of each airport to the Brier is always published.
 - **At the opening:** every stamp is verified; **every member of the batch** is verified against the blob of the commit of the index
   that lists it; a file listed in no index is not sealed evidence; the manifest chain is walked end to end; **reproduction audit:** the evaluator re-runs the artefact on 5 % of
   the emissions (chosen with seed 20261201) from their `inputs`; a difference > 1e-6 makes that emission
-  "reconstructed". **A reconstructed emission is not sealed evidence (E8-3):** its cases leave the confirmatory
+  "reconstructed". **Draw (E8-3):** the universe is the n emissions of the window whose manifest is in a verified
+  index and has at least one valid stamp, ordered by slot key; the sample is
+  `numpy.random.default_rng(20261201).choice(n, size=ceil(0.05 n), replace=False)`. If more than 5 % of the sampled
+  emissions are reconstructed, the whole window is declared "not reproducible" and becomes descriptive. **A reconstructed emission is not sealed evidence (E8-3):** its cases leave the confirmatory
   contrasts and do not count towards a usable block; they are reported descriptively, with their number.
 
 ### 15.3 Order: rehearsal, freeze, day 0
@@ -587,7 +733,15 @@ contribution of each airport to the Brier is always published.
 ### 15.4 Opening by calendar
 
 - **46 weeks, one opening, no extension.** Not before day 322 + 6 h + 3 days, and with the IEM archive complete.
-- **Usable block:** ≥ 100 sealed emissions of 336.
+  "Complete" (E8-3) means that the IEM download, made once after those 3 days, covers every UTC day up to the last
+  t_k of the window; a report still missing then is a missing label (section 2.1), never a reason to wait.
+- **Window, anchor and blocks (E8-3).** Anchor = 00:00 UTC of the date of the t0 of day 0. The window holds the
+  emissions with t0 from day 0 up to, not including, anchor + 322 days; block i (i = 0..45) is
+  [anchor + 7i days, anchor + 7(i + 1) days) by t0 (block 0 starts at day 0).
+- **Sealed emission (E8-3):** its manifest is in a verified index (section 15.2), it has at least one valid stamp,
+  and it is not reconstructed.
+- **Usable block:** ≥ 100 sealed emissions of 336. It decides only the reportability below (E8-3): the contrasts and
+  the bootstrap use every sealed, eligible case that is confirmatory by K7, in all 46 blocks.
 - **Reportable table:** meets section 3.2 on the sealed and eligible cases, and has ≥ 30 usable blocks of 46.
   Otherwise descriptive.
 - **Families:** the principal H1-H6 with Holm. Secondary in BH: the 72 seals, S1, S2, S4, S9, S10 and the TAF.
@@ -645,7 +799,13 @@ contribution of each airport to the Brier is always published.
 |---|---|
 | **L2 on the Mac** (default, E8-1) | projection ≤ 72 h of wall clock with 2 streams, and live p95 ≤ 90 s per emission |
 | **Mixed** (E8-1) | the Mac projection exceeds 72 h: Kaggle extracts 2020-10-15 → 2024-12-31 and the Mac extracts 2025 onwards (custody; it never goes through Kaggle). Requires a new OK of the author, who enters the key in Kaggle himself. **It fits (E8-3)** if each part meets the existing thresholds: the Kaggle part ≤ 27 h with 3 Kaggle places, the Mac part (2025 onwards) ≤ 72 h with 2 streams, and live p95 ≤ 90 s per emission |
-| **All in Kaggle** (rows of plan 9.3) | if not even the mixed branch fits: L2 extraction in Kaggle, **2025 onwards included**, only if ≤ 27 h with 3 Kaggle places (decided by the author before sealing, E8-3). Only public EUMETSAT L2 products are processed there: no labels, no METAR and no prediction of 2025 onwards goes to Kaggle; the features of 2025 onwards are written to a separate file that goes to custody without being inspected. Otherwise **without satellite**: S2 does not exist and the phase continues with METAR + daily |
+| **All in Kaggle** (rows of plan 9.3) | if not even the mixed branch fits: L2 extraction in Kaggle, **2025 onwards included**, only if ≤ 27 h with 3 Kaggle places and live p95 ≤ 90 s per emission (decided by the author before sealing, E8-3). Only public EUMETSAT L2 products are processed there: no labels, no METAR and no prediction of 2025 onwards goes to Kaggle; the features of 2025 onwards are written to a separate file that goes to custody without being inspected. Otherwise **without satellite**: S2 does not exist and the phase continues with METAR + daily |
+
+- **Live extraction in every branch (author's decision, 2026-12-07; E8-3):** the live extraction always runs on the
+  Mac and must meet p95 ≤ 90 s per emission in every satellite branch; if it does not, there is no satellite.
+- **Kaggle ↔ Mac extraction parity (E8-3):** before a branch with Kaggle is taken, the 24 fixed pilot slots are
+  extracted in both environments with the same `satellite.py` and the pinned dependencies. CLM classes must be
+  identical and the continuous features equal to ≤ 1e-6; otherwise that branch is not taken.
 
 The branch is recorded in the G0 annex and in `frozen_choices.json` before any fit.
 

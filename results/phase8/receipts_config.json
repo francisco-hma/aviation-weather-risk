@@ -1,0 +1,35 @@
+{
+ "owner": "francisco-hma",
+ "repo": "awr-receipts-nowcast",
+ "remote": "origin",
+ "branch": "main",
+ "api_base": "https://api.github.com",
+ "token_env": "AWR_RECEIPTS_TOKEN",
+ "local_path": "~/data/aviation-weather-risk/phase8/receipts_repo",
+ "tsas": [
+  {
+   "name": "freetsa",
+   "url": "https://freetsa.org/tsr",
+   "ca_file": "tsa/freetsa-cacert.pem",
+   "untrusted": "tsa/freetsa-tsa.crt",
+   "ca_sha256": "2151b61137ffa86bf664691ba67e7da0b19f98c758e3d228d5d8ebf27e044438",
+   "untrusted_sha256": "8bfb0305bb64e2571ca507552ef3245cb1c2fee8728e0ff8689225081ea13467"
+  },
+  {
+   "name": "digicert",
+   "url": "http://timestamp.digicert.com",
+   "ca_file": "tsa/digicert-cacert.pem",
+   "untrusted": "tsa/digicert-chain.pem",
+   "ca_sha256": "ce7d6b44f5d510391be98c8d76b18709400a30cd87659bfebe1c6f97ff5181ee",
+   "untrusted_sha256": "1457ae2f7e0ca61b86379cc2ac70eb3037480639aa8a82a228348ae15bcffb64"
+  }
+ ],
+ "preregistration": {
+  "commit": "7c68100d8377e152a3322ec512e06f22366a4b22",
+  "manifest_sha256": "6be4135628d870354e4276162317e7734c20e4d9752258355a57d28efeb72d64",
+  "activity_id": 53558795660,
+  "pushed_utc": "2026-12-07T15:08:53Z",
+  "digicert_gentime_utc": "2026-12-07T15:08:43Z",
+  "freetsa": "rejected on 2026-12-07; late stamp pending"
+ }
+}

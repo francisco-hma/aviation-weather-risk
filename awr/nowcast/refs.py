@@ -1,26 +1,21 @@
-"""Phase 8 references (plan 5.1): climatology C, hierarchical persistence P, P0, the maps D_B and D_A0, raw D.
+"""Phase 8 references (protocol section 7): climatology C, hierarchical persistence P, P0, D_B, D_A0 and raw D.
 
-Every table and map is built once per cut (2023-01-01, 2024-01-01 and 2025-01-01; plan 3.4) and only from
-input rows that were complete and available before the cut:
+Every table and map is built once per cut (2023-01-01, 2024-01-01 and 2025-01-01) and only from rows that belong
+before the cut.  Membership of a label is decided by its window end t_k, without ``LAT_METAR`` (section 3.1);
+the latency rules only the inputs, here the state of P.
 
-* a 1-h label at window end ``valid`` enters when ``valid + LAT_METAR <= cut`` (its last report is then
-  available) and its window starts inside the years of the reference;
-* a persistence pair (state, label) enters when, besides, its ``t_cut`` is inside those years;
-* a map row enters when, besides, the daily probability is out of sample: the model behind it was fitted with
-  labels before its run (``fit_cut <= run``).
+* C: the 1 h labels with window_start <= t_k < cut, window_start the first instant of the years (wind: the five calendar
+  years before the cut; fog: from 2012-01-01).
+* P: the pairs (state, label) with ``t_cut`` inside those years and t_k < cut.  The back-off is resolved per case:
+  level 1 if the case's own level-1 cell has >= 30 pairs, else its own level-2 cell, and so on; level 5 is C at t_k.
+* Maps: cases with t_k before the cut whose daily value is out of sample at both ends of its bracket
+  (``fit_cut <= run``, the run in force at ``t_cut``); an end may be valid after the cut, since it comes from that
+  causal run.  B from 2022, A0 from its first causal row; LEZL never enters a fog fit.  Firth's penalised logistic
+  regression with the rank check and stopping rules of section 7 in every map (E8-3).
 
-Years: wind uses the five calendar years before the cut, fog everything from 2012-01-01 (plan 5.1).  The maps
-use B from 2022 (rolling origin) and A0 from its first causal row (plan 2.4).
-
-Conventions fixed here (†):
-* day of year without leap day: 29 February is counted as 28 February, so the year has 365 days and the
-  +-15-day smoothing wraps around the end of the year;
-* "día o noche" of P level 2: the sun above the horizon at the airport at HH:30 UTC on day 15 of the month of
-  t0 (Cooper declination, no equation of time), so each level-1 cell has exactly one level-2 cell;
-* the fog map uses windows ending in [00:00, 12:00] UTC of night N1 (the hours of the daily field), and has one
-  intercept per UTC hour of the window end (0-11).
-
-D absent is a condition of evaluation: it is never replaced by C or by anything else (plan 5.1, C13).
+Calendar (E8-3): every field in UTC.  P level 1: month and hour of t0; level 2: season of the month of t0 and
+day/night at t0 (``awr.nowcast.solar``); C: day of year (365-day calendar) and hour of t_k.
+D absent is a condition of evaluation: it is never replaced by C or by anything else.
 """
 from __future__ import annotations
 
@@ -34,12 +29,12 @@ import numpy as np
 import pandas as pd
 from scipy.special import expit, logit
 
-from awr.config import SITES
 from awr.custody import PHASE7_AIRPORTS
 from awr.nowcast.asof import DAILY_DELAY
 from awr.nowcast.daily import DAILY_START, PROB_FLOOR
 from awr.nowcast.labels import wind_event, wind_quantities, window_labels
 from awr.nowcast.metar_text import Report, decode
+from awr.nowcast.solar import airport_point, is_night, noleap_doy  # noqa: F401  (re-exported)
 from awr.nowcast.tramo import CUT_DELAY, utc
 
 CUTS = tuple(pd.Timestamp(c, tz="UTC") for c in ("2023-01-01", "2024-01-01", "2025-01-01"))
@@ -51,17 +46,21 @@ SMOOTH_DAYS, SMOOTH_HOURS = 15, 1
 LEADS = tuple(range(1, 7))
 MAP_START = {"B": pd.Timestamp("2022-01-01", tz="UTC"), "A0": DAILY_START}
 MAP_EVENT = {"wind": "wind", "fog": "v800"}
-GRID_H = {"wind": np.arange(9, 73, 3, dtype=float), "fog": np.arange(24, 37, dtype=float)}  # hours after run
+FOG_FIT_EXCLUDED = ("LEZL",)  # descriptive only: never in a fog fit, the map is applied to it descriptively
+GRID_H = {"wind": np.arange(9, 73, 3, dtype=float), "fog": np.arange(24, 37, dtype=float)}  # hours after the run
+FOG_NIGHTS_H = (24, 48)  # N1 and N2 of a fog run; only N1 is used
 FOG_HOURS = tuple(range(12))
-RECENT, LOOKBACK = pd.Timedelta(hours=2), pd.Timedelta(hours=6)  # as awr.nowcast.features
-SEASONS = {12: "DEF", 1: "DEF", 2: "DEF", 3: "MAM", 4: "MAM", 5: "MAM",
+RECENT = pd.Timedelta(hours=2)
+SEASONS = {12: "DJF", 1: "DJF", 2: "DJF", 3: "MAM", 4: "MAM", 5: "MAM",
            6: "JJA", 7: "JJA", 8: "JJA", 9: "SON", 10: "SON", 11: "SON"}
 LEVEL_KEYS = {
     1: ["icao", "state", "lead", "month", "hour"],
-    2: ["icao", "state", "lead", "season", "daylight"],
+    2: ["icao", "state", "lead", "season", "night"],
     3: ["icao", "state", "lead"],
     4: ["state", "lead"],
 }
+ALL_KEYS = ["icao", "state", "lead", "month", "hour", "season", "night"]
+CODE_FILES = ("refs.py", "solar.py", "labels.py", "metar_text.py", "asof.py", "daily.py")
 
 
 def check_cut(cut) -> pd.Timestamp:
@@ -79,31 +78,39 @@ def window_start(event: str, cut) -> pd.Timestamp:
     return pd.Timestamp(f"{cut.year - WIND_YEARS}-01-01", tz="UTC") if event == "wind" else FOG_START
 
 
-def noleap_doy(times) -> np.ndarray:
-    """Day of year 1-365, with 29 February counted as 28 February."""
-    t = pd.DatetimeIndex(times)
-    doy = t.day_of_year.to_numpy()
-    return doy - (t.is_leap_year & (doy >= 60)).astype(int)
+def valid_of(cases: pd.DataFrame) -> pd.Series:
+    """t_k of each case (a column, or t0 + lead when the compact frame leaves it out)."""
+    if "valid" in cases:
+        return cases["valid"]
+    return cases["t0"] + pd.to_timedelta(cases["lead"].astype("int64"), unit="h")
 
 
-# --------------------------------------------------------------------------- day or night
-def airport_point(icao: str) -> tuple[float, float]:
-    if icao in SITES:
-        return SITES[icao]
-    from awr.g0_audit import aip_arp
-
-    return aip_arp(icao)
+def cutoff_of(cases: pd.DataFrame) -> pd.Series:
+    return cases["cutoff"] if "cutoff" in cases else cases["t0"] - CUT_DELAY
 
 
-def daylight(icao: str, month, hour) -> np.ndarray:
-    """1 if the sun is above the horizon at the airport at HH:30 UTC on day 15 of ``month``, else 0."""
-    lat, lon = (np.deg2rad(v) for v in airport_point(icao))
-    month, hour = np.asarray(month, int), np.asarray(hour, int)
-    doy = noleap_doy(pd.to_datetime({"year": 2001, "month": month.ravel(), "day": 15})).reshape(month.shape)
-    dec = np.deg2rad(23.44) * np.sin(2 * np.pi * (284 + doy) / 365.0)
-    angle = np.deg2rad(15.0 * (hour + 0.5 - 12.0)) + lon
-    elevation = np.sin(lat) * np.sin(dec) + np.cos(lat) * np.cos(dec) * np.cos(angle)
-    return (elevation > 0).astype(int)
+def _text(values) -> np.ndarray:
+    """Object array of the labels, without one new string per row (``astype(str)`` on a category makes them)."""
+    return np.asarray(values, dtype=object)
+
+
+def _categories(values, fixed) -> pd.CategoricalDtype:
+    extra = sorted({str(v) for v in pd.unique(np.asarray(values, dtype=object))} - set(fixed))
+    return pd.CategoricalDtype([*fixed, *extra])
+
+
+def compact(cases: pd.DataFrame) -> pd.DataFrame:
+    """The memory-light form of a case frame: categories (always the same ones, so blocks concatenate without
+    leaving the categorical type), int8, and no derived times."""
+    out = cases.drop(columns=[c for c in ("valid", "cutoff") if c in cases])
+    return out.astype({"icao": _categories(out["icao"], PHASE7_AIRPORTS), "event": _categories(out["event"], EVENTS),
+                       "lead": "int8", "label": "int8", "state": "int8"})
+
+
+def compact_labels(labels: pd.DataFrame) -> pd.DataFrame:
+    """Labels with the same fixed categories as :func:`compact`."""
+    return labels.astype({"icao": _categories(labels["icao"], PHASE7_AIRPORTS),
+                          "event": _categories(labels["event"], EVENTS)})
 
 
 # --------------------------------------------------------------------------- labels and cases from METAR
@@ -119,49 +126,77 @@ def _indicators(site: str, decoded: pd.DataFrame) -> pd.DataFrame:
 
 
 def predictor_versions(site: str, reports: Iterable[Report]) -> list[Report]:
-    """Archive rule of ``AsofReader.metar_at``: no COR, the first row of each observation."""
-    chosen: dict[tuple, Report] = {}
-    for report in reports:
-        if report.station == site and not report.is_correction and report.observation not in chosen:
-            chosen[report.observation] = report
-    return sorted(chosen.values(), key=lambda report: report.key)
+    """Protocol 2.5: no COR, and one report per (station, observation time), whatever its METAR/SPECI type: the last
+    received live (by ``receiptTime``, then first capture), the last row in the archive (input order).  Chosen
+    before any magnitude is looked at."""
+    earliest = pd.Timestamp.min.tz_localize("UTC")
+    candidates = [r for r in reports if r.station == site and not r.is_correction]
+    ordered = sorted(enumerate(candidates), key=lambda item: (
+        item[1].received_at or earliest, item[1].first_seen_at or earliest, item[0]))
+    chosen: dict[pd.Timestamp, Report] = {}
+    for _, report in ordered:
+        chosen[report.observed_at] = report  # the later one replaces
+    return [chosen[t] for t in sorted(chosen)]
 
 
-def states(site: str, reports: Iterable[Report], cutoffs, lat_metar: pd.Timedelta) -> pd.DataFrame:
-    """State of each event at each ``t_cut``: event in either of the last two reports available at it (the
-    ``wind_event_last_two`` of ``awr.nowcast.features``).  ``recent`` is False without a report in the 2 h
-    before ``t_cut`` (no case, plan 3.1); the state is missing when neither report has the quantity."""
-    versions = predictor_versions(site, reports)
-    cut = pd.DatetimeIndex(pd.to_datetime(cutoffs, utc=True)).as_unit("ns")
-    out = pd.DataFrame({"cutoff": cut})
-    if not versions:
-        out["recent"] = False
-        for event in EVENTS:
-            out[event] = np.nan
-        return out
-    ind = _indicators(site, decode(versions))
-    obs = pd.DatetimeIndex(ind["valid"]).as_unit("ns")
-    n = obs.searchsorted(cut - lat_metar, side="right")
-    last, second = n - 1, n - 2
-    obs_ns = obs.asi8
-    recent = (last >= 0) & (obs_ns[np.maximum(last, 0)] >= (cut - RECENT).asi8)
-    has_second = recent & (second >= 0) & (obs_ns[np.maximum(second, 0)] >= (cut - LOOKBACK).asi8)
-    out["recent"] = recent
+def _state_columns(site: str, versions: list[Report], cut: pd.DatetimeIndex, lat_metar: pd.Timedelta) -> dict:
+    ind = _indicators(site, decode(versions)) if versions else pd.DataFrame(
+        {"valid": pd.DatetimeIndex([], tz="UTC"), **{e: [] for e in EVENTS}})
+    obs_all = pd.DatetimeIndex(ind["valid"]).as_unit("ns")
+    out = {}
+    low = (cut - RECENT).asi8
     for event in EVENTS:
         values = ind[event].to_numpy(float)
+        usable = np.isfinite(values)
+        obs, values = obs_all[usable].asi8, values[usable]
+        if not len(obs):
+            out[f"{event}_usable"], out[event] = np.zeros(len(cut), bool), np.full(len(cut), np.nan)
+            continue
+        last = np.searchsorted(obs, (cut - lat_metar).asi8, side="right") - 1
+        inside = lambda i: (i >= 0) & (obs[np.maximum(i, 0)] >= low)  # noqa: E731  closed [t_cut - 2 h, t_cut]
+        recent, second = inside(last), inside(last - 1) & (last >= 1)
         a = np.where(recent, values[np.maximum(last, 0)], np.nan)
-        b = np.where(has_second, values[np.maximum(second, 0)], np.nan)
-        out[event] = np.fmax(a, b)
+        b = np.where(recent & second, values[np.maximum(last - 1, 0)], np.nan)
+        out[f"{event}_usable"], out[event] = recent, np.fmax(a, b)
     return out
 
 
-def site_frames(site: str, reports: Iterable[Report], start, stop, lat_metar: pd.Timedelta):
-    """``(labels, cases)`` of one airport for t0 in [start, stop).
+def metar_state(site: str, reports: Iterable[Report], cutoffs, lat_metar: pd.Timedelta, *,
+                live: bool = False) -> pd.DataFrame:
+    """The state of protocol 2.1, the one function for P, P0, S10 and the state features of N*.
 
-    ``labels``: icao, event, valid, label, for every window end at HH:20 / HH:50 (the input of C).
-    ``cases``: icao, event, t0, cutoff, lead, valid, label, state, for the cases of plan 3.1 (label present and
-    a usable report in the 2 h before ``t_cut``); state may be missing (then P is undefined, plan 5.1).
+    Per ``t_cut`` and event (wind, v800, v1500): ``<event>_usable`` (a usable report of the hazard observed in
+    [``t_cut`` - 2 h, ``t_cut``]) and the state (1 if either of the two most recent usable reports of that closed
+    interval has the event; the only one when there is one; NaN without any).  A usable report: not a COR, one per
+    observation time (:func:`predictor_versions`), available (observation + ``LAT_METAR`` <= ``t_cut``; live also
+    ``receiptTime`` <= ``t_cut``) and carrying the magnitude (an indicator value in wind, ``vis_m`` in fog).
+    Reports observed before ``t_cut`` - 2 h never count.
     """
+    cut = pd.DatetimeIndex(pd.to_datetime(cutoffs, utc=True)).as_unit("ns")
+    reports = [r for r in reports if r.station == site]
+    if not live:
+        columns = _state_columns(site, predictor_versions(site, reports), cut, lat_metar)
+        return pd.DataFrame({"cutoff": cut, **columns})
+    rows = []
+    for one in cut:  # live: the versions themselves depend on what had been received at each t_cut
+        received = [r for r in reports if r.received_at is not None and r.received_at <= one]
+        rows.append({k: v[0] for k, v in _state_columns(
+            site, predictor_versions(site, received), pd.DatetimeIndex([one]), lat_metar).items()})
+    return pd.DataFrame(rows).assign(cutoff=cut)[["cutoff", *(c for e in EVENTS for c in (f"{e}_usable", e))]]
+
+
+states = metar_state  # former name
+
+
+def site_frames(site: str, reports: Iterable[Report], start, stop, lat_metar: pd.Timedelta):
+    """``(labels, cases, excluded)`` of one airport for t0 in [start, stop).
+
+    ``labels``: icao, event, valid, label for every window end (the input of C, by t_k).
+    ``cases``: icao, event, t0, lead, label, state of every case (candidate key with a label; protocol 2.1).
+    ``excluded``: icao, event, lead, reason, n: keys left out (``sin_parte_utilizable``: no usable report of the
+    hazard in the 2 h before ``t_cut``, so no state; ``sin_etiqueta``: candidate key without a label).
+    """
+    from awr import crosswind_spain
     from awr.nowcast.labels import report_events
 
     reports = [report for report in reports if report.station == site]
@@ -171,44 +206,53 @@ def site_frames(site: str, reports: Iterable[Report], start, stop, lat_metar: pd
     t0 = t0[t0 >= start]
     if not len(t0):
         raise ValueError("no issue time in the period")
-    valid_all = pd.date_range(t0[0] + pd.Timedelta(hours=1), t0[-1] + pd.Timedelta(hours=6), freq="30min")
+    # Every window end from the first HH:20 / HH:50 at or after ``start`` (C takes t_k >= its start; protocol 3.1)
+    valid_all = pd.date_range(t0[0], t0[-1] + pd.Timedelta(hours=6), freq="30min")
     window = window_labels(site, events, valid_all)
     labels = pd.concat(
         [pd.DataFrame({"icao": site, "event": event, "valid": valid_all, "label": window[event].to_numpy()})
          for event in EVENTS], ignore_index=True,
     )
     labels = labels.loc[labels["label"].notna()].reset_index(drop=True)
-    st = states(site, reports, t0 - CUT_DELAY, lat_metar)
-    chunks = []
+    st = metar_state(site, reports, t0 - CUT_DELAY, lat_metar)
+    chunks, excluded = [], []
     for lead in LEADS:
         valid = t0 + pd.Timedelta(hours=lead)
         lab = window.reindex(valid)
+        scheduled = crosswind_spain.in_local_window(valid.to_numpy(), wind_event(site))
         for event in EVENTS:
+            label = lab[event].to_numpy()
+            usable = st[f"{event}_usable"].to_numpy()
+            keyed = scheduled if event == "wind" else np.ones(len(valid), bool)
+            for reason, mask in (("sin_parte_utilizable", keyed & ~usable),
+                                 ("sin_etiqueta", keyed & usable & np.isnan(label))):
+                excluded.append({"icao": site, "event": event, "lead": lead, "reason": reason, "n": int(mask.sum())})
+            keep = keyed & usable & np.isfinite(label)
             chunks.append(pd.DataFrame({
-                "icao": site, "event": event, "t0": t0, "cutoff": t0 - CUT_DELAY, "lead": lead, "valid": valid,
-                "label": lab[event].to_numpy(), "state": st[event].to_numpy(), "recent": st["recent"].to_numpy(),
+                "icao": site, "event": event, "t0": t0[keep], "lead": lead,
+                "label": label[keep], "state": st[event].to_numpy()[keep],
             }))
     cases = pd.concat(chunks, ignore_index=True)
-    cases = cases.loc[cases["label"].notna() & cases["recent"].astype(bool)].drop(columns="recent")
-    return labels, cases.reset_index(drop=True)
+    if cases["state"].isna().any():
+        raise AssertionError("a case without state")  # usable report => state, by construction
+    return labels, cases, pd.DataFrame(excluded)
 
 
 # --------------------------------------------------------------------------- selection before the cut
-def select_labels(labels: pd.DataFrame, event: str, cut, lat_metar: pd.Timedelta) -> pd.DataFrame:
-    """1-h labels of ``event`` complete and available at ``cut``, with their window inside the years of C."""
+def select_labels(labels: pd.DataFrame, event: str, cut) -> pd.DataFrame:
+    """1-h labels of ``event`` with window_start <= t_k < cut (membership by t_k; protocol 3.1)."""
     cut = check_cut(cut)
     valid = labels["valid"]
-    keep = (labels["event"].eq(event) & labels["label"].notna() & (valid - pd.Timedelta(hours=1) >= window_start(event, cut))
-            & (valid + lat_metar <= cut))
+    keep = labels["event"].eq(event) & labels["label"].notna() & (valid >= window_start(event, cut)) & (valid < cut)
     return labels.loc[keep]
 
 
-def select_cases(cases: pd.DataFrame, event: str, cut, lat_metar: pd.Timedelta) -> pd.DataFrame:
-    """Persistence pairs of ``event``: state and label present, ``t_cut`` in the years, label available."""
+def select_cases(cases: pd.DataFrame, event: str, cut) -> pd.DataFrame:
+    """Persistence pairs of ``event``: state and label present, ``t_cut`` in the years, t_k before the cut."""
     cut = check_cut(cut)
-    keep = (cases["event"].eq(event) & cases["label"].notna() & cases["state"].notna()
-            & (cases["cutoff"] >= window_start(event, cut)) & (cases["valid"] + lat_metar <= cut))
-    return cases.loc[keep]
+    sub = cases.loc[cases["event"].eq(event)]
+    keep = sub["label"].notna() & sub["state"].notna() & (cutoff_of(sub) >= window_start(event, cut)) & (valid_of(sub) < cut)
+    return sub.loc[keep]
 
 
 def _span(times: pd.Series) -> dict:
@@ -218,33 +262,31 @@ def _span(times: pd.Series) -> dict:
 
 
 # --------------------------------------------------------------------------- C
-def climatology_table(labels: pd.DataFrame, cut, lat_metar: pd.Timedelta, events=EVENTS) -> tuple[pd.DataFrame, dict]:
-    """C by airport x event x day of year x UTC hour of the window end, smoothed over +-15 days and +-1 h."""
+def climatology_table(labels: pd.DataFrame, cut, events=EVENTS) -> tuple[pd.DataFrame, dict]:
+    """C by airport x event x day of year x UTC hour of t_k, smoothed over +-15 days and +-1 h (circular)."""
     rows, meta = [], {}
-    kernel_days = np.arange(-SMOOTH_DAYS, SMOOTH_DAYS + 1)
-    kernel_hours = np.arange(-SMOOTH_HOURS, SMOOTH_HOURS + 1)
     for event in events:
-        used = select_labels(labels, event, cut, lat_metar).drop_duplicates(["icao", "valid"])
-        if used.groupby(["icao", "valid"])["label"].nunique().gt(1).any():
+        used = select_labels(labels, event, cut)
+        if used.groupby(["icao", "valid"], observed=True)["label"].nunique().gt(1).any():
             raise ValueError("one window end with two labels")
+        used = used.drop_duplicates(["icao", "valid"])
         meta[event] = {**_span(used["valid"]), "window_start": window_start(event, cut).isoformat()}
-        for icao, group in used.groupby("icao", sort=True):
-            k = np.zeros((365, 24))
-            n = np.zeros((365, 24))
+        for icao, group in used.groupby("icao", sort=True, observed=True):
+            k, n = np.zeros((365, 24)), np.zeros((365, 24))
             doy = noleap_doy(group["valid"]) - 1
-            hour = group["valid"].dt.hour.to_numpy()
+            hour = pd.DatetimeIndex(group["valid"]).hour.to_numpy()
             np.add.at(n, (doy, hour), 1.0)
             np.add.at(k, (doy, hour), group["label"].to_numpy(float))
             ks, ns = np.zeros_like(k), np.zeros_like(n)
-            for d in kernel_days:
-                for h in kernel_hours:
-                    ks += np.roll(np.roll(k, d, axis=0), h, axis=1)
-                    ns += np.roll(np.roll(n, d, axis=0), h, axis=1)
+            for d in range(-SMOOTH_DAYS, SMOOTH_DAYS + 1):
+                for h in range(-SMOOTH_HOURS, SMOOTH_HOURS + 1):
+                    ks += np.roll(k, (d, h), axis=(0, 1))
+                    ns += np.roll(n, (d, h), axis=(0, 1))
             with np.errstate(invalid="ignore", divide="ignore"):
                 c = np.where(ns > 0, ks / ns, np.nan)
             grid = np.indices((365, 24)).reshape(2, -1)
             rows.append(pd.DataFrame({
-                "event": event, "icao": icao, "doy": grid[0] + 1, "hour": grid[1],
+                "event": event, "icao": str(icao), "doy": grid[0] + 1, "hour": grid[1],
                 "k": ks.ravel(), "n": ns.ravel().astype(int), "c": c.ravel(),
             }))
     columns = ["event", "icao", "doy", "hour", "k", "n", "c"]
@@ -253,10 +295,11 @@ def climatology_table(labels: pd.DataFrame, cut, lat_metar: pd.Timedelta, events
 
 
 def climatology_at(table: pd.DataFrame, frame: pd.DataFrame) -> np.ndarray:
-    """C at the window end ``valid`` of each row of ``frame`` (icao, event, valid); NaN where C has no data."""
+    """C at t_k of each row of ``frame`` (icao, event, and valid or t0 + lead); NaN where C has no data."""
+    valid = valid_of(frame)
     keys = pd.DataFrame({
-        "event": frame["event"].to_numpy(), "icao": frame["icao"].to_numpy(),
-        "doy": noleap_doy(frame["valid"]), "hour": pd.DatetimeIndex(frame["valid"]).hour.to_numpy(),
+        "event": _text(frame["event"]), "icao": _text(frame["icao"]),
+        "doy": noleap_doy(valid), "hour": pd.DatetimeIndex(valid).hour.to_numpy(),
     })
     found = keys.merge(table[["event", "icao", "doy", "hour", "c"]], how="left", on=["event", "icao", "doy", "hour"],
                        validate="many_to_one")
@@ -264,65 +307,110 @@ def climatology_at(table: pd.DataFrame, frame: pd.DataFrame) -> np.ndarray:
 
 
 # --------------------------------------------------------------------------- P
-def _calendar(frame: pd.DataFrame) -> pd.DataFrame:
+SEASON_NAMES = ["DJF", "MAM", "JJA", "SON"]
+
+
+def calendar(frame: pd.DataFrame) -> pd.DataFrame:
+    """Keys of P for each case: month, hour and season of t0, and night (solar elevation < 0° at t0).
+    Small dtypes (categories and int8): at full scale this frame has tens of millions of rows."""
     t0 = pd.DatetimeIndex(frame["t0"])
-    out = frame.assign(month=t0.month, hour=t0.hour)
-    out["season"] = out["month"].map(SEASONS)
-    out["daylight"] = 0
-    for icao, index in out.groupby("icao").groups.items():
-        out.loc[index, "daylight"] = daylight(icao, out.loc[index, "month"], out.loc[index, "hour"])
+    state = frame["state"].to_numpy(float)
+    month = t0.month.to_numpy().astype("int8")
+    out = pd.DataFrame({
+        "icao": frame["icao"].astype("category").to_numpy(), "state": np.where(np.isfinite(state), state, -1).astype("int8"),
+        "lead": frame["lead"].to_numpy().astype("int8"), "month": month, "hour": t0.hour.to_numpy().astype("int8"),
+    }, index=frame.index)
+    out["season"] = pd.Categorical.from_codes((month % 12) // 3, SEASON_NAMES)
+    night = np.zeros(len(out), bool)
+    for site in pd.unique(frame["icao"]):
+        mask = frame["icao"].eq(site).to_numpy()
+        night[mask] = is_night(str(site), t0[mask])
+    out["night"] = night.astype("int8")
     return out
 
 
-def persistence_table(cases: pd.DataFrame, cut, lat_metar: pd.Timedelta, events=EVENTS,
-                      airports=PHASE7_AIRPORTS) -> tuple[pd.DataFrame, dict]:
-    """Every level-1 cell (airport x state x lead x month x UTC hour of t0) with the first level that has at
-    least ``MIN_PAIRS`` pairs.  Level 5 has no value in the table: it is C at the window end of each case."""
-    rows, meta = [], {}
-    grid_index = pd.MultiIndex.from_product(
-        [list(airports), [0, 1], list(LEADS), range(1, 13), range(24)], names=LEVEL_KEYS[1])
+def _airport_slices(cases: pd.DataFrame, event: str, cut):
+    """The pairs of :func:`select_cases`, one airport at a time (bounded memory at full scale)."""
+    of_event = cases["event"].eq(event).to_numpy()
+    for site in sorted(str(s) for s in pd.unique(cases.loc[of_event, "icao"])):
+        yield select_cases(cases.loc[of_event & cases["icao"].eq(site).to_numpy()], event, cut)
+
+
+def persistence_table(cases: pd.DataFrame, cut, events=EVENTS) -> tuple[dict, dict]:
+    """Counts (n pairs, k events) of every level 1-4 cell, by event: ``{event: {level: frame}}``.  Levels 1-3 hold
+    the airport, so each airport adds its own cells; level 4 sums the airports."""
+    tables, meta = {}, {}
     for event in events:
-        used = _calendar(select_cases(cases, event, cut, lat_metar).assign(state=lambda f: f["state"].astype(int)))
-        meta[event] = {**_span(used["valid"]), "window_start": window_start(event, cut).isoformat(),
-                       "cutoff_first": used["cutoff"].min().isoformat() if len(used) else None}
-        grid = grid_index.to_frame(index=False)
-        grid["season"] = grid["month"].map(SEASONS)
-        grid["daylight"] = 0
-        for icao in airports:
-            mask = grid["icao"].eq(icao)
-            grid.loc[mask, "daylight"] = daylight(icao, grid.loc[mask, "month"], grid.loc[mask, "hour"])
-        grid["level"], grid["n"], grid["k"] = 5, 0, 0.0
-        for level in (1, 2, 3, 4):
-            keys = LEVEL_KEYS[level]
-            counts = used.groupby(keys)["label"].agg(k="sum", n="count").reset_index()
-            found = grid[keys].merge(counts, how="left", on=keys, validate="many_to_one")
-            ok = grid["level"].eq(5).to_numpy() & (found["n"].fillna(0).to_numpy() >= MIN_PAIRS)
-            grid.loc[ok, "level"] = level
-            grid.loc[ok, "n"] = found.loc[ok, "n"].astype(int).to_numpy()
-            grid.loc[ok, "k"] = found.loc[ok, "k"].to_numpy(float)
-        grid["p"] = np.where(grid["level"] < 5, grid["k"] / grid["n"].where(grid["n"] > 0), np.nan)
-        rows.append(grid.assign(event=event))
-    columns = ["event", *LEVEL_KEYS[1], "season", "daylight", "level", "n", "k", "p"]
-    return pd.concat(rows, ignore_index=True)[columns], meta
+        parts = {level: [] for level in (1, 2, 3, 4)}
+        spans, first_cut = [], []
+        for used in _airport_slices(cases, event, cut):
+            if not len(used):
+                continue
+            keys = calendar(used).assign(label=used["label"].to_numpy(float))
+            spans.append(valid_of(used).agg(["min", "max", "count"]))
+            first_cut.append(cutoff_of(used).min())
+            for level in parts:
+                parts[level].append(
+                    keys.groupby(LEVEL_KEYS[level], observed=True)["label"].agg(k="sum", n="count").reset_index())
+            del keys, used
+        tables[event] = {}
+        for level, pieces in parts.items():
+            table = pd.concat(pieces, ignore_index=True) if pieces else pd.DataFrame(
+                columns=[*LEVEL_KEYS[level], "k", "n"])
+            for key in ("icao", "season"):
+                if key in table:
+                    table[key] = table[key].astype(object)
+            if level == 4 and len(table):
+                table = table.groupby(LEVEL_KEYS[4], as_index=False)[["k", "n"]].sum()
+            tables[event][level] = table
+        rows = int(sum(s["count"] for s in spans))
+        meta[event] = {
+            "rows": rows, "first": min(s["min"] for s in spans).isoformat() if rows else None,
+            "last": max(s["max"] for s in spans).isoformat() if rows else None,
+            "window_start": window_start(event, cut).isoformat(),
+            "cutoff_first": min(first_cut).isoformat() if first_cut else None,
+        }
+    return tables, meta
 
 
-def persistence_at(ptable: pd.DataFrame, ctable: pd.DataFrame, cases: pd.DataFrame) -> pd.DataFrame:
-    """``p`` and ``level`` of P for each case; C at its window end in level 5; NaN without state."""
-    t0 = pd.DatetimeIndex(cases["t0"])
-    keys = pd.DataFrame({
-        "event": cases["event"].to_numpy(), "icao": cases["icao"].to_numpy(), "lead": cases["lead"].to_numpy(),
-        "month": t0.month, "hour": t0.hour, "state": cases["state"].to_numpy(float),
-    })
-    has_state = keys["state"].isin((0.0, 1.0)).to_numpy()
-    keys["state"] = keys["state"].where(has_state, -1).astype(int)
-    found = keys.merge(ptable[["event", *LEVEL_KEYS[1], "level", "p"]], how="left",
-                       on=["event", *LEVEL_KEYS[1]], validate="many_to_one")
-    level = found["level"].to_numpy(float)
-    p = found["p"].to_numpy(float)
-    c = climatology_at(ctable, cases)
-    p = np.where(level == 5, c, p)
-    level = np.where(has_state, level, np.nan)
-    return pd.DataFrame({"p": np.where(has_state, p, np.nan), "level": level}, index=cases.index)
+def resolve(ptables: dict, keys: pd.DataFrame, event: str) -> pd.DataFrame:
+    """Per row of ``keys`` (from :func:`calendar`): the first level whose own cell has >= ``MIN_PAIRS`` pairs, with
+    its ``n``, ``k`` and ``p``; level 5 (``p`` NaN here) when level 4 does not reach it."""
+    level = np.full(len(keys), 5)
+    n, k = np.zeros(len(keys), int), np.zeros(len(keys), float)
+    has_state = keys["state"].isin((0, 1)).to_numpy()
+    probe = keys
+    for lv in (1, 2, 3, 4):
+        table = ptables[event][lv]
+        names = LEVEL_KEYS[lv]
+        index = pd.MultiIndex.from_arrays([np.asarray(table[c], dtype=object if c in ("icao", "season") else None)
+                                           for c in names])
+        at = index.get_indexer(pd.MultiIndex.from_arrays(
+            [np.asarray(probe[c], dtype=object if c in ("icao", "season") else None) for c in names]))
+        found = at >= 0
+        counts = np.where(found, table["n"].to_numpy()[np.maximum(at, 0)] if len(table) else 0, 0)
+        ok = (level == 5) & (counts >= MIN_PAIRS)
+        level[ok], n[ok] = lv, counts[ok].astype(int)
+        k[ok] = table["k"].to_numpy(float)[at[ok]]
+        del at, found, counts
+    with np.errstate(invalid="ignore", divide="ignore"):
+        p = np.where(level < 5, k / np.where(n > 0, n, 1), np.nan)
+    return pd.DataFrame({"level": np.where(has_state, level, -1), "n": n, "k": k, "p": p}, index=keys.index)
+
+
+def persistence_at(ptables: dict, ctable: pd.DataFrame, cases: pd.DataFrame) -> pd.DataFrame:
+    """``p`` and ``level`` of P per case; C at t_k in level 5; NaN without state."""
+    out = pd.DataFrame({"p": np.nan, "level": np.nan}, index=cases.index)
+    events = _text(cases["event"])
+    for event in pd.unique(events):
+        sub = cases.loc[events == event]
+        got = resolve(ptables, calendar(sub), event)
+        c = climatology_at(ctable, sub)
+        p = np.where(got["level"].to_numpy() == 5, c, got["p"].to_numpy())
+        has_state = got["level"].to_numpy() > 0
+        out.loc[sub.index, "p"] = np.where(has_state, p, np.nan)
+        out.loc[sub.index, "level"] = np.where(has_state, got["level"].to_numpy(float), np.nan)
+    return out
 
 
 def p0(cases: pd.DataFrame) -> np.ndarray:
@@ -330,147 +418,237 @@ def p0(cases: pd.DataFrame) -> np.ndarray:
     return cases["state"].to_numpy(float)
 
 
-def level_counts(ptable: pd.DataFrame) -> pd.DataFrame:
-    """How many level-1 cells each level resolves, by event and state (published in G0)."""
-    out = ptable.groupby(["event", "state", "level"]).size().rename("cells").reset_index()
-    return out.sort_values(["event", "state", "level"]).reset_index(drop=True)
+def level_counts(ptables: dict, cases: pd.DataFrame, cut) -> pd.DataFrame:
+    """G0 count (E8-3): units = level-1 cell x day/night among the pairs of the cut, where the resolving level is
+    unique; the number of units and of pairs resolved at each level, by event and state."""
+    rows = []
+    for event in ptables:
+        for used in _airport_slices(cases, event, cut):  # the unit holds the airport: slices add up
+            keys = calendar(used)
+            keys["level"] = resolve(ptables, keys, event)["level"].to_numpy()
+            units = keys.drop_duplicates(ALL_KEYS)
+            cases_n = keys.groupby(["state", "level"], observed=True).size().rename("cases")
+            units_n = units.groupby(["state", "level"], observed=True).size().rename("units")
+            rows.append(pd.concat([units_n, cases_n], axis=1).fillna(0).astype(int).reset_index().assign(event=event))
+            del keys, units
+    if rows:
+        rows = [pd.concat(rows, ignore_index=True).groupby(["event", "state", "level"], as_index=False)[
+            ["units", "cases"]].sum()]
+    columns = ["event", "state", "level", "units", "cases"]
+    out = pd.concat(rows, ignore_index=True) if rows else pd.DataFrame(columns=columns)
+    return out[columns].sort_values(["event", "state", "level"]).reset_index(drop=True)
+
+
+def persistence_long(ptables: dict) -> pd.DataFrame:
+    """Every stored count of every level in one table (unused keys empty), for the artefact."""
+    rows = [table.assign(event=event, level=level) for event, levels in ptables.items() for level, table in levels.items()]
+    out = pd.concat(rows, ignore_index=True)
+    for key in ALL_KEYS:
+        if key not in out:
+            out[key] = pd.NA
+    for key in ALL_KEYS:  # plain values: the categories of each level would differ
+        out[key] = out[key].astype(object).where(out[key].notna(), None)
+    out["p"] = out["k"] / out["n"]
+    return out[["event", "level", *ALL_KEYS, "n", "k", "p"]].sort_values(
+        ["event", "level", *ALL_KEYS], na_position="first").reset_index(drop=True)
 
 
 # --------------------------------------------------------------------------- D
 def _daily_points(daily: pd.DataFrame, risk: str) -> pd.DataFrame:
-    """One row per (icao, series, run, scheduled valid hour): wind as given, fog night N1 spread to 00-12 UTC."""
-    data = daily.loc[daily["risk"].eq(risk)] if "risk" in daily else daily
+    """One row per (icao, series, run, scheduled valid hour): wind as given, fog night N1 spread to 00-12 UTC.
+    The offsets of the source must be those of the grid of the daily field (otherwise refs and the reader differ)."""
     cols = ["icao", "series", "init_time", "valid_time", "p", "fit_cut", "source", "source_sha256"]
-    data = data[cols].copy()
+    data = daily[cols].copy()
+    offset = (data["valid_time"] - data["init_time"]) / pd.Timedelta(hours=1)
+    allowed = GRID_H["wind"] if risk == "wind" else np.asarray(FOG_NIGHTS_H, float)
+    if len(data) and not offset.isin(allowed).all():
+        raise ValueError(f"{risk}: daily valid times outside the grid of the daily field")
     if risk == "fog":
-        data = data.loc[data["valid_time"].eq(data["init_time"] + pd.Timedelta(days=1))]
-        data = data.loc[data.index.repeat(len(GRID_H["fog"]))].copy()
-        data["valid_time"] = data["valid_time"] + pd.to_timedelta(np.tile(GRID_H["fog"] - 24, len(data) // len(GRID_H["fog"])), unit="h")
+        data = data.loc[offset.eq(FOG_NIGHTS_H[0])]
+        size = len(GRID_H["fog"])
+        data = data.loc[data.index.repeat(size)].copy()
+        data["valid_time"] = data["valid_time"] + pd.to_timedelta(np.tile(GRID_H["fog"] - 24, len(data) // size), unit="h")
     if data.duplicated(["icao", "series", "init_time", "valid_time"]).any():
         raise ValueError("two daily probabilities for one airport, series, run and valid hour")
     return data
 
 
+def _point_key(icao_code: np.ndarray, run, offset_h) -> np.ndarray:
+    """Integer key of (airport, run day, whole hours after the run)."""
+    days = pd.DatetimeIndex(run).as_unit("ns").asi8 // 86_400_000_000_000
+    return (icao_code.astype(np.int64) * 1_000_000 + days) * 1_000 + np.asarray(offset_h, float).astype(np.int64)
+
+
 def daily_at_cases(cases: pd.DataFrame, daily: pd.DataFrame, risk: str, series: str) -> pd.DataFrame:
-    """For each case: the run in force at ``t_cut`` (R + 8 h <= t_cut), the two scheduled hours of that run
-    around ``valid``, and the logit of B or A0 interpolated between them after clipping (plan 2.4, 5.1).
-    Absent (NaN ``x``) unless both hours exist with a probability in [0, 1]; a missing hour is never bridged."""
+    """For each case: the run in force at ``t_cut`` (R + 8 h <= t_cut), the two scheduled hours of that run around
+    t_k, and the logit of the daily value interpolated between them after clipping (protocol 7; as
+    ``AsofReader.select`` + ``interpolate_logit``).  Both ends keep their valid time, fit cut and provenance.
+    Absent (NaN ``x``) unless both hours have a probability in [0, 1]; a missing hour is never bridged."""
     points = _daily_points(daily.loc[daily["series"].eq(series)], risk)
-    run = (pd.DatetimeIndex(cases["cutoff"]) - DAILY_DELAY).normalize()
-    offset = (pd.DatetimeIndex(cases["valid"]) - run) / pd.Timedelta(hours=1)
+    if not len(points):  # one never-matching row keeps the lookups below well defined
+        points = pd.DataFrame({"icao": [""], "series": [series], "init_time": [pd.NaT], "p": [np.nan],
+                               "valid_time": [pd.NaT], "fit_cut": [pd.NaT], "source": [None],
+                               "source_sha256": [None]})
+    valid = pd.DatetimeIndex(valid_of(cases))
+    run = (pd.DatetimeIndex(cutoff_of(cases)) - DAILY_DELAY).normalize()
+    offset = np.asarray((valid - run) / pd.Timedelta(hours=1), float)
     grid = GRID_H[risk]
     left = np.searchsorted(grid, offset, side="right") - 1
     right = np.searchsorted(grid, offset, side="left")
     inside = (left >= 0) & (right < len(grid))
-    left_h = np.where(inside, grid[np.clip(left, 0, len(grid) - 1)], np.nan)
-    right_h = np.where(inside, grid[np.clip(right, 0, len(grid) - 1)], np.nan)
-    out = pd.DataFrame({"icao": cases["icao"].to_numpy(), "run": run}, index=cases.index)
-    lookup = points.rename(columns={"init_time": "run"}).set_index(["icao", "run", "valid_time"])
-    found = {}
-    for side, hours in (("left", left_h), ("right", right_h)):
-        keys = pd.MultiIndex.from_arrays(
-            [out["icao"].to_numpy(), out["run"], out["run"] + pd.to_timedelta(np.nan_to_num(hours), unit="h")],
-            names=["icao", "run", "valid_time"])
-        rows = lookup.reindex(keys)
-        p = rows["p"].to_numpy(float)
-        p = np.where(inside & np.isfinite(p) & (p >= 0) & (p <= 1), p, np.nan)
-        found[side] = (p, rows)
-    p_left, p_right = found["left"][0], found["right"][0]
-    lo, hi = (logit(np.clip(p, PROB_FLOOR, 1 - PROB_FLOOR)) for p in (p_left, p_right))
-    span = right_h - left_h
+    hours = {"left": grid[np.clip(left, 0, len(grid) - 1)], "right": grid[np.clip(right, 0, len(grid) - 1)]}
+    sites = sorted(set(points["icao"]) | set(pd.unique(_text(cases["icao"]))))
+    code = {site: i for i, site in enumerate(sites)}
+    point_offset = (points["valid_time"] - points["init_time"]) / pd.Timedelta(hours=1)
+    index = pd.Index(_point_key(points["icao"].map(code).to_numpy(), points["init_time"], point_offset.fillna(-1)))
+    case_code = pd.Series(_text(cases["icao"])).map(code).to_numpy()
+    out = pd.DataFrame({"run": run, "series": pd.Categorical([series] * len(cases))}, index=cases.index)
+    values = {}
+    for side, h in hours.items():
+        times = run + pd.to_timedelta(h, unit="h")
+        at = index.get_indexer(_point_key(case_code, run, h))
+        found = (at >= 0) & inside
+        pick = np.where(found, at, 0)
+        p = np.where(found, points["p"].to_numpy(float)[pick], np.nan)
+        values[side] = np.where(np.isfinite(p) & (p >= 0) & (p <= 1), p, np.nan)
+        out[f"{side}_valid"] = pd.Series(times, index=cases.index).where(found)
+        out[f"{side}_fit_cut"] = pd.to_datetime(points["fit_cut"], utc=True).to_numpy()[pick]
+        out.loc[~found, f"{side}_fit_cut"] = pd.NaT
+        for col in ("source", "source_sha256"):
+            codes, names = pd.factorize(points[col])
+            out[f"{side}_{col}"] = pd.Categorical.from_codes(np.where(found, codes[pick], -1), names)
+    lo, hi = (logit(np.clip(values[s], PROB_FLOOR, 1 - PROB_FLOOR)) for s in ("left", "right"))
+    span = hours["right"] - hours["left"]
     with np.errstate(invalid="ignore", divide="ignore"):
-        weight = np.where(span > 0, (offset - left_h) / span, 0.0)
-    x = lo + weight * (hi - lo)
-    rows = found["left"][1]
-    present = np.isfinite(x)
-    out["series"] = series
-    out["x"] = x
-    for col in ("fit_cut", "source", "source_sha256"):
-        out[col] = rows[col].to_numpy()
-        out.loc[~present, col] = None
+        weight = np.where(span > 0, (offset - hours["left"]) / np.where(span > 0, span, 1), 0.0)
+    out["x"] = lo + weight * (hi - lo)
     return out
 
 
-def map_rows(cases: pd.DataFrame, daily_x: pd.DataFrame, risk: str, series: str, cut,
-             lat_metar: pd.Timedelta) -> pd.DataFrame:
-    """Rows that may fit a map at ``cut``: event label of the risk, daily value present and out of sample
-    (``fit_cut <= run``), window end available at the cut, from the first year of the series."""
+def map_rows(cases: pd.DataFrame, daily_x: pd.DataFrame, risk: str, series: str, cut) -> pd.DataFrame:
+    """Rows that may fit a map at ``cut``: label of the map event, daily value present, both bracket ends out of
+    sample (``fit_cut <= run``), the case (t_k) before the cut, from the first year of the series; LEZL never in a
+    fog fit.  The cut applies to the case times, not to the valid hours of the run (protocol 3.1, 4.5)."""
     cut = check_cut(cut)
-    frame = cases.join(daily_x[["run", "series", "x", "fit_cut", "source", "source_sha256"]])
-    fit_cut = pd.to_datetime(frame["fit_cut"], utc=True)
-    keep = (frame["event"].eq(MAP_EVENT[risk]) & frame["label"].notna() & np.isfinite(frame["x"])
-            & (fit_cut <= frame["run"]) & (frame["cutoff"] >= MAP_START[series])
-            & (frame["valid"] + lat_metar <= cut))
+    frame = cases.join(daily_x)
+    frame["valid"] = valid_of(frame)
+    keep = pd.Series(_text(frame["event"]) == MAP_EVENT[risk], index=frame.index) & frame["label"].notna() & np.isfinite(frame["x"])
+    for side in ("left", "right"):  # both ends from the causal run in force, fitted before it
+        keep &= frame[f"{side}_fit_cut"] <= frame["run"]
+    keep &= (cutoff_of(frame) >= MAP_START[series]) & (frame["valid"] < cut) & (frame["run"] < cut)
     if risk == "fog":
-        keep &= pd.DatetimeIndex(frame["valid"]).hour.isin(FOG_HOURS)
-    return frame.loc[keep]
+        keep &= pd.DatetimeIndex(frame["valid"]).hour.isin(FOG_HOURS) & ~np.isin(_text(frame["icao"]), FOG_FIT_EXCLUDED)
+    return frame.loc[keep.fillna(False).astype(bool)]
 
 
-def _design(frame: pd.DataFrame, risk: str, groups: list) -> np.ndarray:
-    key = frame["icao"] if risk == "wind" else pd.DatetimeIndex(frame["valid"]).hour.to_series(index=frame.index)
-    onehot = (key.to_numpy()[:, None] == np.asarray(groups, dtype=object)[None, :]).astype(float)
-    return np.column_stack([onehot, frame["x"].to_numpy(float)])
+FIRTH_MAX_ITER, FIRTH_MAX_HALVINGS, FIRTH_TOL = 100, 30, 1e-8
 
 
-def _logistic(X: np.ndarray, y: np.ndarray, max_iter: int = 200, tol: float = 1e-10) -> np.ndarray:
-    """Unpenalised maximum likelihood by Newton steps with step halving; fails rather than diverge."""
-    beta = np.zeros(X.shape[1])
+def _design_chunks(groups: np.ndarray, x: np.ndarray, n_groups: int, size: int = 500_000):
+    eye = np.eye(n_groups)
+    for start in range(0, len(x), size):
+        yield np.column_stack([eye[groups[start:start + size]], x[start:start + size]])
 
-    def loglik(b):
-        eta = X @ b
-        return float(np.sum(y * eta - np.logaddexp(0, eta)))
 
-    current = loglik(beta)
-    for _ in range(max_iter):
-        p = expit(X @ beta)
-        grad = X.T @ (y - p)
-        hess = X.T @ (X * (p * (1 - p))[:, None])
-        step = np.linalg.solve(hess, grad)
-        t = 1.0
-        while loglik(beta + t * step) < current - 1e-12 and t > 1e-10:
-            t /= 2
-        beta = beta + t * step
-        current = loglik(beta)
-        if np.max(np.abs(t * step)) < tol:
-            if not np.all(np.isfinite(beta)):
-                break
+def design_rank(groups: np.ndarray, x: np.ndarray, n_groups: int) -> int:
+    """``numpy.linalg.matrix_rank`` of the design (one column per group and x) with its default tolerance, computed
+    from the R factor of a chunked QR (same singular values) so the full design is never held in memory."""
+    factors = [np.linalg.qr(block, mode="r") for block in _design_chunks(groups, x, n_groups)]
+    singular = np.linalg.svd(np.linalg.qr(np.vstack(factors), mode="r"), compute_uv=False)
+    if not len(singular) or singular.max() == 0:
+        return 0
+    tolerance = singular.max() * max(len(x), n_groups + 1) * np.finfo(float).eps
+    return int((singular > tolerance).sum())
+
+
+def _firth(groups: np.ndarray, x: np.ndarray, y: np.ndarray, n_groups: int) -> np.ndarray:
+    """Firth's penalised logistic regression for logit p = a_group + b x, by the rules of protocol section 7.
+
+    Full column rank first; Newton-Raphson on the modified score from beta = 0, at most 100 iterations.  Each
+    iteration first tests convergence (max |U*| < 1e-8 or a full step with max |delta| < 1e-8); otherwise the full
+    step is tried and halved while the penalised log-likelihood does not increase, at most 30 halvings.  Failure
+    raises ``ValueError`` (the map is then absent in that cut).  O(n) memory: no dense design."""
+    m = n_groups + 1
+    if design_rank(groups, x, n_groups) < m:
+        raise ValueError("the design matrix does not have full column rank")
+
+    def info(w):
+        mat = np.zeros((m, m))
+        mat[np.arange(n_groups), np.arange(n_groups)] = np.bincount(groups, w, n_groups)
+        wx = np.bincount(groups, w * x, n_groups)
+        mat[:n_groups, -1] = mat[-1, :n_groups] = wx
+        mat[-1, -1] = np.sum(w * x * x)
+        return mat
+
+    def gain(old, new):
+        """Penalised log-likelihood at ``new`` minus at ``old``, summed as row differences and with the log-det
+        ratio taken through the Cholesky factor of the old information, so a tiny true increase is not lost to
+        rounding in two large totals."""
+        eta0, eta1 = old[groups] + old[-1] * x, new[groups] + new[-1] * x
+        rows = y * (eta1 - eta0) - (np.logaddexp(0, eta1) - np.logaddexp(0, eta0))
+        p0, p1 = expit(eta0), expit(eta1)
+        chol = np.linalg.cholesky(info(p0 * (1 - p0)))
+        inner = np.linalg.solve(chol, np.linalg.solve(chol, info(p1 * (1 - p1))).T)
+        sign, logdet = np.linalg.slogdet(inner)
+        return -np.inf if sign <= 0 else float(np.sum(rows) + 0.5 * logdet)
+
+    beta = np.zeros(m)
+    for _ in range(FIRTH_MAX_ITER):
+        p = expit(beta[groups] + beta[-1] * x)
+        w = p * (1 - p)
+        inverse = np.linalg.inv(info(w))
+        h = w * (inverse[groups, groups] + 2 * x * inverse[groups, -1] + x * x * inverse[-1, -1])
+        r = y - p + h * (0.5 - p)
+        score = np.append(np.bincount(groups, r, n_groups), np.sum(r * x))
+        step = inverse @ score
+        if np.max(np.abs(score)) < FIRTH_TOL or np.max(np.abs(step)) < FIRTH_TOL:
             return beta
-    raise ValueError("the D map did not converge")
+        t = 1.0
+        for _halving in range(FIRTH_MAX_HALVINGS + 1):
+            candidate = beta + t * step
+            if gain(beta, candidate) > 0:
+                beta = candidate
+                break
+            t /= 2
+        else:
+            raise ValueError("Firth: the step halvings ran out with the score outside the tolerance")
+    raise ValueError("Firth: no convergence in 100 iterations")
 
 
 def fit_map(rows: pd.DataFrame, risk: str, series: str, cut) -> dict:
-    """Wind: logit D = intercept of the airport (a + its own) + b logit(daily).  Fog: logit D = a_h + b logit(p_night)."""
-    if not len(rows):
-        raise ValueError(f"no out-of-sample rows for the {series} map of {risk}")
-    groups = sorted(rows["icao"].unique()) if risk == "wind" else sorted(
-        pd.DatetimeIndex(rows["valid"]).hour.unique().tolist())
+    """Wind: logit D = a + airport intercept + b logit(daily), stored as one intercept per airport.  Fog: logit D =
+    a_h + b logit(p_night), one intercept per UTC hour of t_k (0-11).  Groups with no row have no intercept (absent)."""
+    valid = pd.DatetimeIndex(rows["valid"])
+    key = _text(rows["icao"]).astype(str) if risk == "wind" else valid.hour.to_numpy()
+    names, groups = np.unique(key, return_inverse=True)
     y = rows["label"].to_numpy(float)
-    key = rows["icao"] if risk == "wind" else pd.Series(pd.DatetimeIndex(rows["valid"]).hour, index=rows.index)
-    for group, values in pd.Series(y, index=rows.index).groupby(key):
-        if values.nunique() < 2:
-            raise ValueError(f"{series} map of {risk}: group {group} has only one outcome; its intercept diverges")
-    beta = _logistic(_design(rows, risk, groups), y)
+    beta = _firth(groups, rows["x"].to_numpy(float), y, len(names))
+    sources = set()
+    for side in ("left", "right"):
+        sources |= {f"{s}@{h}" for s, h in zip(rows[f"{side}_source"], rows[f"{side}_source_sha256"])}
     return {
         "risk": risk, "event": MAP_EVENT[risk], "series": series, "cut": check_cut(cut).isoformat(),
-        "intercept_by": "icao" if risk == "wind" else "hour_utc_of_window_end",
-        "intercepts": {str(g): float(v) for g, v in zip(groups, beta[:-1])}, "b": float(beta[-1]),
+        "estimator": "firth", "intercept_by": "icao" if risk == "wind" else "hour_utc_of_t_k",
+        "intercepts": {str(g): float(v) for g, v in zip(names, beta[:-1])}, "b": float(beta[-1]),
         "rows": int(len(rows)), "events": int(y.sum()),
-        "valid_first": rows["valid"].min().isoformat(), "valid_last": rows["valid"].max().isoformat(),
+        "rows_by_group": {str(g): int(c) for g, c in zip(names, np.bincount(groups))},
+        "valid_first": valid.min().isoformat(), "valid_last": valid.max().isoformat(),
         "run_first": rows["run"].min().isoformat(), "run_last": rows["run"].max().isoformat(),
-        "fit_cut_last": pd.to_datetime(rows["fit_cut"], utc=True).max().isoformat(),
-        "sources": sorted({f"{s}@{h}" for s, h in zip(rows["source"], rows["source_sha256"])}),
+        "bracket_last": max(rows["left_valid"].max(), rows["right_valid"].max()).isoformat(),
+        "fit_cut_last": max(rows["left_fit_cut"].max(), rows["right_fit_cut"].max()).isoformat(),
+        "sources": sorted(sources),
     }
 
 
 def apply_map(fitted: dict, cases: pd.DataFrame, daily_x: pd.DataFrame) -> np.ndarray:
     """D of each case; NaN (absent, never filled) without a daily value or outside the groups of the map."""
     risk = fitted["risk"]
-    key = cases["icao"].astype(str) if risk == "wind" else pd.Series(
-        pd.DatetimeIndex(cases["valid"]).hour, index=cases.index).astype(str)
+    valid = pd.DatetimeIndex(valid_of(cases))
+    key = pd.Series(_text(cases["icao"]), index=cases.index) if risk == "wind" else pd.Series(valid.hour, index=cases.index).astype(str)
     intercept = key.map(fitted["intercepts"]).to_numpy(float)
-    ok = cases["event"].eq(fitted["event"]).to_numpy().copy()
+    ok = _text(cases["event"]) == fitted["event"]
     if risk == "fog":
-        ok &= pd.DatetimeIndex(cases["valid"]).hour.isin(FOG_HOURS)
+        ok &= valid.hour.isin(FOG_HOURS)
     eta = intercept + fitted["b"] * daily_x["x"].reindex(cases.index).to_numpy(float)
     return np.where(ok, expit(eta), np.nan)
 
@@ -478,6 +656,51 @@ def apply_map(fitted: dict, cases: pd.DataFrame, daily_x: pd.DataFrame) -> np.nd
 def raw_d(daily_x: pd.DataFrame) -> np.ndarray:
     """Raw D (S5): the interpolated daily probability, without changing the event; NaN where absent."""
     return expit(daily_x["x"].to_numpy(float))
+
+
+def fit_maps(cases: pd.DataFrame, daily: pd.DataFrame, cuts=CUTS) -> dict:
+    """The four maps (D_B and D_A0, wind and fog) of each cut: ``{cut: {"maps", "meta", "failures"}}``.
+
+    One (risk, series) at a time and one airport at a time for the daily values, so memory holds one slice; a map
+    that cannot be fitted is absent and recorded, and never stops another map, C or P."""
+    cuts = [check_cut(cut) for cut in cuts]
+    out = {cut: {"maps": {}, "meta": {}, "failures": {}} for cut in cuts}
+    for risk in ("wind", "fog"):
+        event = cases["event"].eq(MAP_EVENT[risk]).to_numpy()
+        sites = sorted(str(site) for site in pd.unique(cases.loc[event, "icao"]))
+        for series in ("B", "A0"):
+            name = f"D_{series}_{risk}"
+            mine = daily.loc[daily["risk"].eq(risk) & daily["series"].eq(series)]
+            pieces = []
+            for icao in sites:
+                rows = cases.loc[event & cases["icao"].eq(icao).to_numpy()]
+                rows = rows.loc[((cutoff_of(rows) >= MAP_START[series]) & (valid_of(rows) < max(cuts))).to_numpy()]
+                x = daily_at_cases(rows, mine.loc[mine["icao"].eq(icao)], risk, series)
+                kept = map_rows(rows, x, risk, series, max(cuts))
+                pieces.append(kept[[c for c in kept if c in FIT_COLUMNS]])
+                del rows, x, kept
+            fit_all = pd.concat(pieces) if pieces else pd.DataFrame()
+            del pieces
+            for cut in cuts:
+                rows = fit_all.loc[_before(fit_all, cut)] if len(fit_all) else fit_all
+                out[cut]["meta"][name] = _span(rows["valid"]) if len(rows) else _span(pd.Series([], dtype=object))
+                if not len(rows):
+                    out[cut]["failures"][name] = "sin filas fuera de muestra"
+                    continue
+                try:
+                    out[cut]["maps"][name] = fit_map(rows, risk, series, cut)
+                except (ValueError, np.linalg.LinAlgError) as error:
+                    out[cut]["failures"][name] = str(error)
+    return out
+
+
+FIT_COLUMNS = ("icao", "valid", "label", "run", "x", *(f"{side}_{c}" for side in ("left", "right")
+                                                    for c in ("valid", "fit_cut", "source", "source_sha256")))
+
+
+def _before(rows: pd.DataFrame, cut) -> pd.Series:
+    """The conditions of :func:`map_rows` that depend on the cut (the others do not)."""
+    return rows["valid"] < cut
 
 
 # --------------------------------------------------------------------------- one cut
@@ -489,48 +712,47 @@ class Refs:
     levels: pd.DataFrame
     maps: dict = field(default_factory=dict)
     meta: dict = field(default_factory=dict)
+    ptables: dict = field(default_factory=dict, repr=False)
 
 
 def build_refs(labels: pd.DataFrame, cases: pd.DataFrame, daily: pd.DataFrame | None, cut,
-               lat_metar: pd.Timedelta, airports=PHASE7_AIRPORTS) -> Refs:
-    """C, P and the four maps (D_B and D_A0 of wind and fog) of one cut.  A map without rows is left out."""
+               lat_metar: pd.Timedelta, maps: dict | None = None, extra: dict | None = None) -> Refs:
+    """C, P and the four maps of one cut.  ``maps``: this cut's entry of :func:`fit_maps`, computed once for the
+    three cuts; otherwise it is computed here from ``daily``."""
     cut = check_cut(cut)
-    clim, c_meta = climatology_table(labels, cut, lat_metar)
-    pers, p_meta = persistence_table(cases, cut, lat_metar, airports=airports)
-    maps, m_meta = {}, {}
-    if daily is not None:
-        for risk in ("wind", "fog"):
-            event_cases = cases.loc[cases["event"].eq(MAP_EVENT[risk])]
-            for series in ("B", "A0"):
-                x = daily_at_cases(event_cases, daily.loc[daily["risk"].eq(risk)], risk, series)
-                rows = map_rows(event_cases, x, risk, series, cut, lat_metar)
-                if len(rows):
-                    maps[f"D_{series}_{risk}"] = fit_map(rows, risk, series, cut)
-                m_meta[f"D_{series}_{risk}"] = _span(rows["valid"])
+    clim, c_meta = climatology_table(labels, cut)
+    ptables, p_meta = persistence_table(cases, cut)
+    if maps is None:
+        maps = fit_maps(cases, daily, [cut])[cut] if daily is not None else {"maps": {}, "meta": {}, "failures": {}}
+    m_meta, failures = maps["meta"], maps["failures"]
+    maps = maps["maps"]
     meta = {"cut": cut.isoformat(), "lat_metar_min": lat_metar / pd.Timedelta(minutes=1),
-            "climatology": c_meta, "persistence": p_meta, "maps": m_meta}
+            "climatology": c_meta, "persistence": p_meta, "maps": m_meta, "map_failures": failures, **(extra or {})}
     for part in (c_meta, p_meta, m_meta):
         for span in part.values():
             if span["last"] is not None and pd.Timestamp(span["last"]) >= cut:
                 raise AssertionError("an input row at or after the cut reached a reference")
-    return Refs(cut, clim, pers, level_counts(pers), maps, meta)
+    return Refs(cut, clim, persistence_long(ptables), level_counts(ptables, cases, cut), maps, meta, ptables)
 
 
 def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def code_sha256() -> dict:
+    here = Path(__file__).parent
+    return {name: _sha256(here / name) for name in CODE_FILES}
 
 
 def write_refs(refs: Refs, out_dir: Path) -> dict:
-    """Deterministic files of one cut and a manifest with their SHA-256."""
+    """Deterministic files of one cut and a manifest with their SHA-256, the code SHA-256 and the meta."""
     folder = Path(out_dir) / f"cut_{refs.cut:%Y-%m-%d}"
     folder.mkdir(parents=True, exist_ok=True)
-    files = {
-        "climatology.csv": refs.climatology, "persistence.csv": refs.persistence, "p_levels.csv": refs.levels,
-    }
+    files = {"climatology.csv": refs.climatology, "persistence.csv": refs.persistence, "p_levels.csv": refs.levels}
     for name, frame in files.items():
         frame.to_csv(folder / name, index=False, float_format="%.12g", lineterminator="\n")
     (folder / "maps.json").write_text(json.dumps(refs.maps, indent=2, sort_keys=True) + "\n")
     names = [*files, "maps.json"]
-    manifest = {**refs.meta, "files": {name: _sha256(folder / name) for name in names}}
+    manifest = {**refs.meta, "code_sha256": code_sha256(), "files": {name: _sha256(folder / name) for name in names}}
     (folder / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
     return manifest

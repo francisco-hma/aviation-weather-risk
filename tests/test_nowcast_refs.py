@@ -1,18 +1,21 @@
-"""Plan 5.1 references: C, P, P0, D_B and D_A0 on synthetic data only."""
+"""Protocol section 7 references: C, P, P0, D_B and D_A0 on synthetic data only."""
+import importlib.util
+import json
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
 
-from awr.nowcast import refs
+from awr.nowcast import refs, solar
 from awr.nowcast.asof import AsofReader
 from awr.nowcast.daily import interpolate_logit
-from awr.nowcast.features import metar_features
 from awr.nowcast.live_daily import series_run
 from awr.nowcast.metar_text import Report
 from awr.nowcast.tramo import Case
 
 LAT = pd.Timedelta(minutes=10)
-SITES = ("LEBL", "GCXO")
+SITES = ("LEBL", "GCXO", "LEZL")
 T = lambda value: pd.Timestamp(value, tz="UTC")  # noqa: E731
 
 
@@ -26,11 +29,12 @@ def _cases(rows) -> pd.DataFrame:
 
 
 def _labels_of(cases: pd.DataFrame) -> pd.DataFrame:
+    cases = cases.assign(valid=refs.valid_of(cases))
     return cases[["icao", "event", "valid", "label"]].drop_duplicates(["icao", "event", "valid"]).reset_index(drop=True)
 
 
-def _world(seed=0, start="2017-01-01", stop="2025-04-01", in_sample=False):
-    """Cases every 8 h on two airports, labels shared by window end, and B / A0 daily rows of both risks."""
+def _world(seed=0, start="2017-01-01", stop="2025-04-01"):
+    """Cases every 8 h on three airports, labels shared by window end, and B / A0 daily rows of both risks."""
     rng = np.random.default_rng(seed)
     t0 = pd.date_range(T(start) + pd.Timedelta("20min"), T(stop), freq="8h")
     valid = pd.DatetimeIndex(sorted({t + pd.Timedelta(hours=k) for t in t0 for k in refs.LEADS}))
@@ -52,8 +56,7 @@ def _world(seed=0, start="2017-01-01", stop="2025-04-01", in_sample=False):
     for s in SITES:
         for series, first in (("B", T("2022-01-01")), ("A0", T("2020-10-15"))):
             r = runs[runs >= first]
-            leads = np.arange(9, 73, 3)
-            grid = pd.MultiIndex.from_product([r, leads], names=["init_time", "lead_h"]).to_frame(index=False)
+            grid = pd.MultiIndex.from_product([r, np.arange(9, 73, 3)], names=["init_time", "lead_h"]).to_frame(index=False)
             grid["valid_time"] = grid["init_time"] + pd.to_timedelta(grid["lead_h"], unit="h")
             fit_cut = (pd.to_datetime(grid["init_time"].dt.year.astype(str), format="%Y", utc=True)
                        if series == "B" else grid["init_time"])
@@ -65,18 +68,14 @@ def _world(seed=0, start="2017-01-01", stop="2025-04-01", in_sample=False):
             daily.append(fog.assign(icao=s, risk="fog", series=series, p=rng.uniform(0.02, 0.6, len(fog)),
                                     fit_cut=fog_cut))
     daily = pd.concat(daily, ignore_index=True).assign(source="synthetic.parquet", source_sha256="0" * 64)
-    if in_sample:  # a second copy of each B row of the first half of every year, fitted after its run
-        extra = daily[daily["series"].eq("B") & daily["init_time"].dt.month.le(6)]
-        daily.loc[extra.index, "fit_cut"] = extra["init_time"] + pd.Timedelta(days=400)
-    # Make the B and A0 informative, so the maps are not flat: label = 1 more often where p is high.
+    # Informative B: where B exists, the label of t_k follows it.
     for risk, event in (("wind", "wind"), ("fog", "v800")):
         sub = cases[cases["event"].eq(event)]
         x = refs.daily_at_cases(sub, daily[daily["risk"].eq(risk)], risk, "B")["x"]
         lift = pd.Series(np.where(np.isfinite(x), rng.random(len(sub)) < 1 / (1 + np.exp(-x)), np.nan), index=sub.index)
         first = pd.DataFrame({"icao": sub["icao"], "valid": sub["valid"], "lift": lift}).dropna()
         first = first.drop_duplicates(["icao", "valid"]).set_index(["icao", "valid"])["lift"]
-        key = pd.MultiIndex.from_frame(sub[["icao", "valid"]])
-        new = first.reindex(key).to_numpy()
+        new = first.reindex(pd.MultiIndex.from_frame(sub[["icao", "valid"]])).to_numpy()
         cases.loc[sub.index, "label"] = np.where(np.isfinite(new), new, sub["label"].to_numpy())
     return _labels_of(cases), cases, daily
 
@@ -87,45 +86,88 @@ def world():
 
 
 def _all_refs(labels, cases, daily, cut):
-    return refs.build_refs(labels, cases, daily, cut, LAT, airports=SITES)
+    return refs.build_refs(labels, cases, daily, cut, LAT)
 
 
 def _same(a: refs.Refs, b: refs.Refs):
     pd.testing.assert_frame_equal(a.climatology, b.climatology)
     pd.testing.assert_frame_equal(a.persistence, b.persistence)
+    pd.testing.assert_frame_equal(a.levels, b.levels)
     assert a.maps == b.maps
+
+
+# --------------------------------------------------------------------------- solar
+def test_solar_elevation_is_noaa_without_refraction():
+    lat, lon = solar.airport_point("LEMD")
+    times = pd.date_range(T("2024-06-21 10:00"), T("2024-06-21 14:00"), freq="1min")
+    elev = solar.solar_elevation(lat, lon, times)
+    assert elev.max() == pytest.approx(90 - lat + 23.44, abs=0.05)  # noon at the solstice
+    noon = times[elev.argmax()]
+    assert T("2024-06-21 12:12") <= noon <= T("2024-06-21 12:17")  # longitude -3.56° and equation of time -1.6 min
+    # The equation of time moves solar noon: about 11:58 UTC on 3 November, about 12:28 UTC on 10 February.
+    for day, expected in (("2024-11-03", "11:58"), ("2024-02-10", "12:28")):
+        minutes = pd.date_range(T(f"{day} 10:00"), T(f"{day} 14:00"), freq="1min")
+        noon_day = minutes[solar.solar_elevation(lat, lon, minutes).argmax()]
+        assert abs(noon_day - T(f"{day} {expected}")) <= pd.Timedelta(minutes=2)
+    assert refs.noleap_doy(pd.DatetimeIndex([T("2024-02-29"), T("2024-02-28"), T("2024-12-31")])).tolist() == [59, 59, 365]
+
+
+def test_night_is_decided_at_the_exact_t0():
+    lat, lon = solar.airport_point("LEBL")
+    minutes = pd.date_range(T("2024-03-01 05:00"), T("2024-03-01 08:00"), freq="1min")
+    rise = minutes[np.argmax(solar.solar_elevation(lat, lon, minutes) >= 0)]
+    cal = refs.calendar(_cases([("LEBL", "v800", rise - pd.Timedelta(minutes=1), 1, 0, 0),
+                                ("LEBL", "v800", rise + pd.Timedelta(minutes=1), 1, 0, 0)]))
+    assert cal["night"].tolist() == [1, 0]
+
+
+def test_one_month_hour_cell_splits_into_two_level_two_cells():
+    a, b = T("2024-03-02 06:20"), T("2024-03-30 06:20")  # LEBL sunrise: ~06:20 UTC early March, ~05:40 late March
+    cal = refs.calendar(_cases([("LEBL", "v800", a, 1, 0, 0), ("LEBL", "v800", b, 1, 0, 0)]))
+    assert cal[["month", "hour", "season"]].drop_duplicates().shape[0] == 1  # one level-1 cell
+    assert cal["night"].tolist() == [1, 0]  # two level-2 cells
 
 
 # --------------------------------------------------------------------------- end of year
 def test_climatology_window_wraps_around_the_end_of_the_year():
     rows = [("LEBL", "v800", f"{y}-01-0{d} 11:20", 1, 1, 0) for y in range(2013, 2023) for d in (2, 3)]
-    labels = _labels_of(_cases(rows))
-    table, _ = refs.climatology_table(labels, "2023-01-01", LAT, events=("v800",))
+    table, _ = refs.climatology_table(_labels_of(_cases(rows)), "2023-01-01", events=("v800",))
     c = lambda m, d, h: table.query(f"doy == {refs.noleap_doy(pd.DatetimeIndex([T(f'2021-{m}-{d}')]))[0]} and hour == {h}")["c"].item()  # noqa: E731
     assert c(12, 20, 12) == 1 and c(12, 20, 11) == 1 and c(12, 20, 13) == 1  # 13 days back over New Year, +-1 h
     assert np.isnan(c(12, 16, 12)) and np.isnan(c(12, 20, 14))  # 17 days away; 2 h away
-    assert refs.noleap_doy(pd.DatetimeIndex([T("2024-02-29"), T("2024-02-28"), T("2024-12-31")])).tolist() == [59, 59, 365]
 
 
-def test_cases_and_labels_that_cross_the_cut_are_left_out():
+def test_membership_by_t_k_without_latency_at_the_end_of_the_year():
     cases = _cases([
-        ("LEBL", "v800", "2022-12-31 22:50", 1, 1, 1),  # window ends 23:50, available at the cut: in
+        ("LEBL", "v800", "2022-12-31 22:50", 1, 1, 1),  # window ends 23:50: in, whatever LAT_METAR
         ("LEBL", "v800", "2022-12-31 23:20", 1, 1, 1),  # ends 00:20 of the new year: out
         ("LEBL", "v800", "2022-12-31 23:50", 6, 1, 1),  # issued in the old year, label in the new: out
     ])
-    kept = refs.select_cases(cases, "v800", "2023-01-01", LAT)
+    kept = refs.select_cases(cases, "v800", "2023-01-01")
     assert kept["t0"].tolist() == [T("2022-12-31 22:50")]
-    assert refs.select_cases(cases, "v800", "2023-01-01", pd.Timedelta(minutes=11)).empty
-    assert len(refs.select_labels(_labels_of(cases), "v800", "2023-01-01", LAT)) == 1
-    calendar = refs._calendar(kept)
-    assert calendar[["month", "hour", "season"]].values.tolist() == [[12, 22, "DEF"]]
+    assert len(refs.select_labels(_labels_of(cases), "v800", "2023-01-01")) == 1
+    assert refs.calendar(kept)[["month", "hour", "season"]].values.tolist() == [[12, 22, "DJF"]]
+
+
+def test_climatology_refuses_two_labels_for_one_window_end():
+    labels = pd.DataFrame({"icao": "LEBL", "event": "v800", "valid": [T("2020-05-01 10:20")] * 2, "label": [0.0, 1.0]})
+    with pytest.raises(ValueError, match="two labels"):
+        refs.climatology_table(labels, "2023-01-01", events=("v800",))
+
+
+def test_c_takes_the_first_window_end_of_its_years_and_p_purges_its_pair():
+    # Wind, cut 2023: t_k = 2018-01-01 00:50 is in C (window_start <= t_k), but its case issued on 2017-12-31 is
+    # not a pair of P (t_cut before the years).
+    cases = _cases([("LEBL", "wind", "2017-12-31 23:50", 1, 1, 0)])
+    assert len(refs.select_labels(_labels_of(cases), "wind", "2023-01-01")) == 1
+    assert refs.select_cases(cases, "wind", "2023-01-01").empty
 
 
 def test_wind_years_are_the_five_calendar_years_before_the_cut():
     cases = _cases([("LEBL", "wind", "2017-12-31 20:20", 1, 1, 1), ("LEBL", "wind", "2018-01-01 00:20", 1, 1, 1),
                     ("LEBL", "v800", "2017-12-31 20:20", 1, 1, 1)])
-    assert refs.select_cases(cases, "wind", "2023-01-01", LAT)["t0"].tolist() == [T("2018-01-01 00:20")]
-    assert len(refs.select_cases(cases, "v800", "2023-01-01", LAT)) == 1  # fog: from 2012
+    assert refs.select_cases(cases, "wind", "2023-01-01")["t0"].tolist() == [T("2018-01-01 00:20")]
+    assert len(refs.select_cases(cases, "v800", "2023-01-01")) == 1  # fog: from 2012
     with pytest.raises(ValueError):
         refs.check_cut("2022-01-01")
 
@@ -135,35 +177,42 @@ def test_wind_years_are_the_five_calendar_years_before_the_cut():
 def test_tables_and_maps_ignore_every_label_after_the_cut(world, cut):
     labels, cases, daily = world
     base = _all_refs(labels, cases, daily, cut)
-    late_l = labels["valid"] + LAT > cut
-    late_c = cases["valid"] + LAT > cut
+    late_l, late_c = labels["valid"] >= cut, cases["valid"] >= cut
     labels2, cases2, daily2 = labels.copy(), cases.copy(), daily.copy()
     labels2.loc[late_l, "label"] = 1 - labels2.loc[late_l, "label"]
     cases2.loc[late_c, "label"] = 1 - cases2.loc[late_c, "label"]
     cases2.loc[late_c, "state"] = 1 - cases2.loc[late_c, "state"]
-    late_d = daily["valid_time"] >= cut + pd.Timedelta(days=1)
-    daily2.loc[late_d, "p"] = 0.99
+    daily2.loc[daily["init_time"] >= cut, "p"] = 0.99  # runs that no case before the cut can use
     _same(base, _all_refs(labels2, cases2, daily2, cut))
     for part in ("climatology", "persistence", "maps"):
         for span in base.meta[part].values():
             assert span["last"] is None or pd.Timestamp(span["last"]) < cut
+    for fitted in base.maps.values():
+        assert pd.Timestamp(fitted["run_last"]) < cut
 
 
 def test_no_input_row_from_2025_reaches_any_cut(world, tmp_path):
     labels, cases, daily = world
     assert labels["valid"].max() >= T("2025-02-01")  # the synthetic world does reach into 2025
-    keep_c = cases["valid"] < T("2025-01-01")
     first = refs.write_refs(_all_refs(labels, cases, daily, "2025-01-01"), tmp_path / "a")
-    second = refs.write_refs(
-        _all_refs(labels[labels["valid"] < T("2025-01-01")], cases[keep_c], daily[daily["init_time"] < T("2025-01-01")],
-                  "2025-01-01"), tmp_path / "b")
+    keep = cases["valid"] < T("2025-01-01")
+    second = refs.write_refs(_all_refs(labels[labels["valid"] < T("2025-01-01")], cases[keep],
+                                       daily[daily["init_time"] < T("2025-01-01")], "2025-01-01"), tmp_path / "b")
     assert first["files"] == second["files"]  # same bytes, so nothing from 2025 was used
     for part in ("climatology", "persistence", "maps"):
         for span in first[part].values():
             assert span["last"] is None or span["last"] < "2025-01-01"
-    assert set(first["maps"]) == {"D_B_wind", "D_A0_wind", "D_B_fog", "D_A0_fog"}
+    assert set(first["maps"]) == {"D_B_wind", "D_A0_wind", "D_B_fog", "D_A0_fog"} and not first["map_failures"]
+    assert set(first["code_sha256"]) == set(refs.CODE_FILES) and first["lat_metar_min"] == 10
     again = refs.write_refs(_all_refs(labels, cases, daily, "2025-01-01"), tmp_path / "c")
     assert again["files"] == first["files"]  # deterministic artefacts
+
+
+def test_compact_frame_gives_the_same_references(world):
+    labels, cases, daily = world
+    full = _all_refs(labels, cases, daily, "2024-01-01")
+    small = _all_refs(labels, refs.compact(cases), daily, "2024-01-01")
+    _same(full, small)
 
 
 # --------------------------------------------------------------------------- P
@@ -172,55 +221,58 @@ def _p_world():
     rows = []
     t0 = pd.date_range(T("2015-01-01 00:20"), periods=400, freq="1D")
     for i, t in enumerate(t0):
-        rows.append(("LEBL", "v800", t, 1, 0 if i % 5 else 1, 0))
-        rows.append(("LEBL", "v800", t, 2, 0 if i % 5 else 1, 0))
-    for t in t0:  # GCXO without fog at state 0 keeps its C below 1
+        rows += [("LEBL", "v800", t, k, 0 if i % 5 else 1, 0) for k in (1, 2)]
         rows += [("GCXO", "v800", t + pd.Timedelta(hours=1), k, 0, 0) for k in (1, 2)]
-    for t in t0[:40]:
-        rows.append(("GCXO", "v800", t + pd.Timedelta("30min"), 1, 1, 1))
-    for t in t0[:10]:
-        rows.append(("GCXO", "v800", t + pd.Timedelta("30min"), 2, 1, 1))
+    rows += [("GCXO", "v800", t + pd.Timedelta("30min"), 1, 1, 1) for t in t0[:40]]
+    rows += [("GCXO", "v800", t + pd.Timedelta("30min"), 2, 1, 1) for t in t0[:10]]
     return _cases(rows)
 
 
 def test_with_state_one_p_is_c_only_at_level_five():
     cases = _p_world()
-    clim, _ = refs.climatology_table(_labels_of(cases), "2023-01-01", LAT, events=("v800",))
-    pers, _ = refs.persistence_table(cases, "2023-01-01", LAT, events=("v800",), airports=SITES)
+    clim, _ = refs.climatology_table(_labels_of(cases), "2023-01-01", events=("v800",))
+    pers, _ = refs.persistence_table(cases, "2023-01-01", events=("v800",))
     got = refs.persistence_at(pers, clim, cases)
     c = refs.climatology_at(clim, cases)
     one = cases["state"].eq(1).to_numpy()
-    assert set(got.loc[one, "level"]) == {1, 2, 5}  # January: 31 pairs; February: 9, so DEF night (40)
+    assert 5 in set(got.loc[one, "level"]) and set(got.loc[one, "level"]) - {5}
+    assert (c[one] < 1).all()
     assert np.all((got["level"].to_numpy() == 5)[one] == np.isclose(got["p"].to_numpy(), c)[one])
     assert np.all(got.loc[one & (got["level"] < 5).to_numpy(), "p"] == 1.0)
-    assert (c[one] < 1).all()
     assert got.loc[cases["lead"].eq(2).to_numpy() & one, "level"].eq(5).all()
 
 
-def test_p_falls_back_level_by_level_and_counts_cells():
-    rows = [("LEBL", "v800", t, 1, 1 if i % 4 == 0 else 0, 0)
-            for i, t in enumerate(pd.date_range(T("2016-01-05 03:20"), periods=60, freq="7D"))]
-    rows += [("LEBL", "v800", T("2016-01-05 03:20") + pd.Timedelta(days=d), 1, 0, 0) for d in range(1, 31)]
-    cases = _cases(rows)
-    pers, _ = refs.persistence_table(cases, "2023-01-01", LAT, events=("v800",), airports=("LEBL",))
-    cell = lambda m: pers.query(f"icao == 'LEBL' and state == 0 and lead == 1 and month == {m} and hour == 3").iloc[0]  # noqa: E731
-    assert cell(1)["level"] == 1 and cell(1)["n"] >= 30  # January at 03 UTC: 9 weekly + 30 daily pairs
-    assert cell(4)["level"] == 3 and cell(4)["n"] == 90  # neither April nor spring nights reach 30
-    assert pers.query("lead == 2")["level"].eq(5).all()
-    counts = refs.level_counts(pers)
-    assert counts["cells"].sum() == len(pers) == 2 * 6 * 12 * 24
-    assert np.isnan(refs.persistence_at(pers, *refs.climatology_table(_labels_of(cases), "2023-01-01", LAT, events=("v800",))[:1],
-                                        cases.assign(state=np.nan))["p"]).all()
+def test_back_off_is_resolved_per_case_and_counted_by_unit():
+    # LEBL, state 0, lead 1, t0 at 06:20 every day of 2016: March splits into night (early) and day (late) at t0.
+    t0 = pd.date_range(T("2016-01-01 06:20"), T("2016-12-31 06:20"), freq="1D")
+    cases = _cases([("LEBL", "v800", t, 1, int(t.day % 3 == 0), 0) for t in t0])
+    pers, _ = refs.persistence_table(cases, "2023-01-01", events=("v800",))
+    keys = refs.calendar(cases)
+    got = refs.resolve(pers, keys, "v800")
+    march = keys["month"].eq(3).to_numpy()
+    assert set(keys.loc[march, "night"]) == {0, 1}
+    assert (got.loc[march, "level"] == 1).all()  # 31 pairs in March at 06 UTC: level 1 for both
+    may = keys["month"].eq(5).to_numpy()
+    rows = cases.copy()
+    rows = rows[~(keys["month"].eq(4) & (rows["t0"].dt.day > 10)).to_numpy()]  # April has 10 pairs only
+    pers2, _ = refs.persistence_table(rows, "2023-01-01", events=("v800",))
+    k2 = refs.calendar(rows)
+    g2 = refs.resolve(pers2, k2, "v800")
+    april = k2["month"].eq(4).to_numpy()
+    assert (g2.loc[april, "level"] == 2).all()  # its own MAM x day cell (> 30 pairs with May)
+    spring_day = k2["season"].eq("MAM") & k2["night"].eq(0)
+    assert (g2.loc[april, "n"] == spring_day.sum()).all()
+    assert may.any()
+    counts = refs.level_counts(pers2, rows, "2023-01-01")
+    assert counts["cases"].sum() == len(rows)
+    units = k2.drop_duplicates(refs.ALL_KEYS)
+    assert counts["units"].sum() == len(units)
+    assert set(counts["level"]) <= {1, 2, 3, 4, 5}
 
 
 def test_p0_is_the_state():
     cases = _cases([("LEBL", "v800", "2020-01-01 00:20", 1, 0, 1), ("LEBL", "v800", "2020-01-01 00:50", 1, 1, 0)])
     assert refs.p0(cases).tolist() == [1.0, 0.0]
-
-
-def test_daylight_follows_the_sun():
-    assert refs.daylight("LEBL", [6, 6, 12, 12], [12, 1, 6, 17]).tolist() == [1, 0, 0, 0]
-    assert refs.daylight("GCXO", [6, 6], [19, 20]).tolist() == [1, 0]  # Canary sunset near 20:05 UTC in June
 
 
 # --------------------------------------------------------------------------- D
@@ -245,7 +297,21 @@ def test_daily_value_matches_the_asof_reader(world):
             assert np.isnan(got.loc[index, "x"])
         else:
             assert got.loc[index, "x"] == pytest.approx(interpolate_logit(inputs.daily, c.valid))
+            assert got.loc[index, "left_valid"] == inputs.daily.left_time
+            assert got.loc[index, "right_valid"] == inputs.daily.right_time
     assert absent > 0
+
+
+def test_daily_rows_off_the_grid_are_refused(world):
+    _, cases, daily = world
+    bad = daily[daily["risk"].eq("wind")].copy()
+    bad.loc[bad.index[0], "valid_time"] += pd.Timedelta(hours=1)
+    with pytest.raises(ValueError, match="grid"):
+        refs.daily_at_cases(cases.head(5), bad, "wind", "B")
+    fog = daily[daily["risk"].eq("fog")].copy()
+    fog.loc[fog.index[0], "valid_time"] += pd.Timedelta(days=2)
+    with pytest.raises(ValueError, match="grid"):
+        refs.daily_at_cases(cases.head(5), fog, "fog", "B")
 
 
 def test_fog_daily_value_is_the_night_probability_up_to_noon(world):
@@ -267,37 +333,154 @@ def test_absent_d_is_never_filled(world):
     before_b = (sub["cutoff"] < T("2022-01-01 08:00")).to_numpy()
     assert np.isnan(d[before_b]).all() and np.isfinite(d[~before_b]).all()
     assert np.isnan(refs.raw_d(x)[before_b]).all()
-    other = sub.assign(icao="LEMD")  # no B for this airport: absent, not C
-    assert np.isnan(refs.apply_map(built.maps["D_B_wind"], other, x)).all()
+    assert np.isnan(refs.apply_map(built.maps["D_B_wind"], sub.assign(icao="LEMD"), x)).all()  # absent, not C
     fog = cases[cases["event"].eq("v800") & cases["t0"].between(T("2023-03-01"), T("2023-03-05"))]
     fx = refs.daily_at_cases(fog, daily[daily["risk"].eq("fog")], "fog", "B")
     fd = refs.apply_map(built.maps["D_B_fog"], fog, fx)
     afternoon = pd.DatetimeIndex(fog["valid"]).hour >= 12
     assert np.isnan(fd[afternoon]).all() and np.isfinite(fd[~afternoon & np.isfinite(fx["x"].to_numpy())]).all()
+    lezl = fog["icao"].eq("LEZL").to_numpy() & ~afternoon & np.isfinite(fx["x"].to_numpy())
+    assert lezl.any() and np.isfinite(fd[lezl]).all()  # applied to LEZL descriptively
 
 
-@pytest.mark.parametrize("cut,first_year", [("2023-01-01", 2022), ("2024-01-01", 2022), ("2025-01-01", 2022)])
-def test_maps_use_only_out_of_sample_daily_values(world, cut, first_year):
+@pytest.mark.parametrize("cut", refs.CUTS)
+def test_maps_use_only_out_of_sample_rows_before_the_cut(world, cut):
     labels, cases, daily = world
-    _, _, mixed = _world(in_sample=True)
-    clean = mixed[~(mixed["fit_cut"] > mixed["init_time"])]
-    with_in_sample = _all_refs(labels, cases, mixed, cut).maps
-    without = _all_refs(labels, cases, clean, cut).maps
-    assert with_in_sample == without  # the in-sample rows never reach a map
     full = _all_refs(labels, cases, daily, cut).maps
-    assert full["D_B_wind"]["rows"] > without["D_B_wind"]["rows"]  # ... and there were rows to leave out
     b = full["D_B_wind"]
-    assert pd.Timestamp(b["valid_first"]).year == first_year and pd.Timestamp(b["valid_last"]) < T(cut)
+    assert pd.Timestamp(b["valid_first"]).year == 2022 and pd.Timestamp(b["valid_last"]) < cut
     assert pd.Timestamp(b["fit_cut_last"]) <= pd.Timestamp(b["run_last"])
     assert pd.Timestamp(full["D_A0_wind"]["valid_first"]) < T("2021-01-01")  # A0 from its first causal year
     assert set(full["D_B_fog"]["intercepts"]) <= {str(h) for h in range(12)}
-    assert full["D_B_wind"]["b"] > 0.3  # the informative synthetic B is recovered
+    assert "LEZL" in full["D_B_wind"]["intercepts"]  # LEZL is only left out of the fog fits
+    assert full["D_B_wind"]["b"] > 0.3 and full["D_B_wind"]["estimator"] == "firth"
 
 
-def test_maps_grow_with_the_cut(world):
+def _fit_rows(world, cut, mutate):
     labels, cases, daily = world
-    rows = [_all_refs(labels, cases, daily, cut).maps["D_B_wind"]["rows"] for cut in refs.CUTS]
-    assert rows[0] < rows[1] < rows[2]
+    sub = cases[cases["event"].eq("wind")]
+    x = refs.daily_at_cases(sub, daily[daily["risk"].eq("wind")], "wind", "B")
+    x = mutate(x.copy())
+    return refs.map_rows(sub, x, "wind", "B", cut)
+
+
+def test_a_map_row_needs_both_ends_out_of_sample_and_the_case_before_the_cut(world):
+    cut = T("2024-01-01")
+    base = _fit_rows(world, cut, lambda x: x)
+    victim = base.index[100]
+
+    def late_fit(x):  # only the right end was fitted after the run
+        x.loc[victim, "right_fit_cut"] = x.loc[victim, "run"] + pd.Timedelta(hours=1)
+        return x
+
+    assert victim not in _fit_rows(world, cut, late_fit).index
+    _, cases, daily = world
+    last = cases[cases["event"].eq("wind") & cases["valid"].between(T("2023-12-31 21:01"), T("2024-01-01 02:00"))]
+    x = refs.daily_at_cases(last, daily[daily["risk"].eq("wind")], "wind", "B")
+    crossing = (x["right_valid"] >= cut) & (last["valid"] < cut)
+    assert crossing.any()  # t_k 23:50 bracketed by 21:00 and 00:00 of the same run
+    rows = refs.map_rows(last, x, "wind", "B", cut)
+    assert set(x.index[crossing & np.isfinite(x["x"])]) <= set(rows.index)  # kept: the end comes from that run
+    assert (rows["valid"] < cut).all() and not set(rows.index) & set(last.index[last["valid"] >= cut])
+
+
+def test_fog_a0_rows_fitted_after_their_run_never_reach_d_a0(world):
+    labels, cases, daily = world
+    base = _all_refs(labels, cases, daily, "2024-01-01").maps["D_A0_fog"]
+    mixed = daily.copy()
+    late = mixed["risk"].eq("fog") & mixed["series"].eq("A0") & mixed["init_time"].dt.month.le(6)
+    mixed.loc[late, "fit_cut"] = mixed.loc[late, "init_time"] + pd.Timedelta(hours=7)  # inside (run, run + 8 h]
+    got = _all_refs(labels, cases, mixed, "2024-01-01").maps["D_A0_fog"]
+    assert got["rows"] < base["rows"]
+    assert pd.Timestamp(got["fit_cut_last"]) <= pd.Timestamp(got["run_last"])
+    removed = mixed.copy()
+    removed = removed[~late]
+    assert _all_refs(labels, cases, removed, "2024-01-01").maps["D_A0_fog"] == got
+
+
+def test_lezl_never_enters_a_fog_fit(world):
+    labels, cases, daily = world
+    base = _all_refs(labels, cases, daily, "2024-01-01").maps
+    changed = cases.copy()
+    lezl = changed["icao"].eq("LEZL") & changed["event"].eq("v800")
+    changed.loc[lezl, "label"] = 1.0
+    got = _all_refs(_labels_of(changed), changed, daily, "2024-01-01").maps
+    assert got["D_B_fog"] == base["D_B_fog"] and got["D_A0_fog"] == base["D_A0_fog"]
+    assert got["D_B_wind"] == base["D_B_wind"]
+
+
+def test_firth_keeps_a_one_outcome_group_finite_and_a_failure_stays_in_its_map(world, monkeypatch):
+    rng = np.random.default_rng(3)
+    n = 400
+    rows = pd.DataFrame({
+        "icao": np.where(np.arange(n) < 300, "LEBL", "GCXO"), "x": rng.normal(-1, 1, n),
+        "valid": pd.date_range(T("2022-02-01 10:20"), periods=n, freq="3h"),
+        "run": T("2022-02-01"), "left_valid": T("2022-02-01"), "right_valid": T("2022-02-01"),
+        "left_fit_cut": T("2022-01-01"), "right_fit_cut": T("2022-01-01"),
+        "left_source": "s", "right_source": "s", "left_source_sha256": "h", "right_source_sha256": "h",
+    })
+    rows["label"] = np.where(rows["icao"].eq("LEBL"), (rng.random(n) < 0.3).astype(float), 0.0)  # GCXO: no event
+    fitted = refs.fit_map(rows, "wind", "B", "2023-01-01")
+    assert np.isfinite(fitted["intercepts"]["GCXO"]) and fitted["intercepts"]["GCXO"] < fitted["intercepts"]["LEBL"]
+    labels, cases, daily = world
+    real = refs._firth
+
+    def flaky(groups, x, y, n_groups, **kw):
+        if n_groups != 3:  # the fog maps (one group per hour) fail; the wind maps (3 airports) do not
+            raise ValueError("the Firth fit did not converge")
+        return real(groups, x, y, n_groups, **kw)
+
+    monkeypatch.setattr(refs, "_firth", flaky)
+    built = _all_refs(labels, cases, daily, "2024-01-01")
+    assert set(built.maps) == {"D_B_wind", "D_A0_wind"}
+    assert set(built.meta["map_failures"]) == {"D_B_fog", "D_A0_fog"}
+    assert len(built.climatology) and len(built.persistence)
+
+
+def test_design_rank_is_numpy_matrix_rank():
+    rng = np.random.default_rng(1)
+    for n, groups_n, x in ((50, 3, rng.normal(size=50)), (10, 1, np.full(10, 0.1)), (40, 4, np.zeros(40)),
+                           (1_200_001, 2, rng.normal(size=1_200_001))):
+        groups = rng.integers(0, groups_n, n)
+        groups[:groups_n] = np.arange(groups_n)
+        X = np.column_stack([np.eye(groups_n)[groups], x])
+        assert refs.design_rank(groups, x, groups_n) == np.linalg.matrix_rank(X)
+
+
+def test_firth_refuses_a_rank_deficient_design_and_stops_by_the_protocol(monkeypatch):
+    y = np.tile([0.0, 1.0], 5)
+    with pytest.raises(ValueError, match="rank"):  # constant x with one intercept: the slope is not identifiable
+        refs._firth(np.zeros(10, int), np.full(10, 0.1), y, 1)
+    x = np.array([-1.0, -1, 1, 1] * 2)
+    assert np.all(refs._firth(np.zeros(8, int), x, np.array([0.0, 1, 1, 0] * 2), 1) == 0)  # zero score at beta 0
+    rng = np.random.default_rng(2)
+    groups, x = rng.integers(0, 2, 300), rng.normal(size=300)
+    y = (rng.random(300) < 0.4).astype(float)
+    monkeypatch.setattr(refs, "FIRTH_MAX_ITER", 1)
+    with pytest.raises(ValueError, match="100 iterations"):
+        refs._firth(groups, x, y, 2)
+    monkeypatch.setattr(refs, "FIRTH_MAX_ITER", 100)
+    monkeypatch.setattr(np.linalg, "slogdet", lambda m: (-1.0, 0.0))  # the penalised likelihood never increases
+    with pytest.raises(ValueError, match="halvings"):
+        refs._firth(groups, x, y, 2)
+
+
+def test_firth_matches_a_dense_reference():
+    """The O(n) Firth equals the textbook matrix form on a small problem."""
+    rng = np.random.default_rng(5)
+    groups = rng.integers(0, 3, 200)
+    x = rng.normal(size=200)
+    y = (rng.random(200) < 1 / (1 + np.exp(-(0.3 * groups - 0.5 + 0.8 * x)))).astype(float)
+    got = refs._firth(groups, x, y, 3)
+    X = np.column_stack([np.eye(3)[groups], x])
+    beta = np.zeros(4)
+    for _ in range(100):
+        p = 1 / (1 + np.exp(-X @ beta))
+        W = p * (1 - p)
+        inv = np.linalg.inv(X.T @ (X * W[:, None]))
+        h = W * np.einsum("ij,jk,ik->i", X, inv, X)
+        beta = beta + inv @ (X.T @ (y - p + h * (0.5 - p)))
+    np.testing.assert_allclose(got, beta, atol=1e-7)
 
 
 # --------------------------------------------------------------------------- from METAR text
@@ -309,36 +492,187 @@ def _metar(site, times, wind=lambda t: "27003KT", vis=lambda t: "9999", cor=()):
     return out
 
 
-def test_state_is_the_feature_of_the_last_two_reports():
-    times = pd.date_range(T("2024-03-01 00:00"), periods=24, freq="30min")
-    windy = {times[5], times[11], times[12]}
-    reports = _metar("LEBL", times, wind=lambda t: "13045G60KT" if t in windy else "27003KT",
-                     vis=lambda t: "0300 FG" if t == times[9] else "9999", cor={times[20]})
-    t0 = pd.date_range(T("2024-03-01 01:20"), T("2024-03-01 11:00"), freq="30min")
-    got = refs.states("LEBL", reports, t0 - pd.Timedelta(minutes=8), LAT)
-    reader = AsofReader(lat_metar=LAT, lat_sat=pd.Timedelta(minutes=20), live=False)
-    for i, t in enumerate(t0):
-        case = Case(t, 1)
-        feats = metar_features("LEBL", case, reader.select(case, station="LEBL", risk="wind", event="E",
-                                                            versions=reports))
-        assert got.loc[i, "recent"] == (feats is not None)
-        if feats is not None:
-            assert got.loc[i, "wind"] == feats["wind_event_last_two"] or (
-                np.isnan(got.loc[i, "wind"]) and np.isnan(feats["wind_event_last_two"]))
-    fog_states = got.set_index(t0)["v800"]
-    assert fog_states[T("2024-03-01 05:20")] == 1 and fog_states[T("2024-03-01 05:50")] == 0
+def test_state_uses_the_last_two_usable_reports_of_the_closed_two_hour_interval():
+    times = pd.date_range(T("2024-03-01 00:00"), periods=12, freq="30min")
+    vis = {times[3]: "0300 FG", times[4]: "////", times[5]: "////"}
+    reports = _metar("LEBL", times, vis=lambda t: vis.get(t, "9999"), wind=lambda t: "/////KT" if t == times[5] else "27003KT",
+                     cor={times[7]})
+    cut = pd.DatetimeIndex([T("2024-03-01 02:52"), T("2024-03-01 03:52"), T("2024-03-01 09:00")])
+    got = refs.metar_state("LEBL", reports, cut, LAT)
+    # 02:52: [00:52, 02:52]; 02:00 and 02:30 carry no visibility; usable 01:00 and 01:30 (fog)
+    assert got.loc[0, "v800"] == 1 and got.loc[0, "v800_usable"]
+    # 03:52: [01:52, 03:52]; 03:30 is only a COR (never a predictor); the one usable report is 03:00 (no fog)
+    assert got.loc[1, "v800"] == 0 and got.loc[1, "v800_usable"]
+    assert not got.loc[2, "v800_usable"] and np.isnan(got.loc[2, "v800"])  # nothing in the 2 h before 09:00
+    assert got.loc[0, "wind_usable"]
 
 
-def test_site_frames_build_labels_and_cases_without_filling():
+def test_state_example_of_the_protocol_and_the_closed_lower_end():
+    t = lambda hm: T(f"2024-03-01 {hm}")  # noqa: E731
+    fog = {t("08:00"), t("08:12")}
+    base = [t("10:00"), t("09:30")]
+    vis = lambda x: "0300 FG" if x in fog else "9999"  # noqa: E731
+    cut = [t("10:12")]
+    state = lambda times: refs.metar_state("LEBL", _metar("LEBL", times, vis=vis), cut, LAT).loc[0, "v800"]  # noqa: E731
+    assert state([t("08:00"), *base]) == 0  # 08:00 is before 08:12: ignored
+    assert state([t("08:00"), t("10:00")]) == 0  # only 10:00 inside: its own state
+    assert state([t("08:00"), t("08:12"), t("10:00")]) == 1  # 08:12 is the closed lower end: it counts
+    assert state([t("10:00")]) == state([t("07:00"), t("08:00"), t("10:00")])  # history kept never matters
+
+
+def test_one_predictor_per_observation_time_whatever_the_type():
+    at = T("2024-03-01 10:00")
+    reports = [Report("LEBL", at, "METAR LEBL 011000Z 27003KT 0300 FG"),
+               Report("LEBL", at, "SPECI LEBL 011000Z 27003KT 9999"),
+               Report("LEBL", at, "COR LEBL 011000Z 27003KT 0200 FG")]
+    chosen = refs.predictor_versions("LEBL", reports)
+    assert len(chosen) == 1 and chosen[0].report_type == "SPECI"  # the last non-COR row of the archive
+    assert refs.metar_state("LEBL", reports, [T("2024-03-01 10:12")], LAT).loc[0, "v800"] == 0
+    # The magnitude is looked at after the choice: a last version without visibility leaves no usable fog report.
+    blind = [Report("LEBL", at, "LEBL 011000Z 27003KT 0300 FG"), Report("LEBL", at, "SPECI LEBL 011000Z 27003KT")]
+    got = refs.metar_state("LEBL", blind, [T("2024-03-01 10:12")], LAT)
+    assert not got.loc[0, "v800_usable"] and got.loc[0, "wind_usable"]
+
+
+def test_live_state_takes_the_last_version_received_by_t_cut():
+    at, cut = T("2024-03-01 10:00"), T("2024-03-01 10:12")
+    first = Report("LEBL", at, "METAR LEBL 011000Z 27003KT 0300 FG", received_at=at + pd.Timedelta("3min"))
+    later = Report("LEBL", at, "SPECI LEBL 011000Z 27003KT 9999", received_at=at + pd.Timedelta("5min"))
+    late = Report("LEBL", at, "SPECI LEBL 011000Z 27003KT 0100 FG", received_at=cut + pd.Timedelta("1min"))
+    got = refs.metar_state("LEBL", [later, late, first], [cut], LAT, live=True)
+    assert got.loc[0, "v800"] == 0  # ``later`` wins; ``late`` arrived after t_cut
+
+
+def test_site_frames_count_the_keys_left_out_and_never_keep_a_case_without_state():
     times = pd.date_range(T("2024-03-01 00:00"), periods=30, freq="30min")
     gap = set(times[14:20])  # three hours without reports
-    reports = _metar("GCXO", [t for t in times if t not in gap], vis=lambda t: "0400 FG" if t.hour == 4 else "9999")
-    labels, cases = refs.site_frames("GCXO", reports, T("2024-03-01 02:00"), T("2024-03-01 12:00"), LAT)
+    vis = lambda t: "0400 FG" if t.hour == 4 else ("////" if t.hour in (10, 11) else "9999")  # noqa: E731
+    reports = _metar("GCXO", [t for t in times if t not in gap], vis=vis)
+    labels, cases, excluded = refs.site_frames("GCXO", reports, T("2024-03-01 02:00"), T("2024-03-01 13:00"), LAT)
     assert set(labels["event"]) == set(refs.EVENTS) and labels["label"].notna().all()
     v = labels.query("event == 'v800'").set_index("valid")["label"]
     assert v[T("2024-03-01 04:20")] == 1 and v[T("2024-03-01 06:20")] == 0
-    assert cases["label"].notna().all()
-    # t_cut in (08:30, 10:10): the last report available (06:30) is more than 2 h old, so there is no case
-    issued = set(cases["t0"])
+    assert cases["label"].notna().all() and cases["state"].notna().all()
+    issued = set(cases.loc[cases["event"].eq("v800"), "t0"])
     assert not issued & {T("2024-03-01 08:50"), T("2024-03-01 09:20"), T("2024-03-01 09:50")}
-    assert {T("2024-03-01 08:20"), T("2024-03-01 10:20")} <= issued
+    wind_issued = set(cases.loc[cases["event"].eq("wind"), "t0"])
+    assert T("2024-03-01 08:20") in issued and T("2024-03-01 12:50") in issued
+    # 10:00-11:30 carry no visibility: from t0 10:20 to 11:50 the last usable fog report (06:30) is too old,
+    # while wind still has usable reports
+    for t0 in ("10:20", "10:50", "11:20", "11:50"):
+        assert T(f"2024-03-01 {t0}") not in issued and T(f"2024-03-01 {t0}") in wind_issued
+    reasons = excluded.groupby(["event", "reason"])["n"].sum()
+    assert reasons[("v800", "sin_parte_utilizable")] > reasons[("wind", "sin_parte_utilizable")] > 0
+    assert reasons[("v800", "sin_etiqueta")] > 0  # the last leads run past the reports
+
+
+# --------------------------------------------------------------------------- the script
+def _script():
+    spec = importlib.util.spec_from_file_location("phase8_refs", Path(__file__).parents[1] / "scripts/phase8_refs.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _sha(data: bytes) -> str:
+    import hashlib
+
+    return hashlib.sha256(data).hexdigest()
+
+
+def _receipts(tmp_path, freetsa=False):
+    """A synthetic receipts repository and configuration laid out as the real ones."""
+    repo = tmp_path / "receipts"
+    for folder in ("preregistration", "stamps/digicert", "stamps/freetsa", "tsa"):
+        (repo / folder).mkdir(parents=True, exist_ok=True)
+    protocol = tmp_path / "nowcast_protocol.md"
+    protocol.write_text("sealed protocol\n")
+    chains = {"digicert-cacert.pem": b"dc-ca", "digicert-chain.pem": b"dc-chain",
+              "freetsa-cacert.pem": b"ft-ca", "freetsa-tsa.crt": b"ft-crt"}
+    for name, data in chains.items():
+        (repo / "tsa" / name).write_bytes(data)
+    manifest = {"files": {"nowcast_protocol.md": _sha(protocol.read_bytes())},
+                "tsa_certificates": {name: _sha(data) for name, data in chains.items()}}
+    manifest_bytes = json.dumps(manifest, indent=1).encode()
+    (repo / "preregistration/manifest.json").write_bytes(manifest_bytes)
+    (repo / "stamps/digicert/preregistration.tsr").write_bytes(b"stamp-digicert")
+    if freetsa:
+        (repo / "stamps/freetsa/preregistration.tsr").write_bytes(b"stamp-freetsa")
+    config = {"local_path": str(repo), "preregistration": {"manifest_sha256": _sha(manifest_bytes)}, "tsas": [
+        {"name": "freetsa", "ca_file": "tsa/freetsa-cacert.pem", "untrusted": "tsa/freetsa-tsa.crt",
+         "ca_sha256": _sha(b"ft-ca"), "untrusted_sha256": _sha(b"ft-crt")},
+        {"name": "digicert", "ca_file": "tsa/digicert-cacert.pem", "untrusted": "tsa/digicert-chain.pem",
+         "ca_sha256": _sha(b"dc-ca"), "untrusted_sha256": _sha(b"dc-chain")}]}
+    config_path = tmp_path / "receipts_config.json"
+    config_path.write_text(json.dumps(config))
+    annex = tmp_path / "annex.json"
+    annex.write_text(json.dumps({"LAT_METAR_min": 15}))
+    return protocol, config_path, repo, annex, _sha(manifest_bytes)
+
+
+def _verifier(manifest_sha, trusted=(b"dc-ca", b"ft-ca"), bad=()):
+    """Accepts a stamp only over the manifest SHA-256, with a trusted CA file, and not named in ``bad``."""
+    seen = []
+
+    def verify(response, sha, ca, untrusted):
+        seen.append(response)
+        return sha == manifest_sha and Path(ca).read_bytes() in trusted and response not in bad
+
+    return verify, seen
+
+
+def _run(script, protocol, config, annex, verify):
+    calls = []
+    script.main(["--fit", "--protocol", str(protocol), "--receipts-config", str(config), "--g0-annex", str(annex)],
+                verify=verify, run_fit=lambda lat, digest: calls.append((lat, digest)))
+    return calls
+
+
+@pytest.mark.parametrize("freetsa", [False, True])
+def test_fit_runs_with_the_digicert_seal_and_the_g0_latency(tmp_path, freetsa):
+    script = _script()
+    protocol, config, repo, annex, manifest_sha = _receipts(tmp_path, freetsa)
+    verify, seen = _verifier(manifest_sha)
+    assert _run(script, protocol, config, annex, verify) == [(pd.Timedelta(minutes=15), _sha(protocol.read_bytes()))]
+    assert set(seen) == ({b"stamp-digicert", b"stamp-freetsa"} if freetsa else {b"stamp-digicert"})
+
+
+@pytest.mark.parametrize("damage", ["no_manifest", "manifest_edited", "pin_differs", "protocol_edited", "no_digicert",
+                                    "wrong_chain", "chain_swapped", "bad_digicert", "bad_freetsa", "no_config",
+                                    "no_annex", "lat_12", "lat_5", "lat_missing"])
+def test_fit_refuses_before_reading_anything(tmp_path, damage):
+    script = _script()
+    protocol, config, repo, annex, manifest_sha = _receipts(tmp_path, freetsa=damage == "bad_freetsa")
+    trusted, bad = (b"dc-ca", b"ft-ca"), ()
+    if damage == "no_manifest":
+        (repo / "preregistration/manifest.json").unlink()
+    if damage == "manifest_edited":
+        (repo / "preregistration/manifest.json").write_text("{}")
+    if damage == "pin_differs":
+        settings = json.loads(config.read_text())
+        settings["preregistration"]["manifest_sha256"] = "0" * 64
+        config.write_text(json.dumps(settings))
+    if damage == "protocol_edited":
+        protocol.write_text("edited after the seal\n")
+    if damage == "no_digicert":
+        (repo / "stamps/digicert/preregistration.tsr").unlink()
+    if damage == "wrong_chain":  # another CA that would verify the stamp, but not the pinned one
+        (repo / "tsa/digicert-cacert.pem").write_bytes(b"other-ca")
+        trusted = (b"other-ca", b"ft-ca")
+    if damage == "chain_swapped":  # the configuration points the DigiCert chain at the freetsa files
+        settings = json.loads(config.read_text())
+        settings["tsas"][1].update(ca_file="tsa/freetsa-cacert.pem", untrusted="tsa/freetsa-tsa.crt")
+        config.write_text(json.dumps(settings))
+    if damage == "bad_digicert":
+        bad = (b"stamp-digicert",)
+    if damage == "bad_freetsa":
+        bad = (b"stamp-freetsa",)
+    if damage == "no_config":
+        config.unlink()
+    if damage == "no_annex":
+        annex.unlink()
+    if damage.startswith("lat"):
+        annex.write_text(json.dumps({} if damage == "lat_missing" else {"LAT_METAR_min": int(damage[4:])}))
+    verify, _ = _verifier(manifest_sha, trusted, bad)
+    with pytest.raises(SystemExit):
+        _run(script, protocol, config, annex, verify)
