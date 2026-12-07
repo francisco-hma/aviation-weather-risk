@@ -387,9 +387,12 @@ def test_a_lead_with_too_few_members_is_not_published(frozen, small_cells):
     assert rows and {r["n_members"] for r in rows} == {4}
 
 
-def test_a_run_needs_a_00_utc_init(tmp_path):
-    with pytest.raises(ValueError, match="00 UTC"):
-        ud.run_day(datetime(2026, 12, 1, 12), tmp_path)
+def test_a_run_needs_the_init_time_of_a_gefs_cycle(tmp_path):
+    def no_network(*a, **kw):
+        raise AssertionError("nothing may be fetched")
+
+    with pytest.raises(ValueError, match="00, 06, 12 or 18"):
+        ud.run_day(datetime(2026, 12, 1, 15), tmp_path, fetch=no_network)
 
 
 def test_latest_init_takes_the_most_recent_complete_run():

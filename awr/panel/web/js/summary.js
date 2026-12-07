@@ -417,6 +417,8 @@
     if (lg) lg.replaceChildren(h('p', { text: t('summary.legend.marks') }),
       cr.available && cr.on ? h('p', { text: t(cr.risk === 'icing' ? 'summary.legend.bg_icing' : 'summary.legend.bg_turb', { fl }) }) : null,
       cr.available && cr.on ? AWR.expBadge(cr.risk) : null);
+    const note = cr.available && cr.on && AWR.up.refreshNote(AWR.upper());
+    if (lg && note) lg.appendChild(h('p', { class: 'up-refresh', text: note }));
   }
 
   function cruiseControl(box) {

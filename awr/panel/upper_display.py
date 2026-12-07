@@ -36,6 +36,10 @@ Design (all of it mine, marked (D) in the plan unless said otherwise):
 Output (outside the repository): ``<DATA_DIR>/panel/upper/YYYYMMDD/products.parquet`` (one row per layer, ``values`` =
 39 x 53 grid flattened row-major: row 0 = 45.0 N (north), column 0 = 20.0 W (west)) and ``measure.json``.
 
+Refresh runs (phase 8, plan 8.4): the 06, 12 and 18 UTC runs are for display only.  They go to
+``upper/YYYYMMDD_HH/``, always with the leads of L48, within their own budget of :data:`REFRESH_BUDGET_MIN`; a run that
+is incomplete or over the budget writes no products and keeps nothing to resume from.  The 00 UTC run is unchanged.
+
 Imports from ``awr.upper`` are read-only; nothing here opens custody, labels, PIREPs or soundings.
 """
 from __future__ import annotations
@@ -109,6 +113,9 @@ LEADS_L48 = tuple(range(24, 49, 6))
 PROBE_LEAD = 24  # in L72, L48 and CONTRAIL_LEADS: the lead whose time is measured
 BUDGET_MIN = 150.0  # plan 2.4 / P2: above this a day falls back to L48 (raised from 40 on 2026-12-02: the Mac runs it in the background, stage 1 is already published)
 SAFETY = 1.2  # plan v4, 12.2
+CYCLES = (0, 6, 12, 18)
+REFRESH_BUDGET_MIN = 40.0  # plan 8.4: per refresh run, to be confirmed with 7 days of measurements
+REFRESH_WORKERS = 2  # the 00 UTC run measured 460-740 MB of peak memory with 3; plan 9.1 gives a refresh 500 MB
 MIN_MEMBERS = 24  # (D) a lead with fewer members than this is not published (it is retried on the next run)
 MIN_FREE_GB = 2.0  # plan 5.3 and v4 12.1
 MIN_RAM_GB = 1.5
@@ -120,6 +127,14 @@ CONTRAIL_MODEL_YEAR = "2024"  # the latest frozen issue year (fitted on Madrid l
 
 class ResourceError(RuntimeError):
     """Not enough disk or memory to start (the generator refuses, plan 5.3)."""
+
+
+class OverBudget(RuntimeError):
+    """A refresh run took longer than :data:`REFRESH_BUDGET_MIN`: it is not published."""
+
+
+class IncompleteCycle(RuntimeError):
+    """A lead of a refresh run could not be extracted: the run is not published."""
 
 
 # ------------------------------------------------------------------------------------------ the fields
@@ -430,7 +445,10 @@ def run_day(init: datetime, root: Path | None = None, *, p2_full: bool = True, w
             fetch: Callable = gefs.fetch_fields, fields: str | Sequence[Field] = "needed",
             members: Sequence[int] | None = None, cells: np.ndarray | None = None, min_members: int = MIN_MEMBERS,
             repo: Path = REPO, force: bool = False, guard: Callable | None = None, clock: Callable[[], float] = time.time) -> dict:
-    """Extract and compute the upper-air products of one 00 UTC run; resumable, one measurement.
+    """Extract and compute the upper-air products of one GEFS run (``init.hour`` in :data:`CYCLES`).
+
+    The 00 UTC run is resumable and has one measurement.  A refresh (06, 12, 18) has the leads of L48 and
+    :data:`REFRESH_BUDGET_MIN`, starts from nothing and leaves no work folder behind.
 
     ``root`` is ``<DATA_DIR>/panel``.  Finished leads are kept in ``work/upper_YYYYMMDD/`` and skipped on a rerun; the
     lead set is decided once, after the first lead (24 h) has been timed, and stored in ``state.json``.  When every lead
@@ -438,19 +456,20 @@ def run_day(init: datetime, root: Path | None = None, *, p2_full: bool = True, w
     folder is removed.  A day already written is returned unchanged (``force`` redoes it).
     """
     root = Path(DATA_DIR) / "panel" if root is None else Path(root)
-    if init.hour != 0:
-        raise ValueError("the products are defined on the 00 UTC run (lead36 / valid-time convention)")
-    day = f"{init:%Y%m%d}"
+    if init.hour not in CYCLES or (init.minute, init.second) != (0, 0):
+        raise ValueError(f"a GEFS run starts at 00, 06, 12 or 18 UTC, not at {init:%H:%M}")
+    refresh = init.hour != 0
+    day = f"{init:%Y%m%d}" + (f"_{init.hour:02d}" if refresh else "")
     out_dir, work = root / "upper" / day, root / "work" / f"upper_{day}"
     prod = out_dir / "products.parquet"
-    if prod.is_file() and not force:
+    if prod.is_file() and not force and (not refresh or (out_dir / "measure.json").is_file()):
         log.info("%s already written: %s", day, prod.name)
         return json.loads((out_dir / "measure.json").read_text())
     start = (guard or check_resources)(root)
     flds = (needed_fields() if fields == "needed" else plan_fields() if fields == "plan" else tuple(fields))
     frozen = load_frozen(repo)
     cells = display_cells() if cells is None else cells
-    if force and work.exists():
+    if (force or refresh) and work.exists():
         shutil.rmtree(work)
     work.mkdir(parents=True, exist_ok=True)
     sp = work / "state.json"
@@ -479,6 +498,18 @@ def run_day(init: datetime, root: Path | None = None, *, p2_full: bool = True, w
         log.info("lead %d: %.0f s, %.0f MB, %d members, %d layers", lead, secs, st.bytes / 1e6, info["members_ok"], len(rows))
         return True
 
+    if refresh:
+        state["plan"] = {"set": "L48", "leads": list(LEADS_L48), "budget_min": REFRESH_BUDGET_MIN}
+        try:
+            for lead in LEADS_L48:
+                ok = do_lead(lead)
+                if clock() - t_run > REFRESH_BUDGET_MIN * 60:
+                    raise OverBudget(f"{day}: over {REFRESH_BUDGET_MIN:.0f} min after lead {lead}; not published")
+                if not ok:
+                    raise IncompleteCycle(f"{day}: lead {lead} has too few members; not published")
+        except BaseException:
+            shutil.rmtree(work, ignore_errors=True)
+            raise
     if "plan" not in state:  # the measurement: one complete lead, timed
         if not do_lead(PROBE_LEAD):
             raise RuntimeError(f"lead {PROBE_LEAD} could not be extracted (see the log): nothing to measure")
@@ -504,7 +535,16 @@ def run_day(init: datetime, root: Path | None = None, *, p2_full: bool = True, w
             "trained_box": {"lat_min": 35.0, "lat_max": 44.5, "lon_min": -10.0, "lon_max": 4.5}},
         "contrails_status": "ok" if frozen["contrails"] is not None else "pending the frozen model artefact (plan D3)",
     }
-    _atomic_write(pa.concat_tables(parts).replace_schema_metadata({META_KEY: json.dumps(meta).encode()}), prod)
+    if refresh:
+        meta["cycle"] = init.hour
+    final = work / prod.name if refresh else prod  # a refresh is promoted only if it is still in time
+    _atomic_write(pa.concat_tables(parts).replace_schema_metadata({META_KEY: json.dumps(meta).encode()}), final)
+    if refresh:
+        if clock() - t_run > REFRESH_BUDGET_MIN * 60:
+            shutil.rmtree(work)
+            raise OverBudget(f"{day}: over {REFRESH_BUDGET_MIN:.0f} min while writing the product; not published")
+        out_dir.mkdir(parents=True, exist_ok=True)
+        final.replace(prod)
     products_mb = prod.stat().st_size / 1e6
     peak_work_mb = _dir_mb(work)
     shutil.rmtree(work)  # the members were never written; this removes the finished parts
@@ -540,6 +580,22 @@ def latest_init(now: datetime | None = None, last_lead: int = max(LEADS_L72), ma
         except FileNotFoundError:
             continue
     return None
+
+
+def cycle_ready(init: datetime, read_idx: Callable = gefs.read_idx) -> bool:
+    """Whether the last member of a refresh run already has its last L48 lead on the server, in both files."""
+    try:
+        for part in ("a", "b"):
+            read_idx(gefs.file_key(init, gefs.N_MEMBERS - 1, max(LEADS_L48), part))
+    except FileNotFoundError:
+        return False
+    return True
+
+
+def read_refreshes(root: Path, day: str) -> list[tuple[pd.DataFrame, dict]]:
+    """The products of the refresh runs of ``day`` (YYYYMMDD) that were completed, oldest first."""
+    paths = (Path(root) / "upper" / f"{day}_{hour:02d}" / "products.parquet" for hour in CYCLES[1:])
+    return [read_products(p) for p in paths if p.is_file()]
 
 
 # ----------------------------------------------------------------------------------------------- CLI
