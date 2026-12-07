@@ -13,6 +13,7 @@ from awr.nowcast.metar_text import Report, decode, label_versions
 
 @lru_cache(maxsize=12)
 def wind_event(station: str) -> crosswind_spain.WindEventSpec:
+    """Effective wind event. LEBL and LEMD (E3) only count cases ending in the 07-23 local window."""
     if station in crosswind.PREFERENTIAL:
         cfg = crosswind.PREFERENTIAL[station]
         return crosswind_spain.WindEventSpec(

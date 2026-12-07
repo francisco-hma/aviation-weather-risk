@@ -4,14 +4,30 @@ from __future__ import annotations
 
 import argparse
 
-import numpy as np
 import pandas as pd
 
 from awr.custody import PHASE7_AIRPORTS, TEST_START
 from awr.nowcast.custody import RESULTS, DevelopmentMetar
-from awr.nowcast.labels import report_events, window_labels
+from awr.nowcast.labels import report_events, wind_event, window_labels
 from awr.nowcast.metar_text import from_iem
 from awr.nowcast.tramo import CUT_DELAY, INTERNAL_START, TRAIN_START, VALIDATION_START
+
+
+def sample_counts(cases: pd.DataFrame, event: str, anchor: pd.Timestamp) -> dict:
+    """Plan 3.5. Units are assigned by t_k (``valid``); one is "without" only if none of its cases has the event."""
+    labelled = cases.loc[cases[event].notna()]
+    detected = labelled[event].eq(1)
+    offset = pd.Timedelta(hours=0 if event == "wind" else 12)  # fog nights run from 12 to 12 UTC
+    days = (labelled["valid"] - offset).dt.normalize()
+    weeks = (labelled["valid"] - anchor) // pd.Timedelta(days=7)
+    days_with, weeks_with = set(days[detected].unique()), set(weeks[detected].unique())
+    days_all, weeks_all = set(days.unique()), set(weeks.unique())
+    return {
+        "cases": len(labelled), "events": int(detected.sum()),
+        "days_with": len(days_with), "days_without": len(days_all - days_with),
+        "weeks_with": len(weeks_with), "weeks_without": len(weeks_all - weeks_with),
+        "blocks_7d": len(weeks_all),
+    }
 
 
 def counts(reader: DevelopmentMetar, site: str, lat_min: int) -> list[dict]:
@@ -22,11 +38,15 @@ def counts(reader: DevelopmentMetar, site: str, lat_min: int) -> list[dict]:
     report_counts = {
         "reports": len(reports),
         "cor": sum(r.is_correction for r in reports),
-        "speci": sum(r.report_type == "SPECI" for r in reports),
+        "speci": "no identificable en IEM",  # the archive text keeps no METAR/SPECI prefix
         "duplicates": len(reports) - len({r.key for r in reports}),
     }
     out = [{"airport": site, "tramo": "2012-2024", "event": "reports", "lat_metar_min": lat_min, **report_counts}]
     delay = pd.Timedelta(minutes=lat_min)
+    wind = wind_event(site)
+    window = {}
+    if wind.local_window:
+        window = {"local_window": "{:02}-{:02} {}".format(*wind.local_window, wind.tz)}
     for start, stop, period in (
         (TRAIN_START, INTERNAL_START, "entrenamiento"),
         (INTERNAL_START, VALIDATION_START, "validacion_interna"),
@@ -41,20 +61,13 @@ def counts(reader: DevelopmentMetar, site: str, lat_min: int) -> list[dict]:
             valid = t0s + pd.Timedelta(hours=lead)
             keep = has_metar & (cutoff >= start) & (valid < stop)
             values = window_labels(site, observations, valid[keep])
-            values["t0"] = t0s[keep]
+            values["valid"] = valid[keep]
             chunks.append(values)
         cases = pd.concat(chunks, ignore_index=True)
         for event in ("wind", "v800", "v1500"):
-            detected = cases[event].eq(1)
-            absent = cases[event].eq(0)
-            offset = pd.Timedelta(hours=0 if event == "wind" else 12)
-            days = (cases["t0"] - offset).dt.normalize()
-            weeks = ((cases["t0"] - TRAIN_START) // pd.Timedelta(days=7)).to_numpy()
             out.append({
                 "airport": site, "tramo": period, "event": event, "lat_metar_min": lat_min,
-                "cases": int(detected.sum() + absent.sum()), "events": int(detected.sum()),
-                "days_with": days[detected].nunique(), "days_without": days[absent].nunique(),
-                "weeks_with": len(np.unique(weeks[detected])), "weeks_without": len(np.unique(weeks[absent])),
+                **sample_counts(cases, event, start), **(window if event == "wind" else {}),
             })
     return out
 
