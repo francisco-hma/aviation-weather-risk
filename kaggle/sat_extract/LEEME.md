@@ -7,7 +7,7 @@ Tres kernels privados (`awr-sat-extract-1`, `-2`, `-3`), cada uno con un tercio 
 2. Di que se suban los kernels (o súbelos tú, ver abajo). La primera ejecución fallará por falta de secretos: es normal.
 3. En kaggle.com abre cada kernel → Edit → *Add-ons → Secrets* → crea `EUMDAC_KEY` y `EUMDAC_SECRET` y márcalos.
 4. Comprueba que *Internet* está activado (pide la cuenta verificada por teléfono) y pulsa *Save Version → Save & Run All*.
-5. Cada sesión se corta sola a las 11 h. Si el log acaba en `TIME UP` o `SLOTS LEFT`, hay que lanzar otra
+5. Cada sesión se corta sola a las 11 h. Si el log acaba en `run again` (`TIME UP`, `SLOTS LEFT`, `HUNG`, `STUCK`), hay que lanzar otra
    (ver «Reanudar»), hasta que los tres digan `FINISHED`. Si dice `EXHAUSTED SLOTS LEFT`, avisa.
 
 ## Subir

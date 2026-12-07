@@ -9,6 +9,7 @@ import os
 import re
 import subprocess
 import sys
+import textwrap
 import zipfile
 from pathlib import Path
 
@@ -35,7 +36,9 @@ def test_the_three_parts_cover_development_once():
     assert max(sizes) - min(sizes) <= 48
 
 
-def test_kernels_are_private_self_contained_and_hold_no_key(tmp_path):
+def test_kernels_are_private_self_contained_and_hold_no_key(tmp_path, monkeypatch):
+    monkeypatch.setenv("EUMDAC_KEY", "sentinel-key-value")
+    monkeypatch.setenv("EUMDAC_SECRET", "sentinel-secret-value")
     folders = load().build(tmp_path, {"LEMD": [40.47, -3.56]}, "someone", resume=False)
     assert len(folders) == 3
     for folder in folders:
@@ -45,10 +48,12 @@ def test_kernels_are_private_self_contained_and_hold_no_key(tmp_path):
         compile(script, meta["code_file"], "exec")
         assert 'get_secret("EUMDAC_KEY")' in script and 'get_secret("EUMDAC_SECRET")' in script
         assert not re.search(r"__[A-Z]+__", script) and ".eumdac" not in script
+        assert "sentinel-" not in script
     packed = zipfile.ZipFile(io.BytesIO(base64.b64decode(re.search(r'CODE = "([^"]+)"', script)[1])))
+    assert not any(b"sentinel-" in packed.read(name) for name in packed.namelist())
     packed.extractall(tmp_path / "code")
     code = (f"import sys; sys.path.insert(0, {str(tmp_path / 'code')!r})\n"
-            "import awr.nowcast.sat_extract as sx, awr.nowcast.sat_store\n"
+            "import awr.nowcast.sat_extract as sx, awr.nowcast.sat_latency, awr.nowcast.sat_store\n"
             f"assert sx.__file__.startswith({str(tmp_path / 'code')!r})")
     subprocess.run([sys.executable, "-I", "-c", code], check=True, cwd=tmp_path)
     resumed = load().build(tmp_path / "again", {}, "someone", resume=True)
@@ -121,17 +126,20 @@ def kernel_script(tmp_path):
     return script.replace("/tmp/awr_code", str(tmp_path / "code"))
 
 
-def run_kernel(script, monkeypatch, fake_run):
-    """The kernel as Kaggle runs it; the extraction happens in a forked child, so ``fake_run`` reports through files."""
+def run_kernel(script, monkeypatch, tmp_path, fake):
+    """The kernel as Kaggle runs it.  The worker is a fresh interpreter, so ``fake`` is source that it executes just
+    before ``main()``; it reports through files."""
 
     class Secrets:
         def get_secret(self, name):
             return f"value-of-{name}"
 
+    (tmp_path / "fake.py").write_text(textwrap.dedent(fake))
+    assert script.count("\nmain()\n") == 1
+    script = script.replace("\nmain()\n", f"\nexec(open({str(tmp_path / 'fake.py')!r}).read())\nmain()\n")
     monkeypatch.setitem(sys.modules, "kaggle_secrets", type(sys)("kaggle_secrets"))
     sys.modules["kaggle_secrets"].UserSecretsClient = Secrets
     monkeypatch.setattr(subprocess, "run", lambda *a, **k: None)
-    monkeypatch.setattr(sx, "run", fake_run)
     monkeypatch.setattr(sys, "path", list(sys.path))
     exec(compile(script, "kernel", "exec"), {"__name__": "__main__"})
 
@@ -140,42 +148,102 @@ def test_a_session_resumes_and_keeps_the_key_and_error_messages_to_itself(tmp_pa
     script, working = kernel_script(tmp_path), tmp_path / "working"
     checkpoint(tmp_path / "input" / "old")
     asked = tmp_path / "asked.jsonl"
+    fake = f"""
+    def Store(timeout, credentials):
+        return list(credentials)
+
+    def store_workers(make, *a):
+        global given
+        given = make()
+        return None, None
 
     def fake_run(set_name, data_dir, airports, work, **kw):
-        with open(asked, "a") as fh:
-            fh.write(json.dumps([set_name, list(airports), sx.iso(kw["start"]), kw["shard"]]) + "\n")
-        if len(asked.read_text().splitlines()) > 1:
+        with open({str(asked)!r}, "a") as fh:
+            fh.write(json.dumps([set_name, list(airports), sx.iso(kw["start"]), kw["shard"], given, sys.argv,
+                                 sorted(k for k in os.environ if k.startswith("EUMDAC")), sx.__file__]) + "\\n")
+        if len(open({str(asked)!r}).read().splitlines()) > 1:
             raise RuntimeError("Bearer value-of-token")
         return 130
 
-    run_kernel(script, monkeypatch, fake_run)
-    assert [json.loads(line) for line in asked.read_text().splitlines()] == [
-        ["dev", ["LEMD"], "2020-10-15T00:00:00Z", 336]]
+    sx.store_workers, sx.run = store_workers, fake_run
+    """
+    run_kernel(script, monkeypatch, tmp_path, fake)
+    ((*call, given, argv, left_in_env, module),) = [json.loads(line) for line in asked.read_text().splitlines()]
+    assert call == ["dev", ["LEMD"], "2020-10-15T00:00:00Z", 336]
+    assert given == ["value-of-EUMDAC_KEY", "value-of-EUMDAC_SECRET"]  # through the environment of the worker,
+    assert "value-of" not in json.dumps(argv) and left_in_env == []  # not argv, and not kept there
+    assert not any(k.startswith("EUMDAC") for k in os.environ)  # nor in the environment of the kernel
+    assert module.startswith(str(tmp_path / "code"))  # the bundled modules
+    assert not [p for p in tmp_path.rglob("*") if p.is_file() and p.name != "asked.jsonl"
+                and b"value-of-EUMDAC" in p.read_bytes()]
     assert len(sx.read_parts(working, "dev")) == 2
     assert (working / "status_part1.txt").read_text() == "130\n"
-    run_kernel(script, monkeypatch, fake_run)
+    run_kernel(script, monkeypatch, tmp_path, fake)
     out = capfd.readouterr().out
     assert "TIME UP" in out and "type=RuntimeError" in out and "value-of" not in out
     assert (working / "status_part1.txt").read_text() == "1\n"
 
 
+HANGS = """
+def hangs(set_name, data_dir, airports, work, **kw):
+    out = sx.output_root(data_dir, "dev")
+    (out / ".work").mkdir(parents=True, exist_ok=True)
+    (out / ".work" / "CLM.zip").write_bytes(b"half")
+    (out / "2020-10" / ".part-x.npz.tmp").write_bytes(b"half")
+    os._exit(75)  # what sat_store._hung does
+
+sx.run = hangs
+"""
+
+
 def test_a_child_ended_by_the_hang_exit_still_leaves_a_clean_resumable_output(tmp_path, monkeypatch, capfd):
     script, working = kernel_script(tmp_path), tmp_path / "working"
     checkpoint(tmp_path / "input" / "old")
-
-    def hangs(set_name, data_dir, airports, work, **kw):
-        out = sx.output_root(data_dir, "dev")
-        (out / ".work").mkdir(parents=True, exist_ok=True)
-        (out / ".work" / "CLM.zip").write_bytes(b"half")
-        (out / "2020-10" / ".part-x.npz.tmp").write_bytes(b"half")
-        os._exit(75)  # what sat_store._hung does
-
-    run_kernel(script, monkeypatch, hangs)
+    run_kernel(script, monkeypatch, tmp_path, HANGS)
     out = sx.output_root(working, "dev")
     assert (working / "status_part1.txt").read_text() == "75\n"
     assert "run again (resumes)" in capfd.readouterr().out
     assert not (out / ".work").exists() and not list(out.glob("*/.*.tmp"))
     assert len(sx.read_parts(working, "dev")) == 2  # what the previous session saved is still the output
+
+
+def test_a_worker_that_never_ends_is_killed_at_the_deadline_and_reported(tmp_path, monkeypatch, capfd):
+    script, working = kernel_script(tmp_path), tmp_path / "working"
+    assert "SESSION_S = 11 * 3600\n" in script and "MARGIN_S = 1800 " in script
+    script = script.replace("SESSION_S = 11 * 3600\n", "SESSION_S = 4\n").replace("MARGIN_S = 1800 ", "MARGIN_S = 4 ")
+    pid = tmp_path / "pid"
+    working.mkdir()  # Kaggle's exists; here no worker gets far enough to make it
+    # Stuck before any timer of the session exists, deaf to SIGTERM.
+    run_kernel(script, monkeypatch, tmp_path, f"""
+    import signal, time
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    open({str(pid)!r}, "w").write(str(os.getpid()))
+    time.sleep(120)
+    """)
+    with pytest.raises(ProcessLookupError):  # killed and reaped
+        os.kill(int(pid.read_text()), 0)
+    assert (working / "status_part1.txt").read_text() == "124\n"
+    assert "run again (resumes)" in capfd.readouterr().out
+
+
+def test_a_failing_cleanup_still_writes_the_status(tmp_path, monkeypatch, capfd):
+    script, working = kernel_script(tmp_path), tmp_path / "working"
+    checkpoint(tmp_path / "input" / "old")
+    real, tried = Path.unlink, []
+
+    def unlink(path, *a, **k):
+        if path.name.endswith(".tmp"):
+            tried.append(path.name)
+            raise PermissionError("value-of-nothing: the message is not logged")
+        real(path, *a, **k)
+
+    monkeypatch.setattr(Path, "unlink", unlink)  # of the kernel only: the worker is another interpreter
+    run_kernel(script, monkeypatch, tmp_path, HANGS.replace(
+        "os._exit(75)", '(out / "2020-10" / ".part-y.npz.tmp").write_bytes(b"half"); os._exit(75)'))
+    assert sorted(tried) == [".part-x.npz.tmp", ".part-y.npz.tmp"]  # one failure does not stop the next
+    assert (working / "status_part1.txt").read_text() == "75\n"
+    out = capfd.readouterr().out
+    assert "PermissionError" in out and "value-of" not in out
 
 
 def seen(root):

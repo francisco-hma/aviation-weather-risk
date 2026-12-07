@@ -6,11 +6,11 @@ from the Kaggle secrets EUMDAC_KEY and EUMDAC_SECRET and is never written or pri
 """
 import base64
 import io
+import json
 import os
 import shutil
 import subprocess
 import sys
-import threading
 import zipfile
 from pathlib import Path
 
@@ -18,70 +18,113 @@ PART, START, END = __PART__, "__START__", "__END__"  # noqa: F821
 COORDS = __COORDS__  # noqa: F821
 CODE = "__CODE__"
 SESSION_S = 11 * 3600
+MARGIN_S = 1800  # past the session limit the parent no longer trusts the worker to end by itself
+STUCK = 124
 SHARD = 336  # a week per file: a kernel output holds a limited number of files
 WORKING, INPUT = Path("/kaggle/working"), Path("/kaggle/input")
+CODE_DIR = "/tmp/awr_code"
 
-subprocess.run([sys.executable, "-m", "pip", "install", "-q", "eumdac==4.0.0", "eccodes>=2.50,<3"], check=True)
-zipfile.ZipFile(io.BytesIO(base64.b64decode(CODE))).extractall("/tmp/awr_code")
-sys.path.insert(0, "/tmp/awr_code")
+# The extraction, in a fresh interpreter (a forked one could inherit a lock held by a thread and hang before any timer
+# of its own): a network call stuck past its limit ends it with 75 (sat_store._hung) and the parent still cleans up and
+# writes the status.  The key reaches it in its environment only.
+WORKER = """
+import json
+import os
+import sys
+import threading
+from pathlib import Path
 
-from kaggle_secrets import UserSecretsClient  # noqa: E402
+CONFIG = json.loads(sys.argv[1])
+sys.path.insert(0, CONFIG["code"])
 
-from awr.nowcast import sat_extract as sx  # noqa: E402
-from awr.nowcast.sat_latency import parse  # noqa: E402
-from awr.nowcast.sat_store import Store  # noqa: E402
+from awr.nowcast import sat_extract as sx
+from awr.nowcast.sat_latency import parse
+from awr.nowcast.sat_store import Store
 
 
-def session() -> int:
-    secrets = UserSecretsClient()
-    credentials = (secrets.get_secret("EUMDAC_KEY"), secrets.get_secret("EUMDAC_SECRET"))
+def session():
+    credentials = (os.environ.pop("EUMDAC_KEY"), os.environ.pop("EUMDAC_SECRET"))
+    working, start, end, coords = Path(CONFIG["working"]), parse(CONFIG["start"]), parse(CONFIG["end"]), CONFIG["coords"]
 
     # Resume: one checkpoint (own output or a dataset made of it), only what its manifest declares, checked first.
-    checkpoints = sorted(INPUT.rglob("sat_extract/manifest/dev"))
+    checkpoints = sorted(Path(CONFIG["input"]).rglob("sat_extract/manifest/dev"))
     if len(checkpoints) > 1:
         raise RuntimeError("more than one checkpoint attached")
     for found in checkpoints:
-        print("resuming from", found.parents[2], sx.import_checkpoint(found.parents[2], WORKING, parse(START),
-                                                                      parse(END), COORDS))
+        print("resuming from", found.parents[2], sx.import_checkpoint(found.parents[2], working, start, end, coords))
 
     stop = threading.Event()
-    timer = threading.Timer(SESSION_S, stop.set)
+    timer = threading.Timer(CONFIG["session_s"], stop.set)
     timer.daemon = True
     timer.start()
-    work, lister = sx.store_workers(lambda: Store(20, credentials=credentials), COORDS, Path("/tmp/awr_pixels"),
-                                    sx.output_root(WORKING, "dev") / ".work")
-    return sx.run("dev", WORKING, COORDS, work, lister=lister, start=parse(START), end=parse(END), shard=SHARD,
+    work, lister = sx.store_workers(lambda: Store(20, credentials=credentials), coords, Path("/tmp/awr_pixels"),
+                                    sx.output_root(working, "dev") / ".work")
+    return sx.run("dev", working, coords, work, lister=lister, start=start, end=end, shard=CONFIG["shard"],
                   stop=stop, log=lambda message: print(message, flush=True))
 
 
-def child() -> None:
-    """The extraction, in a process of its own: a network call stuck past its limit ends it with 75 (sat_store._hung)
-    and the parent still cleans up and writes the status."""
+def main():
     code = 1
     try:
         code = session()
-    except Exception as e:  # noqa: BLE001 - no traceback: it could quote the token
+    except Exception as e:  # no traceback: it could quote the token
         print("session failed:", sx.describe("kernel", e))
-    finally:  # never runs the parent's epilogue, whatever is raised
+    finally:
         sys.stdout.flush()
         os._exit(code)
 
 
-def supervised() -> int:
-    sys.stdout.flush()
-    pid = os.fork()
-    if pid == 0:
-        child()
-    code = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
+main()
+"""
+
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "eumdac==4.0.0", "eccodes>=2.50,<3"], check=True)
+zipfile.ZipFile(io.BytesIO(base64.b64decode(CODE))).extractall(CODE_DIR)
+sys.path.insert(0, CODE_DIR)
+
+from kaggle_secrets import UserSecretsClient  # noqa: E402
+
+from awr.nowcast import sat_extract as sx  # noqa: E402
+
+
+def work() -> int:
+    """Runs the worker and waits for it no longer than the session limit plus the margin."""
+    try:
+        secrets = UserSecretsClient()
+        env = {**os.environ, "EUMDAC_KEY": secrets.get_secret("EUMDAC_KEY"),
+               "EUMDAC_SECRET": secrets.get_secret("EUMDAC_SECRET")}
+        config = {"code": CODE_DIR, "working": str(WORKING), "input": str(INPUT), "start": START, "end": END,
+                  "coords": COORDS, "shard": SHARD, "session_s": SESSION_S}
+        sys.stdout.flush()
+        worker = subprocess.Popen([sys.executable, "-u", "-c", WORKER, json.dumps(config)], env=env)
+    except Exception as e:  # noqa: BLE001 - no traceback: it could quote the key
+        print("session failed:", sx.describe("kernel", e))
+        return 1
+    try:
+        return worker.wait(timeout=SESSION_S + MARGIN_S)
+    except subprocess.TimeoutExpired:
+        worker.kill()
+        try:
+            worker.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            print("the killed worker has not ended yet")
+        return STUCK
+
+
+def clean() -> None:
+    """What a worker ended at once leaves behind.  A file that cannot be removed does not cost the status."""
     out = sx.output_root(WORKING, "dev")
-    shutil.rmtree(out / ".work", ignore_errors=True)  # what a child ended at once leaves behind
+    shutil.rmtree(out / ".work", ignore_errors=True)
     for leftover in out.glob("*/.*.tmp"):
-        leftover.unlink()
-    return code
+        try:
+            leftover.unlink()
+        except OSError as e:
+            print("cleanup failed:", type(e).__name__)
 
 
-code = supervised()
+code = work()
+clean()
 # Always a clean exit, so that the output is kept: what matters is this line.
 print(f"part {PART}:", {0: "FINISHED", 1: "SLOTS LEFT, run again", 3: "EXHAUSTED SLOTS LEFT, ask for help",
-                        75: "NETWORK CALL HUNG, run again (resumes)", 130: "TIME UP, run again"}.get(code, code))
+                        75: "NETWORK CALL HUNG, run again (resumes)", STUCK: "WORKER STUCK, killed, run again (resumes)",
+                        130: "TIME UP, run again"}.get(code, code))
 (WORKING / f"status_part{PART}.txt").write_text(f"{code}\n")
