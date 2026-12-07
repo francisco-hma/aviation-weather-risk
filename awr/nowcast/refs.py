@@ -119,7 +119,10 @@ def _indicators(site: str, decoded: pd.DataFrame) -> pd.DataFrame:
     from awr import crosswind_spain, fog
 
     out = pd.DataFrame({"valid": decoded["valid"]})
-    out["wind"] = crosswind_spain.report_indicator(wind_event(site), wind_quantities(decoded))
+    indicator = crosswind_spain.report_indicator(wind_event(site), wind_quantities(decoded))
+    # protocol 2.1: a usable wind report carries a decodable direction (or VRB) and speed
+    decodable = (decoded["drct"].notna() | decoded["is_vrb"].astype(bool)) & decoded["sknt"].notna()
+    out["wind"] = pd.Series(np.asarray(indicator, float), index=decoded.index).where(decodable.to_numpy())
     for event in ("v800", "v1500"):
         vis = decoded["vis_m"]
         out[event] = (vis < fog.V_THRESH[event]).where(vis.notna()).astype(float)
@@ -170,7 +173,8 @@ def metar_state(site: str, reports: Iterable[Report], cutoffs, lat_metar: pd.Tim
     [``t_cut`` - 2 h, ``t_cut``]) and the state (1 if either of the two most recent usable reports of that closed
     interval has the event; the only one when there is one; NaN without any).  A usable report: not a COR, one per
     observation time (:func:`predictor_versions`), available (observation + ``LAT_METAR`` <= ``t_cut``; live also
-    ``receiptTime`` <= ``t_cut``) and carrying the magnitude (an indicator value in wind, ``vis_m`` in fog).
+    ``receiptTime`` <= ``t_cut``) and carrying the magnitude (in wind a decodable direction or VRB, a speed and
+    an indicator value; ``vis_m`` in fog).
     Reports observed before ``t_cut`` - 2 h never count.
     """
     cut = pd.DatetimeIndex(pd.to_datetime(cutoffs, utc=True)).as_unit("ns")

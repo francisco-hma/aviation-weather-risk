@@ -543,6 +543,25 @@ def test_state_uses_the_last_two_usable_reports_of_the_closed_two_hour_interval(
     assert got.loc[0, "wind_usable"]
 
 
+def test_a_usable_wind_report_needs_a_direction_or_vrb_and_a_speed():
+    """Protocol 2.1: ``///40KT`` has a speed but no direction, so it is not usable even though the indicator alone
+    would read it as an event; ``VRB40KT`` is usable; ``/////KT`` and ``VRB//KT`` carry no speed."""
+    t0, t1 = T("2024-03-01 10:00"), T("2024-03-01 10:30")
+    cut = [T("2024-03-01 10:52")]
+
+    def state(second, first="27003KT"):
+        winds = {t0: first, t1: second}
+        got = refs.metar_state("LEBL", _metar("LEBL", [t0, t1], wind=lambda t: winds[t]), cut, LAT)
+        return got.loc[0, "wind_usable"], got.loc[0, "wind"]
+
+    assert state("///40KT") == (True, 0.0)  # only 10:00 counts: no event
+    assert state("VRB40KT") == (True, 1.0)
+    assert state("18040KT") == (True, 1.0)
+    for missing in ("///40KT", "/////KT", "VRB//KT"):
+        usable, value = state(missing, first=missing)
+        assert not usable and np.isnan(value)
+
+
 def test_state_example_of_the_protocol_and_the_closed_lower_end():
     t = lambda hm: T(f"2024-03-01 {hm}")  # noqa: E731
     fog = {t("08:00"), t("08:12")}
