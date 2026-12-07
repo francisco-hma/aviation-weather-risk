@@ -359,6 +359,8 @@ def build(tree: Tree, cut: str, state_copy: str) -> dict:
         "rival_coverage": coverage["D_B"],
         "d_coverage": coverage,
         "branch_evidence": branch,
+        # amendment A3: its UTC times and event, and the code commit of every Kaggle session
+        **({"amendment_A3": branch["a3"], "kaggle_sessions": branch["sessions"]} if "a3" in branch else {}),
         "evidence": {name: sha(tree.repo / name) for name in (*EVIDENCE, state_copy)},
     }
 

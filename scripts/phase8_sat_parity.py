@@ -8,7 +8,8 @@ The Mac side uses the slots, product ids and extraction of ``phase8_sat_extract.
 The Kaggle side is the ``parity`` kernel (``kaggle/sat_extract/build.py --parity``).  Required: CLM classes and airport
 pixels identical, CTH within 1e-6 and the same gaps, and the features computed here from both within 1e-6.  Each side
 records who ran it, the hash of the extraction code, the product ids and the versions; the two sides must be different
-files, one from the kernel and one from the Mac, with the same code, ids, eccodes and eumdac.  Writes
+files, one from the kernel and one from the Mac, with the same code, ids and eumdac.  The kernel runs the eccodes of the
+extraction sessions, which may differ from that of the Mac; both are recorded.  Writes
 ``results/phase8/g0/sat_parity.json``; exit 1 if parity fails.  Only slots of 2023 and 2024.
 """
 from __future__ import annotations
@@ -73,23 +74,23 @@ def load_side(folder: Path) -> tuple[list[str], dict[str, dict], dict, str]:
 def check_provenance(mac: dict, kaggle: dict) -> None:
     """Who ran each side, with what.  Raises ``ValueError``."""
     for name, side in (("Mac", mac), ("Kaggle", kaggle)):
-        if not isinstance(side, dict) or not {"kernel", "code_sha256", "product_ids", "versions"} <= set(side):
+        if not isinstance(side, dict) or not {
+                "kernel", "code_sha256", "decoding_sha256", "product_ids", "versions"} <= set(side):
             raise ValueError(f"the {name} side has no complete provenance")
         ids = side["product_ids"]
         if sorted(ids) != fixed_keys() or any(set(ids[s]) != {"CLM", "CTH"} or not all(ids[s].values()) for s in ids):
             raise ValueError(f"the {name} side does not name both products of the 24 slots")
-        if not re.fullmatch(r"[0-9a-f]{64}", str(side["code_sha256"])):
+        if not all(re.fullmatch(r"[0-9a-f]{64}", str(side[k])) for k in ("code_sha256", "decoding_sha256")):
             raise ValueError(f"the {name} side has no hash of its code")
         if any(side["versions"].get(n) in (None, "", "unknown") for n in ("eccodes", "eumdac")):
             raise ValueError(f"the {name} side does not record its versions")
     if mac["kernel"] != "mac" or not KERNEL.match(str(kaggle["kernel"])):
         raise ValueError("one side must come from the Mac and the other from the parity kernel of Kaggle")
-    for key in ("code_sha256", "product_ids"):
+    for key in ("code_sha256", "decoding_sha256", "product_ids"):
         if mac[key] != kaggle[key]:
             raise ValueError(f"the two sides differ in {key}")
-    for name in ("eccodes", "eumdac"):
-        if mac["versions"][name] != kaggle["versions"][name]:
-            raise ValueError(f"the two sides ran other versions of {name}")
+    if mac["versions"]["eumdac"] != kaggle["versions"]["eumdac"]:
+        raise ValueError("the two sides ran other versions of eumdac")
 
 
 def check_result(result: dict) -> None:

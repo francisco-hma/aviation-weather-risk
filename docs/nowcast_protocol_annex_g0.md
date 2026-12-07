@@ -19,7 +19,12 @@ either logger. The counts of `latency_logs` in the json are a report: they chang
 
 The branch is in `satellite_branch` of the json and its measurements in `results/phase8/g0/sat_branch.json`
 (`scripts/phase8_sat_branch.py`; at G0 the branch is decided again from the files that record cites). Section 17 is
-applied to what was measured: the Kaggle hours are the sessions of the slowest of the three parts added up (≤ 27 h);
+applied to what was measured, with the Kaggle ceiling of amendment A3 (`docs/nowcast_protocol_amendment_03.md`):
+**72 h with 3 Kaggle places** instead of 27 h, only if A3 is accredited in time (both stamps verified as in A2.2, the
+GitHub activity event of its push, all before the end of the first extraction session to finish); otherwise 27 h. The
+Kaggle hours are the largest, over the three places, of the sum of all its extraction sessions (failed, cancelled and
+repeated ones included; neither the gaps nor the parity sessions). The commit of the code of every session is recorded,
+and all must have the decoding and cropping code and the decoder versions of the parity check;
 the Mac 2025+ hours are the wall clock of the custody extraction from its first start to the reconciliation of its last
 run (≤ 72 h with 2 streams), taken from its log only if the log gives that instant and otherwise stated with its source;
 the live p95 is that of the 48 emissions of the clean stretch of the rehearsal (≤ 90 s); Kaggle-Mac parity must pass;
@@ -31,10 +36,10 @@ outcome is the "otherwise without satellite" of section 17, and the record says 
 
 **Parity (section 17).** The 24 fixed pilot slots (03:45 and 14:15) are not on the HH:00 / HH:30 grid of the bulk
 extraction, so a separate `parity` mode of the Kaggle kernel crops only those slots, with the same `sat_extract` code,
-`eumdac` 4.0.0, `eccodes` pinned to the exact version of the Mac and the product ids of the pilot.
+`eumdac` 4.0.0, `eccodes` pinned to the version the extraction sessions used and the product ids of the pilot.
 `scripts/phase8_sat_parity.py` requires identical CLM classes and airport pixels, CTH within 1e-6, and the features
 computed with the Mac code from both sets of crops within 1e-6; the two sets must be different files, one from the
-kernel and one from the Mac, with the same code hash, product ids, `eccodes` and `eumdac`, and both are recorded.
+kernel and one from the Mac, with the same code hash, product ids and `eumdac`; the `eccodes` of both are recorded.
 
 **Slot grid** (`slot_grid`): scan end anchor 2026-12-01T00:12:30Z, step 30 min, the anchor of the rehearsal. It is
 stated in every branch. The scan of the slot of nominal time T ends 12 min 30 s after T, so with `LAT_SAT` = 20 min the

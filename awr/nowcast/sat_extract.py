@@ -22,6 +22,7 @@ catalogue said so in two passes) and exhausted (too many failures), which is not
 """
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 import os
@@ -315,7 +316,7 @@ def _versions() -> dict[str, str]:
     from importlib.metadata import PackageNotFoundError, version
 
     out = {"python": platform.python_version()}
-    for name in ("eccodes", "eumdac", "numpy"):
+    for name in ("eccodes", "eccodeslib", "eumdac", "numpy"):
         try:
             out[name] = version(name)
         except PackageNotFoundError:
@@ -340,6 +341,30 @@ def code_sha256() -> str:
     return digest.hexdigest()
 
 
+_DECODING = ("PRODUCTS", "CLM_RADIUS", "_GEOS", "GRIDS", "read_crop")  # what turns two products into a crop
+
+
+def decoding_sha256(satellite_source: str | None = None, extract_source: str | None = None) -> str:
+    """One hash of the decoding and cropping code (amendment A3.2): ``satellite.py`` and, of this module, the grids,
+    sizes and ``read_crop``.  Transport (downloads, time-outs, retries) is not in it.  The sources are those running
+    unless given, as those of the commit of a Kaggle session."""
+    satellite_source = satellite_source or (Path(__file__).parent / "satellite.py").read_text()
+    extract_source = extract_source or Path(__file__).read_text()
+    found = []
+    for node in ast.parse(extract_source).body:
+        if isinstance(node, ast.FunctionDef):
+            names = {node.name}
+        elif isinstance(node, ast.Assign):
+            names = {n.id for target in node.targets for n in ast.walk(target) if isinstance(n, ast.Name)}
+        else:
+            continue
+        if names & set(_DECODING):
+            found.append(ast.get_source_segment(extract_source, node))
+    if len(found) != len(_DECODING):
+        raise ValueError("the decoding code is not where it is looked for")
+    return hashlib.sha256("\0".join([satellite_source, *found]).encode()).hexdigest()
+
+
 def extract_slots(out: Path, ids: dict[str, dict], coords: dict, work: Callable[[str, dict], dict], kernel: str,
                   log: Callable[[str], None] = print) -> int:
     """The crops of a few chosen slots into ``out/parity``, all of them or none (0 or 1): the same code on both sides of
@@ -355,7 +380,8 @@ def extract_slots(out: Path, ids: dict[str, dict], coords: dict, work: Callable[
     for old in folder.glob("part-*.npz"):
         old.unlink()
     write_part(folder, [r["record"] for r in results], list(coords), closed=False)
-    provenance = {"kernel": kernel, "code_sha256": code_sha256(), "product_ids": ids, "versions": _versions()}
+    provenance = {"kernel": kernel, "code_sha256": code_sha256(), "decoding_sha256": decoding_sha256(),
+                  "product_ids": ids, "versions": _versions()}
     (folder / "info.json").write_text(json.dumps({"descriptor": descriptor(coords), "provenance": provenance}) + "\n")
     log(f"parity: {len(results)} slots saved")
     return 0

@@ -9,6 +9,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from awr.custody import PHASE7_AIRPORTS
@@ -117,7 +118,8 @@ def _rewrite_info(folder, **changes):
 @pytest.mark.parametrize("changes, what", [
     ({"kernel": "mac"}, "parity kernel"),
     ({"code_sha256": "0" * 64}, "code_sha256"),
-    ({"versions": {"eccodes": "2.0.0", "eumdac": "4.0.0"}}, "eccodes"),
+    ({"versions": {"eccodes": "2.0.0", "eumdac": "3.0.0"}}, "eumdac"),
+    ({"decoding_sha256": "0" * 64}, "decoding_sha256"),
     ({"product_ids": {}}, "24 slots"),
 ])
 def test_a_side_of_another_run_code_or_versions_is_refused(tmp_path, changes, what):
@@ -131,6 +133,14 @@ def test_a_side_of_another_run_code_or_versions_is_refused(tmp_path, changes, wh
         par.compare(mac, kaggle, ELEVATIONS)
 
 
+def test_the_kernel_may_run_another_eccodes_than_the_mac_and_both_are_recorded(tmp_path):
+    mac, kaggle = _side(tmp_path / "mac"), _side(tmp_path / "kaggle")
+    _rewrite_info(kaggle, versions={"eccodes": "2.0.0", "eumdac": version("eumdac")})
+    result = par.compare(mac, kaggle, ELEVATIONS)
+    assert result["pass"] and result["provenance"]["kaggle"]["versions"]["eccodes"] == "2.0.0"
+    assert result["provenance"]["mac"]["versions"]["eccodes"] == version("eccodes")
+
+
 def test_a_result_without_its_figures_or_provenance_is_not_accepted(tmp_path):
     result = par.compare(_side(tmp_path / "mac"), _side(tmp_path / "kaggle"), ELEVATIONS)
     for broken in ({"pass": True}, {**result, "slots": 23}, {**result, "clm_mismatches": 1},
@@ -142,11 +152,16 @@ def test_a_result_without_its_figures_or_provenance_is_not_accepted(tmp_path):
 def test_the_parity_kernel_crops_only_the_given_slots(tmp_path, monkeypatch, capfd):
     build = _load(REPO / "kaggle/sat_extract/build.py", "sat_kaggle_build_g0")
     ids = {slot: {"CLM": f"clm-{slot}", "CTH": f"cth-{slot}"} for slot in par.fixed_keys()}
-    folder = build.build_parity(tmp_path / "build", {"LEMD": [40.47, -3.56]}, "someone", ids)
+    sessions = [{"versions": {"eccodes": "2.99.0"}}, {"versions": {"eccodes": "2.99.0", "eccodeslib": "unknown"}}]
+    pins = build.session_pins(sessions)
+    assert pins == ["eccodes==2.99.0"]
+    with pytest.raises(SystemExit, match="several"):
+        build.session_pins([*sessions, {"versions": {"eccodes": "2.50.1"}}])
+    folder = build.build_parity(tmp_path / "build", {"LEMD": [40.47, -3.56]}, "someone", ids, pins)
     meta = json.loads((folder / "kernel-metadata.json").read_text())
     assert meta["is_private"] == "true" and meta["kernel_sources"] == [] and meta["id"] == "someone/awr-sat-parity"
     script = (folder / meta["code_file"]).read_text()
-    assert f'"someone/awr-sat-parity", "eccodes=={version("eccodes")}"' in script
+    assert """KERNEL, ECCODES = "someone/awr-sat-parity", ["eccodes==2.99.0"]""" in script
     assert not re.search(r"__[A-Z]+__", script)
     for old, new in (("/kaggle/working", "working"), ("/kaggle/input", "input"), ("/tmp/awr_code", "code"),
                      ("/tmp/awr_parity_work", "scratch")):
@@ -175,7 +190,9 @@ def test_the_parity_kernel_crops_only_the_given_slots(tmp_path, monkeypatch, cap
     monkeypatch.setattr(subprocess, "run", lambda *a, **k: None)
     monkeypatch.setattr(sys, "path", list(sys.path))
     exec(compile(script, "kernel", "exec"), {"__name__": "__main__"})
-    assert "part parity: FINISHED" in capfd.readouterr().out
+    printed = capfd.readouterr().out
+    assert "part parity: FINISHED" in printed
+    assert json.loads(re.search(r"^versions: (.*)$", printed, re.MULTILINE)[1])["eccodes"] == version("eccodes")
     info = json.loads((tmp_path / "working/parity/info.json").read_text())["provenance"]
     assert info["kernel"] == "someone/awr-sat-parity" and info["code_sha256"] == sx.code_sha256()
     assert info["product_ids"] == ids
@@ -225,6 +242,170 @@ def test_kaggle_log_hours_reads_both_layouts(tmp_path):
         br.kaggle_log_hours(tmp_path / "empty.log")
 
 
+HEAD = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True,
+                      check=True).stdout.strip()
+
+
+def _session(tmp_path, part, start="2026-12-07T16:08:00Z", hours=1.0, said=None, **more):
+    log = tmp_path / f"log-{part}-{start[8:16].replace(':', '')}-{hours}.log"
+    said = {"eccodes": version("eccodes")} if said is None else said
+    first = f"versions: {json.dumps(said)}\n" if said else "no versions here\n"
+    log.write_text(json.dumps([{"time": 1.0, "data": first}, {"time": hours * 3600, "data": "end\n"}]))
+    return {"part": part, "start_utc": start, "commit": HEAD, "log": str(log), **more}
+
+
+def _sessions(tmp_path, *sessions):
+    path = tmp_path / "sessions.json"
+    path.write_text(json.dumps({"sessions": list(sessions)}))
+    return path
+
+
+def _three(tmp_path, hours=(1.0, 2.0, 0.5)):
+    return [_session(tmp_path, part, hours=h) for part, h in enumerate(hours, 1)]
+
+
+def test_the_hours_are_the_slowest_place_with_every_session(tmp_path):
+    failed = _session(tmp_path, 1, "2026-12-08T06:00:00Z", 0.25, said={}, versions={"eccodes": version("eccodes")},
+                      versions_source="synthetic")
+    cancelled = {"part": 1, "start_utc": "2026-12-08T09:00:00Z", "commit": HEAD, "end_utc": "2026-12-08T11:00:00Z",
+                 "source": "version history", "versions": {"eccodes": version("eccodes")}, "versions_source": "x"}
+    sessions, digests = br.read_sessions(_sessions(tmp_path, *_three(tmp_path), failed, cancelled))
+    assert br.kaggle_hours(sessions) == 3.25  # place 1: 1 + 0.25 + 2; the gaps do not count
+    assert min(s["end_utc"] for s in sessions) == "2026-12-07T16:38:00Z"
+    assert all(s["commit"] == HEAD for s in sessions) and len(digests) == 4
+
+
+@pytest.mark.parametrize("spoil, what", [
+    (lambda t, s: s.pop(2), "first session"),
+    (lambda t, s: s[0].update(start_utc="2026-12-08T06:00:00Z"), "first session"),
+    (lambda t, s: s.append(dict(s[0])), "overlap"),
+    (lambda t, s: s[0].pop("commit"), "commit"),
+    (lambda t, s: s.__setitem__(0, _session(t, 1, said={})), "versions_source"),
+    (lambda t, s: s[0].update(versions={"eccodes": "0.1"}), "not those of its log"),
+    (lambda t, s: Path(s[0]["log"]).write_text(json.dumps([{"time": 1, "data": "parity: 24 slots saved"}])), "parity"),
+])
+def test_an_incomplete_list_of_sessions_is_refused(tmp_path, spoil, what):
+    sessions = _three(tmp_path)
+    spoil(tmp_path, sessions)
+    with pytest.raises(br.Refused, match=what):
+        br.read_sessions(_sessions(tmp_path, *sessions))
+
+
+def _parity(**kaggle):
+    side = {"decoding_sha256": sx.decoding_sha256(), "versions": {"eccodes": version("eccodes")}}
+    return {"pass": True, "provenance": {"mac": side, "kaggle": {**side, **kaggle}}}
+
+
+def test_every_session_must_decode_as_the_parity_did(tmp_path):
+    sessions, _ = br.read_sessions(_sessions(tmp_path, *_three(tmp_path)))
+    br.check_against_parity(sessions, _parity())
+    for parity, what in ((_parity(versions={"eccodes": "0.1"}), "eccodes"),
+                         (_parity(decoding_sha256="0" * 64), "decoding code"), ({"pass": True}, "decoding code")):
+        with pytest.raises(br.Refused, match=what):
+            br.check_against_parity(sessions, parity)
+    with pytest.raises(br.Refused, match="no awr/nowcast"):
+        br.check_against_parity([{**sessions[0], "commit": "0" * 40}], _parity())
+
+
+def test_the_decoding_hash_sees_the_crop_and_not_the_transport():
+    here = REPO / "awr/nowcast"
+    satellite, extract = (here / "satellite.py").read_text(), (here / "sat_extract.py").read_text()
+    base = sx.decoding_sha256(satellite, extract)
+    assert base == sx.decoding_sha256()
+    assert sx.decoding_sha256(satellite, extract.replace("SLOT_BUDGET_S, LIST_BUDGET_S = 180",
+                                                         "SLOT_BUDGET_S, LIST_BUDGET_S = 999")) == base
+    assert sx.decoding_sha256(satellite, extract.replace("(0, 1, 2, 3)), values", "(0, 1, 2)), values")) != base
+    assert sx.decoding_sha256(satellite + "\n# changed", extract) != base
+
+
+def _receipts(tmp_path, monkeypatch):
+    """A synthetic receipts working copy with A3 pushed, and the activity event; the stamps are stubs."""
+    repo = tmp_path / "receipts"
+
+    def put(name, content):
+        (repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / name).write_text(content)
+
+    for name in ("preregistration/manifest.json", "amendments/A1/manifest.json", "amendments/A2/manifest.json"):
+        put(name, name)
+    digest = br.nc.file_sha256
+    put("amendments/A3/manifest.json", json.dumps({
+        "files": {"nowcast_protocol_amendment_03.md": digest(REPO / br.A3["document"])},
+        "preregistration_manifest_sha256": digest(repo / "preregistration/manifest.json"),
+        "amendment_A1_manifest_sha256": digest(repo / "amendments/A1/manifest.json"),
+        "amendment_A2_manifest_sha256": digest(repo / "amendments/A2/manifest.json")}))
+    for tsa in ("digicert", "sectigo"):
+        put(f"stamps/{tsa}/amendment_A3.tsr", tsa)
+
+    def git(*args):
+        return br.nc.git(repo, *br.nc.GIT_IDENTITY, *args).stdout.decode().strip()
+
+    git("init", "-q")
+    git("add", ".")
+    git("commit", "-qm", "seal")
+    commit = git("rev-parse", "HEAD")
+    git("update-ref", "refs/remotes/origin/main", commit)
+    monkeypatch.setattr(br, "A3", {**br.A3, "commit": commit,
+                                   "manifest_sha256": digest(repo / "amendments/A3/manifest.json")})
+    monkeypatch.setattr(br, "receipts_repo", lambda: repo)
+    stamps = {"gentime": "2026-12-07T22:45:00Z", "bad": None}
+    monkeypatch.setattr(br.nc, "verified_at_gentime", lambda r, tsa, response, d: None if tsa.name == stamps["bad"] else 1)
+    monkeypatch.setattr(br.nc, "timestamp_time", lambda response, openssl: pd.Timestamp(stamps["gentime"]))
+    monkeypatch.setattr(br.nc, "openssl3", lambda path=None: "openssl")
+    event = {"id": br.A3["activity_id"], "before": "0" * 40, "after": commit, "ref": "refs/heads/main",
+             "timestamp": "2026-12-07T22:45:15Z", "activity_type": "push"}
+    activity = tmp_path / "activity.json"
+    activity.write_text(json.dumps([{"id": 1}, event]))
+    return repo, activity, event, stamps
+
+
+FIRST_END = "2026-12-08T03:08:00Z"
+
+
+def test_a3_raises_the_ceiling_only_when_it_is_shown_in_time(tmp_path, monkeypatch):
+    repo, activity, event, stamps = _receipts(tmp_path, monkeypatch)
+    shown = br.accredit_a3(activity, FIRST_END)
+    assert shown["applies"] and shown["limit_h"] == 72, shown
+    assert shown["event"] == event and set(shown["gentimes"]) == {"digicert", "sectigo"}
+
+    def refused(first_end=FIRST_END, path=activity):
+        found = br.accredit_a3(path, first_end)
+        assert not found["applies"] and found["limit_h"] == 27
+        return found["reason"]
+
+    assert "activity" in refused(path=None)
+    assert "first session" in refused("2026-12-07T22:45:15Z")  # the push is not earlier
+    stamps["gentime"] = "2026-12-08T04:00:00Z"
+    assert "first session" in refused()
+    stamps.update(gentime="2026-12-07T22:45:00Z", bad="sectigo")
+    assert "sectigo" in refused()
+    stamps["bad"] = None
+    for key, value in (("id", 7), ("after", "1" * 40), ("activity_type", "force_push"),
+                       ("timestamp", "2026-12-07T22:00:00Z")):
+        activity.write_text(json.dumps({**event, key: value}))
+        assert "activity event" in refused()
+    activity.write_text(json.dumps(event))
+    br.nc.git(repo, "update-ref", "-d", "refs/remotes/origin/main")
+    assert "remote branch" in refused()
+    (repo / "amendments/A3/manifest.json").write_text("{}")
+    assert "not the sealed one" in refused()
+
+
+def test_the_branch_follows_the_ceiling_that_a3_gives(tmp_path, monkeypatch):
+    _, activity, _, _ = _receipts(tmp_path, monkeypatch)
+    g0, argv = _evidence(tmp_path, hours=(10.0, 30.0, 10.0))  # between 27 and 72 h
+    br.main(argv, verify=lambda d: None)
+    result = json.loads((g0 / "sat_branch.json").read_text())
+    assert result["branch"] == "none" and result["values"]["kaggle_limit_h"] == 27 and not result["a3"]["applies"]
+    br.main([*argv, "--activity", str(activity)], verify=lambda d: None)
+    result = json.loads((g0 / "sat_branch.json").read_text())
+    assert result["branch"] == "mixed" and result["limits"]["kaggle_h"] == 72 and result["a3"]["applies"]
+    br.verify_record(result, g0)
+    activity.write_text("[]")
+    with pytest.raises(ValueError):
+        br.verify_record(result, g0)
+
+
 def _custody_log(path, tail=("2026-12-07T08:00:00Z custody: every part passes its SHA-256: reconciled",)):
     lines = ["2026-12-07T00:00:00Z custody: start",
              "2026-12-07T02:00:00Z custody pass 1 2025-01: +48 saved; 48/100 slots",
@@ -253,22 +434,19 @@ def test_custody_hours_need_the_instant_the_last_run_reconciled(tmp_path, tail, 
         br.custody_log_hours(_custody_log(tmp_path / "log", tail))
 
 
-def _evidence(tmp_path, g0=None, p95=60.0, emissions=48):
+def _evidence(tmp_path, g0=None, p95=60.0, emissions=48, hours=(1.0, 3.0, 0.5)):
     """The files the branch reads; a pilot report or a parity already in ``g0`` is kept."""
     g0 = g0 or tmp_path / "g0"
     g0.mkdir(parents=True, exist_ok=True)
     for name, content in (("pilot_report.json", {"projection": {"hours_worst": 120.0}}),
-                          ("sat_parity.json", {"pass": True})):
+                          ("sat_parity.json", _parity())):
         if not (g0 / name).exists():
             (g0 / name).write_text(json.dumps(content))
     (tmp_path / "check.json").write_text(json.dumps({"criteria": {"latencies": {
         "satellite_p95_s": p95, "emissions_with_satellite_time": emissions}}}))
     argv = ["--rehearsal-check", str(tmp_path / "check.json"), "--g0", str(g0), "--data-dir", str(tmp_path),
-            "--custody-log", str(_custody_log(tmp_path / "log"))]
-    for part, seconds in (("1", 3600), ("2", 7200), ("2", 3600), ("3", 1800)):
-        log = tmp_path / f"{part}-{seconds}.log"
-        log.write_text(json.dumps([{"time": seconds}]))
-        argv += ["--kaggle-log", part, str(log)]
+            "--custody-log", str(_custody_log(tmp_path / "log")),
+            "--sessions", str(_sessions(tmp_path, *_three(tmp_path, hours)))]
     return g0, argv
 
 
@@ -281,6 +459,7 @@ def test_the_command_records_what_was_measured(tmp_path):
     values = result["values"]
     assert values["kaggle_h"] == 3 and values["mac_custody_h"] == 8 and values["live_p95_s"] == 60
     assert "kaggle_all_h" not in values and "sat_parity" in result["inputs_sha256"]
+    assert [s["commit"] for s in result["sessions"]] == [HEAD] * 3
     br.verify_record(result, g0)
 
 

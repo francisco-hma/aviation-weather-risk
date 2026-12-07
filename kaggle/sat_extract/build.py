@@ -3,7 +3,7 @@
     ~/.venvs/awr/bin/python kaggle/sat_extract/build.py            # first session
     ~/.venvs/awr/bin/python kaggle/sat_extract/build.py --resume   # later ones: each kernel reads its own output
     kaggle kernels push -p kaggle/sat_extract/build/part1          # and part2, part3
-    ~/.venvs/awr/bin/python kaggle/sat_extract/build.py --parity   # the 24 fixed pilot slots, build/parity
+    ~/.venvs/awr/bin/python kaggle/sat_extract/build.py --parity --sessions <sessions.json>   # 24 fixed slots
 
 Nothing is uploaded here.  No credential is read or written.
 """
@@ -17,7 +17,6 @@ import subprocess
 import sys
 import zipfile
 from datetime import timedelta
-from importlib.metadata import version
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -71,7 +70,7 @@ def build(out: Path, coords: dict, user: str, resume: bool) -> list[Path]:
     code = code_zip()
     return [write_kernel(out / f"part{part}", f"awr-sat-extract-{part}", user, {
         "__PART__": str(part), "__START__": start, "__END__": end, "__COORDS__": json.dumps(coords),
-        "__PARITY__": "None", "__KERNEL__": f"{user}/awr-sat-extract-{part}", "__ECCODES__": "eccodes>=2.50,<3",
+        "__PARITY__": "None", "__KERNEL__": f"{user}/awr-sat-extract-{part}", "__ECCODES__": json.dumps(["eccodes>=2.50,<3"]),
         "__CODE__": code}, resume) for part, (start, end) in enumerate(periods(), 1)]
 
 
@@ -81,11 +80,24 @@ def parity_ids(data_dir: Path) -> dict[str, dict]:
     return {slot: listing[slot] for slot in (iso(t) for t in sat_pilot.fixed_slots())}
 
 
-def build_parity(out: Path, coords: dict, user: str, ids: dict[str, dict]) -> Path:
+def session_pins(sessions: list[dict]) -> list[str]:
+    """The decoders every extraction session used (read from their logs; amendment A3.2), as exact requirements."""
+    pins = []
+    for name in ("eccodes", "eccodeslib"):
+        used = {s["versions"].get(name) for s in sessions} - {None, "unknown"}
+        if len(used) > 1:
+            raise SystemExit(f"the sessions used several versions of {name}: {sorted(used)}")
+        pins += [f"{name}=={v}" for v in used]
+    if not pins or not pins[0].startswith("eccodes=="):
+        raise SystemExit("the sessions do not say which eccodes they used")
+    return pins
+
+
+def build_parity(out: Path, coords: dict, user: str, ids: dict[str, dict], pins: list[str]) -> Path:
     return write_kernel(out / "parity", "awr-sat-parity", user, {
         "__PART__": '"parity"', "__START__": "", "__END__": "", "__COORDS__": json.dumps(coords),
         "__PARITY__": json.dumps(ids), "__KERNEL__": f"{user}/awr-sat-parity",
-        "__ECCODES__": f"eccodes=={version('eccodes')}", "__CODE__": code_zip()})
+        "__ECCODES__": json.dumps(pins), "__CODE__": code_zip()})
 
 
 def main() -> None:
@@ -95,11 +107,17 @@ def main() -> None:
     p.add_argument("--user", default="franciscoheras")
     p.add_argument("--resume", action="store_true")
     p.add_argument("--parity", action="store_true", help="only the parity kernel")
+    p.add_argument("--sessions", type=Path, help="with --parity: the extraction sessions of phase8_sat_branch.py")
     p.add_argument("--data-dir", type=Path, default=DATA_DIR)
     a = p.parse_args()
     coords = {k: list(v) for k, v in site_inputs()[0].items()}
     if a.parity:
-        print(build_parity(HERE / "build", coords, a.user, parity_ids(a.data_dir)))
+        if not a.sessions:
+            p.error("--parity needs --sessions")
+        from phase8_sat_branch import read_sessions
+
+        print(build_parity(HERE / "build", coords, a.user, parity_ids(a.data_dir),
+                           session_pins(read_sessions(a.sessions)[0])))
         return
     for folder in build(HERE / "build", coords, a.user, a.resume):
         print(folder)
