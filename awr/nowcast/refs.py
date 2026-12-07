@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -118,7 +119,10 @@ def _indicators(site: str, decoded: pd.DataFrame) -> pd.DataFrame:
     from awr import crosswind_spain, fog
 
     out = pd.DataFrame({"valid": decoded["valid"]})
-    out["wind"] = crosswind_spain.report_indicator(wind_event(site), wind_quantities(decoded))
+    indicator = crosswind_spain.report_indicator(wind_event(site), wind_quantities(decoded))
+    # protocol 2.1: a usable wind report carries a decodable direction (or VRB) and speed
+    decodable = (decoded["drct"].notna() | decoded["is_vrb"].astype(bool)) & decoded["sknt"].notna()
+    out["wind"] = pd.Series(np.asarray(indicator, float), index=decoded.index).where(decodable.to_numpy())
     for event in ("v800", "v1500"):
         vis = decoded["vis_m"]
         out[event] = (vis < fog.V_THRESH[event]).where(vis.notna()).astype(float)
@@ -169,7 +173,8 @@ def metar_state(site: str, reports: Iterable[Report], cutoffs, lat_metar: pd.Tim
     [``t_cut`` - 2 h, ``t_cut``]) and the state (1 if either of the two most recent usable reports of that closed
     interval has the event; the only one when there is one; NaN without any).  A usable report: not a COR, one per
     observation time (:func:`predictor_versions`), available (observation + ``LAT_METAR`` <= ``t_cut``; live also
-    ``receiptTime`` <= ``t_cut``) and carrying the magnitude (an indicator value in wind, ``vis_m`` in fog).
+    ``receiptTime`` <= ``t_cut``) and carrying the magnitude (in wind a decodable direction or VRB, a speed and
+    an indicator value; ``vis_m`` in fog).
     Reports observed before ``t_cut`` - 2 h never count.
     """
     cut = pd.DatetimeIndex(pd.to_datetime(cutoffs, utc=True)).as_unit("ns")
@@ -561,52 +566,141 @@ def design_rank(groups: np.ndarray, x: np.ndarray, n_groups: int) -> int:
     return int((singular > tolerance).sum())
 
 
+def _info(groups: np.ndarray, x: np.ndarray, w: np.ndarray, n_groups: int) -> np.ndarray:
+    """X' diag(w) X for the design [one-hot(group), x] without building it."""
+    m = n_groups + 1
+    mat = np.zeros((m, m))
+    mat[np.arange(n_groups), np.arange(n_groups)] = np.bincount(groups, w, n_groups)
+    mat[:n_groups, -1] = mat[-1, :n_groups] = np.bincount(groups, w * x, n_groups)
+    mat[-1, -1] = np.sum(w * x * x)
+    return mat
+
+
+def _modified_score(groups: np.ndarray, x: np.ndarray, y: np.ndarray, n_groups: int, beta: np.ndarray):
+    """Firth's modified score U* = X'(y - p + h (1/2 - p)) and its analytic Jacobian.
+
+    With I = X'WX, U* is the gradient of l + 1/2 log det I, so dU*/dbeta = -I + 1/2 d2 log det I, where
+    d2 log det I [j, k] = tr(I^-1 X' diag(w'' x_j x_k) X) - tr(I^-1 dI_j I^-1 dI_k), dI_j = X' diag(w' x_j) X,
+    w' = w (1 - 2p) and w'' = w (1 - 6w)."""
+    m = n_groups + 1
+    p = expit(beta[groups] + beta[-1] * x)
+    w = p * (1 - p)
+    fisher = _info(groups, x, w, n_groups)
+    inverse = np.linalg.inv(fisher)
+    q = inverse[groups, groups] + 2 * x * inverse[groups, -1] + x * x * inverse[-1, -1]  # x_i' I^-1 x_i
+    r = y - p + w * q * (0.5 - p)
+    score = np.append(np.bincount(groups, r, n_groups), np.sum(r * x))
+    w1, w2 = w * (1 - 2 * p), w * (1 - 6 * w)
+    derivatives = np.zeros((m, m, m))  # dI_j, one m x m matrix per coefficient j
+    derivatives[-1] = _info(groups, x, w1 * x, n_groups)
+    sums = np.bincount(groups, w1, n_groups), np.bincount(groups, w1 * x, n_groups), np.bincount(groups, w1 * x * x, n_groups)
+    for j in range(n_groups):
+        derivatives[j, j, j] = sums[0][j]
+        derivatives[j, j, -1] = derivatives[j, -1, j] = sums[1][j]
+        derivatives[j, -1, -1] = sums[2][j]
+    products = np.einsum("ab,jbc->jac", inverse, derivatives)  # I^-1 dI_j
+    cross = np.einsum("jab,kba->jk", products, products)
+    jacobian = -fisher + 0.5 * (_info(groups, x, w2 * q, n_groups) - cross)
+    return score, jacobian
+
+
+def _log_ratio(p: np.ndarray, q: np.ndarray, d: np.ndarray) -> np.ndarray:
+    """log(q + p e^d), with p + q = 1, accurate to a few ulps of itself for small d."""
+    with np.errstate(over="ignore", divide="ignore"):
+        small = np.log1p(p * np.expm1(np.minimum(d, 0.5)))
+        large = np.logaddexp(np.log(q), np.log(p) + d)
+    return np.where(np.abs(d) <= 0.5, small, large)
+
+
+def _firth_gain_precise(groups, x, y, n_groups, old, new) -> float:
+    """The same difference in 50-digit arithmetic: the sign check when the double result is within its error."""
+    import mpmath
+
+    m = n_groups + 1
+    with mpmath.workdps(50):
+        old_m, new_m = [mpmath.mpf(float(v)) for v in old], [mpmath.mpf(float(v)) for v in new]
+        total = mpmath.mpf(0)
+        info0, info1 = mpmath.zeros(m, m), mpmath.zeros(m, m)
+        for g, xi, yi in zip(groups.tolist(), x.tolist(), y.tolist()):
+            xm = mpmath.mpf(xi)
+            eta0, eta1 = old_m[g] + old_m[-1] * xm, new_m[g] + new_m[-1] * xm
+            total += yi * (eta1 - eta0) - (mpmath.log1p(mpmath.exp(eta1)) - mpmath.log1p(mpmath.exp(eta0)))
+            for info, eta in ((info0, eta0), (info1, eta1)):
+                p = 1 / (1 + mpmath.exp(-eta))
+                w = p * (1 - p)
+                info[g, g] += w
+                info[g, m - 1] += w * xm
+                info[m - 1, m - 1] += w * xm * xm
+        for info in (info0, info1):
+            for g in range(n_groups):
+                info[m - 1, g] = info[g, m - 1]
+        det0, det1 = mpmath.det(info0), mpmath.det(info1)
+        if det1 <= 0:
+            return -np.inf
+        return float(total + (mpmath.log(det1) - mpmath.log(det0)) / 2)
+
+
+def _firth_gain(groups, x, y, n_groups, old, new) -> float:
+    """Penalised log-likelihood at ``new`` minus at ``old``, evaluated as a difference rather than as two totals.
+
+    Per row, with delta = eta_new - eta_old, p0 = expit(eta_old) and q0 = 1 - p0: the log-likelihood change is
+    -log(q0 + p0 e^delta) for y = 0 and -log(p0 + q0 e^-delta) for y = 1, each accurate to a few ulps of itself;
+    the rows are summed with ``math.fsum``.  The log-det ratio is
+    sum log1p(eig(L^-1 (I_new - I_old) L^-T)), L the Cholesky factor of I_old, with I_new - I_old built from the
+    row differences of the weights.  When the result is within its rounding bound of zero, the sign is settled in
+    50-digit arithmetic (``_firth_gain_precise``)."""
+    step = new - old
+    delta = step[groups] + step[-1] * x
+    eta0 = old[groups] + old[-1] * x
+    p0, q0 = expit(eta0), expit(-eta0)
+    rows = np.where(y > 0, -_log_ratio(q0, p0, -delta), -_log_ratio(p0, q0, delta))
+    with np.errstate(over="ignore", invalid="ignore"):
+        grow = np.expm1(delta)
+        dp = np.where(np.abs(delta) <= 0.5, p0 * q0 * grow / (1 + p0 * grow), expit(eta0 + delta) - p0)
+    dw = dp * (q0 - p0 - dp)  # p1 q1 - p0 q0
+    fisher = _info(groups, x, p0 * q0, n_groups)
+    try:
+        chol = np.linalg.cholesky(fisher)
+    except np.linalg.LinAlgError:
+        return -np.inf
+    change = np.linalg.solve(chol, np.linalg.solve(chol, _info(groups, x, dw, n_groups)).T)
+    eigen = np.linalg.eigvalsh((change + change.T) / 2)
+    if not np.all(np.isfinite(rows)) or not np.all(np.isfinite(eigen)) or np.any(eigen <= -1):
+        return -np.inf
+    logdet = 0.5 * np.log1p(eigen)
+    total = math.fsum(np.append(rows, logdet))
+    eps = np.finfo(float).eps
+    bound = 32 * eps * (np.sum(np.abs(rows)) + (n_groups + 1) * (np.log2(len(x) + 2) + np.linalg.cond(fisher))
+                        * np.sum(np.abs(eigen)))
+    if abs(total) <= bound:
+        return _firth_gain_precise(groups, x, y, n_groups, old, new)
+    return total
+
+
 def _firth(groups: np.ndarray, x: np.ndarray, y: np.ndarray, n_groups: int) -> np.ndarray:
     """Firth's penalised logistic regression for logit p = a_group + b x, by the rules of protocol section 7.
 
-    Full column rank first; Newton-Raphson on the modified score from beta = 0, at most 100 iterations.  Each
-    iteration first tests convergence (max |U*| < 1e-8 or a full step with max |delta| < 1e-8); otherwise the full
-    step is tried and halved while the penalised log-likelihood does not increase, at most 30 halvings.  Failure
-    raises ``ValueError`` (the map is then absent in that cut).  O(n) memory: no dense design."""
+    Full column rank first; Newton-Raphson on the modified score U* (step -J^-1 U*, J its analytic Jacobian) from
+    beta = 0, at most 100 iterations.  Each iteration first tests convergence (max |U*| < 1e-8 or a full step with
+    max |delta| < 1e-8); otherwise the full step is tried and halved while the penalised log-likelihood does not
+    strictly increase, at most 30 halvings.  Failure raises ``ValueError`` (the map is then absent in that cut).
+    O(n) memory: no dense design."""
     m = n_groups + 1
     if design_rank(groups, x, n_groups) < m:
         raise ValueError("the design matrix does not have full column rank")
-
-    def info(w):
-        mat = np.zeros((m, m))
-        mat[np.arange(n_groups), np.arange(n_groups)] = np.bincount(groups, w, n_groups)
-        wx = np.bincount(groups, w * x, n_groups)
-        mat[:n_groups, -1] = mat[-1, :n_groups] = wx
-        mat[-1, -1] = np.sum(w * x * x)
-        return mat
-
-    def gain(old, new):
-        """Penalised log-likelihood at ``new`` minus at ``old``, summed as row differences and with the log-det
-        ratio taken through the Cholesky factor of the old information, so a tiny true increase is not lost to
-        rounding in two large totals."""
-        eta0, eta1 = old[groups] + old[-1] * x, new[groups] + new[-1] * x
-        rows = y * (eta1 - eta0) - (np.logaddexp(0, eta1) - np.logaddexp(0, eta0))
-        p0, p1 = expit(eta0), expit(eta1)
-        chol = np.linalg.cholesky(info(p0 * (1 - p0)))
-        inner = np.linalg.solve(chol, np.linalg.solve(chol, info(p1 * (1 - p1))).T)
-        sign, logdet = np.linalg.slogdet(inner)
-        return -np.inf if sign <= 0 else float(np.sum(rows) + 0.5 * logdet)
-
     beta = np.zeros(m)
     for _ in range(FIRTH_MAX_ITER):
-        p = expit(beta[groups] + beta[-1] * x)
-        w = p * (1 - p)
-        inverse = np.linalg.inv(info(w))
-        h = w * (inverse[groups, groups] + 2 * x * inverse[groups, -1] + x * x * inverse[-1, -1])
-        r = y - p + h * (0.5 - p)
-        score = np.append(np.bincount(groups, r, n_groups), np.sum(r * x))
-        step = inverse @ score
+        score, jacobian = _modified_score(groups, x, y, n_groups, beta)
+        try:
+            step = -np.linalg.solve(jacobian, score)
+        except np.linalg.LinAlgError as error:
+            raise ValueError("Firth: the Jacobian of the modified score is singular") from error
         if np.max(np.abs(score)) < FIRTH_TOL or np.max(np.abs(step)) < FIRTH_TOL:
             return beta
         t = 1.0
         for _halving in range(FIRTH_MAX_HALVINGS + 1):
             candidate = beta + t * step
-            if gain(beta, candidate) > 0:
+            if _firth_gain(groups, x, y, n_groups, beta, candidate) > 0:
                 beta = candidate
                 break
             t /= 2
