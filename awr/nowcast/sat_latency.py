@@ -4,10 +4,13 @@ One run per minute.  A slot (every 15 min: all four quarters, because which quar
 LAT_SAT being measured) is looked for from 12 min after its nominal time; after the 10-minute window a missing one is
 asked again every 10 minutes and closed as ``not_seen`` by a search made more than 3 h after it.
 
-The report keeps apart what was OBSERVED (a poll missed it and one at most 150 s later saw it), what is CENSORED (seen
-late because the Mac slept or had no network: the latency is only known to be at least up to the last miss), what was
-UNAVAILABLE (not there when last asked, counted as infinite) and the catalogue publication times, which never stand in
-for an observation.  Without 7 covered days the rule is «insuficiente, no congelable».
+The report gives every slot that was asked for a lower and an upper bound of its latency: OBSERVED (a poll missed it
+and one at most 150 s later saw it), PRESENT AT THE FIRST POLL (that instant is the upper bound), and, with no upper
+bound, CENSORED (missed, then seen without a bracket), UNAVAILABLE (not there when last asked), INCOMPLETE (only one
+product) and UNRESOLVED (missed and never asked again).  A slot we did not ask for in its window because of our own gap
+(asleep, offline, failed run) is lost data: counted and published, never a latency.  The catalogue publication times
+never stand in for an observation.  LAT_SAT is freezable only with 7 covered days and the same rounded value from the
+p99 of the lower bounds and from the p99 of the upper ones; otherwise «insuficiente, no congelable».
 
 Files under ``$AWR_DATA_DIR/phase8/latency/sat/``:
 
@@ -299,30 +302,57 @@ def _started_at(root: Path) -> datetime | None:
     return min(parse(r["at"]) for r in runs) if runs else None
 
 
-def classify(rows: list[dict], started: datetime, now: datetime) -> dict:
-    """One class per slot whose scan ended after the logger started."""
+def _bounds(row: dict | None, miss: str | None, slot: datetime) -> tuple[str, float, float] | None:
+    """``(kind, lower, upper)`` in minutes after the scan end for one product; None when it was never asked for."""
+    def after(t: str) -> float:
+        return (parse(t) - scan_end(slot)).total_seconds() / 60
+
+    if row is None:
+        return ("unresolved", after(miss), math.inf) if miss else None
+    if row["status"] == "not_seen":
+        return "unavailable", after(row.get("looked_until") or row["prior_miss_at"]), math.inf
+    if row.get("prior_miss_at"):
+        if _bracketed(row):
+            return "observed", after(row["prior_miss_at"]), after(row["first_seen"])
+        return "censored", after(row["prior_miss_at"]), math.inf
+    if parse(row["first_seen"]) - slot > POLL_TO:
+        return "lost", 0.0, math.inf  # first asked after its window: our gap, whatever its latency was
+    return "first_poll", 0.0, after(row["first_seen"])
+
+
+def classify(rows: list[dict], started: datetime, now: datetime, misses: dict[str, str] | None = None) -> dict:
+    """One class per slot whose scan ended after the logger started.  ``bounds`` holds ``(lower, upper)`` of the pair
+    for every slot that gives information; the rest is pending or lost."""
+    misses = misses or {}
     by_slot: dict[datetime, dict[str, dict]] = {}
     for r in rows:
         by_slot.setdefault(parse(r["slot"]), {})[r["product"]] = r
-    out = {"observed": {}, "censored": {}, "unavailable": {}, "incomplete": [], "never_polled": [], "pending": [],
-           "backlog": [s for s in by_slot if scan_end(s) < started], "one_product": 0}
+    out = {"bounds": {}, "kind": {}, "backlog": [s for s in by_slot if scan_end(s) < started], "one_product": 0}
     slot = floor_slot(started - SCAN) + SLOT
     last = max([floor_slot(now - GIVE_UP), *by_slot])
     while slot <= last:
         pair = by_slot.get(slot, {})
-        gone = [r for r in pair.values() if r["status"] == "not_seen"]
-        if gone:
-            out["unavailable"][slot] = max(_after_scan(r, "looked_until" if r.get("looked_until")
-                                                       else "prior_miss_at") for r in gone)
-            out["one_product"] += len(gone) < len(PRODUCTS) and len(pair) == len(PRODUCTS)
+        got = {p: _bounds(pair.get(p), misses.get(f"{iso(slot)}|{p}"), slot) for p in PRODUCTS}
+        kinds = {g[0] for g in got.values() if g}
+        gone = "unavailable" in kinds
+        if len(pair) < len(PRODUCTS) and not gone and now - slot <= GIVE_UP:
+            kind = "pending"
+        elif not kinds:
+            kind = "never_polled"
+        elif gone:
+            kind = "unavailable"
+            out["one_product"] += any(r["status"] == "ok" for r in pair.values())
+        elif not pair:
+            kind = "unresolved"
         elif len(pair) < len(PRODUCTS):
-            kind = "pending" if now - slot <= GIVE_UP else "incomplete" if pair else "never_polled"
-            out[kind].append(slot)
-        elif all(_bracketed(r) for r in pair.values()):
-            out["observed"][slot] = max(_after_scan(r, "first_seen") for r in pair.values())
-        else:  # at least up to the last poll that missed it; None when no poll did
-            bounds = [_after_scan(r, "prior_miss_at") for r in pair.values() if r.get("prior_miss_at")]
-            out["censored"][slot] = max(bounds) if bounds else None
+            kind = "lost" if kinds == {"lost"} else "incomplete"
+        else:  # a product without an upper bound says more than one lost to our gap
+            kind = next(k for k in ("censored", "unresolved", "lost", "first_poll", "observed") if k in kinds)
+        out["kind"][slot] = kind
+        if kind not in ("pending", "never_polled", "lost"):
+            known = [g for g in got.values() if g and g[0] != "lost"]
+            upper = math.inf if kind == "incomplete" else max(g[2] for g in known)
+            out["bounds"][slot] = (max(g[1] for g in known), upper)
         slot += SLOT
     return out
 
@@ -375,44 +405,53 @@ def report(root: Path, now: datetime | None = None) -> dict:
     rows = slot_rows(root)
     runs = read_jsonl(root / "runs.jsonl")
     started = _started_at(root) or now
-    got = classify(rows, started, now)
-    observed = list(got["observed"].values())
-    unavailable = [math.inf] * len(got["unavailable"])
-    bounds = [b for b in got["censored"].values() if b is not None]
+    try:
+        misses = json.loads((root / "state.json").read_text()).get("misses", {})
+    except (FileNotFoundError, json.JSONDecodeError):
+        misses = {}
+    got = classify(rows, started, now, misses)
+    kinds = list(got["kind"].values())
+    of = {kind: [got["bounds"][s] for s, k in got["kind"].items() if k == kind and s in got["bounds"]]
+          for kind in ("observed", "first_poll", "censored", "unavailable")}
     per_day: dict[str, int] = {}
-    for slot in [*got["observed"], *got["unavailable"]]:
-        per_day[f"{slot:%Y-%m-%d}"] = per_day.get(f"{slot:%Y-%m-%d}", 0) + 1
+    for slot, kind in got["kind"].items():
+        if kind in ("observed", "first_poll", "unavailable"):
+            per_day[f"{slot:%Y-%m-%d}"] = per_day.get(f"{slot:%Y-%m-%d}", 0) + 1
     days = sum(n >= DAY_MIN_FRACTION * 96 for n in per_day.values())
-    # censored pairs can only raise the percentile: their lower bounds are tried on top of the observed ones
-    candidates = [_pct(xs, 0.99) for xs in (observed + unavailable, observed + unavailable + bounds) if xs]
-    p99 = max(candidates) if candidates else None
+    pairs = list(got["bounds"].values())
+    low = lat_rule(_pct([b[0] for b in pairs], 0.99)) if pairs else None
+    p99_high = _pct([b[1] for b in pairs], 0.99) if pairs else math.inf
+    high = lat_rule(p99_high) if math.isfinite(p99_high) else None
     reasons = []
     if days < MIN_DAYS:
         reasons.append(f"{days} de {MIN_DAYS} días con al menos el {DAY_MIN_FRACTION:.0%} de sus slots determinados")
-    if p99 is None:
+    if not pairs:
         reasons.append("ninguna latencia observada")
-    elif not math.isfinite(p99):
-        reasons.append("el p99 cae en slots no disponibles")
-    rule = lat_rule(p99) if p99 is not None and math.isfinite(p99) else None
+    elif high is None:
+        reasons.append(f"el p99 alto cae en slots sin cota superior (p99 bajo da {low} min)")
+    elif low != high:
+        reasons.append(f"el p99 bajo da {low} min y el alto {high} min")
     return {
         "schema": SCHEMA, "started_at": iso(started),
         "coverage": {"days_required": MIN_DAYS, "day_min_fraction": DAY_MIN_FRACTION, "days_counted": days,
                      "determined_slots_per_day": dict(sorted(per_day.items()))},
-        "pairs": {"observed": len(observed), "censored": len(got["censored"]),
-                  "censored_without_lower_bound": len(got["censored"]) - len(bounds),
-                  "unavailable": len(unavailable), "unavailable_with_one_product": got["one_product"],
-                  "incomplete": len(got["incomplete"]), "never_polled": len(got["never_polled"]),
-                  "pending": len(got["pending"]), "backlog_before_start": len(got["backlog"])},
-        "pair_latency_observed_min": _stats(observed),
-        "censored_lower_bound_min": _stats(bounds),
-        "unavailable_looked_until_min": _stats(list(got["unavailable"].values())),
+        "pairs": {"observed": kinds.count("observed"), "present_at_first_poll": kinds.count("first_poll"),
+                  "censored": kinds.count("censored"), "unavailable": kinds.count("unavailable"),
+                  "unavailable_with_one_product": got["one_product"], "incomplete": kinds.count("incomplete"),
+                  "unresolved": kinds.count("unresolved"), "lost_to_our_gaps": kinds.count("lost"),
+                  "never_polled": kinds.count("never_polled"), "pending": kinds.count("pending"),
+                  "backlog_before_start": len(got["backlog"])},
+        "pair_latency_observed_min": _stats([b[1] for b in of["observed"] + of["first_poll"]]),
+        "censored_lower_bound_min": _stats([b[0] for b in of["censored"]]),
+        "unavailable_looked_until_min": _stats([b[0] for b in of["unavailable"]]),
         "catalogue_published_minus_scan_end_min": {
             p: _stats([_after_scan(r, "published") for r in rows if r["product"] == p and r.get("published")])
             for p in PRODUCTS},
         "holes": _holes(runs, now),
         "downloads": download_report(root, now),
         "runs_ok": sum(r["status"] == "ok" for r in runs),
-        "lat_sat_rule_min": rule,
+        "lat_sat_rule_low_min": low, "lat_sat_rule_high_min": high,
+        "lat_sat_rule_min": low if low == high else None,
         "lat_sat_status": "congelable" if not reasons else NOT_FREEZABLE,
         "lat_sat_reasons": reasons,
     }

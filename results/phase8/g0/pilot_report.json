@@ -827,8 +827,8 @@
       "provisional_rule_minutes": 10
     },
     "sat_minutes": {
-      "n": 3,
-      "p50": 2.05,
+      "n": 4,
+      "p50": 1.92,
       "p95": 2.28,
       "p99": 2.28,
       "max": 2.28
@@ -842,23 +842,25 @@
         "day_min_fraction": 0.5,
         "days_counted": 0,
         "determined_slots_per_day": {
-          "2026-12-07": 3
+          "2026-12-07": 4
         }
       },
       "pairs": {
-        "observed": 3,
+        "observed": 4,
+        "present_at_first_poll": 0,
         "censored": 0,
-        "censored_without_lower_bound": 0,
         "unavailable": 0,
         "unavailable_with_one_product": 0,
         "incomplete": 0,
+        "unresolved": 0,
+        "lost_to_our_gaps": 0,
         "never_polled": 0,
         "pending": 0,
         "backlog_before_start": 12
       },
       "pair_latency_observed_min": {
-        "n": 3,
-        "p50": 2.05,
+        "n": 4,
+        "p50": 1.92,
         "p95": 2.28,
         "p99": 2.28,
         "max": 2.28
@@ -871,14 +873,14 @@
       },
       "catalogue_published_minus_scan_end_min": {
         "CLM": {
-          "n": 15,
+          "n": 16,
           "p50": 1.07,
           "p95": 1.17,
           "p99": 1.17,
           "max": 1.17
         },
         "CTH": {
-          "n": 15,
+          "n": 16,
           "p50": 1.35,
           "p95": 1.45,
           "p99": 1.45,
@@ -917,7 +919,9 @@
         "meets_90s": true,
         "max_rss_mb": 306.4
       },
-      "runs_ok": 10,
+      "runs_ok": 12,
+      "lat_sat_rule_low_min": 20,
+      "lat_sat_rule_high_min": 20,
       "lat_sat_rule_min": 20,
       "lat_sat_status": "insuficiente, no congelable",
       "lat_sat_reasons": [

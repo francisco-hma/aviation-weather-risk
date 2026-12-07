@@ -136,27 +136,37 @@ def observed_pair(root, slot, minutes_after_end=1.5):
         seed(root, slot, product, seen_min=12.5 + minutes_after_end, miss_min=11.5 + minutes_after_end)
 
 
-def test_a_late_sighting_is_censored_and_the_catalogue_time_is_kept_apart(tmp_path):
+def test_a_sighting_without_bracket_is_censored_and_the_catalogue_time_is_kept_apart(tmp_path):
     started(tmp_path, at("12:00"))
     observed_pair(tmp_path, at("12:00"))
-    seed(tmp_path, at("12:15"), "CLM", seen_min=200, published_min=13.5)  # the Mac slept: no bracketing poll
-    seed(tmp_path, at("12:15"), "CTH", seen_min=200, published_min=13.5)
+    seed(tmp_path, at("12:15"), "CLM", seen_min=200, miss_min=13)  # the Mac slept between the two polls
+    seed(tmp_path, at("12:15"), "CTH", seen_min=200, miss_min=13)
     rep = sl.report(tmp_path, now=at("18:00"))
     assert rep["pairs"]["observed"] == 1 and rep["pairs"]["censored"] == 1
     assert rep["pair_latency_observed_min"] == {"n": 1, "p50": 1.5, "p95": 1.5, "p99": 1.5, "max": 1.5}
     assert rep["catalogue_published_minus_scan_end_min"]["CLM"]["n"] == 2
 
 
-def test_a_censored_pair_counts_at_least_up_to_the_last_miss(tmp_path):
+def test_a_censored_pair_has_a_lower_bound_and_no_upper_one(tmp_path):
     started(tmp_path, at("12:00"))
     observed_pair(tmp_path, at("12:00"))
     seed(tmp_path, at("12:15"), "CLM", seen_min=200, miss_min=45)  # not there 32.5 min after the scan end
     seed(tmp_path, at("12:15"), "CTH", seen_min=14, miss_min=13)
     rep = sl.report(tmp_path, now=at("18:00"))
-    assert rep["lat_sat_rule_min"] == 35
+    assert (rep["lat_sat_rule_low_min"], rep["lat_sat_rule_high_min"], rep["lat_sat_rule_min"]) == (35, None, None)
 
 
-def test_a_slot_never_seen_is_unavailable_and_blocks_the_rule_when_it_reaches_p99(tmp_path):
+def test_a_slot_present_at_the_first_poll_is_bounded_by_that_poll(tmp_path):
+    started(tmp_path, at("12:00"))
+    seed(tmp_path, at("12:00"), "CLM", seen_min=14)
+    seed(tmp_path, at("12:00"), "CTH", seen_min=15)
+    rep = sl.report(tmp_path, now=at("18:00"))
+    assert rep["pairs"]["present_at_first_poll"] == 1
+    assert rep["pair_latency_observed_min"]["max"] == 2.5
+    assert (rep["lat_sat_rule_low_min"], rep["lat_sat_rule_high_min"]) == (20, 20)
+
+
+def test_a_slot_never_seen_is_unavailable_and_has_no_upper_bound(tmp_path):
     started(tmp_path, at("12:00"))
     observed_pair(tmp_path, at("12:00"))
     seed(tmp_path, at("12:15"), "CLM", seen_min=14, miss_min=13)
@@ -164,7 +174,7 @@ def test_a_slot_never_seen_is_unavailable_and_blocks_the_rule_when_it_reaches_p9
     rep = sl.report(tmp_path, now=at("18:00"))
     assert rep["pairs"]["unavailable"] == 1 and rep["pairs"]["unavailable_with_one_product"] == 1
     assert rep["unavailable_looked_until_min"]["max"] == 177.5
-    assert rep["lat_sat_rule_min"] is None and rep["lat_sat_status"] == "insuficiente, no congelable"
+    assert rep["lat_sat_rule_high_min"] is None and rep["lat_sat_status"] == "insuficiente, no congelable"
 
 
 def test_incomplete_never_polled_pending_and_backlog_are_counted_apart(tmp_path):
@@ -177,6 +187,16 @@ def test_incomplete_never_polled_pending_and_backlog_are_counted_apart(tmp_path)
     got = rep["pairs"]
     assert (got["observed"], got["incomplete"], got["never_polled"], got["backlog_before_start"]) == (2, 1, 1, 1)
     assert got["pending"] == 1  # 13:00 is exactly 3 h old: still being looked for
+    assert rep["lat_sat_rule_high_min"] is None  # the incomplete pair has no upper bound
+
+
+def test_a_slot_asked_and_missed_but_never_resolved_has_no_upper_bound(tmp_path):
+    started(tmp_path, at("12:00"))
+    observed_pair(tmp_path, at("12:00"))
+    miss = {f"{sl.iso(at('12:15'))}|{p}": sl.iso(at("12:29")) for p in sl.PRODUCTS}
+    (tmp_path / "state.json").write_text(json.dumps({"misses": miss}))  # the network went down after the miss
+    rep = sl.report(tmp_path, now=at("18:00"))
+    assert rep["pairs"]["unresolved"] == 1 and rep["lat_sat_rule_high_min"] is None
 
 
 def test_holes_from_sleep_and_failed_runs_are_published_apart(tmp_path):
@@ -201,6 +221,67 @@ def test_lat_sat_is_freezable_only_after_seven_covered_days(tmp_path):
     rep = sl.report(tmp_path, now=at("23:00", 7))
     assert rep["coverage"]["days_counted"] == 7 and rep["lat_sat_status"] == "congelable"
     assert rep["lat_sat_rule_min"] == 20
+
+
+def week(root, per_day=48):
+    started(root, at("00:00", 1))
+    for day in range(1, 8):
+        for i in range(per_day):
+            observed_pair(root, at("00:00", day) + i * sl.SLOT)
+
+
+def censored_pair(root, slot):
+    for product in sl.PRODUCTS:
+        seed(root, slot, product, seen_min=40, miss_min=13)  # between 0.5 min and unknown
+
+
+def test_seven_partial_days_with_enough_censored_pairs_to_move_p99_are_not_freezable(tmp_path):
+    week(tmp_path)
+    for day in range(1, 8):
+        censored_pair(tmp_path, at("12:00", day))  # 7 of 343: 2 %
+    rep = sl.report(tmp_path, now=at("23:00", 7))
+    assert rep["coverage"]["days_counted"] == 7
+    assert (rep["lat_sat_rule_low_min"], rep["lat_sat_rule_high_min"], rep["lat_sat_rule_min"]) == (20, None, None)
+    assert rep["lat_sat_status"] == "insuficiente, no congelable"
+    assert any("sin cota superior" in reason for reason in rep["lat_sat_reasons"])
+
+
+def test_censored_pairs_below_one_percent_do_not_block(tmp_path):
+    week(tmp_path)
+    censored_pair(tmp_path, at("12:00", 1))
+    rep = sl.report(tmp_path, now=at("23:00", 7))
+    assert rep["lat_sat_status"] == "congelable" and rep["lat_sat_rule_min"] == 20
+
+
+def test_low_and_high_that_round_to_different_values_are_not_freezable(tmp_path):
+    week(tmp_path)
+    for day in range(1, 8):
+        for product in sl.PRODUCTS:  # present at a first poll made on time, but only 10.5 min after the scan end
+            seed(tmp_path, at("12:00", day), product, seen_min=23)
+    rep = sl.report(tmp_path, now=at("23:00", 7))
+    assert rep["lat_sat_status"] == "congelable"  # both bounds are still under the 20 min floor
+    for day in range(1, 8):
+        for product in sl.PRODUCTS:
+            seed(tmp_path, at("13:00", day), product, seen_min=50, miss_min=48)  # 35.5 to 37.5 min
+    rep = sl.report(tmp_path, now=at("23:00", 7))
+    assert (rep["lat_sat_rule_low_min"], rep["lat_sat_rule_high_min"], rep["lat_sat_rule_min"]) == (40, 40, 40)
+    for day in range(1, 8):
+        for product in sl.PRODUCTS:
+            seed(tmp_path, at("14:00", day), product, seen_min=53, miss_min=51)  # 38.5 to 40.5 min
+    rep = sl.report(tmp_path, now=at("23:00", 7))
+    assert (rep["lat_sat_rule_low_min"], rep["lat_sat_rule_high_min"], rep["lat_sat_rule_min"]) == (40, 45, None)
+    assert rep["lat_sat_status"] == "insuficiente, no congelable"
+
+
+def test_our_own_gaps_are_lost_data_and_do_not_block(tmp_path):
+    week(tmp_path)
+    for day in range(1, 8):
+        for i in range(60, 72):  # asleep: asked hours later and found already published
+            for product in sl.PRODUCTS:
+                seed(tmp_path, at("00:00", day) + i * sl.SLOT, product, seen_min=45 + 5 * (i - 60))
+    rep = sl.report(tmp_path, now=at("23:00", 7))
+    assert rep["pairs"]["lost_to_our_gaps"] == 84 and rep["pairs"]["never_polled"] > 0
+    assert rep["lat_sat_status"] == "congelable" and rep["lat_sat_rule_min"] == 20
 
 
 def test_a_miss_is_confirmed_again_before_a_slot_is_given_up_after_sleep(tmp_path):
