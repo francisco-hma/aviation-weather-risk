@@ -4,13 +4,14 @@ Every table and map is built once per cut (2023-01-01, 2024-01-01 and 2025-01-01
 before the cut.  Membership of a label is decided by its window end t_k, without ``LAT_METAR`` (section 3.1);
 the latency rules only the inputs, here the state of P.
 
-* C: the 1 h labels with t_k < cut and window start inside the years of the reference (wind: the five calendar
+* C: the 1 h labels with window_start <= t_k < cut, window_start the first instant of the years (wind: the five calendar
   years before the cut; fog: from 2012-01-01).
 * P: the pairs (state, label) with ``t_cut`` inside those years and t_k < cut.  The back-off is resolved per case:
   level 1 if the case's own level-1 cell has >= 30 pairs, else its own level-2 cell, and so on; level 5 is C at t_k.
-* Maps: rows whose daily value is out of sample at both ends of its bracket (``fit_cut <= run``) and whose two
-  bracket hours and window end are before the cut; B from 2022, A0 from its first causal row; LEZL never enters a
-  fog fit.  Firth's penalised logistic regression in every map (E8-3).
+* Maps: cases with t_k before the cut whose daily value is out of sample at both ends of its bracket
+  (``fit_cut <= run``, the run in force at ``t_cut``); an end may be valid after the cut, since it comes from that
+  causal run.  B from 2022, A0 from its first causal row; LEZL never enters a fog fit.  Firth's penalised logistic
+  regression with the rank check and stopping rules of section 7 in every map (E8-3).
 
 Calendar (E8-3): every field in UTC.  P level 1: month and hour of t0; level 2: season of the month of t0 and
 day/night at t0 (``awr.nowcast.solar``); C: day of year (365-day calendar) and hour of t_k.
@@ -28,6 +29,7 @@ import numpy as np
 import pandas as pd
 from scipy.special import expit, logit
 
+from awr.custody import PHASE7_AIRPORTS
 from awr.nowcast.asof import DAILY_DELAY
 from awr.nowcast.daily import DAILY_START, PROB_FLOOR
 from awr.nowcast.labels import wind_event, wind_quantities, window_labels
@@ -92,10 +94,23 @@ def _text(values) -> np.ndarray:
     return np.asarray(values, dtype=object)
 
 
+def _categories(values, fixed) -> pd.CategoricalDtype:
+    extra = sorted({str(v) for v in pd.unique(np.asarray(values, dtype=object))} - set(fixed))
+    return pd.CategoricalDtype([*fixed, *extra])
+
+
 def compact(cases: pd.DataFrame) -> pd.DataFrame:
-    """The memory-light form of a case frame: categories, int8, and no derived times."""
+    """The memory-light form of a case frame: categories (always the same ones, so blocks concatenate without
+    leaving the categorical type), int8, and no derived times."""
     out = cases.drop(columns=[c for c in ("valid", "cutoff") if c in cases])
-    return out.astype({"icao": "category", "event": "category", "lead": "int8", "label": "int8", "state": "int8"})
+    return out.astype({"icao": _categories(out["icao"], PHASE7_AIRPORTS), "event": _categories(out["event"], EVENTS),
+                       "lead": "int8", "label": "int8", "state": "int8"})
+
+
+def compact_labels(labels: pd.DataFrame) -> pd.DataFrame:
+    """Labels with the same fixed categories as :func:`compact`."""
+    return labels.astype({"icao": _categories(labels["icao"], PHASE7_AIRPORTS),
+                          "event": _categories(labels["event"], EVENTS)})
 
 
 # --------------------------------------------------------------------------- labels and cases from METAR
@@ -111,38 +126,66 @@ def _indicators(site: str, decoded: pd.DataFrame) -> pd.DataFrame:
 
 
 def predictor_versions(site: str, reports: Iterable[Report]) -> list[Report]:
-    """Archive rule of ``AsofReader.metar_at``: no COR, the first row of each observation."""
-    chosen: dict[tuple, Report] = {}
-    for report in reports:
-        if report.station == site and not report.is_correction and report.observation not in chosen:
-            chosen[report.observation] = report
-    return sorted(chosen.values(), key=lambda report: report.key)
+    """Protocol 2.5: no COR, and one report per (station, observation time), whatever its METAR/SPECI type: the last
+    received live (by ``receiptTime``, then first capture), the last row in the archive (input order).  Chosen
+    before any magnitude is looked at."""
+    earliest = pd.Timestamp.min.tz_localize("UTC")
+    candidates = [r for r in reports if r.station == site and not r.is_correction]
+    ordered = sorted(enumerate(candidates), key=lambda item: (
+        item[1].received_at or earliest, item[1].first_seen_at or earliest, item[0]))
+    chosen: dict[pd.Timestamp, Report] = {}
+    for _, report in ordered:
+        chosen[report.observed_at] = report  # the later one replaces
+    return [chosen[t] for t in sorted(chosen)]
 
 
-def states(site: str, reports: Iterable[Report], cutoffs, lat_metar: pd.Timedelta) -> pd.DataFrame:
-    """Per event and ``t_cut``: ``<event>_usable`` (a usable report of the hazard in the 2 h before ``t_cut``) and
-    the state (event in either of the two last usable reports available at ``t_cut``; protocol 2.1 and 7).
-
-    A usable report is not a COR, is available (observation + ``LAT_METAR`` <= ``t_cut``) and carries the magnitude
-    of the hazard: an indicator value in wind, a prevailing visibility in fog.  Without one there is no state.
-    """
-    versions = predictor_versions(site, reports)
-    cut = pd.DatetimeIndex(pd.to_datetime(cutoffs, utc=True)).as_unit("ns")
-    out = pd.DataFrame({"cutoff": cut})
+def _state_columns(site: str, versions: list[Report], cut: pd.DatetimeIndex, lat_metar: pd.Timedelta) -> dict:
     ind = _indicators(site, decode(versions)) if versions else pd.DataFrame(
         {"valid": pd.DatetimeIndex([], tz="UTC"), **{e: [] for e in EVENTS}})
     obs_all = pd.DatetimeIndex(ind["valid"]).as_unit("ns")
+    out = {}
+    low = (cut - RECENT).asi8
     for event in EVENTS:
         values = ind[event].to_numpy(float)
         usable = np.isfinite(values)
-        obs, values = obs_all[usable], values[usable]
-        last = obs.searchsorted(cut - lat_metar, side="right") - 1
-        recent = (last >= 0) & (obs.asi8[np.maximum(last, 0)] >= (cut - RECENT).asi8) if len(obs) else np.zeros(len(cut), bool)
-        a = np.where(recent, values[np.maximum(last, 0)] if len(obs) else np.nan, np.nan)
-        b = np.where(recent & (last >= 1), values[np.maximum(last - 1, 0)] if len(obs) else np.nan, np.nan)
-        out[f"{event}_usable"] = recent
-        out[event] = np.fmax(a, b)
+        obs, values = obs_all[usable].asi8, values[usable]
+        if not len(obs):
+            out[f"{event}_usable"], out[event] = np.zeros(len(cut), bool), np.full(len(cut), np.nan)
+            continue
+        last = np.searchsorted(obs, (cut - lat_metar).asi8, side="right") - 1
+        inside = lambda i: (i >= 0) & (obs[np.maximum(i, 0)] >= low)  # noqa: E731  closed [t_cut - 2 h, t_cut]
+        recent, second = inside(last), inside(last - 1) & (last >= 1)
+        a = np.where(recent, values[np.maximum(last, 0)], np.nan)
+        b = np.where(recent & second, values[np.maximum(last - 1, 0)], np.nan)
+        out[f"{event}_usable"], out[event] = recent, np.fmax(a, b)
     return out
+
+
+def metar_state(site: str, reports: Iterable[Report], cutoffs, lat_metar: pd.Timedelta, *,
+                live: bool = False) -> pd.DataFrame:
+    """The state of protocol 2.1, the one function for P, P0, S10 and the state features of N*.
+
+    Per ``t_cut`` and event (wind, v800, v1500): ``<event>_usable`` (a usable report of the hazard observed in
+    [``t_cut`` - 2 h, ``t_cut``]) and the state (1 if either of the two most recent usable reports of that closed
+    interval has the event; the only one when there is one; NaN without any).  A usable report: not a COR, one per
+    observation time (:func:`predictor_versions`), available (observation + ``LAT_METAR`` <= ``t_cut``; live also
+    ``receiptTime`` <= ``t_cut``) and carrying the magnitude (an indicator value in wind, ``vis_m`` in fog).
+    Reports observed before ``t_cut`` - 2 h never count.
+    """
+    cut = pd.DatetimeIndex(pd.to_datetime(cutoffs, utc=True)).as_unit("ns")
+    reports = [r for r in reports if r.station == site]
+    if not live:
+        columns = _state_columns(site, predictor_versions(site, reports), cut, lat_metar)
+        return pd.DataFrame({"cutoff": cut, **columns})
+    rows = []
+    for one in cut:  # live: the versions themselves depend on what had been received at each t_cut
+        received = [r for r in reports if r.received_at is not None and r.received_at <= one]
+        rows.append({k: v[0] for k, v in _state_columns(
+            site, predictor_versions(site, received), pd.DatetimeIndex([one]), lat_metar).items()})
+    return pd.DataFrame(rows).assign(cutoff=cut)[["cutoff", *(c for e in EVENTS for c in (f"{e}_usable", e))]]
+
+
+states = metar_state  # former name
 
 
 def site_frames(site: str, reports: Iterable[Report], start, stop, lat_metar: pd.Timedelta):
@@ -163,14 +206,15 @@ def site_frames(site: str, reports: Iterable[Report], start, stop, lat_metar: pd
     t0 = t0[t0 >= start]
     if not len(t0):
         raise ValueError("no issue time in the period")
-    valid_all = pd.date_range(t0[0] + pd.Timedelta(hours=1), t0[-1] + pd.Timedelta(hours=6), freq="30min")
+    # Every window end from the first HH:20 / HH:50 at or after ``start`` (C takes t_k >= its start; protocol 3.1)
+    valid_all = pd.date_range(t0[0], t0[-1] + pd.Timedelta(hours=6), freq="30min")
     window = window_labels(site, events, valid_all)
     labels = pd.concat(
         [pd.DataFrame({"icao": site, "event": event, "valid": valid_all, "label": window[event].to_numpy()})
          for event in EVENTS], ignore_index=True,
     )
     labels = labels.loc[labels["label"].notna()].reset_index(drop=True)
-    st = states(site, reports, t0 - CUT_DELAY, lat_metar)
+    st = metar_state(site, reports, t0 - CUT_DELAY, lat_metar)
     chunks, excluded = [], []
     for lead in LEADS:
         valid = t0 + pd.Timedelta(hours=lead)
@@ -196,11 +240,10 @@ def site_frames(site: str, reports: Iterable[Report], start, stop, lat_metar: pd
 
 # --------------------------------------------------------------------------- selection before the cut
 def select_labels(labels: pd.DataFrame, event: str, cut) -> pd.DataFrame:
-    """1-h labels of ``event`` with t_k before the cut and their window inside the years of C."""
+    """1-h labels of ``event`` with window_start <= t_k < cut (membership by t_k; protocol 3.1)."""
     cut = check_cut(cut)
     valid = labels["valid"]
-    keep = (labels["event"].eq(event) & labels["label"].notna()
-            & (valid - pd.Timedelta(hours=1) >= window_start(event, cut)) & (valid < cut))
+    keep = labels["event"].eq(event) & labels["label"].notna() & (valid >= window_start(event, cut)) & (valid < cut)
     return labels.loc[keep]
 
 
@@ -484,26 +527,50 @@ def daily_at_cases(cases: pd.DataFrame, daily: pd.DataFrame, risk: str, series: 
 
 def map_rows(cases: pd.DataFrame, daily_x: pd.DataFrame, risk: str, series: str, cut) -> pd.DataFrame:
     """Rows that may fit a map at ``cut``: label of the map event, daily value present, both bracket ends out of
-    sample (``fit_cut <= run``) and before the cut, t_k before the cut, from the first year of the series; LEZL
-    never in a fog fit."""
+    sample (``fit_cut <= run``), the case (t_k) before the cut, from the first year of the series; LEZL never in a
+    fog fit.  The cut applies to the case times, not to the valid hours of the run (protocol 3.1, 4.5)."""
     cut = check_cut(cut)
     frame = cases.join(daily_x)
     frame["valid"] = valid_of(frame)
     keep = pd.Series(_text(frame["event"]) == MAP_EVENT[risk], index=frame.index) & frame["label"].notna() & np.isfinite(frame["x"])
-    for side in ("left", "right"):
-        keep &= (frame[f"{side}_fit_cut"] <= frame["run"]) & (frame[f"{side}_valid"] < cut)
-    keep &= (cutoff_of(frame) >= MAP_START[series]) & (frame["valid"] < cut)
+    for side in ("left", "right"):  # both ends from the causal run in force, fitted before it
+        keep &= frame[f"{side}_fit_cut"] <= frame["run"]
+    keep &= (cutoff_of(frame) >= MAP_START[series]) & (frame["valid"] < cut) & (frame["run"] < cut)
     if risk == "fog":
         keep &= pd.DatetimeIndex(frame["valid"]).hour.isin(FOG_HOURS) & ~np.isin(_text(frame["icao"]), FOG_FIT_EXCLUDED)
     return frame.loc[keep.fillna(False).astype(bool)]
 
 
-def _firth(groups: np.ndarray, x: np.ndarray, y: np.ndarray, n_groups: int, max_iter: int = 200,
-           tol: float = 1e-9) -> np.ndarray:
-    """Firth's penalised logistic regression (Jeffreys prior) for logit p = alpha_group + b x, in O(n) memory.
+FIRTH_MAX_ITER, FIRTH_MAX_HALVINGS, FIRTH_TOL = 100, 30, 1e-8
 
-    Maximises l(beta) + 1/2 log det I(beta) by Fisher scoring on the modified score, with step halving."""
+
+def _design_chunks(groups: np.ndarray, x: np.ndarray, n_groups: int, size: int = 500_000):
+    eye = np.eye(n_groups)
+    for start in range(0, len(x), size):
+        yield np.column_stack([eye[groups[start:start + size]], x[start:start + size]])
+
+
+def design_rank(groups: np.ndarray, x: np.ndarray, n_groups: int) -> int:
+    """``numpy.linalg.matrix_rank`` of the design (one column per group and x) with its default tolerance, computed
+    from the R factor of a chunked QR (same singular values) so the full design is never held in memory."""
+    factors = [np.linalg.qr(block, mode="r") for block in _design_chunks(groups, x, n_groups)]
+    singular = np.linalg.svd(np.linalg.qr(np.vstack(factors), mode="r"), compute_uv=False)
+    if not len(singular) or singular.max() == 0:
+        return 0
+    tolerance = singular.max() * max(len(x), n_groups + 1) * np.finfo(float).eps
+    return int((singular > tolerance).sum())
+
+
+def _firth(groups: np.ndarray, x: np.ndarray, y: np.ndarray, n_groups: int) -> np.ndarray:
+    """Firth's penalised logistic regression for logit p = a_group + b x, by the rules of protocol section 7.
+
+    Full column rank first; Newton-Raphson on the modified score from beta = 0, at most 100 iterations.  Each
+    iteration first tests convergence (max |U*| < 1e-8 or a full step with max |delta| < 1e-8); otherwise the full
+    step is tried and halved while the penalised log-likelihood does not increase, at most 30 halvings.  Failure
+    raises ``ValueError`` (the map is then absent in that cut).  O(n) memory: no dense design."""
     m = n_groups + 1
+    if design_rank(groups, x, n_groups) < m:
+        raise ValueError("the design matrix does not have full column rank")
 
     def info(w):
         mat = np.zeros((m, m))
@@ -513,31 +580,39 @@ def _firth(groups: np.ndarray, x: np.ndarray, y: np.ndarray, n_groups: int, max_
         mat[-1, -1] = np.sum(w * x * x)
         return mat
 
-    def penalised(beta):
-        eta = beta[groups] + beta[-1] * x
-        p = expit(eta)
-        sign, logdet = np.linalg.slogdet(info(p * (1 - p)))
-        return -np.inf if sign <= 0 else float(np.sum(y * eta - np.logaddexp(0, eta)) + 0.5 * logdet)
+    def gain(old, new):
+        """Penalised log-likelihood at ``new`` minus at ``old``, summed as row differences and with the log-det
+        ratio taken through the Cholesky factor of the old information, so a tiny true increase is not lost to
+        rounding in two large totals."""
+        eta0, eta1 = old[groups] + old[-1] * x, new[groups] + new[-1] * x
+        rows = y * (eta1 - eta0) - (np.logaddexp(0, eta1) - np.logaddexp(0, eta0))
+        p0, p1 = expit(eta0), expit(eta1)
+        chol = np.linalg.cholesky(info(p0 * (1 - p0)))
+        inner = np.linalg.solve(chol, np.linalg.solve(chol, info(p1 * (1 - p1))).T)
+        sign, logdet = np.linalg.slogdet(inner)
+        return -np.inf if sign <= 0 else float(np.sum(rows) + 0.5 * logdet)
 
     beta = np.zeros(m)
-    current = penalised(beta)
-    for _ in range(max_iter):
+    for _ in range(FIRTH_MAX_ITER):
         p = expit(beta[groups] + beta[-1] * x)
         w = p * (1 - p)
         inverse = np.linalg.inv(info(w))
-        g = groups
-        h = w * (inverse[g, g] + 2 * x * inverse[g, -1] + x * x * inverse[-1, -1])
+        h = w * (inverse[groups, groups] + 2 * x * inverse[groups, -1] + x * x * inverse[-1, -1])
         r = y - p + h * (0.5 - p)
         score = np.append(np.bincount(groups, r, n_groups), np.sum(r * x))
         step = inverse @ score
-        t = 1.0
-        while penalised(beta + t * step) < current - 1e-12 and t > 1e-10:
-            t /= 2
-        beta = beta + t * step
-        current = penalised(beta)
-        if np.max(np.abs(t * step)) < tol and np.all(np.isfinite(beta)):
+        if np.max(np.abs(score)) < FIRTH_TOL or np.max(np.abs(step)) < FIRTH_TOL:
             return beta
-    raise ValueError("the Firth fit did not converge")
+        t = 1.0
+        for _halving in range(FIRTH_MAX_HALVINGS + 1):
+            candidate = beta + t * step
+            if gain(beta, candidate) > 0:
+                beta = candidate
+                break
+            t /= 2
+        else:
+            raise ValueError("Firth: the step halvings ran out with the score outside the tolerance")
+    raise ValueError("Firth: no convergence in 100 iterations")
 
 
 def fit_map(rows: pd.DataFrame, risk: str, series: str, cut) -> dict:
@@ -625,7 +700,7 @@ FIT_COLUMNS = ("icao", "valid", "label", "run", "x", *(f"{side}_{c}" for side in
 
 def _before(rows: pd.DataFrame, cut) -> pd.Series:
     """The conditions of :func:`map_rows` that depend on the cut (the others do not)."""
-    return (rows["valid"] < cut) & (rows["left_valid"] < cut) & (rows["right_valid"] < cut)
+    return rows["valid"] < cut
 
 
 # --------------------------------------------------------------------------- one cut

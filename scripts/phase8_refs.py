@@ -27,9 +27,9 @@ from awr.nowcast.tramo import TRAIN_START
 
 OUT = RESULTS / "refs"
 PROTOCOL = REPO / "docs/nowcast_protocol.md"
-SEAL = RESULTS / "protocol_seal.json"  # {"protocol": path, "stamps": [{"tsa", "tsr", "ca", "untrusted"}, ...]}
+RECEIPTS_CONFIG = RESULTS / "receipts_config.json"  # pins the TSA chains and the pre-registration manifest
 G0_ANNEX = RESULTS / "g0/annex.json"  # {"LAT_METAR_min": int, ...}
-TSAS = {"freetsa", "digicert"}
+REQUIRED_TSA = "digicert"  # freetsa rejected every request on 2026-12-07: verified if present, not required
 FOG_A0_RECORD = RESULTS / "g0/fog_a0.json"
 
 
@@ -37,31 +37,52 @@ class Refused(SystemExit):
     pass
 
 
-def _resolve(path: str | Path) -> Path:
-    path = Path(path)
-    return path if path.is_absolute() else REPO / path
+def _sha(path: Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def check_seal(seal: Path = SEAL, protocol: Path = PROTOCOL, verify: Callable | None = None) -> str:
-    """SHA-256 of the protocol, only if both TSAs (freetsa.org and DigiCert) stamped exactly these bytes."""
+def check_seal(protocol: Path = PROTOCOL, config: Path = RECEIPTS_CONFIG, repo: Path | None = None,
+               verify: Callable | None = None) -> str:
+    """The protocol SHA-256, only if the pre-registration seal of the receipts repository holds (protocol 1, 15.2).
+
+    * ``preregistration/manifest.json`` has the SHA-256 pinned in ``receipts_config.json``;
+    * the protocol on disk has the SHA-256 that manifest records for ``nowcast_protocol.md``;
+    * every TSA chain file has the SHA-256 pinned in the configuration (and in the manifest);
+    * the DigiCert stamp ``stamps/digicert/preregistration.tsr`` verifies over the manifest SHA-256 with its pinned
+      chain; a freetsa stamp is verified the same way if present, and its absence does not block.
+    """
     if verify is None:
         from awr.receipts import verify_timestamp as verify
-    if not Path(seal).is_file():
-        raise Refused(f"no protocol seal at {seal}: the protocol is not sealed")
-    config = json.loads(Path(seal).read_text())
-    if _resolve(config.get("protocol", "")) != Path(protocol):
-        raise Refused("the seal names another protocol file")
-    digest = hashlib.sha256(Path(protocol).read_bytes()).hexdigest()
-    stamps = config.get("stamps", [])
-    if {stamp.get("tsa") for stamp in stamps} != TSAS or len(stamps) != len(TSAS):
-        raise Refused(f"the seal needs exactly one stamp of each of {sorted(TSAS)}")
-    for stamp in stamps:
-        tsr = _resolve(stamp["tsr"])
+    if not Path(config).is_file():
+        raise Refused(f"no receipts configuration at {config}")
+    settings = json.loads(Path(config).read_text())
+    repo = Path(repo) if repo is not None else Path(settings["local_path"]).expanduser()
+    manifest_path = repo / "preregistration/manifest.json"
+    if not manifest_path.is_file():
+        raise Refused(f"no pre-registration manifest at {manifest_path}: the protocol is not sealed")
+    manifest_sha = _sha(manifest_path)
+    if manifest_sha != settings.get("preregistration", {}).get("manifest_sha256"):
+        raise Refused("the pre-registration manifest differs from the SHA-256 pinned in receipts_config.json")
+    manifest = json.loads(manifest_path.read_text())
+    digest = _sha(protocol)
+    if manifest.get("files", {}).get("nowcast_protocol.md") != digest:
+        raise Refused("the protocol on disk is not the sealed one")
+    tsas = {tsa["name"]: tsa for tsa in settings.get("tsas", [])}
+    if REQUIRED_TSA not in tsas:
+        raise Refused("receipts_config.json pins no DigiCert chain")
+    for name, tsa in tsas.items():
+        tsr = repo / "stamps" / name / "preregistration.tsr"
         if not tsr.is_file():
-            raise Refused(f"{stamp['tsa']}: missing time-stamp response {tsr}")
-        untrusted = _resolve(stamp["untrusted"]) if stamp.get("untrusted") else None
-        if not verify(tsr.read_bytes(), digest, _resolve(stamp["ca"]), untrusted):
-            raise Refused(f"{stamp['tsa']}: the time stamp does not verify against the protocol SHA-256")
+            if name == REQUIRED_TSA:
+                raise Refused(f"{name}: missing pre-registration stamp {tsr}")
+            continue
+        ca, untrusted = repo / tsa["ca_file"], repo / tsa["untrusted"]
+        for path, pin in ((ca, tsa["ca_sha256"]), (untrusted, tsa["untrusted_sha256"])):
+            recorded = manifest.get("tsa_certificates", {}).get(path.name)
+            if not path.is_file() or _sha(path) != pin or recorded not in (None, pin):
+                raise Refused(f"{name}: the chain file {path.name} differs from its pinned SHA-256")
+        if not verify(tsr.read_bytes(), manifest_sha, ca, untrusted):
+            raise Refused(f"{name}: the stamp does not verify over the pre-registration manifest")
     return digest
 
 
@@ -114,14 +135,16 @@ def fit(lat_metar: pd.Timedelta, protocol_sha256: str, out: Path = OUT) -> None:
         reports = [r for r in from_iem(site, frame) if r.observed_at < TEST_START]
         del frame
         site_labels, site_cases, site_excluded = refs.site_frames(site, reports, TRAIN_START, TEST_START, lat_metar)
-        labels.append(site_labels)
+        labels.append(refs.compact_labels(site_labels))
         cases.append(refs.compact(site_cases))
         excluded.append(site_excluded)
+        del reports, site_labels, site_cases
     wind = [wind_a0(site) for site in PHASE7_AIRPORTS]  # LEMD and LEMG: the phase 1 A0 (protocol 6.2)
     daily = pd.concat([*wind, rolling_b("wind"), rolling_b("fog"), fog_a0_dev()], ignore_index=True)
     daily = daily.loc[daily["init_time"] < TEST_START]
-    labels = pd.concat(labels, ignore_index=True).astype({"icao": "category", "event": "category"})
-    cases = refs.compact(pd.concat(cases, ignore_index=True))
+    labels = refs.compact_labels(pd.concat(labels, ignore_index=True))
+    cases = pd.concat(cases, ignore_index=True)  # same categories in every block: stays categorical
+    assert isinstance(cases["icao"].dtype, pd.CategoricalDtype)
     daily_sha = sorted({f"{s}@{h}" for s, h in zip(daily["source"], daily["source_sha256"])})
     extra = {"protocol_sha256": protocol_sha256, "metar_sha256": metar_sha, "daily_sha256": daily_sha}
     maps = refs.fit_maps(cases, daily, refs.CUTS)  # one (risk, series) and one airport at a time
@@ -137,12 +160,13 @@ def main(argv=None, verify: Callable | None = None, run_fit: Callable = fit) -> 
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check-inputs", action="store_true", help="schemas and pins only (default)")
     mode.add_argument("--fit", action="store_true", help="build the references (only once the protocol is sealed)")
-    parser.add_argument("--seal", type=Path, default=SEAL, help="protocol seal configuration (two .tsr)")
+    parser.add_argument("--receipts-config", type=Path, default=RECEIPTS_CONFIG)
+    parser.add_argument("--receipts-repo", type=Path, default=None, help="default: local_path of the configuration")
     parser.add_argument("--protocol", type=Path, default=PROTOCOL)
     parser.add_argument("--g0-annex", type=Path, default=G0_ANNEX)
     args = parser.parse_args(argv)
     if args.fit:
-        digest = check_seal(args.seal, args.protocol, verify)  # before anything is read or written
+        digest = check_seal(args.protocol, args.receipts_config, args.receipts_repo, verify)  # before anything is read or written
         lat = lat_metar_from_annex(args.g0_annex)
         run_fit(lat, digest)
         return

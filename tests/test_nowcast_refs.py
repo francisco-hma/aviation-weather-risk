@@ -155,6 +155,14 @@ def test_climatology_refuses_two_labels_for_one_window_end():
         refs.climatology_table(labels, "2023-01-01", events=("v800",))
 
 
+def test_c_takes_the_first_window_end_of_its_years_and_p_purges_its_pair():
+    # Wind, cut 2023: t_k = 2018-01-01 00:50 is in C (window_start <= t_k), but its case issued on 2017-12-31 is
+    # not a pair of P (t_cut before the years).
+    cases = _cases([("LEBL", "wind", "2017-12-31 23:50", 1, 1, 0)])
+    assert len(refs.select_labels(_labels_of(cases), "wind", "2023-01-01")) == 1
+    assert refs.select_cases(cases, "wind", "2023-01-01").empty
+
+
 def test_wind_years_are_the_five_calendar_years_before_the_cut():
     cases = _cases([("LEBL", "wind", "2017-12-31 20:20", 1, 1, 1), ("LEBL", "wind", "2018-01-01 00:20", 1, 1, 1),
                     ("LEBL", "v800", "2017-12-31 20:20", 1, 1, 1)])
@@ -174,13 +182,13 @@ def test_tables_and_maps_ignore_every_label_after_the_cut(world, cut):
     labels2.loc[late_l, "label"] = 1 - labels2.loc[late_l, "label"]
     cases2.loc[late_c, "label"] = 1 - cases2.loc[late_c, "label"]
     cases2.loc[late_c, "state"] = 1 - cases2.loc[late_c, "state"]
-    daily2.loc[daily["valid_time"] >= cut, "p"] = 0.99
+    daily2.loc[daily["init_time"] >= cut, "p"] = 0.99  # runs that no case before the cut can use
     _same(base, _all_refs(labels2, cases2, daily2, cut))
     for part in ("climatology", "persistence", "maps"):
         for span in base.meta[part].values():
             assert span["last"] is None or pd.Timestamp(span["last"]) < cut
     for fitted in base.maps.values():
-        assert pd.Timestamp(fitted["bracket_last"]) < cut
+        assert pd.Timestamp(fitted["run_last"]) < cut
 
 
 def test_no_input_row_from_2025_reaches_any_cut(world, tmp_path):
@@ -189,7 +197,7 @@ def test_no_input_row_from_2025_reaches_any_cut(world, tmp_path):
     first = refs.write_refs(_all_refs(labels, cases, daily, "2025-01-01"), tmp_path / "a")
     keep = cases["valid"] < T("2025-01-01")
     second = refs.write_refs(_all_refs(labels[labels["valid"] < T("2025-01-01")], cases[keep],
-                                       daily[daily["valid_time"] < T("2025-01-01")], "2025-01-01"), tmp_path / "b")
+                                       daily[daily["init_time"] < T("2025-01-01")], "2025-01-01"), tmp_path / "b")
     assert first["files"] == second["files"]  # same bytes, so nothing from 2025 was used
     for part in ("climatology", "persistence", "maps"):
         for span in first[part].values():
@@ -356,7 +364,7 @@ def _fit_rows(world, cut, mutate):
     return refs.map_rows(sub, x, "wind", "B", cut)
 
 
-def test_a_map_row_needs_both_ends_out_of_sample_and_before_the_cut(world):
+def test_a_map_row_needs_both_ends_out_of_sample_and_the_case_before_the_cut(world):
     cut = T("2024-01-01")
     base = _fit_rows(world, cut, lambda x: x)
     victim = base.index[100]
@@ -367,12 +375,13 @@ def test_a_map_row_needs_both_ends_out_of_sample_and_before_the_cut(world):
 
     assert victim not in _fit_rows(world, cut, late_fit).index
     _, cases, daily = world
-    last = cases[cases["event"].eq("wind") & cases["valid"].between(T("2023-12-31 21:01"), T("2023-12-31 23:59"))]
+    last = cases[cases["event"].eq("wind") & cases["valid"].between(T("2023-12-31 21:01"), T("2024-01-01 02:00"))]
     x = refs.daily_at_cases(last, daily[daily["risk"].eq("wind")], "wind", "B")
-    crossing = x["right_valid"] >= cut
-    assert crossing.any() and (x.loc[crossing, "left_valid"] < cut).all()  # only the right end crosses
+    crossing = (x["right_valid"] >= cut) & (last["valid"] < cut)
+    assert crossing.any()  # t_k 23:50 bracketed by 21:00 and 00:00 of the same run
     rows = refs.map_rows(last, x, "wind", "B", cut)
-    assert not set(rows.index) & set(x.index[crossing]) and len(rows) == (~crossing & np.isfinite(x["x"])).sum()
+    assert set(x.index[crossing & np.isfinite(x["x"])]) <= set(rows.index)  # kept: the end comes from that run
+    assert (rows["valid"] < cut).all() and not set(rows.index) & set(last.index[last["valid"] >= cut])
 
 
 def test_fog_a0_rows_fitted_after_their_run_never_reach_d_a0(world):
@@ -428,6 +437,34 @@ def test_firth_keeps_a_one_outcome_group_finite_and_a_failure_stays_in_its_map(w
     assert len(built.climatology) and len(built.persistence)
 
 
+def test_design_rank_is_numpy_matrix_rank():
+    rng = np.random.default_rng(1)
+    for n, groups_n, x in ((50, 3, rng.normal(size=50)), (10, 1, np.full(10, 0.1)), (40, 4, np.zeros(40)),
+                           (1_200_001, 2, rng.normal(size=1_200_001))):
+        groups = rng.integers(0, groups_n, n)
+        groups[:groups_n] = np.arange(groups_n)
+        X = np.column_stack([np.eye(groups_n)[groups], x])
+        assert refs.design_rank(groups, x, groups_n) == np.linalg.matrix_rank(X)
+
+
+def test_firth_refuses_a_rank_deficient_design_and_stops_by_the_protocol(monkeypatch):
+    y = np.tile([0.0, 1.0], 5)
+    with pytest.raises(ValueError, match="rank"):  # constant x with one intercept: the slope is not identifiable
+        refs._firth(np.zeros(10, int), np.full(10, 0.1), y, 1)
+    x = np.array([-1.0, -1, 1, 1] * 2)
+    assert np.all(refs._firth(np.zeros(8, int), x, np.array([0.0, 1, 1, 0] * 2), 1) == 0)  # zero score at beta 0
+    rng = np.random.default_rng(2)
+    groups, x = rng.integers(0, 2, 300), rng.normal(size=300)
+    y = (rng.random(300) < 0.4).astype(float)
+    monkeypatch.setattr(refs, "FIRTH_MAX_ITER", 1)
+    with pytest.raises(ValueError, match="100 iterations"):
+        refs._firth(groups, x, y, 2)
+    monkeypatch.setattr(refs, "FIRTH_MAX_ITER", 100)
+    monkeypatch.setattr(np.linalg, "slogdet", lambda m: (-1.0, 0.0))  # the penalised likelihood never increases
+    with pytest.raises(ValueError, match="halvings"):
+        refs._firth(groups, x, y, 2)
+
+
 def test_firth_matches_a_dense_reference():
     """The O(n) Firth equals the textbook matrix form on a small problem."""
     rng = np.random.default_rng(5)
@@ -455,20 +492,55 @@ def _metar(site, times, wind=lambda t: "27003KT", vis=lambda t: "9999", cor=()):
     return out
 
 
-def test_state_uses_the_last_two_usable_reports_of_the_hazard():
+def test_state_uses_the_last_two_usable_reports_of_the_closed_two_hour_interval():
     times = pd.date_range(T("2024-03-01 00:00"), periods=12, freq="30min")
     vis = {times[3]: "0300 FG", times[4]: "////", times[5]: "////"}
     reports = _metar("LEBL", times, vis=lambda t: vis.get(t, "9999"), wind=lambda t: "/////KT" if t == times[5] else "27003KT",
                      cor={times[7]})
     cut = pd.DatetimeIndex([T("2024-03-01 02:52"), T("2024-03-01 03:52"), T("2024-03-01 09:00")])
-    got = refs.states("LEBL", reports, cut, LAT)
-    # 02:52: available up to 02:42 -> 02:30 (no vis) and 02:00 (no vis); usable 01:30 (fog) and 01:00
+    got = refs.metar_state("LEBL", reports, cut, LAT)
+    # 02:52: [00:52, 02:52]; 02:00 and 02:30 carry no visibility; usable 01:00 and 01:30 (fog)
     assert got.loc[0, "v800"] == 1 and got.loc[0, "v800_usable"]
-    # 03:52: 03:30 is a COR (never a predictor); usable 03:00 and 01:30? no: 03:00 and 01:30 are the last two usable
-    assert got.loc[1, "v800"] == 1
+    # 03:52: [01:52, 03:52]; 03:30 is only a COR (never a predictor); the one usable report is 03:00 (no fog)
+    assert got.loc[1, "v800"] == 0 and got.loc[1, "v800_usable"]
     assert not got.loc[2, "v800_usable"] and np.isnan(got.loc[2, "v800"])  # nothing in the 2 h before 09:00
-    reader_state = refs.states("LEBL", reports[:4], [T("2024-03-01 02:52")], LAT)
-    assert reader_state.loc[0, "wind_usable"]
+    assert got.loc[0, "wind_usable"]
+
+
+def test_state_example_of_the_protocol_and_the_closed_lower_end():
+    t = lambda hm: T(f"2024-03-01 {hm}")  # noqa: E731
+    fog = {t("08:00"), t("08:12")}
+    base = [t("10:00"), t("09:30")]
+    vis = lambda x: "0300 FG" if x in fog else "9999"  # noqa: E731
+    cut = [t("10:12")]
+    state = lambda times: refs.metar_state("LEBL", _metar("LEBL", times, vis=vis), cut, LAT).loc[0, "v800"]  # noqa: E731
+    assert state([t("08:00"), *base]) == 0  # 08:00 is before 08:12: ignored
+    assert state([t("08:00"), t("10:00")]) == 0  # only 10:00 inside: its own state
+    assert state([t("08:00"), t("08:12"), t("10:00")]) == 1  # 08:12 is the closed lower end: it counts
+    assert state([t("10:00")]) == state([t("07:00"), t("08:00"), t("10:00")])  # history kept never matters
+
+
+def test_one_predictor_per_observation_time_whatever_the_type():
+    at = T("2024-03-01 10:00")
+    reports = [Report("LEBL", at, "METAR LEBL 011000Z 27003KT 0300 FG"),
+               Report("LEBL", at, "SPECI LEBL 011000Z 27003KT 9999"),
+               Report("LEBL", at, "COR LEBL 011000Z 27003KT 0200 FG")]
+    chosen = refs.predictor_versions("LEBL", reports)
+    assert len(chosen) == 1 and chosen[0].report_type == "SPECI"  # the last non-COR row of the archive
+    assert refs.metar_state("LEBL", reports, [T("2024-03-01 10:12")], LAT).loc[0, "v800"] == 0
+    # The magnitude is looked at after the choice: a last version without visibility leaves no usable fog report.
+    blind = [Report("LEBL", at, "LEBL 011000Z 27003KT 0300 FG"), Report("LEBL", at, "SPECI LEBL 011000Z 27003KT")]
+    got = refs.metar_state("LEBL", blind, [T("2024-03-01 10:12")], LAT)
+    assert not got.loc[0, "v800_usable"] and got.loc[0, "wind_usable"]
+
+
+def test_live_state_takes_the_last_version_received_by_t_cut():
+    at, cut = T("2024-03-01 10:00"), T("2024-03-01 10:12")
+    first = Report("LEBL", at, "METAR LEBL 011000Z 27003KT 0300 FG", received_at=at + pd.Timedelta("3min"))
+    later = Report("LEBL", at, "SPECI LEBL 011000Z 27003KT 9999", received_at=at + pd.Timedelta("5min"))
+    late = Report("LEBL", at, "SPECI LEBL 011000Z 27003KT 0100 FG", received_at=cut + pd.Timedelta("1min"))
+    got = refs.metar_state("LEBL", [later, late, first], [cut], LAT, live=True)
+    assert got.loc[0, "v800"] == 0  # ``later`` wins; ``late`` arrived after t_cut
 
 
 def test_site_frames_count_the_keys_left_out_and_never_keep_a_case_without_state():
@@ -502,57 +574,105 @@ def _script():
     return module
 
 
-def _sealed(tmp_path, tsas=("freetsa", "digicert")):
-    protocol = tmp_path / "protocol.md"
-    protocol.write_text("protocol\n")
-    stamps = []
-    for tsa in tsas:
-        (tmp_path / f"{tsa}.tsr").write_bytes(b"tsr-" + tsa.encode())
-        stamps.append({"tsa": tsa, "tsr": str(tmp_path / f"{tsa}.tsr"), "ca": str(tmp_path / "ca.pem")})
-    seal = tmp_path / "seal.json"
-    seal.write_text(json.dumps({"protocol": str(protocol), "stamps": stamps}))
+def _sha(data: bytes) -> str:
+    import hashlib
+
+    return hashlib.sha256(data).hexdigest()
+
+
+def _receipts(tmp_path, freetsa=False):
+    """A synthetic receipts repository and configuration laid out as the real ones."""
+    repo = tmp_path / "receipts"
+    for folder in ("preregistration", "stamps/digicert", "stamps/freetsa", "tsa"):
+        (repo / folder).mkdir(parents=True, exist_ok=True)
+    protocol = tmp_path / "nowcast_protocol.md"
+    protocol.write_text("sealed protocol\n")
+    chains = {"digicert-cacert.pem": b"dc-ca", "digicert-chain.pem": b"dc-chain",
+              "freetsa-cacert.pem": b"ft-ca", "freetsa-tsa.crt": b"ft-crt"}
+    for name, data in chains.items():
+        (repo / "tsa" / name).write_bytes(data)
+    manifest = {"files": {"nowcast_protocol.md": _sha(protocol.read_bytes())},
+                "tsa_certificates": {name: _sha(data) for name, data in chains.items()}}
+    manifest_bytes = json.dumps(manifest, indent=1).encode()
+    (repo / "preregistration/manifest.json").write_bytes(manifest_bytes)
+    (repo / "stamps/digicert/preregistration.tsr").write_bytes(b"stamp-digicert")
+    if freetsa:
+        (repo / "stamps/freetsa/preregistration.tsr").write_bytes(b"stamp-freetsa")
+    config = {"local_path": str(repo), "preregistration": {"manifest_sha256": _sha(manifest_bytes)}, "tsas": [
+        {"name": "freetsa", "ca_file": "tsa/freetsa-cacert.pem", "untrusted": "tsa/freetsa-tsa.crt",
+         "ca_sha256": _sha(b"ft-ca"), "untrusted_sha256": _sha(b"ft-crt")},
+        {"name": "digicert", "ca_file": "tsa/digicert-cacert.pem", "untrusted": "tsa/digicert-chain.pem",
+         "ca_sha256": _sha(b"dc-ca"), "untrusted_sha256": _sha(b"dc-chain")}]}
+    config_path = tmp_path / "receipts_config.json"
+    config_path.write_text(json.dumps(config))
     annex = tmp_path / "annex.json"
     annex.write_text(json.dumps({"LAT_METAR_min": 15}))
-    return protocol, seal, annex
+    return protocol, config_path, repo, annex, _sha(manifest_bytes)
 
 
-def _run(script, protocol, seal, annex, verify):
+def _verifier(manifest_sha, trusted=(b"dc-ca", b"ft-ca"), bad=()):
+    """Accepts a stamp only over the manifest SHA-256, with a trusted CA file, and not named in ``bad``."""
+    seen = []
+
+    def verify(response, sha, ca, untrusted):
+        seen.append(response)
+        return sha == manifest_sha and Path(ca).read_bytes() in trusted and response not in bad
+
+    return verify, seen
+
+
+def _run(script, protocol, config, annex, verify):
     calls = []
-    script.main(["--fit", "--seal", str(seal), "--protocol", str(protocol), "--g0-annex", str(annex)],
+    script.main(["--fit", "--protocol", str(protocol), "--receipts-config", str(config), "--g0-annex", str(annex)],
                 verify=verify, run_fit=lambda lat, digest: calls.append((lat, digest)))
     return calls
 
 
-def test_fit_runs_only_with_both_stamps_and_the_g0_latency(tmp_path):
-    import hashlib
-
+@pytest.mark.parametrize("freetsa", [False, True])
+def test_fit_runs_with_the_digicert_seal_and_the_g0_latency(tmp_path, freetsa):
     script = _script()
-    protocol, seal, annex = _sealed(tmp_path)
-    digest = hashlib.sha256(protocol.read_bytes()).hexdigest()
-    seen = []
-    ok = lambda response, sha, ca, untrusted: seen.append((response, sha)) or sha == digest  # noqa: E731
-    assert _run(script, protocol, seal, annex, ok) == [(pd.Timedelta(minutes=15), digest)]
-    assert {r for r, _ in seen} == {b"tsr-freetsa", b"tsr-digicert"}
+    protocol, config, repo, annex, manifest_sha = _receipts(tmp_path, freetsa)
+    verify, seen = _verifier(manifest_sha)
+    assert _run(script, protocol, config, annex, verify) == [(pd.Timedelta(minutes=15), _sha(protocol.read_bytes()))]
+    assert set(seen) == ({b"stamp-digicert", b"stamp-freetsa"} if freetsa else {b"stamp-digicert"})
 
 
-@pytest.mark.parametrize("damage", ["no_seal", "one_tsa", "bad_stamp", "edited_protocol", "missing_tsr",
+@pytest.mark.parametrize("damage", ["no_manifest", "manifest_edited", "pin_differs", "protocol_edited", "no_digicert",
+                                    "wrong_chain", "chain_swapped", "bad_digicert", "bad_freetsa", "no_config",
                                     "no_annex", "lat_12", "lat_5", "lat_missing"])
 def test_fit_refuses_before_reading_anything(tmp_path, damage):
-    import hashlib
-
     script = _script()
-    protocol, seal, annex = _sealed(tmp_path, ("freetsa",) if damage == "one_tsa" else ("freetsa", "digicert"))
-    digest = hashlib.sha256(protocol.read_bytes()).hexdigest()
-    verify = lambda response, sha, ca, untrusted: sha == digest and not (damage == "bad_stamp" and b"digicert" in response)  # noqa: E731
-    if damage == "no_seal":
-        seal.unlink()
-    if damage == "edited_protocol":
-        protocol.write_text("protocol, edited after the stamp\n")
-    if damage == "missing_tsr":
-        (tmp_path / "digicert.tsr").unlink()
+    protocol, config, repo, annex, manifest_sha = _receipts(tmp_path, freetsa=damage == "bad_freetsa")
+    trusted, bad = (b"dc-ca", b"ft-ca"), ()
+    if damage == "no_manifest":
+        (repo / "preregistration/manifest.json").unlink()
+    if damage == "manifest_edited":
+        (repo / "preregistration/manifest.json").write_text("{}")
+    if damage == "pin_differs":
+        settings = json.loads(config.read_text())
+        settings["preregistration"]["manifest_sha256"] = "0" * 64
+        config.write_text(json.dumps(settings))
+    if damage == "protocol_edited":
+        protocol.write_text("edited after the seal\n")
+    if damage == "no_digicert":
+        (repo / "stamps/digicert/preregistration.tsr").unlink()
+    if damage == "wrong_chain":  # another CA that would verify the stamp, but not the pinned one
+        (repo / "tsa/digicert-cacert.pem").write_bytes(b"other-ca")
+        trusted = (b"other-ca", b"ft-ca")
+    if damage == "chain_swapped":  # the configuration points the DigiCert chain at the freetsa files
+        settings = json.loads(config.read_text())
+        settings["tsas"][1].update(ca_file="tsa/freetsa-cacert.pem", untrusted="tsa/freetsa-tsa.crt")
+        config.write_text(json.dumps(settings))
+    if damage == "bad_digicert":
+        bad = (b"stamp-digicert",)
+    if damage == "bad_freetsa":
+        bad = (b"stamp-freetsa",)
+    if damage == "no_config":
+        config.unlink()
     if damage == "no_annex":
         annex.unlink()
     if damage.startswith("lat"):
         annex.write_text(json.dumps({} if damage == "lat_missing" else {"LAT_METAR_min": int(damage[4:])}))
+    verify, _ = _verifier(manifest_sha, trusted, bad)
     with pytest.raises(SystemExit):
-        _run(script, protocol, seal, annex, verify)
+        _run(script, protocol, config, annex, verify)
