@@ -7,6 +7,7 @@ connection that dies during sleep would hang a launchd job for good.
 from __future__ import annotations
 
 import logging
+import os
 import socket
 import threading
 import time
@@ -23,6 +24,7 @@ import awr  # noqa: F401  (sets SSL_CERT_FILE)
 COLLECTIONS = {"CLM": "EO:EUM:DAT:MSG:CLM", "CTH": "EO:EUM:DAT:MSG:CTH"}
 TIMEOUT_S = 60
 DOWNLOAD_WALL_S, LISTING_WALL_S = 90, 300
+HANG_GRACE_S, HUNG_EXIT = 30, 75  # beyond its limit, a call that Python cannot cancel ends the process (EX_TEMPFAIL)
 # The query keys of both collections.  eumdac only uses their names, to validate a query, but fetches them from an
 # endpoint of their own on every new collection object, and that endpoint often takes more than the timeout.
 _SEARCH_KEYS = ("bbox", "dtend", "dtstart", "geo", "publication", "sat", "set", "sort", "title", "type")
@@ -101,12 +103,38 @@ class _Connections:
             self._sockets.clear()
 
 
+def _bounded_connect(original: Callable) -> Callable:
+    """urllib3's ``create_connection`` with the limit checked after name resolution and before every address: no
+    connection attempt starts after the limit, and each one ends by it (its timeout is what is left)."""
+    from urllib3.util.connection import allowed_gai_family
+
+    def create_connection(address, timeout=socket._GLOBAL_DEFAULT_TIMEOUT, source_address=None, socket_options=None):
+        if getattr(_BUDGET, "connections", None) is None:
+            return original(address, timeout, source_address, socket_options)
+        host, port = address
+        found = socket.getaddrinfo(host.strip("[]"), port, allowed_gai_family(), socket.SOCK_STREAM)  # not cancellable
+        error: OSError = OSError("getaddrinfo returns an empty list")
+        for *_, sockaddr in found:
+            left = remaining()
+            try:
+                return original(sockaddr[:2], min(timeout, left) if isinstance(timeout, int | float) else left,
+                                source_address, socket_options)
+            except OSError as e:
+                error = e
+        raise error
+
+    create_connection._awr_tracked = True
+    return create_connection
+
+
 def _track_connections() -> None:
     from urllib3.connection import HTTPConnection
+    from urllib3.util import connection
 
     original = HTTPConnection._new_conn
     if getattr(original, "_awr_tracked", False):
         return
+    connection.create_connection = _bounded_connect(connection.create_connection)
 
     def new_conn(self):
         sock = original(self)
@@ -119,18 +147,40 @@ def _track_connections() -> None:
     HTTPConnection._new_conn = new_conn
 
 
+def _hung() -> None:
+    """A call has outlived its wall-clock limit by ``HANG_GRACE_S`` in a phase Python cannot cancel: the process ends,
+    and launchd starts it again (the extraction resumes from its durable parts; every start closes custody again)."""
+    os.write(2, b"a network call outlived its wall-clock limit: exiting so that the job starts again\n")
+    os._exit(HUNG_EXIT)
+
+
 @contextmanager
 def wall_clock(seconds: float):
     """A wall-clock limit on the network work of this thread.  A socket timeout only measures silence, so a response
     that trickles can last for ever: at the deadline (or at that of the budget) its connections are shut down, and the
     blocked call returns here.  Nothing is left running, so the caller keeps its place until request and files are
-    closed.  eumdac opens a new session, and so a new connection, for every request."""
+    closed.  eumdac opens a new session, and so a new connection, for every request.
+
+    A connection attempt starts only inside the limit and its timeout is what is left (``_bounded_connect``).  Name
+    resolution (``getaddrinfo``) runs before a socket exists and cannot be cancelled from Python; it is checked against
+    the limit as soon as it returns.  The bound for a resolver (or anything else) that does not return: if the block
+    is still running ``HANG_GRACE_S`` after its limit, ``_hung`` ends the process.  Worst case, a call ends at most
+    ``HANG_GRACE_S`` (30 s) after its limit, cooperatively or by exiting; no thread is left behind and no third stream
+    is opened, since the stuck flow keeps its place until then."""
     seconds = min(seconds, remaining())
     _track_connections()
     connections, previous = _Connections(), getattr(_BUDGET, "connections", None)
     _BUDGET.connections = connections
-    timer = threading.Timer(seconds, connections.expire)
-    timer.daemon = True
+    finished = threading.Event()
+
+    def watch() -> None:
+        if finished.wait(seconds):
+            return
+        connections.expire()
+        if not finished.wait(HANG_GRACE_S):
+            _hung()
+
+    timer = threading.Thread(target=watch, name="awr-wall-clock", daemon=True)
     timer.start()
     try:
         with budget(seconds):
@@ -143,7 +193,7 @@ def wall_clock(seconds: float):
         if connections.expired:  # what arrived may be cut short without an error
             raise DeadlineExceeded("wall-clock limit")
     finally:
-        timer.cancel()
+        finished.set()
         timer.join()
         connections.close()
         _BUDGET.connections = previous

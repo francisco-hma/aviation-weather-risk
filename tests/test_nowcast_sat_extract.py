@@ -405,7 +405,7 @@ def test_the_blind_hash_check_sets_a_corrupt_part_aside(tmp_path):
     data[40] ^= 1
     victim.write_bytes(bytes(data))
     victim.chmod(0)
-    assert len(sx.verify_hashes(tmp_path, "custody")) == 1
+    assert [len(found) for found in sx.verify_hashes(tmp_path, "custody")] == [1, 0]
     assert all(stat.S_IMODE(p.stat().st_mode) == 0 for p in parts(tmp_path))
     assert len(sx.coverage(tmp_path, "custody", sx.slots(START, END))["pending"]) == 3
 
@@ -629,3 +629,98 @@ def test_same_size_corruption_never_ends_as_reconciled(tmp_path):
     assert "SHA-256" in messages[-1]
     assert extract(tmp_path, work=lambda s, i: asked.append(s) or ok_work(s, i), log=messages.append) == 0
     assert len(asked) == 3 and "reconciled" in messages[-1]
+
+
+def load_cli():
+    spec = importlib.util.spec_from_file_location(
+        "sat_extract_cli", Path(__file__).resolve().parent.parent / "scripts" / "phase8_sat_extract.py")
+    cli = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cli)
+    return cli
+
+
+def test_an_unreadable_part_is_excluded_and_verify_does_not_report_success(tmp_path, monkeypatch, capsys):
+    assert extract(tmp_path) == 0
+    victim = parts(tmp_path)[0]
+    slots_of = sx.manifest_entries(tmp_path, "custody")[f"{victim.parent.name}/{victim.name}"]["slots"]
+    real = Path.read_bytes
+
+    def failing(self):
+        if self.name == victim.name:
+            raise OSError(5, "Input/output error")
+        return real(self)
+
+    monkeypatch.setattr(Path, "read_bytes", failing)
+    args = ["--data-dir", str(tmp_path), "--set", "custody", "--verify"]
+    assert load_cli().main(args) == 1
+    assert "could not be read" in capsys.readouterr().out
+    assert victim.exists() and stat.S_IMODE(victim.stat().st_mode) == 0  # closed again, never renamed blindly
+    assert sorted(sx.coverage(tmp_path, "custody", sx.slots(START, END))["pending"]) == sorted(slots_of)
+    assert load_cli().main(args) == 0  # it no longer counts, so it is not read again
+    monkeypatch.setattr(Path, "read_bytes", real)
+    asked = []
+    assert extract(tmp_path, work=lambda s, i: asked.append(s) or ok_work(s, i)) == 0
+    assert sorted(asked) == sorted(slots_of)
+
+
+def test_an_io_error_during_the_final_hash_is_not_reconciled(tmp_path, monkeypatch):
+    assert extract(tmp_path) == 0
+    real = Path.read_bytes
+    monkeypatch.setattr(Path, "read_bytes", lambda self: (_ for _ in ()).throw(OSError(5, "EIO"))
+                        if self.suffix == ".npz" else real(self))
+    messages = []
+    assert extract(tmp_path, work=lambda s, i: pytest.fail("nothing is due yet"), log=messages.append) == 1
+    assert any("could not be read" in m for m in messages)
+    assert sx.valid_parts(tmp_path, "custody") == set()
+
+
+@pytest.fixture
+def slow_dns(monkeypatch):
+    """Name resolution that blocks, as a stuck resolver does, before any socket exists."""
+    calls = []
+
+    def resolve(seconds):
+        def getaddrinfo(host, *args, **kwargs):
+            calls.append(time.monotonic())
+            if host != "127.0.0.1":  # a number needs no resolver
+                time.sleep(seconds)
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", 9))]
+        monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
+        return calls
+
+    return resolve
+
+
+def test_a_resolution_past_the_limit_but_inside_the_grace_ends_cooperatively(monkeypatch, slow_dns):
+    hung, connects = [], []
+    monkeypatch.setattr(sat_store, "_hung", lambda: hung.append(1))
+    monkeypatch.setattr(socket.socket, "connect", lambda self, sa: connects.append(sa))
+    slow_dns(0.3)
+    alive = threading.active_count()
+    started = time.monotonic()
+    with pytest.raises(sat_store.DeadlineExceeded), sat_store.wall_clock(0.05):
+        requests.get("http://example.invalid/", timeout=20)
+    assert 0.3 <= time.monotonic() - started < 0.8
+    assert not hung and not connects  # nothing starts after the limit
+    assert threading.active_count() <= alive
+
+
+def test_a_resolution_stuck_past_the_grace_ends_the_process_at_the_bound(monkeypatch, slow_dns):
+    hung = []
+    monkeypatch.setattr(sat_store, "HANG_GRACE_S", 0.2)
+    monkeypatch.setattr(sat_store, "_hung", lambda: hung.append(time.monotonic()))
+    slow_dns(1.0)
+    alive = threading.active_count()
+    started = time.monotonic()
+    with pytest.raises(sat_store.DeadlineExceeded), sat_store.wall_clock(0.05):
+        requests.get("http://example.invalid/", timeout=20)
+    assert len(hung) == 1 and 0.25 - 0.05 <= hung[0] - started < 0.25 + 0.3  # limit + grace, not the resolver's time
+    assert threading.active_count() <= alive
+
+
+def test_the_hang_exit_is_the_temporary_failure_code(monkeypatch):
+    exits = []
+    monkeypatch.setattr(sat_store.os, "_exit", exits.append)
+    monkeypatch.setattr(sat_store.os, "write", lambda fd, data: len(data))
+    sat_store._hung()
+    assert exits == [75] and sat_store.HANG_GRACE_S == 30

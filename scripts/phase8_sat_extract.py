@@ -4,7 +4,7 @@
     ~/.venvs/awr/bin/python scripts/phase8_sat_extract.py --set custody       # 2025-01-01 .. 2026-11-30, closed files
     ~/.venvs/awr/bin/python scripts/phase8_sat_extract.py --set dev           # 2020-10-15 .. 2024-12-31
     ... --set custody --reopen exhausted        # ask again: exhausted, partial, absent or slot keys; never complete ones
-    ... --set custody --verify                  # blind SHA-256 of every part; a bad one is set aside and redone
+    ... --set custody --verify                  # blind SHA-256 of every part; a bad one is set aside and redone; 1 if one could not be read
     ... --import <folder>/phase8                # bring a Kaggle output into the development side
 
 Resumable: run it again and only what is missing is done.  Ctrl-C or SIGTERM stops cleanly.  Exit code: 0 the period
@@ -131,7 +131,11 @@ def dispatch(a: argparse.Namespace) -> int:
             elif a.reopen:
                 log(f"reopened {sx.reopen(a.data_dir, a.set, a.reopen)} slots")
             else:
-                log(f"parts set aside: {sx.verify_hashes(a.data_dir, a.set)}")
+                bad, unreadable = sx.verify_hashes(a.data_dir, a.set)
+                log(f"parts set aside: {sorted(set(bad) - set(unreadable))}")
+                if unreadable:  # excluded from coverage, but the I/O error itself is not resolved
+                    log(f"parts that could not be read (excluded, slots due again): {unreadable}")
+                    return 1
         return 0
     stop = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):

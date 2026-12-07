@@ -491,11 +491,21 @@ def lock_custody(data_dir: Path) -> int:
     return opened
 
 
-def verify_hashes(data_dir: Path, set_name: str, parts: set[str] | None = None) -> list[str]:
+def exclude_part(data_dir: Path, set_name: str, name: str, row: dict | None) -> None:
+    """A manifest row that supersedes the part's own with an impossible size, so that it never counts again and its
+    slots are extracted again.  Same keys as any manifest row; an ``OSError`` here is left to the caller."""
+    slots = list(row["slots"]) if row else []
+    _append_lines(manifest_root(data_dir, set_name) / f"{name.split('/')[0]}.jsonl",
+                  [{"part": name, "sha256": "", "size": -1, "slots": slots}])
+
+
+def verify_hashes(data_dir: Path, set_name: str, parts: set[str] | None = None) -> tuple[list[str], list[str]]:
     """Blind check of ``parts`` (those that count now, unless given) against their SHA-256: bytes are hashed, nothing is
-    decoded.  Returns those that are gone, have another size or differ; a file that differs is renamed to ``.bad``, so
-    its slots are extracted again.  A closed file is opened only for the hashing, and only under the lock."""
-    out, bad = output_root(data_dir, set_name), []
+    decoded.  Returns ``(bad, unreadable)``.  ``bad``: every part that no longer counts, because it is gone, has another
+    size or differs (renamed to ``.bad``), or could not be read.  ``unreadable`` (part of ``bad``): an I/O error left
+    the answer open, so the part is excluded through the manifest before anything is extracted again; the caller must
+    not report success.  A closed file is opened only for the hashing, and only under the lock."""
+    out, bad, unreadable = output_root(data_dir, set_name), [], []
     with _terminable():
         entries = manifest_entries(data_dir, set_name)
         for name in sorted(valid_parts(data_dir, set_name) if parts is None else parts):
@@ -509,13 +519,17 @@ def verify_hashes(data_dir: Path, set_name: str, parts: set[str] | None = None) 
                         same = hashlib.sha256(path.read_bytes()).hexdigest() == row["sha256"]
                     finally:
                         path.chmod(mode)
-                if not same:
+                if not same and path.exists():
                     path.rename(path.with_suffix(".bad"))
+            except FileNotFoundError:
+                same = False
             except OSError:
                 same = False
+                unreadable.append(name)
+                exclude_part(data_dir, set_name, name, row)
             if not same:
                 bad.append(name)
-    return bad
+    return bad, unreadable
 
 
 def descriptor(coords: dict) -> dict:
@@ -727,10 +741,15 @@ def run(set_name: str, data_dir: Path, coords: dict, work: Callable[[str, dict],
         if found.get("pending") or found.get("exhausted"):
             return 1 if found.get("pending") else 3
         try:
-            bad = verify_hashes(data_dir, set_name, parts)
+            bad, unreadable = verify_hashes(data_dir, set_name, parts)
         except Terminated:
             log("stopped while verifying; run again")
             return 130
+        except OSError as e:
+            log(f"verification failed: {describe('verify', e)}")
+            return 1
+        if unreadable:
+            log(f"{len(unreadable)} parts could not be read: excluded, their slots are due again")
         if bad:
             log(f"{len(bad)} parts are gone or fail their size or SHA-256: their slots are due again")
             return 1
