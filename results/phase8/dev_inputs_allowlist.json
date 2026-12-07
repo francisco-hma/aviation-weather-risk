@@ -114,5 +114,32 @@
       "kind": "metar_dev",
       "sha256": "80bcc927dbd3fca964c9f8c225ef3dacdb064ae31bad5614ce843f4232696572"
     }
+  },
+  "fog_training": {
+    "phase8/dev/metar_training/LEDA.parquet": {
+      "icao": "LEDA",
+      "kind": "metar_dev",
+      "sha256": "710e232f70bde11e5d49779fc434e7fefe0db2fff5364694458760c21853b6c2"
+    },
+    "phase8/dev/metar_training/LEGR.parquet": {
+      "icao": "LEGR",
+      "kind": "metar_dev",
+      "sha256": "6ea771576ec164c295c2c9bb4b29894f6e56d38abaa49ebd387a7d9f09b3fbd7"
+    },
+    "phase8/dev/metar_training/LEJR.parquet": {
+      "icao": "LEJR",
+      "kind": "metar_dev",
+      "sha256": "559a45a6f78e77505d7afe67cec89c1cfd66a67a3e601d39c7c8318834f194aa"
+    },
+    "phase8/dev/metar_training/LEVD.parquet": {
+      "icao": "LEVD",
+      "kind": "metar_dev",
+      "sha256": "25662dcee96ebe96bb43bd524c1c701f3ce9b6e25743ca445ed11f5f7e0fc663"
+    },
+    "phase8/dev/metar_training/LEZG.parquet": {
+      "icao": "LEZG",
+      "kind": "metar_dev",
+      "sha256": "c5a20ec656c6ccf997d2e3574eff5fefebfb992acc8ba249dadf21d41015ed94"
+    }
   }
 }

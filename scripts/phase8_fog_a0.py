@@ -16,25 +16,18 @@ from awr import fog_pipeline as fp
 from awr.config import DATA_DIR
 from awr.custody import NEW_AIRPORTS, PROSPECTIVE_ONLY, DevReader, sha256_file
 from awr.nowcast import fog_a0
-from awr.nowcast.custody import RESULTS, DevelopmentMetar
+from awr.nowcast.custody import RESULTS
 from awr.nowcast.daily import PUBLISHED_REPO
 
-TARGET_SITES = (*(site for site in NEW_AIRPORTS if site != "LEZL"), *PROSPECTIVE_ONLY)
+TARGET_SITES = (*NEW_AIRPORTS, *PROSPECTIVE_ONLY)  # LEZL: descriptive
 TOLERANCE = 1e-9
 
 
-def _reports(site: str, metar: DevelopmentMetar, inputs: dict) -> pd.DataFrame:
-    """As ``fog.read_metar`` + the parser, from a source cut before the last fold's season."""
-    last = fog_a0.season_cut(fog_a0.SEASONS[-1])
-    window = [("valid", ">=", fog.CLIM_START), ("valid", "<", last)]
-    if site in (*PROSPECTIVE_ONLY, *NEW_AIRPORTS):  # the phase 8 development copies, all before 2025
-        rel = metar.metar_path(site)
-        df = metar.metar(site, columns=["valid", "metar"])
-        df = df[(df["valid"] >= fog.CLIM_START) & (df["valid"] < last)]
-    else:  # training-only airports of phase 3: not phase 8 airports, so no development copy exists
-        rel = f"metar/{site}.parquet"
-        df = pd.read_parquet(DATA_DIR / rel, columns=["valid", "metar"], filters=window)
+def _reports(site: str, inputs: dict) -> pd.DataFrame:
+    """As ``fog.read_metar`` + the parser, from the pinned development copy cut before the last fold's season."""
+    rel, df = fog_a0.source_metar(site)
     inputs[rel] = sha256_file(DATA_DIR / rel)
+    df = df[(df["valid"] >= fog.CLIM_START) & (df["valid"] < fog_a0.season_cut(fog_a0.SEASONS[-1]))]
     df = df[~df["metar"].fillna("").str.contains("IEM_DS3505", regex=False)]
     df = df.drop_duplicates(["valid", "metar"]).sort_values("valid").reset_index(drop=True)
     parsed = pd.concat([df[["valid"]], fog.parse_reports(df["metar"].to_numpy())], axis=1)
@@ -85,7 +78,7 @@ def _reproduction(out: pd.DataFrame) -> list[dict]:
     published = pd.read_parquet(path, columns=["fold", "site", "run", "night_k", "issue", "L1_v800"])
     published = published[(published["night_k"] == 1) & (published["issue"] == "morning")]
     for season in fog_a0.SEASONS:
-        for site in PROSPECTIVE_ONLY:
+        for site in (*PROSPECTIVE_ONLY, "LEZL"):
             mine = out[(out["icao"] == site) & (out["fit_cut"] == fog_a0.season_cut(season))]
             ref = published[(published["fold"] == f"S{season}") & (published["site"] == site)]
             n, diff = _max_diff(mine, ref.rename(columns={"L1_v800": "p"})[["run", "p"]])
@@ -107,8 +100,7 @@ def main() -> None:
     code = a0.frozen_code_hashes(a0.FOG_MODULES)
     auth = fog.authorize_g4(a0.FROZEN3, a0.OPENED3)  # phase 3 opened these labels on 2026-12-01
     inputs: dict[str, str] = {}
-    metar = DevelopmentMetar()
-    reports = {site: _reports(site, metar, inputs) for site in fog.SITES_IFS}
+    reports = {site: _reports(site, inputs) for site in fog.SITES_IFS}
     ensembles = _source_features(inputs)
     reader = DevReader()
     targets = {site: _target_features(site, reader, inputs) for site in TARGET_SITES}

@@ -85,17 +85,17 @@
   "ens_fog/ifs/LEVD/<=2024-06": "b840c412e1dc3f57ce4f0705da46ff75b6e0c43e350bf5787ecabe604b0c1d66",
   "ens_fog/ifs/LEZG/<=2024-06": "c132ad5fd91026f918ddbc3644e4b3474d11e3d4bf85b66e27f156c9c7730714",
   "ens_fog/ifs/LEZL/<=2024-06": "b002ae11381a4b990e8f8b782597f3b4bf74801217dd99909b5679a65024d332",
-  "metar/LEDA.parquet": "e0ddee5f4ca2ad2399e0db8778db691c4baa8174a6bfaefaa470e6ac6982ce94",
-  "metar/LEGR.parquet": "e2b2e9e10f572b19f785a581cebed153b19e04ca1192ca254e9a4957227b6501",
-  "metar/LEJR.parquet": "c0c88a48323cdf7ff6c8c622644d84cadd197c0a21872f02bd908978c439a591",
-  "metar/LEVD.parquet": "435798ed8fcfc538e0dbf08a4c466d0041158876884c1910dc7120b0ac45e2d1",
-  "metar/LEZG.parquet": "97313a888753fdcf89068704b25d37e9c935b848923ac850ab91c7f8fcf6c23e",
   "phase7/dev/metar_ext/LEZL.parquet": "5f18cf7db9e87976123175ec4050bea308fa36e2b83453d5a0ab173b9469de5d",
   "phase8/dev/metar/LEMD.parquet": "52c65330b2be17611c302a9ae1748faac19ba5c79252b2d9cec9a8bfeb5d6983",
-  "phase8/dev/metar/LEMG.parquet": "80bcc927dbd3fca964c9f8c225ef3dacdb064ae31bad5614ce843f4232696572"
+  "phase8/dev/metar/LEMG.parquet": "80bcc927dbd3fca964c9f8c225ef3dacdb064ae31bad5614ce843f4232696572",
+  "phase8/dev/metar_training/LEDA.parquet": "710e232f70bde11e5d49779fc434e7fefe0db2fff5364694458760c21853b6c2",
+  "phase8/dev/metar_training/LEGR.parquet": "6ea771576ec164c295c2c9bb4b29894f6e56d38abaa49ebd387a7d9f09b3fbd7",
+  "phase8/dev/metar_training/LEJR.parquet": "559a45a6f78e77505d7afe67cec89c1cfd66a67a3e601d39c7c8318834f194aa",
+  "phase8/dev/metar_training/LEVD.parquet": "25662dcee96ebe96bb43bd524c1c701f3ce9b6e25743ca445ed11f5f7e0fc663",
+  "phase8/dev/metar_training/LEZG.parquet": "c5a20ec656c6ccf997d2e3574eff5fefebfb992acc8ba249dadf21d41015ed94"
  },
  "output": "phase8/daily/a0_fog.parquet",
- "output_sha256": "6a682ac82a896a67510c083fc82105e74d84c8cd0ec9a407474266be8ea479c2",
+ "output_sha256": "3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34",
  "reproduction": [
   {
    "cases": 364,
@@ -109,6 +109,14 @@
    "cases": 364,
    "icao": "LEMG",
    "max_abs_diff": 2.0816681711721685e-17,
+   "reference": "results/phase3/predictions.parquet",
+   "reference_sha256": "431dcab539e792ea83e4b0b3c7630b71a390365d9fdcf7672ff138490d17df9d",
+   "season": 2022
+  },
+  {
+   "cases": 364,
+   "icao": "LEZL",
+   "max_abs_diff": 4.163336342344337e-17,
    "reference": "results/phase3/predictions.parquet",
    "reference_sha256": "431dcab539e792ea83e4b0b3c7630b71a390365d9fdcf7672ff138490d17df9d",
    "season": 2022
@@ -130,6 +138,14 @@
    "season": 2023
   },
   {
+   "cases": 365,
+   "icao": "LEZL",
+   "max_abs_diff": 1.3877787807814457e-17,
+   "reference": "results/phase3/predictions.parquet",
+   "reference_sha256": "431dcab539e792ea83e4b0b3c7630b71a390365d9fdcf7672ff138490d17df9d",
+   "season": 2023
+  },
+  {
    "cases": 183,
    "icao": "LEMD",
    "max_abs_diff": 2.7755575615628914e-16,
@@ -141,6 +157,14 @@
    "cases": 183,
    "icao": "LEMG",
    "max_abs_diff": 5.551115123125783e-17,
+   "reference": "results/phase3/predictions.parquet",
+   "reference_sha256": "431dcab539e792ea83e4b0b3c7630b71a390365d9fdcf7672ff138490d17df9d",
+   "season": 2024
+  },
+  {
+   "cases": 183,
+   "icao": "LEZL",
+   "max_abs_diff": 2.220446049250313e-16,
    "reference": "results/phase3/predictions.parquet",
    "reference_sha256": "431dcab539e792ea83e4b0b3c7630b71a390365d9fdcf7672ff138490d17df9d",
    "season": 2024
@@ -196,6 +220,13 @@
   },
   {
    "cases": 183,
+   "icao": "LEZL",
+   "max_abs_diff": 2.220446049250313e-16,
+   "reference": "phase7/a0/predictions_fog_LEZL.parquet",
+   "season": 2024
+  },
+  {
+   "cases": 183,
    "icao": "LEBB",
    "max_abs_diff": 3.3306690738754696e-16,
    "reference": "phase7/a0/predictions_fog_LEBB.parquet",
@@ -209,5 +240,5 @@
    "season": 2024
   }
  ],
- "rows": 10054
+ "rows": 10968
 }

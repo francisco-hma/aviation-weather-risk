@@ -12,6 +12,7 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
+from awr import fog
 from awr.config import DATA_DIR
 from awr.custody import (
     MANIFEST_PATH as PHASE7_MANIFEST,
@@ -31,6 +32,8 @@ RESULTS = PHASE7_MANIFEST.parents[1] / "phase8"
 REPO = RESULTS.parents[1]
 ALLOWLIST = RESULTS / "dev_inputs_allowlist.json"
 TEST_PREDICTIONS = "results/phase7/test/test_predictions.parquet"  # in the repository, not in the data
+# Source airports of the fog A0 fit that are not phase 8 airports: development copies of their own.
+TRAINING_ONLY = tuple(site for site in fog.SITES_IFS if site not in PHASE7_AIRPORTS)
 
 
 def daily_columns() -> dict[str, frozenset[str]]:
@@ -97,6 +100,25 @@ class DevelopmentMetar(DevReader):
         return _metar_path(icao, "dev")
 
 
+def _training_path(site: str, side: str) -> str:
+    if site not in TRAINING_ONLY:
+        raise CustodyError(f"{site}: not a training-only airport of the fog A0")
+    return f"phase8/{side}/metar_training/{site}.parquet"
+
+
+class TrainingMetar(DevReader):
+    """The pinned development copies of the training-only airports, and nothing else."""
+
+    def __init__(self, data_dir: Path = DATA_DIR, allowlist: Path = ALLOWLIST):
+        self.data_dir = Path(data_dir)
+        self.files = json.loads(Path(allowlist).read_text()).get("fog_training", {})
+        if self.files.keys() != {_training_path(site, "dev") for site in TRAINING_ONLY}:
+            raise CustodyError("the training METAR allow-list does not match the development paths")
+
+    def metar_path(self, icao: str) -> str:
+        return _training_path(icao, "dev")
+
+
 def _partition(source: Path, dev: Path, closed: Path) -> tuple[str, str]:
     """Route by valid only. Publish the closed copy already locked and without logging its contents."""
     parquet = pq.ParquetFile(source)
@@ -138,6 +160,37 @@ def pin_daily_sources(data_dir: Path = DATA_DIR, allowlist: Path = ALLOWLIST, re
     _write_json(allowlist, {**content, "daily": sources.files})
 
 
+def _split_site(data_dir: Path, site: str, rel: str, closed_rel: str, record: dict | None) -> dict:
+    """Split one source by ``valid`` the first time; afterwards only the development copy is opened."""
+    dev, closed = data_dir / rel, data_dir / closed_rel
+    dev.parent.mkdir(parents=True, exist_ok=True)
+    for folder in (closed.parent.parent, closed.parent):
+        folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        folder.chmod(0o700)
+    if record is not None:
+        if record["path"] != closed_rel or closed.is_symlink() or closed.stat().st_mode & 0o777:
+            raise CustodyError(f"{site}: closed partition differs from its manifest or is unlocked")
+        if sha256_file(dev) != record["dev_sha256"]:
+            raise CustodyError(f"{site}: development copy differs from its phase 8 manifest")
+        return record
+    dev_sha, closed_sha = _partition(data_dir / "metar" / f"{site}.parquet", dev, closed)
+    return {"path": closed_rel, "sha256": closed_sha, "dev_sha256": dev_sha}
+
+
+def prepare_training_metar(data_dir: Path = DATA_DIR, results: Path = RESULTS) -> None:
+    """Development copies (before 2025) of the training-only airports, pinned like the other METAR."""
+    manifest_path, allowlist = results / "custody_manifest.json", results / "dev_inputs_allowlist.json"
+    manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
+    previous = manifest.get("metar_training", {})
+    records, allowed = {}, {}
+    for site in TRAINING_ONLY:
+        rel, closed_rel = _training_path(site, "dev"), _training_path(site, "custody")
+        records[site] = _split_site(data_dir, site, rel, closed_rel, previous.get(site))
+        allowed[rel] = {"icao": site, "kind": "metar_dev", "sha256": records[site]["dev_sha256"]}
+    _write_json(manifest_path, {**manifest, "metar_training": records})
+    _write_json(allowlist, {**json.loads(allowlist.read_text()), "fog_training": allowed})
+
+
 def prepare_metar(
     data_dir: Path = DATA_DIR, results: Path = RESULTS, phase7_manifest: Path = PHASE7_MANIFEST
 ) -> None:
@@ -156,27 +209,16 @@ def prepare_metar(
         closed_files[site] = {"path": "phase7/custody/" + test_record["path"], "sha256": test_record["sha256"]}
 
     for site in PROSPECTIVE_ONLY:
-        rel = _metar_path(site, "dev")
-        closed_rel = _metar_path(site, "custody")
-        dev, closed = data_dir / rel, data_dir / closed_rel
-        dev.parent.mkdir(parents=True, exist_ok=True)
-        for folder in (closed.parent.parent, closed.parent):
-            folder.mkdir(mode=0o700, exist_ok=True)
-            folder.chmod(0o700)
-        if site in previous:
-            record = previous[site]
-            if record["path"] != closed_rel or closed.is_symlink() or closed.stat().st_mode & 0o777:
-                raise CustodyError(f"{site}: closed partition differs from its manifest or is unlocked")
-            dev_sha, closed_sha = sha256_file(dev), record["sha256"]
-            if dev_sha != record["dev_sha256"]:
-                raise CustodyError(f"{site}: development copy differs from its phase 8 manifest")
-        else:
-            dev_sha, closed_sha = _partition(data_dir / "metar" / f"{site}.parquet", dev, closed)
-        allowed[rel] = {"icao": site, "kind": "metar_dev", "sha256": dev_sha}
-        closed_files[site] = {"path": closed_rel, "sha256": closed_sha, "dev_sha256": dev_sha}
+        rel, closed_rel = _metar_path(site, "dev"), _metar_path(site, "custody")
+        record = _split_site(data_dir, site, rel, closed_rel, previous.get(site))
+        allowed[rel] = {"icao": site, "kind": "metar_dev", "sha256": record["dev_sha256"]}
+        closed_files[site] = record
 
     results.mkdir(parents=True, exist_ok=True)
-    _write_json(manifest_path, {"data_dir": "AWR_DATA_DIR", "test_start": TEST_START.isoformat(), "metar": closed_files})
+    kept = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
+    _write_json(manifest_path, {
+        **kept, "data_dir": "AWR_DATA_DIR", "test_start": TEST_START.isoformat(), "metar": closed_files,
+    })
     allowlist = results / "dev_inputs_allowlist.json"
     previous_list = json.loads(allowlist.read_text()) if allowlist.exists() else {}
     _write_json(allowlist, {**previous_list, "data_dir": "AWR_DATA_DIR", "files": allowed})

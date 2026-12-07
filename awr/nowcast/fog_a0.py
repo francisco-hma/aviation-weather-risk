@@ -3,12 +3,14 @@
 The emissions of a run of season S (1 July to 30 June) use the fold ``S{S}``: hyper-parameter chosen on season
 S-1, refit on every earlier season (``awr.a0_surface.fit_fog_l1``, frozen code).  The adapter of the airports
 outside the eight source ones has no fit of its own: it averages the same model over the source airports.
-Before 2022-07 there is no fold and the series is absent.
+Before 2022-07 there is no fold and the series is absent.  LEZL is a source airport (its own indicator) and is
+descriptive only: it is never sealed live.
 """
 from __future__ import annotations
 
 import hashlib
 import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -16,11 +18,19 @@ import pandas as pd
 from awr import a0_surface as a0
 from awr import fog
 from awr import fog_pipeline as fp
+from awr.config import DATA_DIR
 from awr.custody import TEST_START
+from awr.nowcast.custody import ALLOWLIST, TRAINING_ONLY, DevelopmentMetar, TrainingMetar
 from awr.nowcast.tramo import utc
 
 SEASONS = (2022, 2023, 2024)
 OUTPUT = "phase8/daily/a0_fog.parquet"
+
+
+def source_metar(site: str, data_dir: Path = DATA_DIR, allowlist: Path = ALLOWLIST) -> tuple[str, pd.DataFrame]:
+    """``(path, valid and text)`` of a source airport, only from its pinned development copy."""
+    reader = (TrainingMetar if site in TRAINING_ONLY else DevelopmentMetar)(data_dir, allowlist)
+    return reader.metar_path(site), reader.metar(site, columns=["valid", "metar"])
 
 
 def season_cut(season: int) -> pd.Timestamp:
@@ -65,4 +75,5 @@ def season_predictions(model, icao: str, features: pd.DataFrame, season: int) ->
         "valid_time": pd.to_datetime(rows["night"]).dt.tz_localize("UTC"),
         "p": np.where(rows["has_ens"], p, np.nan),
         "fit_cut": season_cut(season),
+        "descriptive": icao == "LEZL",
     }).reset_index(drop=True)
