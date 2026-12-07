@@ -31,5 +31,11 @@
   "pushed_utc": "2026-12-07T15:08:53Z",
   "digicert_gentime_utc": "2026-12-07T15:08:43Z",
   "freetsa": "rejected on 2026-12-07; late stamp pending"
+ },
+ "amendment_A1": {
+  "commit": "6ece42754bcb578f1866b04a21b8d2099e6a5252",
+  "manifest_sha256": "3bf92ed80547f1678a90005b0cef551a04cb061ca5247db5e3796b360bfb32b8",
+  "activity_id": 53572644042,
+  "digicert_gentime_utc": "2026-12-07T16:45:46Z"
  }
 }

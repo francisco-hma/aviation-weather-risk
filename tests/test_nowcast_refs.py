@@ -706,10 +706,20 @@ def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _annex():
+    """A closed G0 annex with every field the official fit requires."""
+    return {"closed_utc": "2026-12-20T12:00:00Z", "LAT_METAR_min": 10, "LAT_SAT_min": 20, "satellite_branch": "mac",
+            "slot_grid": {"scan_end_anchor": "2020-10-15T00:12:30Z", "step_min": 30},
+            "latency_logs": {
+                "metar": {"days": 6, "reports": 10, "on_time": 8, "late": 1, "undetermined": 1,
+                          "captures_run": 700, "captures_scheduled": 720},
+                "satellite": {"days": 6, "due": 10, "on_time": 7, "late": 0, "undetermined": 3}}}
+
+
 def _receipts(tmp_path):
     """A synthetic receipts repository and configuration laid out as the real ones."""
     repo = tmp_path / "receipts"
-    for folder in ("preregistration", "stamps/digicert", "stamps/freetsa", "tsa"):
+    for folder in ("preregistration", "amendments/A1", "stamps/digicert", "stamps/freetsa", "tsa"):
         (repo / folder).mkdir(parents=True, exist_ok=True)
     protocol = tmp_path / "nowcast_protocol.md"
     protocol.write_text("sealed protocol\n")
@@ -723,7 +733,15 @@ def _receipts(tmp_path):
     (repo / "preregistration/manifest.json").write_bytes(manifest_bytes)
     (repo / "stamps/digicert/preregistration.tsr").write_bytes(b"stamp-digicert")
     (repo / "stamps/freetsa/preregistration.tsr").write_bytes(b"stamp-freetsa")
-    config = {"local_path": str(repo), "preregistration": {"manifest_sha256": _sha(manifest_bytes)}, "tsas": [
+    amendment = tmp_path / "nowcast_protocol_amendment_01.md"
+    amendment.write_text("sealed amendment\n")
+    a1 = {"files": {"nowcast_protocol_amendment_01.md": _sha(amendment.read_bytes())},
+          "preregistration_manifest_sha256": _sha(manifest_bytes)}
+    a1_bytes = json.dumps(a1, indent=1).encode()
+    (repo / "amendments/A1/manifest.json").write_bytes(a1_bytes)
+    (repo / "stamps/digicert/amendment_A1.tsr").write_bytes(b"stamp-a1")
+    config = {"local_path": str(repo), "preregistration": {"manifest_sha256": _sha(manifest_bytes)},
+              "amendment_A1": {"manifest_sha256": _sha(a1_bytes)}, "tsas": [
         {"name": "freetsa", "ca_file": "tsa/freetsa-cacert.pem", "untrusted": "tsa/freetsa-tsa.crt",
          "ca_sha256": _sha(b"ft-ca"), "untrusted_sha256": _sha(b"ft-crt")},
         {"name": "digicert", "ca_file": "tsa/digicert-cacert.pem", "untrusted": "tsa/digicert-chain.pem",
@@ -731,17 +749,19 @@ def _receipts(tmp_path):
     config_path = tmp_path / "receipts_config.json"
     config_path.write_text(json.dumps(config))
     annex = tmp_path / "annex.json"
-    annex.write_text(json.dumps({"LAT_METAR_min": 15}))
-    return protocol, config_path, repo, annex, _sha(manifest_bytes)
+    annex.write_text(json.dumps(_annex()))
+    return protocol, config_path, repo, annex, (_sha(manifest_bytes), _sha(a1_bytes))
 
 
-def _verifier(manifest_sha, trusted=(b"dc-ca", b"ft-ca"), bad=()):
-    """Accepts a stamp only over the manifest SHA-256, with a trusted CA file, and not named in ``bad``."""
+def _verifier(sealed, trusted=(b"dc-ca", b"ft-ca"), bad=()):
+    """Accepts a stamp only over its own manifest SHA-256, with a trusted CA file, and not named in ``bad``."""
     seen = []
+    preregistration, amendment = sealed
 
     def verify(response, sha, ca, untrusted):
         seen.append(response)
-        return sha == manifest_sha and Path(ca).read_bytes() in trusted and response not in bad
+        own = amendment if response.endswith(b"-a1") else preregistration
+        return sha == own and Path(ca).read_bytes() in trusted and response not in bad
 
     return verify, seen
 
@@ -749,60 +769,197 @@ def _verifier(manifest_sha, trusted=(b"dc-ca", b"ft-ca"), bad=()):
 def _run(script, protocol, config, annex, verify):
     calls = []
     script.main(["--fit", "--protocol", str(protocol), "--receipts-config", str(config), "--g0-annex", str(annex)],
-                verify=verify, run_fit=lambda lat, digest: calls.append((lat, digest)))
+                verify=verify, run_fit=lambda lat, digest: calls.append((lat, digest)),
+                amendment=protocol.parent / "nowcast_protocol_amendment_01.md")
     return calls
 
 
-def test_fit_runs_with_both_stamps_and_the_g0_latency(tmp_path):
+def test_fit_runs_with_both_digicert_seals_and_the_fixed_latencies(tmp_path):
     script = _script()
-    protocol, config, repo, annex, manifest_sha = _receipts(tmp_path)
-    verify, seen = _verifier(manifest_sha)
-    assert _run(script, protocol, config, annex, verify) == [(pd.Timedelta(minutes=15), _sha(protocol.read_bytes()))]
-    assert set(seen) == {b"stamp-digicert", b"stamp-freetsa"}
+    protocol, config, repo, annex, sealed = _receipts(tmp_path)
+    verify, seen = _verifier(sealed)
+    assert _run(script, protocol, config, annex, verify) == [(pd.Timedelta(minutes=10), _sha(protocol.read_bytes()))]
+    assert set(seen) == {b"stamp-digicert", b"stamp-freetsa", b"stamp-a1"}  # freetsa is verified when it is there
+
+
+def test_fit_does_not_need_freetsa(tmp_path):
+    script = _script()
+    protocol, config, repo, annex, sealed = _receipts(tmp_path)
+    (repo / "stamps/freetsa/preregistration.tsr").unlink()
+    verify, seen = _verifier(sealed)
+    assert len(_run(script, protocol, config, annex, verify)) == 1
+    assert set(seen) == {b"stamp-digicert", b"stamp-a1"}
+
+
+def test_a_late_freetsa_stamp_of_the_amendment_is_verified(tmp_path):
+    script = _script()
+    protocol, config, repo, annex, sealed = _receipts(tmp_path)
+    (repo / "stamps/freetsa/amendment_A1.tsr").write_bytes(b"freetsa-a1")
+    verify, seen = _verifier(sealed)
+    assert len(_run(script, protocol, config, annex, verify)) == 1 and b"freetsa-a1" in seen
+    verify, _ = _verifier(sealed, bad=(b"freetsa-a1",))
+    with pytest.raises(SystemExit, match="freetsa"):
+        _run(script, protocol, config, annex, verify)
+
+
+def test_the_committed_configuration_pins_the_amendment_receipt():
+    root = Path(__file__).parents[1]
+    pinned = json.loads((root / "results/phase8/receipts_config.json").read_text())["amendment_A1"]
+    assert pinned == {"commit": "6ece42754bcb578f1866b04a21b8d2099e6a5252",
+                      "manifest_sha256": "3bf92ed80547f1678a90005b0cef551a04cb061ca5247db5e3796b360bfb32b8",
+                      "activity_id": 53572644042, "digicert_gentime_utc": "2026-12-07T16:45:46Z"}
+    script = _script()
+    assert script.AMENDMENT == root / "docs/nowcast_protocol_amendment_01.md" and script.AMENDMENT.is_file()
+
+
+_LATENCIES = {"lat_metar_15": (15, 20), "lat_metar_5": (5, 20), "lat_metar_doubled": (20, 20), "lat_sat_25": (10, 25),
+              "lat_sat_doubled": (10, 40), "lat_both_doubled": (20, 40), "lat_float": (10.0, 20),
+              "lat_metar_missing": (None, 20), "lat_sat_missing": (10, None)}
 
 
 @pytest.mark.parametrize("damage", ["no_manifest", "manifest_edited", "pin_differs", "protocol_edited", "no_digicert",
-                                    "no_freetsa", "freetsa_unpinned", "wrong_chain", "chain_swapped", "bad_digicert", "bad_freetsa", "no_config",
-                                    "no_annex", "lat_12", "lat_5", "lat_missing"])
+                                    "digicert_unpinned", "freetsa_unpinned", "wrong_chain", "chain_swapped",
+                                    "bad_digicert", "bad_freetsa", "no_config", "no_annex", "no_a1_manifest",
+                                    "a1_manifest_edited", "a1_unpinned", "amendment_edited", "a1_other_prereg",
+                                    "no_a1_stamp", "bad_a1_stamp", *_LATENCIES])
 def test_fit_refuses_before_reading_anything(tmp_path, damage):
     script = _script()
-    protocol, config, repo, annex, manifest_sha = _receipts(tmp_path)
+    protocol, config, repo, annex, sealed = _receipts(tmp_path)
     trusted, bad = (b"dc-ca", b"ft-ca"), ()
+    settings = json.loads(config.read_text())
+    a1_path = repo / "amendments/A1/manifest.json"
     if damage == "no_manifest":
         (repo / "preregistration/manifest.json").unlink()
     if damage == "manifest_edited":
         (repo / "preregistration/manifest.json").write_text("{}")
     if damage == "pin_differs":
-        settings = json.loads(config.read_text())
         settings["preregistration"]["manifest_sha256"] = "0" * 64
-        config.write_text(json.dumps(settings))
     if damage == "protocol_edited":
         protocol.write_text("edited after the seal\n")
     if damage == "no_digicert":
         (repo / "stamps/digicert/preregistration.tsr").unlink()
-    if damage == "no_freetsa":
-        (repo / "stamps/freetsa/preregistration.tsr").unlink()
-    if damage == "freetsa_unpinned":  # the configuration drops the freetsa chain
-        settings = json.loads(config.read_text())
-        settings["tsas"] = [tsa for tsa in settings["tsas"] if tsa["name"] != "freetsa"]
-        config.write_text(json.dumps(settings))
+    if damage in ("digicert_unpinned", "freetsa_unpinned"):  # a stamp whose chain the configuration drops
+        settings["tsas"] = [tsa for tsa in settings["tsas"] if tsa["name"] != damage.split("_")[0]]
     if damage == "wrong_chain":  # another CA that would verify the stamp, but not the pinned one
         (repo / "tsa/digicert-cacert.pem").write_bytes(b"other-ca")
         trusted = (b"other-ca", b"ft-ca")
     if damage == "chain_swapped":  # the configuration points the DigiCert chain at the freetsa files
-        settings = json.loads(config.read_text())
         settings["tsas"][1].update(ca_file="tsa/freetsa-cacert.pem", untrusted="tsa/freetsa-tsa.crt")
-        config.write_text(json.dumps(settings))
     if damage == "bad_digicert":
         bad = (b"stamp-digicert",)
     if damage == "bad_freetsa":
         bad = (b"stamp-freetsa",)
+    if damage == "no_a1_manifest":
+        a1_path.unlink()
+    if damage in ("a1_manifest_edited", "a1_other_prereg"):
+        a1 = json.loads(a1_path.read_text())
+        if damage == "a1_manifest_edited":
+            a1["sealed"] = "later"
+        else:  # pinned and stamped, but bound to another pre-registration
+            a1["preregistration_manifest_sha256"] = "0" * 64
+        a1_path.write_text(json.dumps(a1))
+        if damage == "a1_other_prereg":
+            settings["amendment_A1"]["manifest_sha256"] = _sha(a1_path.read_bytes())
+            sealed = (sealed[0], _sha(a1_path.read_bytes()))
+    if damage == "a1_unpinned":
+        del settings["amendment_A1"]
+    if damage == "amendment_edited":
+        (tmp_path / "nowcast_protocol_amendment_01.md").write_text("edited after the seal\n")
+    if damage == "no_a1_stamp":
+        (repo / "stamps/digicert/amendment_A1.tsr").unlink()
+    if damage == "bad_a1_stamp":
+        bad = (b"stamp-a1",)
+    config.write_text(json.dumps(settings))
     if damage == "no_config":
         config.unlink()
     if damage == "no_annex":
         annex.unlink()
-    if damage.startswith("lat"):
-        annex.write_text(json.dumps({} if damage == "lat_missing" else {"LAT_METAR_min": int(damage[4:])}))
-    verify, _ = _verifier(manifest_sha, trusted, bad)
+    if damage in _LATENCIES:
+        stated = _annex()
+        for key, value in zip(("LAT_METAR_min", "LAT_SAT_min"), _LATENCIES[damage]):
+            stated[key] = value
+            if value is None:
+                del stated[key]
+        annex.write_text(json.dumps(stated))
+    verify, _ = _verifier(sealed, trusted, bad)
     with pytest.raises(SystemExit):
         _run(script, protocol, config, annex, verify)
+
+
+def test_fit_always_checks_the_amendment_of_the_tree(tmp_path, monkeypatch):
+    """A sealed copy elsewhere does not vouch for an altered docs/nowcast_protocol_amendment_01.md."""
+    script = _script()
+    protocol, config, repo, annex, sealed = _receipts(tmp_path)
+    copy = protocol.parent / "nowcast_protocol_amendment_01.md"  # byte for byte the sealed one
+    tree = tmp_path / "tree_amendment.md"
+    tree.write_text("edited after the seal\n")
+    monkeypatch.setattr(script, "AMENDMENT", tree)
+    argv = ["--fit", "--protocol", str(protocol), "--receipts-config", str(config), "--g0-annex", str(annex)]
+    verify, _ = _verifier(sealed)
+    calls = []
+    for extra in ([], ["--amendment", str(copy)]):
+        with pytest.raises(SystemExit):
+            script.main([*argv, *extra], verify=verify, run_fit=lambda *args: calls.append(args))
+    assert not calls
+    tree.write_bytes(copy.read_bytes())
+    script.main(argv, verify=verify, run_fit=lambda *args: calls.append(args))
+    assert len(calls) == 1
+
+
+def test_two_latencies_are_not_a_closed_g0_annex(tmp_path):
+    script = _script()
+    protocol, config, repo, annex, sealed = _receipts(tmp_path)
+    annex.write_text(json.dumps({"LAT_METAR_min": 10, "LAT_SAT_min": 20}))
+    verify, _ = _verifier(sealed)
+    with pytest.raises(SystemExit, match="closed_utc"):
+        _run(script, protocol, config, annex, verify)
+
+
+@pytest.mark.parametrize("branch", ["mac", "mixed", "kaggle", "none"])
+def test_every_branch_of_section_17_can_close_g0(tmp_path, branch):
+    annex = tmp_path / "annex.json"
+    annex.write_text(json.dumps(_annex() | {"satellite_branch": branch}))
+    assert _script().lat_metar_from_annex(annex) == pd.Timedelta(minutes=10)
+
+
+_FIELDS_OF_ANNEX = [
+    ("closed_utc",), ("satellite_branch",), ("slot_grid",), ("slot_grid", "scan_end_anchor"),
+    ("slot_grid", "step_min"), ("latency_logs",), ("latency_logs", "metar"), ("latency_logs", "satellite"),
+    *(("latency_logs", "metar", k) for k in ("days", "reports", "on_time", "late", "undetermined", "captures_run",
+                                             "captures_scheduled")),
+    *(("latency_logs", "satellite", k) for k in ("days", "due", "on_time", "late", "undetermined")),
+]
+
+
+def _changed(path, value=None):
+    stated = _annex()
+    *parents, last = path
+    node = stated
+    for key in parents:
+        node = node[key]
+    if value is None:
+        del node[last]
+    else:
+        node[last] = value
+    return stated
+
+
+@pytest.mark.parametrize("stated", [
+    *(_changed(path) for path in _FIELDS_OF_ANNEX),
+    _changed(("closed_utc",), "pending"),
+    _changed(("satellite_branch",), "undecided"),
+    _changed(("slot_grid", "step_min"), 15),
+    _changed(("slot_grid", "scan_end_anchor"), "2020-10-15T00:12:00Z"),
+    _changed(("latency_logs", "metar", "on_time"), -1),
+    _changed(("latency_logs", "metar", "late"), "1"),
+    _changed(("latency_logs", "metar", "reports"), 11),  # the three counts do not add up to the denominator
+    _changed(("latency_logs", "satellite", "undetermined"), 2),
+    _changed(("latency_logs", "metar", "captures_scheduled"), 0),
+    [],
+])
+def test_an_incomplete_or_inconsistent_g0_annex_is_refused(tmp_path, stated):
+    annex = tmp_path / "annex.json"
+    annex.write_text(json.dumps(stated))
+    script = _script()
+    with pytest.raises(script.Refused):
+        script.lat_metar_from_annex(annex)

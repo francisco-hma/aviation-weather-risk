@@ -2,11 +2,12 @@
 """Plan 3.1 base table: one row per (airport, t0), the features and the labels of the six leads.
 
 ``--check`` (default) reads only schemas and writes nothing.  ``--build`` writes the development table (t0 from
-2012 to 2024) under ``$AWR_DATA_DIR/phase8/dev/base_table/``; it is run only after G0, with the frozen
-latencies.  ``--write-matrix`` writes ``results/phase8/g0/feature_matrix.csv``.
+2012 to 2024) under ``$AWR_DATA_DIR/phase8/dev/base_table/``; it is run only after G0, with the latencies of
+amendment A1.1 (any other value is refused).  ``--write-matrix`` writes ``results/phase8/g0/feature_matrix.csv``.
 
 Satellite: ``--satellite module:factory`` (a zero-argument factory of ``awr.nowcast.features.SatelliteSource``)
-with ``--sat-anchor``, the scan end of one slot; or ``--no-satellite``.
+with ``--sat-anchor``, the scan end of one slot; or ``--no-satellite``.  The development source is
+``awr.nowcast.sat_features:dev_source``, whose slots end 12 min 30 s after HH:00 and HH:30.
 """
 from __future__ import annotations
 
@@ -278,8 +279,8 @@ _FIELDS = {
 _LOCAL = ("Franja local: en LEBL y LEMD (E3) el viento solo tiene casos con t_k en [07:00, 23:00) Europe/Madrid; "
           "el rasgo se calcula a todas horas.")
 _METAR_CHECK = "Decodificador probado en test_nowcast_metar y test_nowcast_features; cobertura real sin medir aquí."
-_SAT_CHECK = ("Productos y campos vistos en el piloto T3; el cálculo es de sat_features (otra rama); aquí solo la "
-              "interfaz, con sintético.")
+_SAT_CHECK = ("Productos y campos vistos en el piloto T3; cálculo en sat_features (CropSource), probado con recortes "
+              "sintéticos.")
 
 
 def _matrix_row(name: str) -> tuple[str, str, str, str, str, str, str]:
@@ -394,7 +395,7 @@ def main(argv: Sequence[str] | None = None) -> None:
             raise SystemExit(1)
         return
     if args.lat_metar_min is None or args.lat_sat_min is None:
-        parser.error("--build needs --lat-metar-min and --lat-sat-min, the latencies frozen at G0")
+        parser.error("--build needs --lat-metar-min and --lat-sat-min, the latencies of amendment A1.1")
     if bool(args.satellite) == args.no_satellite:
         parser.error("--build needs exactly one of --satellite or --no-satellite")
     if args.satellite and not args.sat_anchor:

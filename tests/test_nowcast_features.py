@@ -645,3 +645,28 @@ def test_wind_without_direction_is_not_a_usable_wind_report_in_the_features():
     assert usable == {"wind": True, "fog": True}
     assert block["g"] == 10 and block["wind_event_last_two"] == 0 and block["wind_events_6h"] == 0
     assert _block({"06:00": "///40KT 9999 12/11 Q1010"})[1]["wind"] is False
+
+
+@pytest.mark.parametrize(("script", "argv"), [
+    ("phase8_features", ["--build", "--no-satellite", "--lat-metar-min", "15", "--lat-sat-min", "20"]),
+    ("phase8_features", ["--build", "--no-satellite", "--lat-metar-min", "10", "--lat-sat-min", "40"]),
+    ("phase8_emit", ["--artifact", "a:f", "--sources", "s:f", "--lat-metar-min", "20", "--lat-sat-min", "40"]),
+])
+def test_the_scripts_refuse_any_latency_but_the_fixed_ones(tmp_path, monkeypatch, script, argv):
+    module = _script(script)
+
+    def unreachable(*args, **kwargs):
+        raise AssertionError("the latencies were accepted and an input was about to be read")
+
+    if script == "phase8_features":
+        monkeypatch.setattr(module, "DevelopmentMetar", unreachable)
+    else:  # never the real live folders, whatever the code does
+        monkeypatch.setattr(module.live, "run_once", unreachable)
+        argv = [*argv, "--live-root", str(tmp_path / "live"), "--repo-root", str(tmp_path / "repo")]
+    with pytest.raises(ValueError, match="fixed"):
+        module.main(argv)
+
+
+def test_metar_counts_refuse_any_latency_but_the_fixed_one():
+    with pytest.raises(SystemExit):
+        _script("phase8_metar_counts").main(["--lat-metar-min", "15"])
