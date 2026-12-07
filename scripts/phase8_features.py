@@ -40,6 +40,7 @@ from awr.nowcast.fog_a0 import OUTPUT as FOG_A0_OUTPUT
 from awr.nowcast.labels import report_events, window_labels
 from awr.nowcast.live_daily import series_run
 from awr.nowcast.metar_text import Report, from_iem
+from awr.nowcast.refs import metar_state
 from awr.nowcast.tramo import CUT_DELAY, TRAIN_START, Case, assign_tramo, utc
 
 OUT = DATA_DIR / "phase8/dev/base_table"
@@ -106,6 +107,7 @@ def build_site(
     daily = daily.loc[daily["icao"].eq(station) & daily["series"].eq("A0")]
     by_run = dict(iter(daily.groupby(["risk", "init_time"])))
     runs: dict = {}
+    states = metar_state(station, reports, cuts, reader.lat_metar, live=reader.live).to_dict("records")
 
     rows = []
     for i, t0 in enumerate(t0s):
@@ -117,7 +119,7 @@ def build_site(
         emission = ft.emission_features(
             station, t0, reader, versions=reports[left[i]:right[i]],
             daily={risk: runs[risk, run][0] for risk in ft.RISKS}, elevation_m=elevation_m, satellite=satellite,
-            values=values,
+            values=values, state=states[i],
         )
         row = {"icao": station, "t0": t0} | {f"has_metar_{risk}": emission.usable[risk] for risk in ft.RISKS}
         row |= emission.features
@@ -268,7 +270,7 @@ _FIELDS = {
     "dz": ("tiempo presente", "1 si DZ"),
     "ra": ("tiempo presente", "1 si RA"),
     "last_wind_event": ("viento", "indicador del evento efectivo en el último informe"),
-    "wind_event_last_two": ("viento", "indicador en alguno de los dos últimos informes"),
+    "wind_event_last_two": ("viento", "estado de P (refs.metar_state): evento en alguno de los dos últimos informes"),
     "wind_events_6h": ("viento", "informes con evento"),
     "hours_since_wind_event": ("viento", "horas desde el último informe con evento hasta t_cut"),
     "hours_since_vis_below_1000": ("visibilidad reinante", "horas desde visibilidad < 1 000 m hasta t_cut"),
@@ -297,7 +299,7 @@ def _matrix_row(name: str) -> tuple[str, str, str, str, str, str, str]:
         else:
             field, transform = _FIELDS[base]
         wind = "wind" in base or base in ("s", "g", "gust", "gust_missing")
-        part = "viento decodificable (dirección o VRB y velocidad)" if wind else "visibilidad reinante decodificable"
+        part = "valor del indicador de viento" if wind else "visibilidad reinante decodificable"
         gaps = f"sin informe con {part} en las 2 h previas a t_cut; grupo no informado"
         note = _METAR_CHECK
         if base.startswith(("crosswind", "tailwind")):
@@ -305,6 +307,8 @@ def _matrix_row(name: str) -> tuple[str, str, str, str, str, str, str]:
         if wind:
             note = f"{_LOCAL} {note}"
         window = "últimas 6 h hasta t_cut - LAT_METAR"
+        if base == "wind_event_last_two":
+            window = "[t_cut - 2 h, t_cut], con observación + LAT_METAR <= t_cut"
         return "METAR y SPECI sin COR (IEM; AWC en vivo)", field, change + transform, window, "2012-01-01", gaps, note
     if name in ft.CALENDAR_COLUMNS:
         if name.startswith("solar_hour"):

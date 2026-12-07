@@ -62,7 +62,7 @@ def test_versions_source_adapters_and_causal_windows():
     assert archive[0].key == live[0].key == original.key
     assert live[0].first_seen_at == case.cutoff
     versions = [original, original, correction, same_time, spec_gap, spec_label, label_end]
-    assert label_versions(versions)[:2] == [correction, same_time]
+    assert label_versions(versions)[:2] == [correction, spec_gap]  # one per time, the COR first
     reader = AsofReader(lat_metar=pd.Timedelta("10min"), lat_sat=pd.Timedelta("20min"), live=False)
     # As predictors, one report per observation time, the last row; the labels keep both.
     assert reader.metar_at("LEBL", case, versions) == (same_time,)

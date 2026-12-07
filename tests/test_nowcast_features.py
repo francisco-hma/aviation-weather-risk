@@ -11,10 +11,11 @@ import pyarrow.parquet as pq
 import pytest
 from scipy.special import logit
 
-from awr.nowcast import features, live_daily
+from awr.nowcast import features, live_daily, refs
 from awr.nowcast.asof import AsofReader, SatellitePair, SlotCalendar
-from awr.nowcast.features import emission_features, metar_block, metar_features
-from awr.nowcast.metar_text import Report, from_awc, from_iem, label_versions
+from awr.nowcast.features import emission_features, metar_block
+from awr.nowcast.labels import report_events, window_labels
+from awr.nowcast.metar_text import Report, from_awc, from_iem
 from awr.nowcast.tramo import Case, utc
 
 SITE = "LEBL"
@@ -213,6 +214,10 @@ def test_speci_after_the_cut_enters_nothing_and_after_t0_is_a_label():
     assert after["y_v800_k2"] == 0
 
 
+def _state(reports, case, station=SITE):
+    return refs.metar_state(station, reports, [case.cutoff], LAT["lat_metar"]).iloc[0]
+
+
 def test_cached_decoding_gives_the_same_metar_block():
     times, body = _metar_day()
     reports = _hist(times, body)
@@ -223,7 +228,8 @@ def test_cached_decoding_gives_the_same_metar_block():
     for t0 in ISSUES:
         case = Case(t0, 1)
         inputs = reader.select(case, station=SITE, risk="wind", event="aip_lebl_dia", versions=reports)
-        plain, cached = metar_block(SITE, case, inputs), metar_block(SITE, case, inputs, values=cache)
+        state = _state(reports, case)
+        plain, cached = metar_block(SITE, case, inputs, state), metar_block(SITE, case, inputs, state, values=cache)
         _same(plain[0], cached[0])
         assert plain[1] == cached[1]
 
@@ -237,8 +243,8 @@ def test_metar_block_values_and_fixed_columns_across_runway_sets():
         body[-1] = f"{station} {times[-1]:%d%H%M}Z 24215G25KT 0600 R24/0900 FG VV002 08/07 Q1008"
         reports = list(from_iem(station, pd.DataFrame({"valid": times, "metar": body})))
         case = Case(t0, 1)
-        block, _ = metar_block(station, case, reader.select(case, station=station, risk="fog", event="v800",
-                                                            versions=reports))
+        inputs = reader.select(case, station=station, risk="fog", event="v800", versions=reports)
+        block, _ = metar_block(station, case, inputs, _state(reports, case, station))
         assert list(block) == list(features.METAR_COLUMNS)
         assert np.isfinite(block[f"crosswind_kt_{ends}"])
         assert ends == 4 or np.isnan(block[f"crosswind_kt_{ends + 1}"])
@@ -462,7 +468,6 @@ def test_iem_without_prefix_and_awc_with_type_take_the_same_report_at_one_time()
     a, b = _emit(history, t0, archive, {}, []), _emit(realtime, t0, live, {}, [])
     _same(a.features, b.features)
     assert a.features["g"] == 35 and a.features["d1h_g"] == 32 and a.features["wind_events_6h"] == 1
-    assert len(label_versions(live)) == len(times) + 1  # the labels still see both
 
 
 def _block(raws):
@@ -472,9 +477,7 @@ def _block(raws):
     reports = _hist(times, [f"{SITE} {t:%d%H%M}Z {r}" for t, r in zip(times, raws.values())])
     case = Case("2024-06-12 06:20Z", 1)
     inputs = history.select(case, station=SITE, risk="wind", event="aip_lebl_dia", versions=reports)
-    block, usable = metar_block(SITE, case, inputs)
-    assert (metar_features(SITE, case, inputs) is None) == (not any(usable.values()))
-    return block, usable
+    return metar_block(SITE, case, inputs, _state(reports, case))
 
 
 def test_a_nil_report_alone_gives_no_case():
@@ -527,3 +530,62 @@ def test_metar_is_read_in_batches_and_gives_the_same_table(tmp_path):
     expected = pa.Table.from_pandas(whole, schema=script.SCHEMA, preserve_index=False)
     assert pq.read_table(tmp_path / "x.parquet").equals(expected.replace_schema_metadata(None), check_metadata=False)
     assert whole["y_v800_k1"].sum() > 0 and len(asked) == 3 and max(asked) < 40 < len(times)
+
+
+def _both_sources(rows):
+    """The same reports as IEM rows (no prefix, row order) and as AWC (type, receipt in that order).
+    ``rows``: (HH:MM, type, groups after the time, minutes to receipt)."""
+    times = pd.DatetimeIndex([f"2024-06-12 {hhmm}Z" for hhmm, *_ in rows])
+    raws = [f"{SITE} {t:%d%H%M}Z {row[2]}" for t, row in zip(times, rows)]
+    live = from_awc(
+        [{"icaoId": SITE, "obsTime": int(t.timestamp()), "rawOb": f"{row[1]} {raw}", "metarType": row[1],
+          "receiptTime": (t + pd.Timedelta(minutes=row[3])).isoformat()} for t, raw, row in zip(times, raws, rows)],
+        times.max() + pd.Timedelta(hours=1),
+    )
+    return _hist(times, raws), list(live)
+
+
+CALM, EVENT = "27003KT 9999 12/07 Q1010", "34028G35KT 9999 12/07 Q1010"
+
+
+@pytest.mark.parametrize(("rows", "state"), [
+    # the event of 04:00 is outside [04:12, 06:12]: only the aggregates still see it
+    ([("04:00", "METAR", EVENT, 3), ("06:00", "METAR", CALM, 3)], 0),
+    # two versions of one time: the last one, in the features as in P
+    ([("05:30", "METAR", CALM, 3), ("06:00", "METAR", CALM, 3), ("06:00", "SPECI", EVENT, 5)], 1),
+    ([("05:30", "METAR", CALM, 3), ("06:00", "METAR", EVENT, 3), ("06:00", "SPECI", CALM, 5)], 0),
+])
+def test_the_wind_state_feature_is_the_state_of_p(rows, state):
+    t0 = utc("2024-06-12 06:20Z")
+    cutoff = t0 - pd.Timedelta(minutes=8)
+    history, realtime = _readers()
+    for reader, reports in zip((history, realtime), _both_sources(rows)):
+        out = _emit(reader, t0, reports, {}, [])
+        p = refs.metar_state(SITE, reports, [cutoff], LAT["lat_metar"], live=reader.live).iloc[0]
+        assert out.features["wind_event_last_two"] == p["wind"] == state
+        assert out.usable == {"wind": bool(p["wind_usable"]), "fog": bool(p["v800_usable"])}
+        table = _script("phase8_features").build_site(
+            SITE, pd.DatetimeIndex([t0]), reports, _daily_rows(), reader, ELEVATION, None)
+        assert table["wind_event_last_two"].iloc[0] == state
+    if rows[0][0] == "04:00":
+        assert out.features["wind_events_6h"] == 1
+        assert out.features["hours_since_wind_event"] == pytest.approx(2.2)
+
+
+@pytest.mark.parametrize(("rows", "count", "label"), [
+    # one instant with a METAR and a SPECI: one report, below the minimum of two
+    ([("06:30", "METAR", CALM, 3), ("06:30", "SPECI", "27003KT 0400 FG 12/12 Q1010", 5)], 1, np.nan),
+    # a second instant reaches it; the last version of 06:30 decides, whatever its type
+    ([("06:30", "METAR", CALM, 3), ("06:30", "SPECI", "27003KT 0400 FG 12/12 Q1010", 5),
+      ("07:00", "METAR", CALM, 3)], 2, 1),
+    ([("06:30", "SPECI", "27003KT 0400 FG 12/12 Q1010", 3), ("06:30", "METAR", CALM, 5),
+      ("07:00", "METAR", CALM, 3)], 2, 0),
+])
+def test_labels_count_one_report_per_instant_in_the_archive_and_live(rows, count, label):
+    archive, live = _both_sources(rows)
+    out = [window_labels(SITE, report_events(SITE, reports), [utc("2024-06-12 07:20Z")]).iloc[0]
+           for reports in (archive, live)]
+    for got in out:
+        assert got["v800_reports"] == got["wind_reports"] == count
+        np.testing.assert_equal(got["v800"], label)
+    pd.testing.assert_series_equal(*out)

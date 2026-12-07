@@ -71,24 +71,16 @@ def from_awc(rows: Iterable[dict], captured_at: pd.Timestamp) -> Iterable[Report
 
 
 def label_versions(reports: Iterable[Report]) -> list[Report]:
-    """Latest version for each observation, with corrections taking precedence.
+    """Latest version of each (station, observation time), whatever its METAR/SPECI type; a COR takes precedence
+    (protocol 2.5: IEM keeps no type, so both sources group the same way).
 
     Order live versions by receipt, then capture. Preserve input order for ties
     and for the archive, which has no version timestamps.
     """
-    exact: dict[tuple, Report] = {}
-    for report in reports:
-        if report.key not in exact:
-            exact[report.key] = report
-
     earliest = pd.Timestamp.min.tz_localize("UTC")
-    chosen: dict[tuple, Report] = {}
-    ordered = sorted(
-        exact.values(), key=lambda r: (r.is_correction, r.received_at or earliest, r.first_seen_at or earliest),
-    )
-    for report in ordered:
-        chosen[report.observation] = report
-    return sorted(chosen.values(), key=lambda r: r.observation)
+    ordered = sorted(reports, key=lambda r: (r.is_correction, r.received_at or earliest, r.first_seen_at or earliest))
+    chosen = {(report.station, report.observed_at): report for report in ordered}
+    return [chosen[key] for key in sorted(chosen)]
 
 
 def parse(texts: Iterable[str]) -> pd.DataFrame:

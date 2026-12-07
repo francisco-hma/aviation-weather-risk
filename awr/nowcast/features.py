@@ -5,13 +5,12 @@ emission (airport, t0) gives one row.  What depends on the lead (solar elevation
 one column per lead.
 
 Conventions fixed here (†):
-* local solar hour is the apparent solar time (longitude and equation of time) at t0; the day of year is the
-  UTC date of t0 without leap day (as in the references);
-* solar position by the NOAA / Spencer series, geometric elevation without refraction, at the airport
-  reference point;
-* METAR is read per hazard (protocol 2.1, E8-3): the wind columns use only the reports with a decodable
-  direction (or VRB) and speed, the others only those with a decodable prevailing visibility.  A hazard without
-  such a report in the 2 h before ``t_cut`` has its columns absent and no case;
+* local solar hour is the apparent solar time (``awr.nowcast.solar``) at t0; the day of year is the UTC date
+  of t0 without leap day (as in the references);
+* METAR is read per hazard (protocol 2.1, E8-3).  Which hazard has a case and the wind state
+  (``wind_event_last_two``) come from ``refs.metar_state``, the function of P; the wind columns use only the
+  reports with a value of the event indicator, the others only those with a decodable prevailing visibility.
+  The 6 h look-back serves only the changes and aggregates;
 * METAR "changes over h hours": last usable report minus the last one at least h hours older, within 6 h;
 * crosswind and tailwind columns follow the order of the bearings of the effective event; an airport with
   fewer than four leaves the rest absent;
@@ -34,12 +33,12 @@ from awr.nowcast.asof import AsofReader, DailyRun, Inputs, MetarVersion, Satelli
 from awr.nowcast.daily import interpolate_logit
 from awr.nowcast.labels import wind_event, wind_quantities
 from awr.nowcast.metar_text import Report, decode
-from awr.nowcast.refs import airport_point, noleap_doy
+from awr.nowcast.refs import metar_state
+from awr.nowcast.solar import airport_point, noleap_doy, solar_position
 from awr.nowcast.tramo import Case, utc
 from awr.runways import wind_components
 
 LOOKBACK = pd.Timedelta(hours=6)
-_RECENT = pd.Timedelta(hours=2)
 LEADS = tuple(range(1, 7))
 RISKS = ("wind", "fog")
 MAX_ENDS = 4  # LEMD and GCLP / LEBB have four bearings
@@ -69,7 +68,7 @@ SATELLITE_COLUMNS = (
 STATIC_COLUMNS = ("elevation_m",)  # the other static feature, the airport, is the key column ``icao``
 FEATURE_COLUMNS = (*METAR_COLUMNS, *CALENDAR_COLUMNS, *DAILY_COLUMNS, *SATELLITE_COLUMNS, *STATIC_COLUMNS)
 
-_VALUES = (*CONTINUOUS, *FLAGS, "wind_event", "vis_m", "wind_usable", "fog_usable")
+_VALUES = (*CONTINUOUS, *FLAGS, "wind_event", "vis_m")
 
 
 class SatelliteSource(Protocol):
@@ -109,8 +108,6 @@ def _report_matrix(station: str, reports: Sequence[Report]) -> np.ndarray:
     data["gust_missing"] = data["gust"].isna()
     data["variable_wind"] = data["vrb"]
     data["rvr_present"] = data["rvr_n"] > 0
-    data["wind_usable"] = (data["drct"].notna() | data["is_vrb"]) & data["sknt"].notna()
-    data["fog_usable"] = data["vis_m"].notna()
     return np.column_stack([data[name].to_numpy(dtype=float, na_value=np.nan) for name in _VALUES])
 
 
@@ -127,12 +124,12 @@ class ReportValues:
 
 
 def metar_block(
-    station: str, case: Case, inputs: Inputs, *, values: ReportValues | None = None,
+    station: str, case: Case, inputs: Inputs, state: Mapping, *, values: ReportValues | None = None,
 ) -> tuple[dict[str, float], dict[str, bool]]:
     """``(METAR block shared by the six leads, usability per hazard at t_cut)``.
 
-    Usability is decided on the decoded report, so a NIL or garbled one neither opens a case nor hides the last
-    good one.
+    ``state`` is the row of ``refs.metar_state`` of this ``t_cut``: it says which hazard has a case and gives the
+    wind state, so features and P cannot differ.
     """
     reports = tuple(r for r in inputs.metar if case.cutoff - LOOKBACK <= r.observed_at <= case.cutoff)
     matrix = _report_matrix(station, reports) if values is None else values.take(reports)
@@ -141,13 +138,12 @@ def metar_block(
     hour = pd.Timedelta(hours=1).value
 
     result = dict.fromkeys(METAR_COLUMNS, np.nan)
-    usable = {}
+    usable = {"wind": bool(state["wind_usable"]), "fog": bool(state["v800_usable"])}
     for risk in RISKS:
-        rows = column[f"{risk}_usable"] == 1
-        times = observed[rows]
-        usable[risk] = bool(times.size) and times[-1] >= (case.cutoff - _RECENT).value
         if not usable[risk]:
             continue
+        rows = np.isfinite(column["wind_event" if risk == "wind" else "vis_m"])
+        times = observed[rows]
         own = {name: values_of[rows] for name, values_of in column.items()}
         for name in (*_CONTINUOUS_OF[risk], *_FLAGS_OF[risk]):
             result[name] = float(own[name][-1])
@@ -159,35 +155,14 @@ def metar_block(
         if risk == "wind":
             event = own["wind_event"]
             result["last_wind_event"] = float(event[-1])
-            result["wind_event_last_two"] = float(np.fmax.reduce(event[-2:]))
-            result["wind_events_6h"] = float(np.nansum(event))
+            result["wind_event_last_two"] = float(state["wind"])
+            result["wind_events_6h"] = float(event.sum())
             since, condition = "hours_since_wind_event", event == 1
         else:
             since, condition = "hours_since_vis_below_1000", own["vis_m"] < 1000
         if condition.any():
             result[since] = float((case.cutoff.value - times[condition][-1]) / hour)
     return result, usable
-
-
-def metar_features(station: str, case: Case, inputs: Inputs) -> dict[str, float] | None:
-    """The METAR block, or None when neither hazard has a usable report."""
-    block, usable = metar_block(station, case, inputs)
-    return block if any(usable.values()) else None
-
-
-def solar_position(lat: float, lon: float, times: pd.DatetimeIndex) -> tuple[np.ndarray, np.ndarray]:
-    """``(apparent solar hour, geometric solar elevation in degrees)`` at UTC ``times``."""
-    utc_hour = np.asarray(times.hour + times.minute / 60 + times.second / 3600, float)
-    gamma = 2 * np.pi / np.where(times.is_leap_year, 366, 365) * (times.day_of_year - 1 + (utc_hour - 12) / 24)
-    gamma = np.asarray(gamma, float)
-    equation = 229.18 * (0.000075 + 0.001868 * np.cos(gamma) - 0.032077 * np.sin(gamma)
-                         - 0.014615 * np.cos(2 * gamma) - 0.040849 * np.sin(2 * gamma))  # minutes
-    declination = (0.006918 - 0.399912 * np.cos(gamma) + 0.070257 * np.sin(gamma) - 0.006758 * np.cos(2 * gamma)
-                   + 0.000907 * np.sin(2 * gamma) - 0.002697 * np.cos(3 * gamma) + 0.00148 * np.sin(3 * gamma))
-    solar_hour = (utc_hour + lon / 15 + equation / 60) % 24
-    phi, angle = np.radians(lat), np.radians(15 * (solar_hour - 12))
-    sine = np.sin(phi) * np.sin(declination) + np.cos(phi) * np.cos(declination) * np.cos(angle)
-    return solar_hour, np.degrees(np.arcsin(np.clip(sine, -1, 1)))
 
 
 def calendar_features(station: str, t0: pd.Timestamp) -> dict[str, float]:
@@ -241,19 +216,23 @@ CERTIFICATE_COLUMNS = ("metar_obs_max", "metar_receipt_max", "sat_slot_end", "da
 def emission_features(
     station: str, t0: pd.Timestamp, reader: AsofReader, *, versions: Iterable[MetarVersion],
     daily: Mapping[str, DailyRun | None], elevation_m: float, satellite: SatelliteSource | None,
-    values: ReportValues | None = None,
+    values: ReportValues | None = None, state: Mapping | None = None,
 ) -> Emission:
     """All the features of one emission.
 
     ``versions`` are METAR versions of any time (a caller may drop those older than :data:`LOOKBACK`);
     ``daily`` gives per risk the pass the caller has for this emission (the reader rejects any other one);
-    ``satellite=None`` is the branch without satellite.
+    ``satellite=None`` is the branch without satellite.  ``values`` and ``state`` (the row of
+    ``refs.metar_state`` of this ``t_cut``, with the same ``live``) only save recomputing over a long archive.
     """
     first = Case(t0, 1)
+    versions = tuple(versions)
+    if state is None:
+        state = metar_state(station, versions, [first.cutoff], reader.lat_metar, live=reader.live).iloc[0]
     pairs = () if satellite is None else tuple(satellite.pairs(station, reader.slot_ends(first)))
     event = {"wind": wind_event(station).event_id, "fog": "v800"}
     inputs = reader.select(first, station=station, risk="wind", event=event["wind"], versions=versions, pairs=pairs)
-    metar, usable = metar_block(station, first, inputs, values=values)
+    metar, usable = metar_block(station, first, inputs, state, values=values)
 
     certificate = dict.fromkeys(CERTIFICATE_COLUMNS)
     certificate.update(
