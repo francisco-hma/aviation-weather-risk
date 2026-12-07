@@ -15,7 +15,8 @@ authority of phase 8 is now **Sectigo** (`http://timestamp.sectigo.com`). DigiCe
 
 - Wherever the sealed protocol, A1 or the plan name freetsa.org, or say "both" or "two" time-stamping authorities, the
   two are DigiCert and Sectigo: the stamps of emissions, their retries and deadlines and the daily index (section
-  15.2), the rehearsal and day 0 (section 15.3), and the two stamps of section 19.
+  15.2), the rehearsal and day 0 (section 15.3), and the two stamps of section 19. The author authorised Sectigo in
+  writing on 2026-12-07, after G1 and on the same terms (it receives hashes only); the G1 record is not rewritten.
 - Nothing else changes: how many stamps each object needs, when, and what counts as confirmatory stay as written. As
   in A1.2, the pre-registration and A1 remain valid with their DigiCert stamp. Instead of the late freetsa stamp
   announced there, a Sectigo stamp of each is added, recorded as late with its own genTime; its absence blocks
@@ -23,11 +24,32 @@ authority of phase 8 is now **Sectigo** (`http://timestamp.sectigo.com`). DigiCe
 - No freetsa stamp is requested for phase 8 from now on. The receipts of earlier phases are not touched.
 - **Chain.** A Sectigo response is accepted only if it verifies against the trust anchor "USERTrust RSA Certification
   Authority" through the intermediates "Sectigo Public Time Stamping CA R41" and "Sectigo Public Time Stamping Root
-  R46". The two chain files are kept in `tsa/` of the receipts repository and their SHA-256 in
-  `results/phase8/receipts_config.json`.
-- **Stated limitation:** verifying these responses needs OpenSSL 3. The LibreSSL 3.3 shipped with macOS rejects
-  their signing-certificate attribute.
+  R46". The seal of this amendment adds the two chain files to `tsa/` of the receipts repository
+  (`sectigo-cacert.pem`, `sectigo-chain.pem`); their SHA-256 are in the A2 manifest and, before the rehearsal, in
+  `results/phase8/receipts_config.json`. On 2026-12-07 a response of Sectigo over the pre-registration manifest
+  verified against these two files with OpenSSL 3.6.2; it is the late stamp sealed with this amendment.
+- **Stated limitation:** LibreSSL 3.3.6, shipped with macOS 14.2, rejects that same response (signing-certificate
+  attribute); verification uses OpenSSL 3.
+
+## A2.2 Verifying stamps later
+
+This holds for both authorities. Every certificate of the two pinned chains is valid until at least November 2031,
+after the opening of the window. Any verification repeated after a certificate of the chain has expired sets the
+verification time to the response's `genTime`. Revocation (CRL, OCSP) is not checked, as before. If an authority
+changes its signer or chain, the new files are added under new names, with their SHA-256 in a dated annex pushed to the
+receipts repository; the old ones are never removed, and a stamp is valid if it verifies against any pinned chain of
+its authority that was recorded no later than the daily index that lists it.
+
+## A2.3 A daily index with one authority down
+
+Completes section 15.2 without relaxing it. The bytes of an index are fixed once it is built. A missing stamp is
+requested again over the same bytes every 10 minutes for 6 hours and then every hour, without limit. The index is
+committed and pushed only with both stamps. Until then no new index is built (the cut has not advanced), and the files
+written meanwhile stay pending; the first index after recovery lists them. The time of each emission still comes from
+its own `genTime`, never from the index. At the opening, a file listed in no verified index is not sealed evidence, as
+written. Replacing an authority that does not come back needs a further dated amendment.
 
 **How this amendment is sealed.** In the receipts repository, `amendments/A2/manifest.json` holds the SHA-256 of this
-file, of the pre-registration manifest and of the A1 manifest. Its stamps are `stamps/digicert/amendment_A2.tsr` and
-`stamps/sectigo/amendment_A2.tsr`, both pushed before the rehearsal starts. A fit keeps requiring what A1.2 says.
+file, of the pre-registration manifest, of the A1 manifest and of the two Sectigo chain files. Its stamps are
+`stamps/digicert/amendment_A2.tsr` and `stamps/sectigo/amendment_A2.tsr`, both verified and pushed before the
+rehearsal starts; G3 requires both to verify. A fit keeps requiring what A1.2 says.
