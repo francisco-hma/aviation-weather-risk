@@ -55,7 +55,7 @@ def tree_hash(root: Path) -> dict:
 # =========================================================================== the synthetic day
 def test_every_site_file_of_the_synthetic_day_validates(day):
     files = fac.site_files(day)
-    assert set(sch.kind_of(k) for k in files) == set(sch.KINDS)
+    assert set(sch.kind_of(k) for k in files) == set(sch.KINDS) - {"nowcast"}  # phase 8, not a file of the day
     for key, obj in files.items():
         sch.validate(sch.kind_of(key), obj, key)
 
