@@ -2,21 +2,35 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 
 import pandas as pd
 import pyarrow as pa
 from scipy.special import logit
 
+from awr import crosswind_spain
 from awr.config import DATA_DIR
-from awr.custody import NEW_AIRPORTS, PHASE7_AIRPORTS, PROSPECTIVE_ONLY, TEST_END, TEST_START, sha256_file
-from awr.nowcast.asof import DailyBracket
-from awr.nowcast.custody import ALLOWLIST, TEST_PREDICTIONS, DailySources
+from awr.custody import (
+    NEW_AIRPORTS,
+    PHASE7_AIRPORTS,
+    PROSPECTIVE_ONLY,
+    TEST_END,
+    TEST_START,
+    CustodyError,
+    sha256_file,
+)
+from awr.nowcast.asof import DAILY_DELAY, DailyBracket
+from awr.nowcast.custody import ALLOWLIST, RESULTS, TEST_PREDICTIONS, DailySources
+from awr.nowcast.fog_a0 import OUTPUT as FOG_A0_OUTPUT
 from awr.nowcast.labels import wind_event
+from awr.nowcast.live_daily import WIND_LEADS
 from awr.nowcast.tramo import utc
 
 DAILY_START = pd.Timestamp("2020-10-15", tz="UTC")
 PROB_FLOOR = 1 / 164
+# Published files that git ignores (test_predictions.parquet) exist only in the main tree.
+PUBLISHED_REPO = Path.home() / "portfolio/aviation-weather-risk"
 FRAME_COLUMNS = {"wind": ["icao", "init_time", "valid_time", "lead_h"], "fog": ["icao", "run", "night"]}
 PRED_COLUMNS = ["rid", "year", "p"]
 
@@ -115,3 +129,82 @@ def published_test(risk: str, sources: DailySources | None = None) -> pd.DataFra
             cut = series_data["init_time"]
         inputs.append(_with_provenance(series_data, path, sources.repo, risk, series, cut))
     return pd.concat(inputs, ignore_index=True)
+
+
+def fog_a0_dev(data_dir: Path = DATA_DIR, record: Path = RESULTS / "g0/fog_a0.json") -> pd.DataFrame:
+    """The causal A0 fog of ``scripts/phase8_fog_a0.py``, checked against the digest it recorded."""
+    path = data_dir / FOG_A0_OUTPUT
+    if sha256_file(path) != json.loads(record.read_text())["output_sha256"]:
+        raise CustodyError(f"{FOG_A0_OUTPUT}: does not match the SHA-256 recorded when it was built")
+    data = pd.read_parquet(path, columns=["icao", "init_time", "valid_time", "p", "fit_cut"])
+    if (data["fit_cut"] > data["init_time"] + DAILY_DELAY).any():
+        raise ValueError("a fog A0 fit uses labels after its emission")
+    return _with_provenance(data, path, data_dir, "fog", "A0", data["fit_cut"])
+
+
+def _absence_reason(site: str, risk: str, series: str, year: int) -> str:
+    """Why a cell of the table is empty or incomplete by construction ('' when nothing is expected to lack)."""
+    if risk == "fog" and site == "LEZL":
+        return "LEZL niebla: descriptivo y no se sella en vivo; no se construye serie"
+    if series == "B" and year < 2022:
+        return "sin predicciones de origen rodante antes de 2022"
+    if series == "B" and site in PROSPECTIVE_ONLY:
+        if year >= 2025:
+            return "E-6 dejo solo agregados: no hay predicciones por caso de B"
+        if risk == "fog":
+            return "N7 vio sus etiquetas (el marco de ajuste incluye LEMD y LEMG)"
+        return "V5 no se ajusto con LEMD ni LEMG: no hay predicciones de origen rodante suyas"
+    if series == "A0" and risk == "fog":
+        if year < 2022:
+            return "no hay pliegue causal antes de 2022-07"
+        if year == 2022:
+            return "ausente hasta 2022-06: no hay pliegue causal"
+        if year >= 2025 and site in PROSPECTIVE_ONLY:
+            return "no estan en test_predictions y las fases 1 y 2 no publican niebla"
+    if risk == "wind" and year == 2024:
+        return "falta la racha de IFS del 2024-04-01 al 2024-11-12"
+    return ""
+
+
+def _scheduled_cases(site: str, risk: str, year: int) -> pd.DataFrame:
+    first = max(pd.Timestamp(f"{year}-01-01", tz="UTC"), DAILY_START)
+    last = min(pd.Timestamp(f"{year}-12-31", tz="UTC"), TEST_END - pd.Timedelta(days=1))
+    runs = pd.date_range(first, last, freq="D")
+    if risk == "fog":
+        return pd.DataFrame({"init_time": runs})
+    cases = pd.MultiIndex.from_product([runs, list(WIND_LEADS)], names=["init_time", "lead_h"]).to_frame(index=False)
+    valid = cases["init_time"] + pd.to_timedelta(cases["lead_h"], unit="h")
+    return cases[crosswind_spain.in_local_window(valid.to_numpy(), wind_event(site))]
+
+
+def _span(values: pd.Series) -> str:
+    low, high = (f"{pd.Timestamp(t):%Y-%m-%d}" for t in (values.min(), values.max()))
+    return low if low == high else f"{low}..{high}"
+
+
+def coverage_table(data: pd.DataFrame) -> pd.DataFrame:
+    """Every airport, risk, series and year: present probabilities over the cases a daily pass schedules."""
+    cells = {key: group for key, group in data.groupby(["icao", "risk", "series", data["init_time"].dt.year])}
+    rows = []
+    for site in PHASE7_AIRPORTS:
+        for risk in ("wind", "fog"):
+            for series in ("A0", "B"):
+                for year in range(DAILY_START.year, TEST_END.year + 1):
+                    cases = _scheduled_cases(site, risk, year)
+                    group = cells.get((site, risk, series, year))
+                    present, source, digest, cut = 0, "ausente", "", ""
+                    if group is not None:
+                        keys = list(cases.columns)
+                        found = cases.merge(group[[*keys, "p"]], on=keys, how="left", validate="one_to_one")
+                        present = int(found["p"].count())
+                    if present:
+                        source, digest = (";".join(sorted(group[c].unique())) for c in ("source", "source_sha256"))
+                        cut = _span(group["fit_cut"])
+                    reason = _absence_reason(site, risk, series, year)
+                    rows.append({
+                        "aeropuerto": site, "riesgo": risk, "evento": _event_name(risk, site), "serie": series,
+                        "periodo": str(year), "fuente": source, "corte_ajuste": cut, "hash": digest,
+                        "casos": len(cases), "presentes": present, "cobertura": round(present / len(cases), 4),
+                        "motivo": reason,
+                    })
+    return pd.DataFrame(rows)
