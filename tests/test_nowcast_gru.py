@@ -54,9 +54,21 @@ def _write(folder, t0, sites=PHASE7_AIRPORTS):
     return out
 
 
+SHORT = _days("2022-06-01", "2023-06-01", "2024-06-01")
+
+
+@pytest.fixture(scope="module", autouse=True)
+def short_calendar():
+    """The synthetic tables hold six days, not the half hours of 2012-2024."""
+    patch = pytest.MonkeyPatch()
+    patch.setattr(gru_data, "calendar", lambda: SHORT)
+    yield
+    patch.undo()
+
+
 @pytest.fixture(scope="module")
-def tables(tmp_path_factory):
-    return _write(tmp_path_factory.mktemp("gru_base"), _days("2022-06-01", "2023-06-01", "2024-06-01"))
+def tables(tmp_path_factory, short_calendar):
+    return _write(tmp_path_factory.mktemp("gru_base"), SHORT)
 
 
 @pytest.fixture(scope="module")
@@ -414,6 +426,12 @@ def test_secondaries_and_refit_take_configuration_and_epochs_from_the_imported_u
         assert gru.run_kernel(root / "upload", root / stage, None, todo, dataset_sha256=extra["dataset_sha256"],
                               log=lambda m: None) == 0
         mac.import_stage(stage, todo, sources, [root / stage], tables, out, extra)
+    # a unit of another exported dataset is not taken by the later stages
+    for stage in ("secondary", "refit"):
+        with pytest.raises(SystemExit, match="another dataset_sha256"):
+            mac.plan(stage, out, extra | {"dataset_sha256": "0" * 64}, True, nstar)
+    with pytest.raises(SystemExit, match="another dataset_sha256"):
+        mac.combine("ladder", out, True, None, extra | {"dataset_sha256": "0" * 64})
     cut = ladder.read_unit(out / "secondary/v1500_fog_d")
     refit = ladder.read_unit(out / "refit/v1500_fog_d")
     assert refit["epochs"] == cut["epochs"] and "predictions.parquet" not in refit["files"]
@@ -428,7 +446,7 @@ def test_the_session_refuses_an_upload_with_anything_of_2025(ladder_run, tmp_pat
     path = tmp_path / "upload/LEMD.parquet"
     frame = pd.read_parquet(path)
     frame.loc[len(frame) - 1, "t0"] = pd.Timestamp("2025-01-01 00:20", tz="UTC")
-    frame.to_parquet(path, index=False)
+    gru_data.write_parquet(frame, path)
     manifest = json.loads((tmp_path / "upload/manifest.json").read_text())
     manifest["files"]["LEMD.parquet"] = sha256_file(path)
     gru_data.write_manifest(tmp_path / "upload", manifest)
@@ -493,10 +511,10 @@ def test_the_speed_measure_uses_random_tensors_only():
 
 # --------------------------------------------------------------------------- identity of a resumed session
 def _changed_dataset(root, tmp_path, tables):
-    """The same declared provenance over other parquets: the rows of one airport in another order."""
+    """The same declared provenance over other parquets: one feature of one airport changed."""
     shutil.copytree(root / "upload", tmp_path / "upload2")
     path = tmp_path / "upload2/LEMD.parquet"
-    pd.read_parquet(path).iloc[::-1].to_parquet(path, index=False)
+    gru_data.write_parquet(pd.read_parquet(path).assign(s=0.0), path)
     manifest = json.loads((tmp_path / "upload2/manifest.json").read_text())
     manifest["files"]["LEMD.parquet"] = sha256_file(path)
     gru_data.write_manifest(tmp_path / "upload2", manifest)
@@ -619,3 +637,49 @@ def test_predictions_wait_for_the_next_session_when_only_the_reserve_is_left(lad
     record = {}
     assert not gru.run_job(todo[1], {}, tmp_path / "j", tmp_path / "c", record, end=clock.now + 3000,
                            clock={"publish": 2000.0}, log=log.append)
+
+
+@pytest.mark.parametrize("foreign", ["another_kernel", "extra_file", "extra_folder", "other_script", "a_link", "a_file"])
+def test_the_generator_replaces_only_its_own_kernels(tmp_path, monkeypatch, foreign):
+    todo = gru.jobs("ladder", True)
+    out = tmp_path / "ladder"
+
+    def write():
+        return build.write_kernels(out, "someone", "ladder", todo, dataset_sha256="d" * 64)
+
+    write()
+    write()  # its own earlier output is replaced
+    if foreign == "another_kernel":
+        meta = out / "part1/kernel-metadata.json"
+        meta.write_text(json.dumps(json.loads(meta.read_text()) | {"title": "mine", "id": "someone/mine"}))
+    elif foreign == "extra_file":
+        (out / "part2/notes.txt").write_text("keep")
+    elif foreign == "extra_folder":
+        (out / "other").mkdir()
+    elif foreign == "other_script":
+        (out / "part3/awr-gru-ladder-3.py").write_text("print('mine')\n")
+    elif foreign == "a_link":
+        shutil.move(out, tmp_path / "elsewhere")
+        out.symlink_to(tmp_path / "elsewhere")
+    else:
+        shutil.rmtree(out)
+        out.write_text("keep")
+    root = out if out.is_dir() else tmp_path
+    before = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
+    with pytest.raises(SystemExit, match="not replaced"):
+        write()
+    assert {p: p.read_bytes() for p in root.rglob("*") if p.is_file()} == before
+
+
+def test_a_generation_that_fails_leaves_the_earlier_kernels(tmp_path, monkeypatch):
+    out = tmp_path / "speed"
+    first = build.write_kernels(out, "someone", "speed", [], speed=True)[0]
+    before = (first / "awr-gru-speed.py").read_bytes()
+
+    def dies(*args, **kwargs):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(build.json, "dumps", dies)
+    with pytest.raises(KeyboardInterrupt):
+        build.write_kernels(out, "someone", "speed", [], speed=True)
+    assert (first / "awr-gru-speed.py").read_bytes() == before and [p.name for p in tmp_path.iterdir()] == ["speed"]

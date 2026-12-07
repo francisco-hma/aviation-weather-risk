@@ -5,6 +5,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 
 from awr.custody import PHASE7_AIRPORTS
@@ -25,10 +27,18 @@ sealed_world = _script("tests/test_nowcast_refs.py", "sealed_world_gru")
 T0 = pd.DatetimeIndex(["2012-01-01 00:20Z", "2024-12-31 17:50Z", "2024-12-31 23:20Z"]).as_unit("ns")
 
 
+@pytest.fixture(autouse=True)
+def short_calendar(monkeypatch):
+    """The synthetic tables hold three emissions, not the half hours of 2012-2024."""
+    monkeypatch.setattr(gru_data, "calendar", lambda: T0)
+
+
 def _table(site, t0=T0):
     columns = {"icao": site, "t0": t0}
     for name in build.mac.base_table.TABLE_COLUMNS[2:]:
-        if name.startswith(("has_metar", "tramo")) or name.endswith(("_source", "_sha256", "_fit_cut")):
+        if name.startswith("has_metar"):
+            columns[name] = True
+        elif name.startswith("tramo") or name.endswith(("_source", "_sha256", "_fit_cut")):
             columns[name] = "x"
         elif name.startswith("cert_"):
             columns[name] = t0
@@ -103,13 +113,13 @@ def test_the_check_before_uploading_catches_a_tampered_folder(tmp_path, damage):
     elif damage == "extra_column":
         frame.assign(cert_metar_obs_max=frame["t0"]).to_parquet(up / "LEMD.parquet", index=False)
     elif damage == "changed":
-        frame.assign(s=1.0).to_parquet(up / "LEMD.parquet", index=False)
+        gru_data.write_parquet(frame.assign(s=1.0), up / "LEMD.parquet")
     elif damage == "a0_of_2025":
         frame.loc[2, "a0_fog_logit_k1"] = 0.3
-        frame.to_parquet(up / "LEMD.parquet", index=False)
+        gru_data.write_parquet(frame, up / "LEMD.parquet")
     else:
         frame.loc[2, "t0"] = pd.Timestamp("2025-01-01 00:20Z")
-        frame.to_parquet(up / "LEMD.parquet", index=False)
+        gru_data.write_parquet(frame, up / "LEMD.parquet")
     if damage in ("extra_column", "a0_of_2025", "row_of_2025"):  # even with the manifest rewritten to match
         manifest = json.loads((up / "manifest.json").read_text())
         manifest["files"]["LEMD.parquet"] = gru_data.sha256_file(up / "LEMD.parquet")
@@ -126,9 +136,15 @@ def _build(tmp_path, monkeypatch, stamped=True):
     monkeypatch.setattr(build.mac.ladder, "check_tables", lambda t, t0s: None)
     if not stamped:
         (repo / "stamps/digicert/preregistration.tsr").unlink()
-    build.main(["--table-dir", str(tmp_path / "base"), "--upload-dir", str(tmp_path / "up"), "--protocol", str(protocol),
-                "--receipts-config", str(config), "--g0-annex", str(annex)],
-               verify=verify, amendment=protocol.parent / "nowcast_protocol_amendment_01.md", canonical=(protocol, config))
+    def run(*extra):
+        build.main([*extra, "--table-dir", str(tmp_path / "base"), "--upload-dir", str(tmp_path / "up"),
+                    "--out", str(tmp_path / "units"), "--kernel-dir", str(tmp_path / "kernels"),
+                    "--protocol", str(protocol), "--receipts-config", str(config), "--g0-annex", str(annex)],
+                   verify=verify, amendment=protocol.parent / "nowcast_protocol_amendment_01.md",
+                   canonical=(protocol, config))
+
+    run()
+    return run
 
 
 def test_building_the_upload_needs_the_guard_of_a_fit(tmp_path, monkeypatch):
@@ -221,9 +237,78 @@ def test_an_earlier_export_is_replaced_only_when_the_new_one_is_whole(tmp_path):
     assert sorted(p.name for p in tmp_path.iterdir()) == ["bad", "base", "up"]
 
 
-def test_the_kernels_of_the_command_line_are_pinned_to_the_exported_dataset(tmp_path, monkeypatch):
-    _build(tmp_path, monkeypatch)
-    build.main(["--kernels", "--stage", "ladder", "--upload-dir", str(tmp_path / "up"),
-                "--kernel-dir", str(tmp_path / "kernels")])
-    script = (tmp_path / "kernels/ladder/part1/awr-gru-ladder-1.py").read_text()
-    assert gru_data.identity(tmp_path / "up")["dataset_sha256"] in script
+def test_the_kernels_of_the_command_line_take_only_the_export_of_the_verified_table(tmp_path, monkeypatch):
+    run = _build(tmp_path, monkeypatch)
+    accepted = gru_data.identity(tmp_path / "up")["dataset_sha256"]
+    run("--check")
+    run("--kernels", "--stage", "ladder")
+    assert accepted in (tmp_path / "kernels/ladder/part1/awr-gru-ladder-1.py").read_text()
+    # the folder is changed and its manifest rewritten to match: still not the accepted export
+    frame = pd.read_parquet(tmp_path / "up/LEMD.parquet").assign(s=2.0)
+    gru_data.write_parquet(frame, tmp_path / "up/LEMD.parquet")
+    manifest = json.loads((tmp_path / "up/manifest.json").read_text())
+    manifest["files"]["LEMD.parquet"] = gru_data.sha256_file(tmp_path / "up/LEMD.parquet")
+    gru_data.write_manifest(tmp_path / "up", manifest)
+    gru_data.check_export(tmp_path / "up")
+    with pytest.raises(SystemExit, match="not the export accepted"):
+        run("--check")
+    run("--kernels", "--stage", "ladder")  # the kernels stay pinned to the accepted one, whatever the folder holds
+    assert accepted in (tmp_path / "kernels/ladder/part1/awr-gru-ladder-1.py").read_text()
+    (tmp_path / "units/gru_dataset.json").unlink()
+    for mode in (["--check"], ["--kernels", "--stage", "ladder"]):
+        with pytest.raises(SystemExit, match="no accepted dataset"):
+            run(*mode)
+
+
+@pytest.mark.parametrize("damage", ["footer", "schema_metadata", "field_metadata", "float32", "large_string",
+                                    "pandas_writer"])
+def test_a_parquet_carries_nothing_but_its_typed_data(tmp_path, damage):
+    up = tmp_path / "up"
+    gru_data.export(_tables(tmp_path / "base"), up, RECORD)
+    path = up / "LEMD.parquet"
+    table = pq.read_table(path)
+    secret = {b"note": b"2025-01-02 00:20 y_wind=1"}
+    if damage == "footer":
+        with pq.ParquetWriter(path, table.schema) as writer:
+            writer.write_table(table)
+            writer.add_key_value_metadata({"note": "2025-01-02 00:20 y_wind=1"})
+    elif damage == "pandas_writer":
+        table.to_pandas().to_parquet(path, index=False)
+    else:
+        if damage == "schema_metadata":
+            table = table.replace_schema_metadata(secret)
+        elif damage == "field_metadata":
+            table = table.cast(table.schema.set(5, table.schema.field(5).with_metadata(secret)))
+        else:
+            name, kind = ("s", pa.float32()) if damage == "float32" else ("icao", pa.large_string())
+            at = table.schema.get_field_index(name)
+            table = table.set_column(at, name, table[name].cast(kind))
+        pq.write_table(table, path)
+    manifest = json.loads((up / "manifest.json").read_text())
+    manifest["files"]["LEMD.parquet"] = gru_data.sha256_file(path)
+    gru_data.write_manifest(up, manifest)
+    with pytest.raises(ValueError, match="metadata|types"):
+        gru_data.check_export(up)
+
+
+@pytest.mark.parametrize("damage", ["gap", "twice", "order"])
+def test_every_airport_holds_the_whole_calendar_once(tmp_path, damage):
+    up = tmp_path / "up"
+    gru_data.export(_tables(tmp_path / "base"), up, RECORD)
+    frame = pd.read_parquet(up / "LEBL.parquet")
+    broken = {"gap": frame.iloc[[0, 2]], "twice": frame.iloc[[0, 1, 1, 2]], "order": frame.iloc[[1, 0, 2]]}[damage]
+    with pytest.raises(ValueError, match="calendar"):
+        gru_data.export(_tables(tmp_path / "bad", LEBL=_table("LEBL").iloc[list(broken.index)]), tmp_path / "no", RECORD)
+    gru_data.write_parquet(broken, up / "LEBL.parquet")
+    manifest = json.loads((up / "manifest.json").read_text())
+    manifest["files"]["LEBL.parquet"] = gru_data.sha256_file(up / "LEBL.parquet")
+    gru_data.write_manifest(up, manifest)
+    with pytest.raises(ValueError, match="calendar"):
+        gru_data.check_export(up)
+
+
+def test_the_calendar_is_every_half_hour_of_2012_to_2024(monkeypatch):
+    monkeypatch.undo()
+    every = gru_data.calendar()
+    assert len(every) == 227_952 and str(every[0]) == "2012-01-01 00:20:00+00:00"
+    assert str(every[-1]) == "2024-12-31 23:50:00+00:00"

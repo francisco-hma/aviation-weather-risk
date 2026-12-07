@@ -7,6 +7,7 @@ whether the network may read that daily value as an input of its other leads is 
 """
 from __future__ import annotations
 
+import base64
 import json
 import re
 import shutil
@@ -34,6 +35,48 @@ SCHEMA = "awr-phase8-gru-upload-v1"
 RECORD_KEYS = ("protocol_sha256", "lat_metar_min", "satellite_branch", "base_table_sha256")
 DATASET = "awr-gru-dev"
 _SHA256 = re.compile(r"[0-9a-f]{64}")
+_CREATED_BY = re.compile(r"parquet-cpp-arrow version [0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}(-SNAPSHOT)?")
+
+
+def _type(name: str) -> pa.DataType:
+    if name.startswith("has_metar_"):
+        return pa.bool_()
+    if name == "icao" or name.startswith("tramo"):
+        return pa.string()
+    return pa.timestamp("ns", tz="UTC") if name == "t0" else pa.float64()
+
+
+TYPED = pa.schema([(name, _type(name)) for name in COLUMNS])  # and no metadata of any kind
+
+
+def calendar() -> pd.DatetimeIndex:
+    """The issue times every airport holds: each half hour of 2012-2024."""
+    return pd.date_range(TRAIN_START + pd.Timedelta(minutes=20), TEST_START, freq="30min", inclusive="left").as_unit("ns")
+
+
+def write_parquet(frame: pd.DataFrame, path: Path) -> None:
+    table = pa.Table.from_pandas(frame, schema=TYPED, preserve_index=False).replace_schema_metadata(None)
+    pq.write_table(table, path, compression="zstd")
+
+
+def _check_layout(path: Path) -> None:
+    """Types, and nothing in the file besides the data: its footer is uploaded too."""
+    schema, footer = pq.read_schema(path), pq.read_metadata(path)
+    if schema.names != list(COLUMNS):
+        raise ValueError(f"{path.name}: other columns than those of the upload")
+    if schema.types != TYPED.types:
+        raise ValueError(f"{path.name}: other types than those of the upload")
+    if schema.metadata or any(field.metadata for field in schema):
+        raise ValueError(f"{path.name}: metadata of the file or of a field")
+    stored = footer.metadata or {}
+    if set(stored) != {b"ARROW:schema"} or len(base64.b64decode(stored[b"ARROW:schema"])) > TYPED.serialize().size + 8:
+        raise ValueError(f"{path.name}: metadata in the footer")
+    if not _CREATED_BY.fullmatch(footer.created_by):
+        raise ValueError(f"{path.name}: metadata in the writer name")
+    for group in range(footer.num_row_groups):
+        for column in range(footer.num_columns):
+            if getattr(footer.row_group(group).column(column), "metadata", None):
+                raise ValueError(f"{path.name}: metadata of a column chunk")
 
 
 def _canonical(content: Mapping) -> str:
@@ -119,6 +162,9 @@ def _check_rows_and_labels(site: str, frame: pd.DataFrame) -> None:
     for name in LABELS:
         if frame.loc[_beyond(frame, int(name.rsplit("_k", 1)[1])), name].notna().any():
             raise ValueError(f"{site}: {name} holds a label of 2025 or later")
+    got, every = pd.DatetimeIndex(frame["t0"]).as_unit("ns"), calendar()
+    if len(got) != len(every) or not np.array_equal(got.asi8, every.asi8):
+        raise ValueError(f"{site}: not the whole calendar, once each and in order (a fit would lose emissions)")
 
 
 def _daily_beyond(frame: pd.DataFrame):
@@ -150,8 +196,7 @@ def export(tables: Mapping[str, Path], out: Path, record: Mapping,
             for rows, logit, missing in _daily_beyond(frame):
                 frame.loc[rows, logit] = np.nan
                 frame.loc[rows, missing] = 1.0
-            pq.write_table(pa.Table.from_pandas(frame, preserve_index=False), staging / f"{site}.parquet",
-                           compression="zstd")
+            write_parquet(frame, staging / f"{site}.parquet")
         write_manifest(staging, {**record, "schema": SCHEMA,
                                  "files": {name: sha256_file(staging / name) for name in FILES}})
         if user is not None:
@@ -191,8 +236,7 @@ def check_export(folder: Path) -> dict:
         path = folder / f"{site}.parquet"
         if sha256_file(path) != manifest["files"][path.name]:
             raise ValueError(f"{path.name}: differs from the SHA-256 of its manifest")
-        if tuple(pq.read_schema(path).names) != COLUMNS:
-            raise ValueError(f"{path.name}: other columns than those of the upload")
+        _check_layout(path)
         frame = pq.read_table(path, columns=checked).to_pandas()
         _check_rows_and_labels(site, frame)
         for rows, logit, missing in _daily_beyond(frame):

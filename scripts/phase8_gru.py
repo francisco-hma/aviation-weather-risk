@@ -10,6 +10,7 @@ fit (``phase8_refs.check_fit``) and of the base table before anything is read or
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
@@ -25,20 +26,30 @@ import phase8_features as base_table  # noqa: E402
 import phase8_ladder as ladder_cli  # noqa: E402
 import phase8_refs as seal  # noqa: E402
 
-from awr.config import DATA_DIR  # noqa: E402
 from awr.custody import PHASE7_AIRPORTS, sha256_file  # noqa: E402
 from awr.nowcast import ensemble, gru, gru_data, ladder  # noqa: E402
 
-UPLOAD = DATA_DIR / "phase8/dev/gru_upload"
+PIN = "gru_dataset.json"  # beside the units: the fingerprint of the export made from the verified base table
 
 
-def dataset_identity(upload: Path, extra: Mapping) -> dict:
-    """The exported dataset, checked, and built from the same inputs as ``extra``."""
-    manifest = gru_data.check_export(upload)
-    for key in ensemble.INPUTS:
-        if manifest[key] != extra[key]:
-            raise SystemExit(f"{upload}: exported from another {key}")
-    return gru_data.identity(upload)
+def pin_dataset(out: Path, upload: Path, extra: Mapping) -> None:
+    """Accept ``upload``, just exported from the verified base table: the only dataset the stages of (d) take."""
+    out.mkdir(parents=True, exist_ok=True)
+    partial = out / f".{PIN}.partial"
+    partial.write_text(json.dumps({**{k: extra[k] for k in ensemble.INPUTS}, **gru_data.identity(upload)},
+                                  indent=2, sort_keys=True) + "\n")
+    partial.replace(out / PIN)
+
+
+def accepted_dataset(out: Path, extra: Mapping | None = None) -> dict:
+    """The pinned fingerprint, if its inputs are those of ``extra``."""
+    if not (out / PIN).is_file():
+        raise SystemExit(f"no accepted dataset in {out}: export it with kaggle/gru/build.py")
+    pinned = json.loads((out / PIN).read_text())
+    for key in ensemble.INPUTS if extra is not None else ():
+        if pinned[key] != extra[key]:
+            raise SystemExit(f"the accepted dataset was exported from another {key}")
+    return {key: pinned[key] for key in ("dataset_sha256", "dataset_files")}
 
 
 def guard(args, verify=None, amendment=None, canonical=None) -> tuple[dict, dict, bool]:
@@ -61,7 +72,7 @@ def _read_unit(unit: Path, extra: Mapping) -> dict:
         record = ladder.read_unit(unit)
     except ValueError as error:
         raise SystemExit(str(error)) from error
-    for key in (*ensemble.INPUTS, "code_sha256"):
+    for key in (*ensemble.INPUTS, "code_sha256", "dataset_sha256"):
         if record[key] != extra[key]:
             raise SystemExit(f"{unit.parent.name}/{unit.name} was fitted with another {key}")
     return record
@@ -230,7 +241,7 @@ def combine(stage: str, out: Path, satellite: bool, nstar: Mapping[str, str] | N
         units = {r: out / stage / f"{v.name}_{v.hazard}_{r}" for r in ensemble.COMPONENTS}
         for unit in units.values():
             record = ladder.read_unit(unit)
-            for key in ensemble.INPUTS:
+            for key in (*ensemble.INPUTS, *(("dataset_sha256",) if unit.name.endswith("_d") else ())):
                 if record[key] != extra[key]:
                     raise SystemExit(f"{unit.name} was fitted with another {key}")
         ensemble.publish_e(units, out / stage / f"{v.name}_{v.hazard}_e")
@@ -244,7 +255,6 @@ def add_guard_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--receipts-repo", type=Path, default=None)
     parser.add_argument("--protocol", type=Path, default=seal.PROTOCOL)
     parser.add_argument("--g0-annex", type=Path, default=seal.G0_ANNEX)
-    parser.add_argument("--upload-dir", type=Path, default=UPLOAD, help="the exported dataset")
 
 
 def main(argv: Sequence[str] | None = None, verify: Callable | None = None, amendment: Path | None = None,
@@ -263,10 +273,10 @@ def main(argv: Sequence[str] | None = None, verify: Callable | None = None, amen
     if args.combine and args.stage == "refit":
         parser.error("(e) has no refit of its own: it is the mean of the refits of (b), (c) and (d)")
     tables, extra, satellite = guard(args, verify, amendment, canonical)
+    extra |= accepted_dataset(args.out, extra)
     if args.combine:
         combine(args.stage, args.out, satellite, args.nstar, extra)
         return
-    extra |= dataset_identity(args.upload_dir, extra)
     todo, sources = plan(args.stage, args.out, extra, satellite, args.nstar)
     import_stage(args.stage, todo, sources, args.folders, tables, args.out, extra)
 
