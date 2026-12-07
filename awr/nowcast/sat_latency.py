@@ -1,7 +1,7 @@
-"""Live latency logger of MSG CLM and CTH (phase-8 plan, T3 and §2.5: «LAT_SAT = max(20 min; measured p99)»).
+"""Live latency logger of MSG CLM and CTH (phase-8 plan, T3).  LAT_SAT is fixed at 20 min by amendment A1.1: what is
+measured here is reported in the G0 annex and changes no value.
 
-One run per minute.  A slot (every 15 min: all four quarters, because which quarter the §2.5 rule picks depends on the
-LAT_SAT being measured) is looked for from 12 min after its nominal time; after the 10-minute window a missing one is
+One run per minute.  A slot (every 15 min, all four quarters) is looked for from 12 min after its nominal time; after the 10-minute window a missing one is
 asked again every 10 minutes and closed as ``not_seen`` by a search made more than 3 h after it.
 
 The report gives every slot that was asked for a lower and an upper bound of its latency: OBSERVED (a poll missed it
@@ -10,8 +10,7 @@ bound, CENSORED (missed, then seen without a bracket), UNAVAILABLE (not there wh
 product) and UNRESOLVED (missed and never asked again).  A slot we did not ask for in its window because of our own gap
 (asleep, offline, failed run) is lost data: counted and published, never a latency.  Only a slot nothing is known
 about is left out: one still being looked for already counts, with no upper bound.  The catalogue publication times
-never stand in for an observation.  LAT_SAT is freezable only with 7 covered days and the same rounded value from the
-p99 of the lower bounds and from the p99 of the upper ones; otherwise «insuficiente, no congelable».
+never stand in for an observation.
 
 Files under ``$AWR_DATA_DIR/phase8/latency/sat/``:
 
@@ -54,14 +53,12 @@ PAIR_EVERY = 7
 MAX_PAIRS = 120
 FRESH = timedelta(minutes=20)
 MIN_FREE_BYTES = 2 * 1024**3
-DEFAULT_LAT_MIN = 20
-MIN_DAYS = 7
+LAT_SAT_MIN = 20  # amendment A1.1; the same value as asof.LAT_SAT
 PAIRS_TARGET = 48
 LIVE_LIMIT_S = 90  # plan 9.3: p95 of download and features
 WATCHDOG_S = 300
 DAY_MIN_FRACTION = 0.5  # (†) a day counts towards the 7 when at least half of its 96 slots were determined
 HOLE = timedelta(minutes=20)  # an awake logger asks at least every 15 minutes
-NOT_FREEZABLE = "insuficiente, no congelable"
 
 
 class Watchdog(Exception):
@@ -292,10 +289,6 @@ def _stats(xs: list[float]) -> dict:
             "p99": round(_pct(xs, 0.99), 2), "max": round(max(xs), 2)}
 
 
-def lat_rule(p99_min: float) -> int:
-    return max(DEFAULT_LAT_MIN, 5 * math.ceil(p99_min / 5))
-
-
 def _after_scan(row: dict, field: str) -> float:
     return (parse(row[field]) - parse(row["scan_end_est"])).total_seconds() / 60
 
@@ -426,21 +419,11 @@ def report(root: Path, now: datetime | None = None) -> dict:
             per_day[f"{slot:%Y-%m-%d}"] = per_day.get(f"{slot:%Y-%m-%d}", 0) + 1
     days = sum(n >= DAY_MIN_FRACTION * 96 for n in per_day.values())
     pairs = list(got["bounds"].values())
-    low = lat_rule(_pct([b[0] for b in pairs], 0.99)) if pairs else None
-    p99_high = _pct([b[1] for b in pairs], 0.99) if pairs else math.inf
-    high = lat_rule(p99_high) if math.isfinite(p99_high) else None
-    reasons = []
-    if days < MIN_DAYS:
-        reasons.append(f"{days} de {MIN_DAYS} días con al menos el {DAY_MIN_FRACTION:.0%} de sus slots determinados")
-    if not pairs:
-        reasons.append("ninguna latencia observada")
-    elif high is None:
-        reasons.append(f"el p99 alto cae en slots sin cota superior (p99 bajo da {low} min)")
-    elif low != high:
-        reasons.append(f"el p99 bajo da {low} min y el alto {high} min")
+    low = round(_pct([b[0] for b in pairs], 0.99), 2) if pairs else None
+    high = _pct([b[1] for b in pairs], 0.99) if pairs else math.inf
     return {
         "schema": SCHEMA, "started_at": iso(started),
-        "coverage": {"days_required": MIN_DAYS, "day_min_fraction": DAY_MIN_FRACTION, "days_counted": days,
+        "coverage": {"day_min_fraction": DAY_MIN_FRACTION, "days_counted": days,
                      "determined_slots_per_day": dict(sorted(per_day.items()))},
         "pairs": {"observed": kinds.count("observed"), "present_at_first_poll": kinds.count("first_poll"),
                   "censored": kinds.count("censored"), "unavailable": kinds.count("unavailable"),
@@ -457,8 +440,41 @@ def report(root: Path, now: datetime | None = None) -> dict:
         "holes": _holes(runs, now),
         "downloads": download_report(root, now),
         "runs_ok": sum(r["status"] == "ok" for r in runs),
-        "lat_sat_rule_low_min": low, "lat_sat_rule_high_min": high,
-        "lat_sat_rule_min": low if low == high else None,
-        "lat_sat_status": "congelable" if not reasons else NOT_FREEZABLE,
-        "lat_sat_reasons": reasons,
+        "pair_latency_p99_min": {"lower_bounds": low,
+                                 "upper_bounds": round(high, 2) if math.isfinite(high) else None},
+        "lat_sat_min": LAT_SAT_MIN,
     }
+
+
+def annex_counts(root: Path, cut: datetime) -> dict:
+    """The satellite counts of the G0 annex (amendment A1.1), from what was logged up to ``cut``.
+
+    ``due``: every 15 min slot of the logger, from the first one still open when it started to the last one whose scan
+    end + LAT_SAT is at or before ``cut``.  ``on_time``: both products seen within LAT_SAT of the scan end; ``late``:
+    one was asked for after that and was not there; ``undetermined``: the rest (not polled, or not yet resolved).
+    """
+    counts = dict.fromkeys(("on_time", "late", "undetermined"), 0)
+    days: set[str] = set()
+    started = _started_at(root)
+    if started is not None and started <= cut:
+        rows = {(r["slot"], r["product"]): r for r in slot_rows(root)}
+        try:
+            misses = json.loads((root / "state.json").read_text()).get("misses", {})
+        except (FileNotFoundError, json.JSONDecodeError):
+            misses = {}
+        slot = floor_slot(started - POLL_TO - timedelta(microseconds=1)) + SLOT
+        while scan_end(slot) + timedelta(minutes=LAT_SAT_MIN) <= cut:
+            limit = scan_end(slot) + timedelta(minutes=LAT_SAT_MIN)
+            seen, missed = [], []
+            for product in PRODUCTS:
+                row = rows.get((iso(slot), product), {})
+                first = row.get("first_seen")
+                seen.append(row.get("status") == "ok" and bool(first) and parse(first) <= limit)
+                asked = (row.get("prior_miss_at"), row.get("looked_until"), misses.get(f"{iso(slot)}|{product}"))
+                missed.append(any(t and limit < parse(t) <= cut for t in asked))
+            kind = "on_time" if all(seen) else "late" if any(missed) else "undetermined"
+            counts[kind] += 1
+            if kind != "undetermined":
+                days.add(f"{slot:%Y-%m-%d}")
+            slot += SLOT
+    return {"days": len(days), "due": sum(counts.values()), **counts}

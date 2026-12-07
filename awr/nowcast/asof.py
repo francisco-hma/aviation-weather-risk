@@ -11,6 +11,9 @@ import pandas as pd
 from awr.nowcast.tramo import Case, utc
 
 DAILY_DELAY = pd.Timedelta(hours=8)
+# Fixed by amendment A1.1: no measurement changes them.  The descriptive stress (protocol 4.6) doubles both.
+LAT_METAR = pd.Timedelta(minutes=10)
+LAT_SAT = pd.Timedelta(minutes=20)
 # The trends d30 / d60 compare the expected slot with the slots 30 and 60 min before it (protocol 4.4, E8-3).
 SAT_LAGS = (pd.Timedelta(minutes=30), pd.Timedelta(minutes=60))
 
@@ -129,10 +132,13 @@ class Inputs:
 class AsofReader:
     def __init__(
         self, *, lat_metar: pd.Timedelta, lat_sat: pd.Timedelta, live: bool, daily_delay: pd.Timedelta = DAILY_DELAY,
-        slot_calendar: SlotCalendar | None = None,
+        slot_calendar: SlotCalendar | None = None, stress: bool = False,
     ):
-        if pd.isna(lat_metar) or pd.isna(lat_sat) or lat_metar < pd.Timedelta(minutes=10) or lat_sat < pd.Timedelta(minutes=20):
-            raise ValueError("latency below the phase 8 floor")
+        factor = 2 if stress else 1
+        if (lat_metar, lat_sat) != (factor * LAT_METAR, factor * LAT_SAT):
+            raise ValueError("phase 8 latencies are fixed at 10 and 20 min (A1.1), doubled only with stress=True")
+        if stress and live:
+            raise ValueError("the latency stress is a check on the archive, never live")
         if daily_delay not in (DAILY_DELAY, pd.Timedelta(hours=12)):
             raise ValueError("daily delay must be 8 hours, or 12 for the sensitivity")
         self.lat_metar = lat_metar
