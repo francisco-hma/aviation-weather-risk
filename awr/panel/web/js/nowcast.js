@@ -88,7 +88,10 @@
     };
   }
 
-  const nowcast = (AWR.nowcast = { freshness, line, stopAt, valuesAt, segments, reloader, stamp, stampMs });
+  /** The credit of an image: the key of its text and its year, or the attribution of the data for a source without one. */
+  const credit = (image) => (image.source === 'eumetview' ? { key: 'nowcast.credit.eumetview', params: { year: image.slot_end.slice(0, 4) } } : { text: image.attribution });
+
+  const nowcast = (AWR.nowcast = { freshness, line, stopAt, valuesAt, segments, reloader, stamp, stampMs, credit });
 
   if (typeof document === 'undefined') {
     if (typeof module !== 'undefined' && module.exports) module.exports = nowcast;
@@ -292,7 +295,7 @@
     if (!p.images.length) { box.appendChild(h('p', { class: 'muted', text: t('nowcast.no_images') })); return box; }
     box.appendChild(h('div', { class: 'nc-images' }, p.images.map((i) => h('figure', {},
       h('img', { src: i.file, alt: t('nowcast.zone.' + i.zone), 'data-optional': '1' }),
-      h('figcaption', { class: 'small' }, h('b', { text: t('nowcast.zone.' + i.zone) }), ` · ${when(i.slot_end)} UTC · ${i.attribution}`)))));
+      h('figcaption', { class: 'small' }, h('b', { text: t('nowcast.zone.' + i.zone) }), ` · ${when(i.slot_end)} UTC · ${credit(i).text || t(credit(i).key, credit(i).params)}`)))));
     box.appendChild(h('p', { class: 'muted small', text: t('nowcast.label.view_only') }));
     return box;
   }

@@ -11,12 +11,14 @@ published next (``awr.nowcast.panel_data.publish_after``), also when the step fa
 failure of the publication, or one that takes more than ``PANEL_LIMIT_S``, is recorded and never raised.  An
 emission of an ``ensayo/`` branch publishes under ``<live>/panel_ensayo``; only a working copy verified on the
 production branch of the receipts configuration writes under ``--panel-root``, and anything else (a detached HEAD, an
-error of git, another branch) publishes nothing and is recorded.  A run line that cannot be written never changes the
+error of git, another branch) publishes nothing and is recorded.  Once the panel data are published, and only then, the
+view-only satellite images are asked of EUMETView and added to them (``awr.nowcast.sat_image``): at most
+``IMAGES_LIMIT_S``, and a failure is recorded and never raised.  A run line that cannot be written never changes the
 outcome of the run.  The latencies are those of amendment A1.1 (any other value is
 refused); ``--sat-anchor`` is the scan end of one satellite slot (without it there is no satellite).
 
 Every run adds one line to ``<live>/runs.jsonl`` (seconds from start to the end of ``--after`` and of the
-publication, its ``panel`` status or ``panel_error``, peak RSS, swap and free disk): the budgets of protocol 15.1, measured in the rehearsal.
+publication, its ``panel`` status or ``panel_error``, ``images`` and ``images_error`` (not in the seconds), peak RSS, swap and free disk): the budgets of protocol 15.1, measured in the rehearsal.
 
 Exit code: 0 emitted, already closed or another run holds the lock; 1 the slot was lost or could not be emitted.
 """
@@ -47,6 +49,7 @@ from awr.nowcast.tramo import utc  # noqa: E402
 
 WATCHDOG_S = 900  # launchd starts no other run while one hangs; the next one records the slot
 PANEL_LIMIT_S = 60  # the publication is abandoned past this: it must not hold back the next run and its stamps
+IMAGES_LIMIT_S = 30  # the same for the satellite images, which are only to look at
 
 
 def swap_used_gb() -> float | None:
@@ -85,38 +88,62 @@ def warn(message: str) -> None:
     say(message, sys.stderr)
 
 
-def publish_panel(repo: Path, live_root: Path, panel_root: Path, config: Path | None,
-                  now: Callable[[], pd.Timestamp]) -> tuple[str | None, str | None]:
-    """``(status, error)`` of the publication of the panel data; never raises."""
+def bounded(work: Callable[[], tuple[str, str | None]], limit_s: float) -> tuple[str | None, str | None]:
+    """``(status, error)`` of ``work()``, abandoned after ``limit_s``; never raises."""
     done: list = []
 
-    def work():
+    def guarded():
         try:
-            from awr.nowcast import panel_data  # here, so that not even its import can cost a stamp
-
-            if not (repo / ".git").exists():  # git would answer for whatever working copy holds the folder
-                raise nc.ReceiptsError(f"{repo} is not a working copy: nothing is published")
-            branch = nc.branch_of(repo)  # raises on a detached HEAD
-            production = nc.Config.load(config or nc.CONFIG_PATH).branch
-            if branch.startswith("ensayo/"):
-                root = live_root / "panel_ensayo"
-            elif branch == production:
-                root = panel_root
-            else:
-                raise nc.ReceiptsError(f"branch {branch!r} is neither {production!r} nor ensayo/: nothing is published")
-            done.append((panel_data.publish_after(repo, root, now=now()).status, None))
+            done.append(work())
         except Exception as error:  # noqa: BLE001 - recorded in runs.jsonl
             done.append((None, f"{type(error).__name__}: {error}"))
 
     try:
-        worker = threading.Thread(target=work, daemon=True)  # every file is renamed whole: it can be left behind
+        worker = threading.Thread(target=guarded, daemon=True)  # every file is renamed whole: it can be left behind
         worker.start()
-        worker.join(PANEL_LIMIT_S)
-        status, error = done[0] if done else (None, f"TimeoutError: not finished in {PANEL_LIMIT_S} s")
+        worker.join(limit_s)
+        return done[0] if done else (None, f"TimeoutError: not finished in {limit_s} s")
     except Exception as failure:  # noqa: BLE001 - a thread that cannot start
-        status, error = None, f"{type(failure).__name__}: {failure}"
+        return None, f"{type(failure).__name__}: {failure}"
+
+
+def publish_panel(repo: Path, live_root: Path, panel_root: Path, config: Path | None,
+                  now: Callable[[], pd.Timestamp]) -> tuple[str | None, str | None, Path | None]:
+    """``(status, error, root written)`` of the publication of the panel data; never raises."""
+    written: list = []
+
+    def work():
+        from awr.nowcast import panel_data  # here, so that not even its import can cost a stamp
+
+        if not (repo / ".git").exists():  # git would answer for whatever working copy holds the folder
+            raise nc.ReceiptsError(f"{repo} is not a working copy: nothing is published")
+        branch = nc.branch_of(repo)  # raises on a detached HEAD
+        production = nc.Config.load(config or nc.CONFIG_PATH).branch
+        if branch.startswith("ensayo/"):
+            root = live_root / "panel_ensayo"
+        elif branch == production:
+            root = panel_root
+        else:
+            raise nc.ReceiptsError(f"branch {branch!r} is neither {production!r} nor ensayo/: nothing is published")
+        written.append(root)
+        return panel_data.publish_after(repo, root, now=now()).status, None
+
+    status, error = bounded(work, PANEL_LIMIT_S)
     if error:
         warn(f"panel publication failed: {error}")
+    return status, error, written[0] if written else None
+
+
+def publish_images(repo: Path, root: Path, now: Callable[[], pd.Timestamp]) -> tuple[str | None, str | None]:
+    """``(status, error)`` of the satellite images; never raises."""
+    def work():
+        from awr.nowcast import sat_image
+
+        return sat_image.add_images(repo, root, now=now())
+
+    status, error = bounded(work, IMAGES_LIMIT_S)
+    if error:
+        warn(f"satellite images failed: {error}")
     return status, error
 
 
@@ -161,16 +188,20 @@ def main(argv: Sequence[str] | None = None, now: Callable[[], pd.Timestamp] | No
         say(json.dumps({"status": result.status, "slot": result.slot, "cause": result.cause,
                         "records": [str(path) for path in result.records], "unacknowledged": len(result.handoff)}),
             sys.stdout)
-        panel = (None, None)
+        panel, images, seconds = (None, None, None), (None, None), None
         if after and args.panel_root:
-            panel = publish_panel(emitter.paths.repo, emitter.paths.live, args.panel_root, args.config,
-                                  now or (lambda: pd.Timestamp.now("UTC")))
+            clock = now or (lambda: pd.Timestamp.now("UTC"))
+            panel = publish_panel(emitter.paths.repo, emitter.paths.live, args.panel_root, args.config, clock)
+            seconds = time.monotonic() - started  # the budget of protocol 15.1 ends here
+            if panel[0] in ("published", "staged"):
+                images = publish_images(emitter.paths.repo, panel[2], clock)
         try:
             emitter.paths.live.mkdir(parents=True, exist_ok=True)
             satellite = getattr(used[-1], "last_satellite", None) if used else None
-            log_run(emitter.paths.live, result, time.monotonic() - started, after_ok, {
+            log_run(emitter.paths.live, result, seconds or time.monotonic() - started, after_ok, {
                 "code": live.code_sha256(), "config_sha256": nc.file_sha256(args.config or nc.CONFIG_PATH),
                 "sources": args.sources, "sat_anchor": args.sat_anchor, "panel": panel[0], "panel_error": panel[1],
+                "images": images[0], "images_error": images[1],
                 "satellite_s": getattr(satellite, "seconds", None),
                 "sat_publication_min": getattr(satellite, "publication_min", None)})
         except Exception as error:  # noqa: BLE001 - e.g. no space left: the result and any error of --after stand

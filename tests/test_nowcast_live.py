@@ -2,6 +2,7 @@
 import errno
 import hashlib
 import importlib.util
+import io
 import json
 import os
 import subprocess
@@ -15,9 +16,10 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 import pytest
+from PIL import Image
 
 from awr.custody import PHASE7_AIRPORTS
-from awr.nowcast import features, live, panel_data
+from awr.nowcast import features, live, panel_data, sat_image
 from awr.nowcast.asof import AsofReader, SatellitePair, SlotCalendar
 from awr.nowcast.live_daily import CANDIDATE, WIND_LEADS, current_run
 from awr.nowcast.tramo import utc
@@ -823,6 +825,20 @@ def working_copy(repo, branch):
     subprocess.run(["git", "-C", str(repo), "symbolic-ref", "HEAD", f"refs/heads/{branch}"], check=True)
 
 
+def no_network(url, params):
+    raise ConnectionError("no network in tests")
+
+
+def wms(calls):
+    def get(url, params):
+        calls.append(params["BBOX"])
+        out = io.BytesIO()
+        Image.new("RGB", (int(params["WIDTH"]), int(params["HEIGHT"]))).save(out, "PNG")
+        return 200, "image/png", out.getvalue()
+
+    return get
+
+
 def emission_script(tmp_path, monkeypatch, hook, branch="main"):
     spec = importlib.util.spec_from_file_location("phase8_emit", Path(__file__).parents[1] / "scripts/phase8_emit.py")
     script = importlib.util.module_from_spec(spec)
@@ -832,6 +848,7 @@ def emission_script(tmp_path, monkeypatch, hook, branch="main"):
     monkeypatch.setattr(live, "free_resources", lambda path: (8.0, 50.0))
     monkeypatch.setattr(features, "airport_elevations", lambda: dict.fromkeys(PHASE7_AIRPORTS, 10.0))
     monkeypatch.setattr(panel_data, "RESULTS", tmp_path / "results")
+    monkeypatch.setattr(sat_image, "_get", no_network)  # a test of the images gives its own
     if branch:
         working_copy(tmp_path / "repo", branch)
     argv = ["--live-root", str(tmp_path / "live"), "--repo-root", str(tmp_path / "repo"), "--artifact", "art:f",
@@ -910,6 +927,54 @@ def test_a_rehearsal_never_writes_in_the_panel(tmp_path, monkeypatch):
     assert script.main(argv, now=Clock(at(T0))) == 0
     assert not (tmp_path / "panel").exists()
     assert (tmp_path / "live/panel_ensayo/site/data/nowcast/latest.js").is_file()
+
+
+def test_after_the_panel_the_images_are_added_to_it(tmp_path, monkeypatch):
+    calls = []
+    script, argv = emission_script(tmp_path, monkeypatch, lambda result: None)
+    monkeypatch.setattr(sat_image, "_get", wms(calls))
+    assert script.main(argv, now=Clock(at(T0))) == 0
+    assert len(calls) == 2
+    assert len(list((tmp_path / "panel/site/data/nowcast/sat").glob("*.png"))) == 2
+    row = last_run(tmp_path)
+    assert (row["panel"], row["images"], row["images_error"]) == ("published", "published", None)
+
+
+@pytest.mark.parametrize("case", ["no_panel_root", "no_hook", "other_branch", "panel_failed"])
+def test_without_a_published_panel_nothing_is_asked_of_the_network(tmp_path, monkeypatch, case):
+    calls = []
+    script, argv = emission_script(tmp_path, monkeypatch, lambda result: None,
+                                   branch="prueba" if case == "other_branch" else "main")
+    monkeypatch.setattr(sat_image, "_get", wms(calls))
+    if case == "no_panel_root":
+        argv = argv[:argv.index("--panel-root")]
+    if case == "no_hook":
+        del argv[argv.index("--after"):argv.index("--after") + 2]
+    if case == "panel_failed":
+        monkeypatch.setattr(panel_data, "publish_after", lambda *a, **k: 1 / 0)
+    assert script.main(argv, now=Clock(at(T0))) == 0
+    assert calls == [] and last_run(tmp_path)["images"] is None
+
+
+@pytest.mark.parametrize("case", ["error", "hang"])
+def test_images_that_fail_or_hang_leave_the_emission_as_it_was(tmp_path, monkeypatch, case):
+    stamped = []
+    script, argv = emission_script(tmp_path, monkeypatch, lambda result: stamped.append(result.handoff))
+    release = threading.Event()
+    if case == "hang":
+        monkeypatch.setattr(script, "IMAGES_LIMIT_S", 0.2)
+        monkeypatch.setattr(sat_image, "_get", lambda url, params: release.wait(30) and no_network(url, params))
+    try:
+        started = time.monotonic()
+        assert script.main(argv, now=Clock(at(T0))) == 0
+        assert time.monotonic() - started < 20
+    finally:
+        release.set()
+    assert stamped[0] and handed(tmp_path) == "20270112T0920"
+    assert (tmp_path / "panel/site/data/nowcast/latest.js").is_file()
+    row = last_run(tmp_path)
+    assert row["after_ok"] and row["panel"] == "published" and row["images"] is None
+    assert row["images_error"].startswith("TimeoutError" if case == "hang" else "ImageError")
 
 
 def detach(repo):

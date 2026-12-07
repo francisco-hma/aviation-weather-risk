@@ -300,6 +300,7 @@
  "nowcast.no_images": "No hay imagen reciente.",
  "nowcast.zone.iberia_baleares": "Península y Baleares",
  "nowcast.zone.canarias": "Canarias",
+ "nowcast.credit.eumetview": "Contiene datos de EUMETSAT modificados ({year}): MSG SEVIRI IR 10,8 µm de EUMETView, con los aeropuertos y la hora añadidos. CC BY 4.0",
  "nowcast.inputs": "Entradas de satélite del modelo",
  "nowcast.slot": "Rasgos del barrido que acaba el {time} UTC",
  "nowcast.seal.vs_p": "frente a persistencia: {verdict}",
