@@ -3,10 +3,13 @@
     ~/.venvs/awr/bin/python scripts/phase8_sat_extract.py --validate          # crops against the classes of the pilot
     ~/.venvs/awr/bin/python scripts/phase8_sat_extract.py --set custody       # 2025-01-01 .. 2026-11-30, closed files
     ~/.venvs/awr/bin/python scripts/phase8_sat_extract.py --set dev           # 2020-10-15 .. 2024-12-31
+    ... --set custody --reopen exhausted        # ask again: exhausted, partial, absent or slot keys; never complete ones
+    ... --set custody --verify                  # blind SHA-256 of every part; a bad one is set aside and redone
+    ... --import <folder>/phase8                # bring a Kaggle output into the development side
 
-Resumable: run it again and only what is missing is done.  Ctrl-C or SIGTERM stops cleanly.  Exit code: 0 finished,
-1 some slots failed and are due again, 2 another extraction is running, 130 stopped.  It prints slot keys and states,
-never values.  Under launchd: scripts/launchd/com.francisco.awr-sat-extract.plist.
+Resumable: run it again and only what is missing is done.  Ctrl-C or SIGTERM stops cleanly.  Exit code: 0 the period
+is reconciled, 1 some slots are still due, 2 another extraction is running, 3 only exhausted slots left (reopen them),
+130 stopped.  It prints slot keys, states and error types, never values nor error messages.  Under launchd: scripts/launchd/com.francisco.awr-sat-extract.plist.
 """
 from __future__ import annotations
 
@@ -32,6 +35,7 @@ from phase8_sat_latency import site_inputs  # noqa: E402
 from awr.config import DATA_DIR  # noqa: E402
 from awr.nowcast import sat_extract as sx  # noqa: E402
 from awr.nowcast import sat_latency as sl  # noqa: E402
+from awr.nowcast.sat_pilot import exclusive  # noqa: E402
 from awr.nowcast.sat_store import Store  # noqa: E402
 
 TIMEOUT_S = 20  # as in the latency logger: an answer that has not started by then rarely comes
@@ -97,11 +101,34 @@ def main(argv: list[str] | None = None) -> int:
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--set", choices=tuple(sx.SETS))
     g.add_argument("--validate", action="store_true")
+    g.add_argument("--import", dest="source", type=Path)
+    p.add_argument("--reopen", nargs="+", metavar="WHAT")
+    p.add_argument("--verify", action="store_true")
     p.add_argument("--start", type=lambda s: sl.parse(s if "T" in s else s + "T00:00:00Z"), help="date or UTC time")
     p.add_argument("--end", type=lambda s: sl.parse(s if "T" in s else s + "T23:30:00Z"), help="a date includes it")
     a = p.parse_args(argv)
+    try:
+        return dispatch(a)
+    except Exception as e:  # noqa: BLE001 - no traceback: it could quote the token
+        log(f"failed: {sx.describe('main', e)}")
+        return 1
+
+
+def dispatch(a: argparse.Namespace) -> int:
     if a.validate:
         return validate(a.data_dir)
+    if a.source or a.reopen or a.verify:
+        with exclusive(sx.state_root(a.data_dir)) as alone:
+            if not alone:
+                log("an extraction is running: stop it first")
+                return 2
+            if a.source:
+                log(json.dumps(sx.import_checkpoint(a.source, a.data_dir, *sx.window("dev"))))
+            elif a.reopen:
+                log(f"reopened {sx.reopen(a.data_dir, a.set, a.reopen)} slots")
+            else:
+                log(f"parts set aside: {sx.verify_hashes(a.data_dir, a.set)}")
+        return 0
     stop = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stop.set())
@@ -110,8 +137,12 @@ def main(argv: list[str] | None = None) -> int:
                                     sx.output_root(a.data_dir, a.set) / ".work")
     signal.alarm(STALL_S)
     log(f"{sl.iso(datetime.now(UTC))} {a.set}: start")
-    return sx.run(a.set, a.data_dir, list(coords), work, lister=lister, start=a.start, end=a.end, stop=stop, log=log,
+    code = sx.run(a.set, a.data_dir, list(coords), work, lister=lister, start=a.start, end=a.end, stop=stop, log=log,
                   beat=lambda: signal.alarm(STALL_S))
+    if code == 3:  # launchd would start it again at once; there is nothing to do until someone reopens the slots
+        signal.alarm(0)
+        stop.wait(3600)
+    return code
 
 
 if __name__ == "__main__":

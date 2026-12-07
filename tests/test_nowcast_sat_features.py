@@ -37,12 +37,20 @@ def test_fractions_and_minimum_by_hand():
     assert out["cth_min_r1"] == 1599.0  # segment 101 does not touch the 3x3 window
 
 
-def test_cth_min_takes_every_segment_touching_the_window():
+def test_cth_min_looks_at_the_segments_of_the_cloudy_pixels():
     # Airport pixel (300, 300): first of segment 100, so the 3x3 window also touches segments 99.
     rc = np.array([[300, 300]], np.int32)
-    out = one(slot_record(cloud=[(0, 0)], cth=[(0, 0, 3000.0), (-1, -1, 900.0), (1, 1, 100.0)], rc=rc))
+    heights = [(0, 0, 3000.0), (-1, -1, 900.0), (1, 1, 100.0)]
+    out = one(slot_record(cloud=[(0, 0), (-1, -1)], cth=heights, rc=rc))
     assert out["cth_min_r1"] == 900.0
-    assert out["low_frac_r1"] == 0  # the only cloudy pixel is in the 3000 m segment
+    only_centre = one(slot_record(cloud=[(0, 0)], cth=heights, rc=rc))
+    assert only_centre["cth_min_r1"] == 3000.0  # 900 is over a segment that is clear in the CLM
+    assert only_centre["low_frac_r1"] == 0
+
+
+def test_a_height_over_a_clear_window_gives_no_minimum():
+    out = one(slot_record(cth=[(0, 0, 900.0)]))
+    assert out["cloud_frac_r1"] == 0 and np.isnan(out["cth_min_r1"])
 
 
 def test_no_cloud_and_cloud_without_height():

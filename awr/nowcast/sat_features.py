@@ -2,8 +2,8 @@
 
 ``r1`` is the 3x3 window of CLM pixels round the airport pixel and ``r3`` the 7x7 one.  Fractions are over all the
 pixels of the window.  CTH stays on its native segments of 3x3 pixels: a pixel is low when it is cloudy and its segment
-has height - elevation < 1000 m; ``cth_min_r1`` is the lowest height of the segments with cloud (with a CTH value) that
-touch the 3x3 window, NaN without any.  A missing slot or half a pair gives NaN everywhere and ``sat_missing`` = 1.
+has height - elevation < 1000 m; ``cth_min_r1`` is the lowest height of the segments that hold a cloudy CLM pixel of the
+3x3 window, NaN without any.  A missing slot or half a pair gives NaN everywhere and ``sat_missing`` = 1.
 A trend is the value minus that of the slot exactly 30 or 60 min earlier, NaN if that slot is missing.
 
 Not to be run on real data before G0.
@@ -42,7 +42,8 @@ def _site(clm: np.ndarray, cth: np.ndarray, pixel: np.ndarray, elevation: float)
         low = np.nan_to_num(heights - elevation, nan=np.inf) < LOW_M
         out[f"cloud_frac_{label}"] = float(np.mean(cloudy))
         out[f"low_frac_{label}"] = float(np.mean(cloudy & low))
-    near = cth[np.ix_(np.unique(rows[square(1)]), np.unique(cols[square(1)]))]
+    cloudy = clm[square(1), square(1)] == CLM_CLOUD
+    near = cth[np.ix_(rows[square(1)], cols[square(1)])][cloudy]  # the segment of every cloudy pixel of the window
     out["cth_min_r1"] = float(np.min(near[np.isfinite(near)])) if np.isfinite(near).any() else float("nan")
     return out
 

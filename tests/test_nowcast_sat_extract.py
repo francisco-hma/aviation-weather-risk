@@ -1,13 +1,18 @@
 """Bulk extraction of MSG CLM/CTH crops (phase 8, T6b): resume, custody, lock, guards.  No network, no ecCodes."""
+import hashlib
 import json
+import logging
 import stat
 import threading
 from datetime import UTC, datetime
 
 import numpy as np
+import pandas as pd
 import pytest
+import requests
 
 from awr.nowcast import sat_extract as sx
+from awr.nowcast import sat_store, satellite
 
 SITES = ["LEMD", "LEBL"]
 START, END = datetime(2025, 3, 31, 22, 0, tzinfo=UTC), datetime(2025, 4, 1, 1, 30, tzinfo=UTC)  # 8 slots, 2 months
@@ -36,6 +41,11 @@ def extract(tmp_path, set_name="custody", work=ok_work, start=START, end=END, **
 
 def parts(tmp_path, set_name="custody"):
     return sorted(sx.output_root(tmp_path, set_name).glob("*/part-*.npz"))
+
+
+def pid(product, slot="20250101000000", platform="MSG3"):
+    kind = {"CLM": "MSGCLMK", "CTH": "MSGCLTH"}[product]
+    return f"{platform}-SEVI-{kind}-0100-0100-{slot}.000000000Z-NA"
 
 
 def index_rows(tmp_path, set_name="custody"):
@@ -74,16 +84,21 @@ def test_custody_parts_are_closed_and_the_index_holds_only_keys_and_state(tmp_pa
     assert sx.output_root(tmp_path, "custody") == tmp_path / "phase8" / "custody" / "sat"
     assert "custody" not in sx.index_root(tmp_path, "custody").relative_to(tmp_path / "phase8").parts[0]
     rows = index_rows(tmp_path)
-    assert len(rows) == 8 and all(set(r) == {"slot", "status"} for r in rows)
+    assert len(rows) == 8 and all(set(r) == {"slot", "status", "part"} for r in rows)
+    manifest = sx.manifest_entries(tmp_path, "custody")
+    assert sorted(s for e in manifest.values() for s in e["slots"]) == sorted(r["slot"] for r in rows)
+    assert all(set(e) == {"part", "sha256", "size", "slots"} for e in manifest.values())
     assert not (sx.output_root(tmp_path, "custody") / ".work").exists()
     unlock(closed)
-    assert sorted(sx.read_parts(sx.output_root(tmp_path, "custody"))) == [sx.iso(t) for t in sx.slots(START, END)]
+    assert sorted(sx.read_parts(tmp_path, "custody")) == [sx.iso(t) for t in sx.slots(START, END)]
+    assert all(hashlib.sha256((sx.output_root(tmp_path, "custody") / n).read_bytes()).hexdigest() == e["sha256"]
+               for n, e in manifest.items())
 
 
 def test_development_parts_stay_readable(tmp_path):
     start, end = datetime(2024, 1, 1, tzinfo=UTC), datetime(2024, 1, 1, 1, tzinfo=UTC)
     assert extract(tmp_path, "dev", start=start, end=end) == 0
-    saved = sx.read_parts(sx.output_root(tmp_path, "dev"))
+    saved = sx.read_parts(tmp_path, "dev")
     assert len(saved) == 3 and saved[sx.iso(start)]["clm"].shape == (2, 15, 15)
     assert saved[sx.iso(start)]["airports"] == SITES
 
@@ -111,8 +126,8 @@ def test_records_not_yet_saved_are_not_marked_done(tmp_path, monkeypatch):
         raise OSError("disk gone")
 
     monkeypatch.setattr(sx, "write_part", boom)
-    with pytest.raises(OSError):
-        extract(tmp_path)
+    messages = []
+    assert extract(tmp_path, log=messages.append) == 1 and "type=OSError" in messages[-1]
     assert not [r for r in index_rows(tmp_path) if r["status"] == "ok"]
 
 
@@ -135,9 +150,16 @@ def test_failed_slots_are_retried_and_leave_a_nonzero_exit_until_given_up(tmp_pa
             return {"slot": slot, "status": "failed", "hard": True, "cause": "ValueError: bad file"}
         return ok_work(slot, ids)
 
-    codes = [extract(tmp_path, work=work) for _ in range(3)]
-    assert codes == [1, 1, 0]  # 2 passes a run, given up at the sixth hard failure
+    messages = []
+    codes = [extract(tmp_path, work=work, log=messages.append) for _ in range(4)]
+    assert codes == [1, 1, 3, 3]  # 2 passes a run; exhausted at the sixth hard failure is never success
     assert sum(r["slot"] == sx.iso(START) for r in index_rows(tmp_path)) == sx.MAX_HARD
+    assert "exhausted 1" in messages[-1] and "complete 7" in messages[-1]
+
+    asked = []
+    assert sx.reopen(tmp_path, "custody", ["exhausted", sx.iso(END)]) == 1  # a complete key is left alone
+    assert extract(tmp_path, work=lambda s, i: asked.append(s) or ok_work(s, i)) == 0
+    assert asked == [sx.iso(START)]
 
 
 def test_network_failures_do_not_use_up_the_hard_limit(tmp_path):
@@ -175,18 +197,25 @@ def test_nothing_is_submitted_while_disk_or_ram_is_short(tmp_path, low):
 def test_throttling_drops_to_one_flow_for_good(tmp_path):
     def work(slot, ids):
         if slot == sx.iso(START):
-            return {"slot": slot, "status": "failed", "hard": False, "throttled": True, "cause": "429"}
+            return {"slot": slot, "status": "failed", "hard": False, "throttled": True, "retry_after": 5000,
+                    "cause": "429"}
         return ok_work(slot, ids)
 
-    messages = []
-    extract(tmp_path, work=work, log=messages.append)
+    messages, waits = [], []
+    extract(tmp_path, work=work, log=messages.append, sleep=waits.append)
     assert sx.flows_allowed(tmp_path) == 1 and any("1 flujo" in m for m in messages)
+    assert waits and max(waits) == sx.MAX_WAIT_S
 
 
 def test_the_log_carries_no_values(tmp_path):
     messages = []
     extract(tmp_path, work=lambda s, i: {"slot": s, "status": "ok", "record": record(s, 4321)}, log=messages.append)
     assert messages and not any("4321" in m for m in messages)
+
+
+def crops(paths, slot):
+    return {"clm": np.zeros((2, 15, 15), np.uint8), "cth": np.zeros((2, 7, 7), np.float32),
+            "pixel_rc": np.zeros((2, 2), np.int32), "products": {p: {"platform": "MSG3"} for p in paths}}
 
 
 def test_process_slot_marks_what_is_missing_and_what_failed(tmp_path):
@@ -197,65 +226,226 @@ def test_process_slot_marks_what_is_missing_and_what_failed(tmp_path):
         dest.write_bytes(b"x")
         return {"ingested": "2025-01-01T00:15:00Z"}
 
-    def decode(paths):
-        return {"clm": np.zeros((2, 15, 15), np.uint8), "cth": np.zeros((2, 7, 7), np.float32),
-                "pixel_rc": np.zeros((2, 2), np.int32), "products": {p: {} for p in paths}}
-
     slot = "2025-01-01T00:00:00Z"
-    kw = {"fetch": fetch, "decode": decode, "workdir": tmp_path, "sleep": lambda s: None}
+    ids = {"CLM": pid("CLM"), "CTH": pid("CTH")}
+    kw = {"fetch": fetch, "decode": crops, "workdir": tmp_path, "sleep": lambda s: None}
     assert sx.process_slot(slot, {}, **kw)["status"] == "absent" and not calls
-    partial = sx.process_slot(slot, {"CLM": "a"}, **kw)
+    partial = sx.process_slot(slot, {"CLM": ids["CLM"]}, **kw)
     assert partial["status"] == "partial" and partial["record"]["meta"]["present"] == ["CLM"]
-    meta = sx.process_slot(slot, {"CLM": "a", "CTH": "b"}, **kw)["record"]["meta"]
-    assert meta["scan_end_est"] == "2025-01-01T00:12:30Z"
-    assert meta["products"]["CTH"]["id"] == "b" and meta["products"]["CTH"]["ingested"]
+    meta = sx.process_slot(slot, ids, **kw)["record"]["meta"]
+    assert meta["scan_end_est"] == "2025-01-01T00:12:30Z" and meta["catalogued"] == meta["present"] == ["CLM", "CTH"]
+    assert meta["products"]["CTH"]["id"] == ids["CTH"] and meta["products"]["CTH"]["ingested"]
     assert not list(tmp_path.iterdir())  # every download is deleted
 
-    def broken(paths):
+    def broken(paths, slot):
         raise ValueError("unexpected grid")
 
-    out = sx.process_slot(slot, {"CLM": "a", "CTH": "b"}, **{**kw, "decode": broken})
+    out = sx.process_slot(slot, ids, **{**kw, "decode": broken})
     assert out["status"] == "failed" and out["hard"] and not out.get("record")
+    assert out["cause"] == "stage=decode type=ValueError http=None"
     assert not list(tmp_path.iterdir())
 
 
-def test_crop_takes_the_cth_segments_that_cover_the_clm_window(monkeypatch):
-    """CTH segment (i, j) is CLM rows 3i..3i+2 and columns 3j..3j+2 (checked on a real slot, T6b)."""
-    from awr.nowcast import satellite as sat
+def test_a_pair_of_two_platforms_is_never_ok(tmp_path):
+    slot = "2025-01-01T00:00:00Z"
+    kw = {"fetch": lambda *a: {}, "decode": crops, "workdir": tmp_path, "sleep": lambda s: None}
+    mixed = sx.process_slot(slot, {"CLM": pid("CLM"), "CTH": pid("CTH", platform="MSG4")}, **kw)
+    assert mixed["status"] == "failed" and "PlatformMismatch" in mixed["cause"]
+    # the file itself says another platform than its id
+    other = sx.process_slot(slot, {"CLM": pid("CLM", platform="MSG4"), "CTH": pid("CTH", platform="MSG4")}, **kw)
+    assert other["status"] == "failed" and "PlatformMismatch" in other["cause"]
 
+
+def test_the_listing_takes_a_pair_of_one_platform():
+    class Fake:
+        def list_products(self, product, start, end):
+            ids = [pid("CLM", platform="MSG3"), pid("CLM", platform="MSG4")] if product == "CLM" else [
+                pid("CTH", platform="MSG3")]
+            return {i: {} for i in ids}
+
+    catalogue = {}
+    got = sx.list_slots(Fake(), [datetime(2025, 1, 1, tzinfo=UTC)], catalogue)["2025-01-01T00:00:00Z"]
+    assert got == {"CLM": pid("CLM", platform="MSG3"), "CTH": pid("CTH", platform="MSG3")}
+    assert catalogue[got["CLM"]]["candidates"] == 2
+
+
+RC = (3167, 1952)
+
+
+def fake_grids(monkeypatch, nominal="2025-01-01T00:00:00Z", numbers=None, geometry=None):
     clm = np.arange(3712 * 3712, dtype=float).reshape(3712, 3712) % 4
     cth = np.arange(1237 * 1237, dtype=float).reshape(1237, 1237)
     cth[1055, 650] = 9999
 
     def grid(path, name, coords, cache_dir=None):
-        values = clm if name == "CLM" else cth
-        pixels = {s: sat.AirportPixel(3167, 1952, 0.0, 0.0, 0.0) for s in coords}
-        return sat.Grid(None, values, pixels, 9999.0)
+        pixels = {s: satellite.AirportPixel(*RC, 0.0, 0.0, 0.0) for s in coords}
+        return satellite.Grid(pd.Timestamp(nominal), clm if name == "CLM" else cth, pixels, 9999.0,
+                              dict((geometry or sx.GRIDS)[name]), (numbers or {}).get(name, 57))
 
-    monkeypatch.setattr(sat, "read_grid", grid)
-    out = sx.read_crop({"CLM": "c", "CTH": "h"}, {"LEMD": (40.0, -3.0)}, None, metadata=lambda p: {})
+    monkeypatch.setattr(satellite, "read_grid", grid)
+    return clm, cth
+
+
+COORDS = {"LEMD": (40.0, -3.0)}
+
+
+def crop(paths, memo=None, slot="2025-01-01T00:00:00Z"):
+    return sx.read_crop(paths, COORDS, None, metadata=lambda p: {}, memo=memo, slot=slot)
+
+
+def test_crop_takes_the_cth_segments_that_cover_the_clm_window(monkeypatch):
+    """CTH segment (i, j) is CLM rows 3i..3i+2 and columns 3j..3j+2 (checked on a real slot, T6b)."""
+    clm, cth = fake_grids(monkeypatch)
+    out = crop({"CLM": "c", "CTH": "h"})
     assert out["clm"].shape == (1, 15, 15) and out["cth"].shape == (1, 7, 7)
     assert np.array_equal(out["clm"][0], clm[3160:3175, 1945:1960])
     assert np.isnan(out["cth"][0, 3, 3]) and out["cth"][0, 0, 0] == cth[1052, 647]
-    assert out["pixel_rc"].tolist() == [[3167, 1952]]
+    assert out["pixel_rc"].tolist() == [list(RC)]
 
 
-def test_the_catalogue_times_come_from_the_listing_into_each_record(tmp_path, monkeypatch):
-    pid = {"CLM": "MSG4-SEVI-MSGCLMK-0100-0100-20250101000000.000000000Z-NA",
-           "CTH": "MSG4-SEVI-MSGCLTH-0100-0100-20250101000000.000000000Z-NA"}
+def test_a_field_of_another_time_satellite_or_grid_is_refused(monkeypatch):
+    fake_grids(monkeypatch, nominal="2025-01-01T00:30:00Z")
+    with pytest.raises(sx.TimeMismatch):
+        crop({"CLM": "c", "CTH": "h"})
+    fake_grids(monkeypatch, numbers={"CTH": 70})
+    with pytest.raises(sx.PlatformMismatch):
+        crop({"CLM": "c", "CTH": "h"})
+    fake_grids(monkeypatch, geometry={**sx.GRIDS, "CTH": {**sx.GRIDS["CTH"], "Xp": 618000}})
+    with pytest.raises(sx.GeometryMismatch):
+        crop({"CLM": "c", "CTH": "h"})
+
+
+def test_a_lone_cth_needs_a_verified_reference_and_is_never_saved_blank(monkeypatch, tmp_path):
+    _, cth = fake_grids(monkeypatch)
+    memo = {}
+    with pytest.raises(sx.NoReference):
+        crop({"CTH": "h"}, memo)
+    crop({"CLM": "c"}, memo)
+    assert crop({"CTH": "h"}, memo)["cth"][0, 0, 0] == cth[1052, 647]
+    out = sx.process_slot("2025-01-01T00:00:00Z", {"CTH": pid("CTH")}, fetch=lambda *a: {}, workdir=tmp_path,
+                          decode=lambda p, s: crop(p, {}, s), sleep=lambda s: None)
+    assert out["status"] == "failed" and not out["hard"] and "NoReference" in out["cause"]
+
+
+def test_the_catalogue_times_come_from_the_listing_and_the_reference_survives_a_restart(tmp_path, monkeypatch):
+    fake_grids(monkeypatch)
+    ids = {"CLM": pid("CLM"), "CTH": pid("CTH")}
 
     class Fake:
         def list_products(self, product, start, end):
-            return {pid[product]: {"ingested": "2025-01-01T00:15:09Z", "sensing": "a/b"}}
+            return {ids[product]: {"ingested": "2025-01-01T00:15:09Z", "sensing": "a/b"}}
 
         def download(self, product, product_id, dest):
             dest.write_bytes(b"x")
 
-    monkeypatch.setattr(sx, "read_crop", lambda paths, *a, **k: {
-        "clm": np.zeros((1, 15, 15), np.uint8), "products": {p: {"quality": "NOMINAL"} for p in paths}})
-    work, lister = sx.store_workers(Fake, {}, tmp_path, tmp_path)
-    ids = lister([datetime(2025, 1, 1, tzinfo=UTC)])
+    monkeypatch.setattr(sx, "eop_metadata", lambda path: {})
+    work, lister = sx.store_workers(Fake, COORDS, tmp_path / "cache", tmp_path)
     slot = "2025-01-01T00:00:00Z"
-    assert ids == {slot: pid}
-    got = work(slot, ids[slot])["record"]["meta"]["products"]["CTH"]
-    assert got == {"id": pid["CTH"], "ingested": "2025-01-01T00:15:09Z", "sensing": "a/b", "quality": "NOMINAL"}
+    assert lister([datetime(2025, 1, 1, tzinfo=UTC)]) == {slot: ids}
+    got = work(slot, ids)["record"]["meta"]["products"]["CTH"]
+    assert got == {"id": ids["CTH"], "ingested": "2025-01-01T00:15:09Z", "sensing": "a/b", "candidates": 1}
+    again, _ = sx.store_workers(Fake, COORDS, tmp_path / "cache", tmp_path)
+    assert again(slot, {"CTH": ids["CTH"]})["status"] == "partial"
+
+
+TOKEN = "Bearer synthetic-token-0123456789 access_token=synthetic-token-0123456789"
+
+
+def test_no_error_message_reaches_the_log_from_download_or_listing(tmp_path, capsys):
+    def fetch(*a):
+        raise RuntimeError(TOKEN)
+
+    messages = []
+    work = lambda slot, ids: sx.process_slot(slot, {"CLM": pid("CLM")}, fetch=fetch, decode=crops,  # noqa: E731
+                                             workdir=sx.output_root(tmp_path, "custody"), sleep=lambda s: None)
+    assert extract(tmp_path, work=work, log=messages.append) == 1
+
+    def lister_fails(todo):
+        raise RuntimeError(TOKEN) from requests.ConnectionError(TOKEN)
+
+    assert extract(tmp_path / "b", lister=lister_fails, log=messages.append) == 1
+    text = "\n".join(messages) + "".join(capsys.readouterr())
+    assert "synthetic-token" not in text and "type=RuntimeError" in text and "listing failed" in text
+
+
+def test_the_library_loggers_are_silenced(caplog):
+    sat_store._quiet_library()
+    logging.getLogger("eumdac").warning(TOKEN)
+    logging.getLogger("urllib3.connectionpool").warning(TOKEN)
+    assert "synthetic-token" not in caplog.text
+
+
+def test_a_lost_or_truncated_part_is_extracted_again(tmp_path):
+    assert extract(tmp_path) == 0
+    first, second, *_ = parts(tmp_path)
+    lost = [s for n, e in sx.manifest_entries(tmp_path, "custody").items()
+            if n.endswith((first.name, second.name)) for s in e["slots"]]
+    first.unlink()
+    second.chmod(0o600)
+    second.write_bytes(second.read_bytes()[:-10])
+    second.chmod(0)
+    asked = []
+    assert extract(tmp_path, work=lambda s, i: asked.append(s) or ok_work(s, i)) == 0
+    assert sorted(asked) == sorted(lost)
+
+
+def test_the_blind_hash_check_sets_a_corrupt_part_aside(tmp_path):
+    assert extract(tmp_path) == 0
+    victim = parts(tmp_path)[0]
+    data = bytearray((victim.chmod(0o600), victim.read_bytes())[1])
+    data[40] ^= 1
+    victim.write_bytes(bytes(data))
+    victim.chmod(0)
+    assert len(sx.verify_hashes(tmp_path, "custody")) == 1
+    assert all(stat.S_IMODE(p.stat().st_mode) == 0 for p in parts(tmp_path))
+    assert len(sx.coverage(tmp_path, "custody", sx.slots(START, END))["pending"]) == 3
+
+
+def test_the_part_is_durable_before_its_slots_are_published(tmp_path, monkeypatch):
+    events = []
+    real_dir, real_lines = sx._fsync_dir, sx._append_lines
+    monkeypatch.setattr(sx, "_fsync_dir", lambda p: events.append(("dir", p.name)) or real_dir(p))
+    monkeypatch.setattr(sx, "_append_lines",
+                        lambda p, rows: events.append(("rows", p.parent.parent.name)) or real_lines(p, rows))
+    assert extract(tmp_path, end=datetime(2025, 3, 31, 22, 0, tzinfo=UTC)) == 0
+    order = [e for e in events if e[1] in ("2025-03", "manifest", "index") and e != ("dir", "custody")]
+    assert order.index(("dir", "2025-03")) < order.index(("rows", "manifest")) < order.index(("rows", "index"))
+
+
+class Reply:
+    def __init__(self, status):
+        self.status_code, self.headers = status, {"Retry-After": "30"}
+
+    def json(self):
+        raise ValueError
+
+
+def test_the_first_429_surfaces_and_the_budget_bounds_requests(monkeypatch):
+    calls, hits = [], []
+    monkeypatch.setattr(requests.Session, "request", lambda self, m, u, **kw: calls.append(kw["timeout"]) or Reply(429))
+    sat_store._guard_transport(20)
+    with sat_store.on_throttle(lambda: hits.append(1)), pytest.raises(sat_store.Throttled) as raised:
+        requests.Session().request("GET", "https://example.invalid")
+    assert hits == [1] and raised.value.retry_after == 30 and calls == [20]
+    clock = [100.0]
+    monkeypatch.setattr(sat_store.time, "monotonic", lambda: clock[0])
+    with sat_store.budget(5):
+        with pytest.raises(sat_store.Throttled):
+            requests.Session().request("GET", "https://example.invalid")
+        assert calls[-1] == 5
+        clock[0] += 6
+        with pytest.raises(sat_store.DeadlineExceeded):
+            requests.Session().request("GET", "https://example.invalid")
+    assert len(calls) == 2 and sat_store.remaining() == float("inf")
+    assert sat_store._adapter(3, 0.3).max_retries.respect_retry_after_header is False
+
+
+def test_a_throttled_slot_is_not_retried_inside(tmp_path):
+    calls = []
+
+    def fetch(*a):
+        calls.append(1)
+        raise sat_store.Throttled(30)
+
+    out = sx.process_slot("2025-01-01T00:00:00Z", {"CLM": pid("CLM")}, fetch=fetch, decode=crops, workdir=tmp_path)
+    assert calls == [1] and out["throttled"] and out["retry_after"] == 30 and not out["hard"]

@@ -98,6 +98,8 @@ class Grid:
     values: np.ndarray  # whole disk in stored order, gaps still as ``missing``
     pixels: dict[str, AirportPixel]
     missing: float
+    geometry: dict[str, int] | None = None
+    satellite: int | None = None  # GRIB satelliteNumber
 
 
 def read_grid(path: Path, name: str, coords: dict[str, tuple[float, float]],
@@ -123,7 +125,10 @@ def read_grid(path: Path, name: str, coords: dict[str, tuple[float, float]],
         nominal = pd.Timestamp(datetime.strptime(f"{date:08}{time:04}", "%Y%m%d%H%M"), tz="UTC")
         values = eccodes.codes_get_values(handle).reshape(ny, nx)
         missing = eccodes.codes_get(handle, "missingValue")
-        return Grid(nominal, values, _pixels(eccodes, handle, name, coords, cache_dir), missing)
+        geometry = {k: int(eccodes.codes_get(handle, k)) for k in _GEOMETRY_KEYS[:9]}
+        number = int(eccodes.codes_get(handle, "satelliteNumber")) if eccodes.codes_is_defined(
+            handle, "satelliteNumber") else None
+        return Grid(nominal, values, _pixels(eccodes, handle, name, coords, cache_dir), missing, geometry, number)
     finally:
         eccodes.codes_release(handle)
 

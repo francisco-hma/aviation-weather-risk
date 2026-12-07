@@ -6,7 +6,11 @@ connection that dies during sleep would hang a launchd job for good.
 """
 from __future__ import annotations
 
-import shutil
+import logging
+import threading
+import time
+from collections.abc import Callable
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -29,18 +33,100 @@ class Item:
     published: datetime | None
 
 
-def _default_timeout(seconds: float) -> None:
+class Throttled(Exception):
+    """The service answered 429.  Raised on the first one, so that eumdac does not wait inside for as long as it likes."""
+
+    def __init__(self, retry_after: float | None = None) -> None:
+        super().__init__("429")
+        self.retry_after = retry_after
+
+
+class DeadlineExceeded(Exception):
+    """The time budget of a slot or of a listing ran out."""
+
+
+_BUDGET = threading.local()
+_ON_THROTTLE: list[Callable[[], None]] = []
+
+
+@contextmanager
+def budget(seconds: float):
+    """Every request and download chunk of this thread inside the block has to start before ``seconds`` have passed."""
+    previous = getattr(_BUDGET, "deadline", None)
+    _BUDGET.deadline = time.monotonic() + seconds
+    try:
+        yield
+    finally:
+        _BUDGET.deadline = previous
+
+
+def remaining() -> float:
+    deadline = getattr(_BUDGET, "deadline", None)
+    if deadline is None:
+        return float("inf")
+    left = deadline - time.monotonic()
+    if left <= 0:
+        raise DeadlineExceeded("time budget spent")
+    return left
+
+
+@contextmanager
+def on_throttle(callback: Callable[[], None]):
+    _ON_THROTTLE.append(callback)
+    try:
+        yield
+    finally:
+        _ON_THROTTLE.remove(callback)
+
+
+def _retry_after(response) -> float | None:
+    try:
+        return max(0.0, float(response.json()["message"]["retryAfter"]) / 1000 - time.time())
+    except Exception:  # noqa: BLE001 - only a hint
+        value = response.headers.get("Retry-After", "")
+        return float(value) if value.isdigit() else None
+
+
+def _guard_transport(seconds: float) -> None:
     original = requests.Session.request
-    if getattr(original, "_awr_timeout", False):
+    if getattr(original, "_awr_guard", False):
         return
 
     def request(self, method, url, **kwargs):
-        if kwargs.get("timeout") is None:
-            kwargs["timeout"] = seconds
-        return original(self, method, url, **kwargs)
+        timeout = kwargs.get("timeout") or seconds
+        left = remaining()
+        kwargs["timeout"] = min(timeout, max(left, 1.0)) if isinstance(timeout, int | float) else timeout
+        response = original(self, method, url, **kwargs)
+        if response.status_code == 429:
+            for callback in list(_ON_THROTTLE):
+                callback()
+            raise Throttled(_retry_after(response))
+        return response
 
-    request._awr_timeout = True
+    request._awr_guard = True
     requests.Session.request = request
+
+
+def _adapter(max_retries: int, backoff_factor: float):
+    """eumdac's adapter without its logging and without urllib3 sleeping on Retry-After by itself."""
+    from requests.adapters import HTTPAdapter
+    from urllib3.util.retry import Retry
+
+    return HTTPAdapter(max_retries=Retry(
+        total=max_retries, backoff_factor=backoff_factor, status_forcelist=[500, 502, 503, 504],
+        allowed_methods=["HEAD", "GET", "OPTIONS", "POST"], raise_on_status=False, respect_retry_after_header=False))
+
+
+def _quiet_library() -> None:
+    """Library messages quote URLs, responses and, on a failed renewal, the token: none of them reaches a log."""
+    import eumdac.request
+
+    eumdac.request._get_adapter = _adapter
+    for name in ("eumdac", "urllib3"):
+        logger = logging.getLogger(name)
+        logger.addHandler(logging.NullHandler())
+        logger.propagate = False
+        logger.setLevel(logging.CRITICAL + 1)
 
 
 class Store:
@@ -48,7 +134,8 @@ class Store:
         import eumdac
         from eumdac.cli_helpers import load_credentials
 
-        _default_timeout(timeout)
+        _guard_transport(timeout)
+        _quiet_library()
         self.datastore = eumdac.DataStore(eumdac.AccessToken(credentials or load_credentials()))
         self._collections: dict = {}
 
@@ -94,5 +181,7 @@ class Store:
     def download(self, product: str, product_id: str, dest: Path) -> int:
         item = self.datastore.get_product(COLLECTIONS[product], product_id)
         with item.open() as source, open(dest, "wb") as target:
-            shutil.copyfileobj(source, target)
+            while chunk := source.read(1 << 16):
+                remaining()  # raises once the budget is spent, also for a download that only trickles
+                target.write(chunk)
         return dest.stat().st_size

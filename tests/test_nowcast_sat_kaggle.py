@@ -10,6 +10,9 @@ import sys
 import zipfile
 from pathlib import Path
 
+import numpy as np
+import pytest
+
 from awr.nowcast import sat_extract as sx
 from awr.nowcast.sat_latency import parse
 
@@ -51,17 +54,64 @@ def test_kernels_are_private_self_contained_and_hold_no_key(tmp_path):
         "someone/awr-sat-extract-1"]
 
 
-def test_a_session_resumes_from_the_previous_output_and_keeps_the_key_to_itself(tmp_path, monkeypatch, capsys):
+def checkpoint(root):
+    """A real previous output: two slots of the first part, made by the extraction itself."""
+    def work(slot, ids):
+        return {"slot": slot, "status": "ok", "record": {
+            "clm": np.zeros((1, 15, 15), np.uint8), "cth": np.zeros((1, 7, 7), np.float32),
+            "pixel_rc": np.zeros((1, 2), np.int32), "meta": {"slot": slot, "present": ["CLM", "CTH"]}}}
+
+    start = parse("2020-10-15T00:00:00Z")
+    assert sx.run("dev", root, ["LEMD"], work, lister=lambda t: {}, start=start, end=parse("2020-10-15T00:30:00Z"),
+                  resources=lambda p: (1e12, 1e12), log=lambda m: None) == 0
+    return root / "phase8"
+
+
+def listed(root):
+    return sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file())
+
+
+def test_only_what_the_manifest_declares_is_restored(tmp_path):
+    previous = checkpoint(tmp_path / "old")
+    for stray in ("custody/sat/2025-01/part-x.npz", "dev/metar/LEMD.parquet", "dev/sat/2020-10/notes.txt",
+                  "sat_extract/secret.txt"):
+        (previous / stray).parent.mkdir(parents=True, exist_ok=True)
+        (previous / stray).write_text("not ours")
+    start, end = sx.window("dev")
+    assert sx.import_checkpoint(previous, tmp_path / "new", start, end) == {"parts": 1, "lost": 0}
+    files = listed(tmp_path / "new" / "phase8")
+    assert len(files) == 3 and files[0].startswith("dev/sat/2020-10/part-")
+    assert files[1:] == ["sat_extract/index/dev/2020-10.jsonl", "sat_extract/manifest/dev/2020-10.jsonl"]
+    assert len(sx.read_parts(tmp_path / "new", "dev")) == 2
+
+
+def test_a_damaged_part_is_left_out_and_a_foreign_checkpoint_writes_nothing(tmp_path):
+    previous = checkpoint(tmp_path / "old")
+    (part,) = previous.glob("dev/sat/*/part-*.npz")
+    part.write_bytes(b"damaged")
+    start, end = sx.window("dev")
+    assert sx.import_checkpoint(previous, tmp_path / "new", start, end) == {"parts": 0, "lost": 1}
+    assert len(sx.coverage(tmp_path / "new", "dev", sx.slots(start, parse("2020-10-15T00:30:00Z")))["pending"]) == 2
+    index = previous / "sat_extract" / "index" / "dev" / "2020-10.jsonl"
+    good = index.read_text()
+    for bad in ('{"slot": "2025-01-01T00:00:00Z", "status": "absent"}', '{"slot": "2020-10-15T00:00:00Z"}',
+                '{"slot": "2020-10-15T00:00:00Z", "status": "absent", "value": 3}'):
+        index.write_text(good + bad + "\n")
+        with pytest.raises(ValueError):
+            sx.import_checkpoint(previous, tmp_path / "other", start, end)
+    index.write_text(good)
+    with pytest.raises(ValueError):  # the slots belong to another third
+        sx.import_checkpoint(previous, tmp_path / "other", parse("2023-01-01T00:00:00Z"), end)
+    assert not (tmp_path / "other").exists()
+
+
+def test_a_session_resumes_and_keeps_the_key_and_error_messages_to_itself(tmp_path, monkeypatch, capsys):
     folder = load().build(tmp_path / "build", {"LEMD": [40.47, -3.56]}, "someone", resume=True)[0]
     script = (folder / "awr-sat-extract-1.py").read_text()
-    working, previous = tmp_path / "working", tmp_path / "input" / "old" / "phase8"
-    for name in ("sat_extract/index/dev/2020-10.jsonl", "dev/sat/2020-10/part-a-1.npz"):
-        (previous / name).parent.mkdir(parents=True, exist_ok=True)
-        (previous / name).write_text(name)
-        (previous / name).chmod(0o444)
+    working = tmp_path / "working"
+    checkpoint(tmp_path / "input" / "old")
     script = script.replace("/kaggle/working", str(working)).replace("/kaggle/input", str(tmp_path / "input"))
-    script = script.replace("/tmp/awr_code", str(tmp_path / "code")).replace("os._exit(0)", "stop.set()")
-    script = script.replace("threading.Timer(SESSION_S, stop.set).start()", "")
+    script = script.replace("/tmp/awr_code", str(tmp_path / "code"))
     asked = []
 
     class Secrets:
@@ -70,6 +120,8 @@ def test_a_session_resumes_from_the_previous_output_and_keeps_the_key_to_itself(
 
     def fake_run(set_name, data_dir, airports, work, **kw):
         asked.append((set_name, airports, sx.iso(kw["start"]), kw["shard"]))
+        if len(asked) > 1:
+            raise RuntimeError("Bearer value-of-token")
         return 130
 
     monkeypatch.setitem(sys.modules, "kaggle_secrets", type(sys)("kaggle_secrets"))
@@ -79,8 +131,8 @@ def test_a_session_resumes_from_the_previous_output_and_keeps_the_key_to_itself(
     monkeypatch.setattr(sys, "path", list(sys.path))
     exec(compile(script, "kernel", "exec"), {"__name__": "__main__"})
     assert asked == [("dev", ["LEMD"], "2020-10-15T00:00:00Z", 336)]
-    assert (working / "phase8" / "dev" / "sat" / "2020-10" / "part-a-1.npz").exists()
-    assert (working / "phase8" / "sat_extract" / "index" / "dev" / "2020-10.jsonl").exists()
+    assert len(sx.read_parts(working, "dev")) == 2
     assert (working / "status_part1.txt").read_text() == "130\n"
+    exec(compile(script, "kernel", "exec"), {"__name__": "__main__"})
     out = capsys.readouterr().out
-    assert "TIME UP" in out and "value-of" not in out
+    assert "TIME UP" in out and "type=RuntimeError" in out and "value-of" not in out

@@ -6,7 +6,6 @@ from the Kaggle secrets EUMDAC_KEY and EUMDAC_SECRET and is never written or pri
 """
 import base64
 import io
-import shutil
 import subprocess
 import sys
 import threading
@@ -30,30 +29,35 @@ from awr.nowcast import sat_extract as sx  # noqa: E402
 from awr.nowcast.sat_latency import parse  # noqa: E402
 from awr.nowcast.sat_store import Store  # noqa: E402
 
-secrets = UserSecretsClient()
-CREDENTIALS = (secrets.get_secret("EUMDAC_KEY"), secrets.get_secret("EUMDAC_SECRET"))
 
-# Resume: bring the parts and the index of the previous session (own output or a dataset made of it).
-for found in sorted(INPUT.rglob("sat_extract/index/dev")):
-    previous = found.parents[2]  # the phase8 folder
-    for name in ("dev", "sat_extract"):
-        for source in (previous / name).rglob("*"):
-            if source.is_file():  # contents only: the input is mounted read-only
-                target = WORKING / "phase8" / source.relative_to(previous)
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(source, target)
-    print("resuming from", previous)
+def session() -> int:
+    secrets = UserSecretsClient()
+    credentials = (secrets.get_secret("EUMDAC_KEY"), secrets.get_secret("EUMDAC_SECRET"))
 
-stop = threading.Event()
-threading.Timer(SESSION_S, stop.set).start()
-work, lister = sx.store_workers(lambda: Store(20, credentials=CREDENTIALS), COORDS, Path("/tmp/awr_pixels"),
-                                sx.output_root(WORKING, "dev") / ".work")
-code = sx.run("dev", WORKING, list(COORDS), work, lister=lister, start=parse(START), end=parse(END), shard=SHARD,
-              stop=stop, log=lambda message: print(message, flush=True))
+    # Resume: one checkpoint (own output or a dataset made of it), only what its manifest declares, checked first.
+    checkpoints = sorted(INPUT.rglob("sat_extract/manifest/dev"))
+    if len(checkpoints) > 1:
+        raise RuntimeError("more than one checkpoint attached")
+    for found in checkpoints:
+        print("resuming from", found.parents[2], sx.import_checkpoint(found.parents[2], WORKING, parse(START),
+                                                                      parse(END)))
+
+    stop = threading.Event()
+    timer = threading.Timer(SESSION_S, stop.set)
+    timer.daemon = True
+    timer.start()
+    work, lister = sx.store_workers(lambda: Store(20, credentials=credentials), COORDS, Path("/tmp/awr_pixels"),
+                                    sx.output_root(WORKING, "dev") / ".work")
+    return sx.run("dev", WORKING, list(COORDS), work, lister=lister, start=parse(START), end=parse(END), shard=SHARD,
+                  stop=stop, log=lambda message: print(message, flush=True))
+
+
+try:
+    code = session()
+except Exception as e:  # noqa: BLE001 - no traceback: it could quote the token
+    print("session failed:", sx.describe("kernel", e))
+    code = 1
 # Always a clean exit, so that the output is kept: what matters is this line.
-print(f"part {PART}:", {0: "FINISHED", 1: "FAILED SLOTS LEFT, run again", 130: "TIME UP, run again"}.get(code, code))
+print(f"part {PART}:", {0: "FINISHED", 1: "SLOTS LEFT, run again", 3: "EXHAUSTED SLOTS LEFT, ask for help",
+                        130: "TIME UP, run again"}.get(code, code))
 (WORKING / f"status_part{PART}.txt").write_text(f"{code}\n")
-sys.stdout.flush()
-import os  # noqa: E402
-
-os._exit(0)  # the timer thread must not keep the session open
