@@ -225,9 +225,9 @@ def pin_site(folder: Path, manifest: dict, site: str) -> None:
     _write_manifest(Path(folder), manifest)
 
 
-def check_manifest(folder: Path, annex: dict) -> None:
+def check_manifest(folder: Path, annex: dict) -> dict[str, str]:
     """Refuse a base table that was not built with the latencies, satellite branch and slot grid of the G0 annex,
-    or whose 12 parquets are not the ones that build wrote."""
+    or whose 12 parquets are not the ones that build wrote.  Returns the verified SHA-256 of each airport."""
     folder = Path(folder)
     if not (folder / MANIFEST).is_file():
         raise SystemExit(f"no manifest of the base table in {folder}")
@@ -246,6 +246,7 @@ def check_manifest(folder: Path, annex: dict) -> None:
         path = folder / f"{site}.parquet"
         if not path.is_file() or manifest["files"].get(site) != sha256_file(path):
             raise SystemExit(f"base table {site}: not the file its manifest pins")
+    return {site: manifest["files"][site] for site in PHASE7_AIRPORTS}
 
 
 def build(lat_metar: pd.Timedelta, lat_sat: pd.Timedelta, calendar: SlotCalendar | None, satellite,

@@ -1061,3 +1061,54 @@ def test_the_official_fit_stops_before_writing_when_a_map_is_broken(tmp_path, mo
     with pytest.raises(SystemExit, match="should exist"):
         script.fit(pd.Timedelta(minutes=10), "digest", tmp_path / "refs")
     assert not (tmp_path / "refs").exists()
+
+
+@pytest.mark.parametrize("bad", [None, "plus_8h", "no_valid_time", "no_run_time"])
+def test_the_official_fit_drops_only_plus_3_and_6_h(world, tmp_path, monkeypatch, bad):
+    """The whole fit over a synthetic archive: with the early hours it writes; any other row off the grid stops it
+    before writing."""
+    from awr.nowcast import daily as daily_module
+
+    script = _script()
+    labels, cases, daily = world
+    sites = tuple(sorted(set(cases["icao"])))
+    daily = _with_early_hours(daily)
+    if bad:
+        row = daily.loc[daily["risk"].eq("wind") & daily["series"].eq("A0")].iloc[[0]].copy()
+        if bad == "plus_8h":
+            row["valid_time"] = row["init_time"] + pd.Timedelta(hours=8)
+        else:
+            column = "valid_time" if bad == "no_valid_time" else "init_time"
+            row[column] = row[column].mask(row[column].notna())  # missing, with the dtype of the source
+        kinds = daily[["init_time", "valid_time"]].dtypes.tolist()
+        daily = pd.concat([daily, row], ignore_index=True)
+        assert daily[["init_time", "valid_time"]].dtypes.tolist() == kinds
+
+    class Metar:
+        files = {"m": {"sha256": "h"}}
+
+        def metar_path(self, site):
+            return "m"
+
+        def metar(self, site, columns):
+            return pd.DataFrame({"valid": pd.DatetimeIndex([], tz="UTC"), "metar": []})
+
+    def of(risk, series, site=None):
+        keep = daily["risk"].eq(risk) & daily["series"].eq(series)
+        return daily.loc[keep if site is None else keep & daily["icao"].eq(site)]
+
+    monkeypatch.setattr(script, "PHASE7_AIRPORTS", sites)
+    monkeypatch.setattr(script, "DevelopmentMetar", Metar)
+    monkeypatch.setattr(script.refs, "site_frames", lambda site, *a: (
+        labels.loc[labels["icao"].eq(site)], cases.loc[cases["icao"].eq(site)], pd.DataFrame()))
+    monkeypatch.setattr(daily_module, "wind_a0", lambda site: of("wind", "A0", site))
+    monkeypatch.setattr(daily_module, "rolling_b", lambda risk: of(risk, "B"))
+    monkeypatch.setattr(daily_module, "fog_a0_dev", lambda: of("fog", "A0"))
+    out = tmp_path / "refs"
+    if bad is None:
+        script.fit(pd.Timedelta(minutes=10), "digest", out)
+        assert (out / "cut_2025-01-01/maps.json").is_file()
+        return
+    with pytest.raises(SystemExit, match="D_A0_wind .*outside the grid"):
+        script.fit(pd.Timedelta(minutes=10), "digest", out)
+    assert not out.exists()

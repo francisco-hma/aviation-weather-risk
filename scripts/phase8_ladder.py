@@ -77,12 +77,20 @@ class Measurements:
             row.to_csv(self.path, mode="a", header=not self.path.exists(), index=False, lineterminator="\n")
 
 
-def provenance(tables: Mapping[str, Path], protocol_sha256: str, lat_metar: pd.Timedelta, branch: str) -> dict:
+def check_unchanged(tables: Mapping[str, Path], verified: Mapping[str, str]) -> None:
+    """The parquets are still the verified ones (a rebuild may replace them under a run that lasts hours).  Called
+    before each fit loads them and again before it is published: a fit over changed tables is never published."""
+    changed = [site for site, path in tables.items() if not path.is_file() or sha256_file(path) != verified[site]]
+    if changed:
+        raise SystemExit(f"base table changed since it was verified: {', '.join(changed)}; nothing published")
+
+
+def provenance(verified: Mapping[str, str], protocol_sha256: str, lat_metar: pd.Timedelta, branch: str) -> dict:
     code = REPO / "awr/nowcast"
     return {
         "satellite_branch": branch, "bin_sample_rows": ladder.HGB_BIN_SAMPLE,
         "protocol_sha256": protocol_sha256, "lat_metar_min": lat_metar / pd.Timedelta(minutes=1),
-        "base_table_sha256": {site: sha256_file(path) for site, path in tables.items()},
+        "base_table_sha256": dict(verified),
         "code_sha256": {n: sha256_file(code / n) for n in ("ladder.py", "features.py", "refs.py")},
         "versions": {"numpy": np.__version__, "pandas": pd.__version__, "scikit-learn": sklearn.__version__},
         "seed": ladder.SEED,
@@ -107,8 +115,10 @@ def archive_states(lat_metar: pd.Timedelta, metar: Callable | None = None) -> Ca
 
 
 def fit_and_write(tables, variant: ladder.Variant, rung: str, configs, unit: Path, extra: dict, measure) -> None:
+    check_unchanged(tables, extra["base_table_sha256"])
     result = ladder.fit_rung(tables, variant, rung, configs, measure)
     scores = result["scores"]
+    check_unchanged(tables, extra["base_table_sha256"])
     ladder.publish(unit, extra | {
         "config": result["config"], "rows": result["rows"], "iterations": result["iterations"],
         "hit_cap": bool(scores["hit_cap"].any()), "scores": scores.to_dict("records"),
@@ -119,10 +129,12 @@ def fit_and_write(tables, variant: ladder.Variant, rung: str, configs, unit: Pat
 
 
 def persist(tables, variant, unit: Path, extra: dict, lat_metar, measure, refs_dir: Path, states) -> None:
+    check_unchanged(tables, extra["base_table_sha256"])
     with measure(unit.name):
         ptables, climatology = ladder.load_refs(refs_dir, lat_metar, ladder.VALIDATION_CUT)
         predictions = ladder.persistence_predictions(
             tables, variant, ptables, climatology, states or archive_states(lat_metar))
+    check_unchanged(tables, extra["base_table_sha256"])
     ladder.publish(unit, extra | {"refs_manifest_sha256": sha256_file(refs_dir / "manifest.json")},
                    predictions=predictions)
 
@@ -143,7 +155,7 @@ def run(args, tables: Mapping[str, Path], lat_metar: pd.Timedelta, protocol_sha2
         refs_dir: Path = REFS_VALIDATION, states: Callable | None = None) -> None:
     out = Path(args.out)
     measure = Measurements(out / "measurements.csv")
-    extra = provenance(tables, protocol_sha256, lat_metar, args.satellite_branch)
+    extra = provenance(args.base_table_sha256, protocol_sha256, lat_metar, args.satellite_branch)
     satellite = args.satellite_branch != "none"
     hazards = (args.hazard,) if args.hazard else HAZARDS
     if args.stage == "ladder":
@@ -190,7 +202,9 @@ def run(args, tables: Mapping[str, Path], lat_metar: pd.Timedelta, protocol_sha2
         elif args.stage == "secondary":
             fit_and_write(tables, variant, rung, [chosen], unit, extra, measure)
         else:
+            check_unchanged(tables, extra["base_table_sha256"])
             models = ladder.refit_rung(tables, variant, rung, chosen, iterations, measure)
+            check_unchanged(tables, extra["base_table_sha256"])
             ladder.publish(unit, extra | {
                 "config": chosen, "rows": {k: m["rows"] for k, m in models.items()},
                 "iterations": iterations if rung == "c" else None, "cut_2024_manifest_sha256": source,
@@ -258,7 +272,8 @@ def main(argv: Sequence[str] | None = None, verify: Callable | None = None, run_
             parser.error(f"--stage {args.stage} needs --nstar for {', '.join(needed)}")
     lat, digest, annex = seal.check_fit(args.protocol, args.receipts_config, args.receipts_repo, args.g0_annex,
                                         verify, amendment, canonical)  # before anything is read or written
-    base_table.check_manifest(args.table_dir, annex)  # the 12 parquets are those built with the values of G0
+    # the 12 parquets are those built with the values of G0; every fit checks they still are these
+    args.base_table_sha256 = base_table.check_manifest(args.table_dir, annex)
     tables = {site: args.table_dir / f"{site}.parquet" for site in PHASE7_AIRPORTS}
     months = base_table.month_chunks()
     ladder.check_tables(tables, months[0].append(months[1:]))

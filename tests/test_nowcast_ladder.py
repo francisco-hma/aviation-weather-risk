@@ -494,6 +494,7 @@ def test_the_build_pins_what_it_writes(tmp_path, monkeypatch):
     script.check_manifest(tmp_path, sealed_world._annex() | {"satellite_branch": "none"})
     manifest = json.loads((tmp_path / "manifest.json").read_text())
     assert manifest["files"]["LEIB"] == sha256_file(tmp_path / "LEIB.parquet") and manifest["slot_grid"] is None
+    assert script.check_manifest(tmp_path, sealed_world._annex() | {"satellite_branch": "none"}) == manifest["files"]
     with pytest.raises(SystemExit):  # the branch of G0 is stated with a satellite source
         script.main(["--build", "--satellite", "a:b", "--sat-anchor", "2024-01-01T00:12:30Z",
                      "--lat-metar-min", "10", "--lat-sat-min", "20"])
@@ -519,8 +520,9 @@ def _small(monkeypatch):
     monkeypatch.setattr(cli.ladder, "GRIDS", {"b": ({"C": 0.1}, {"C": 1.0}), "c": SMALL_C})
 
 
-def _args(out, stage, rung=None, nstar=None, branch="mac"):
-    return Namespace(out=out, stage=stage, hazard=None, rung=rung, nstar=nstar, satellite_branch=branch)
+def _args(out, tables, stage, rung=None, nstar=None, branch="mac"):
+    return Namespace(out=out, stage=stage, hazard=None, rung=rung, nstar=nstar, satellite_branch=branch,
+                     base_table_sha256={site: sha256_file(path) for site, path in tables.items()})
 
 
 def _units(folder):
@@ -529,14 +531,14 @@ def _units(folder):
 
 def test_stages_ladder_secondary_and_refit_chain(tables, tmp_path, monkeypatch):
     _small(monkeypatch)
-    cli.run(_args(tmp_path, "ladder", rung="b"), tables, LAT, "digest")
-    cli.run(_args(tmp_path, "ladder", rung="c"), tables, LAT, "digest")
+    cli.run(_args(tmp_path, tables, "ladder", rung="b"), tables, LAT, "digest")
+    cli.run(_args(tmp_path, tables, "ladder", rung="c"), tables, LAT, "digest")
     nstar = {"wind": "c", "fog": "b"}
     with pytest.raises(SystemExit, match="secondary"):
-        cli.run(_args(tmp_path, "refit", nstar=nstar), tables, LAT, "digest")  # no early stopping of its own yet
+        cli.run(_args(tmp_path, tables, "refit", nstar=nstar), tables, LAT, "digest")  # no early stopping of its own yet
     assert not (tmp_path / "refit").exists()  # and nothing was refitted half way
-    cli.run(_args(tmp_path, "secondary", nstar=nstar), tables, LAT, "digest")
-    cli.run(_args(tmp_path, "refit", nstar=nstar), tables, LAT, "digest")
+    cli.run(_args(tmp_path, tables, "secondary", nstar=nstar), tables, LAT, "digest")
+    cli.run(_args(tmp_path, tables, "refit", nstar=nstar), tables, LAT, "digest")
 
     names = {"main_wind_c", "main_fog_b", "without_l2_wind_c", "without_l2_fog_b", "v1500_fog_b", "wind3h_wind_c",
              "since_2020_10_wind_c", "since_2020_10_fog_b"}
@@ -562,17 +564,17 @@ def test_stages_ladder_secondary_and_refit_chain(tables, tmp_path, monkeypatch):
     assert measured["step"].str.startswith("refit ").sum() == 8
 
     with pytest.raises(SystemExit, match="lat_metar_min"):
-        cli.run(_args(tmp_path, "refit", nstar=nstar), tables, pd.Timedelta(minutes=15), "digest")
+        cli.run(_args(tmp_path, tables, "refit", nstar=nstar), tables, pd.Timedelta(minutes=15), "digest")
     (tmp_path / "secondary/v1500_fog_b/predictions.parquet").write_bytes(b"of another run")
     with pytest.raises(SystemExit, match="predictions.parquet"):
-        cli.run(_args(tmp_path, "refit", nstar=nstar), tables, LAT, "digest")
+        cli.run(_args(tmp_path, tables, "refit", nstar=nstar), tables, LAT, "digest")
 
 
 def test_without_satellite_no_model_without_l2_is_fitted(tables, tmp_path, monkeypatch):
     _small(monkeypatch)
-    cli.run(_args(tmp_path, "ladder", rung="b", branch="none"), tables, LAT, "digest")
+    cli.run(_args(tmp_path, tables, "ladder", rung="b", branch="none"), tables, LAT, "digest")
     for stage in ("secondary", "refit"):
-        cli.run(_args(tmp_path, stage, nstar={"wind": "b", "fog": "b"}, branch="none"), tables, LAT, "digest")
+        cli.run(_args(tmp_path, tables, stage, nstar={"wind": "b", "fog": "b"}, branch="none"), tables, LAT, "digest")
     expected = {"v1500_fog_b", "wind3h_wind_b", "since_2020_10_wind_b", "since_2020_10_fog_b"}
     assert _units(tmp_path / "secondary") == expected
     assert _units(tmp_path / "refit") == expected | {"main_wind_b", "main_fog_b"}
@@ -586,3 +588,42 @@ def test_measurements_record_a_failed_step_too(tmp_path):
         pass
     assert pd.read_csv(tmp_path / "m.csv")[["step", "ok"]].to_dict("list") == {
         "step": ["boom", "fine"], "ok": [False, True]}
+
+
+@pytest.mark.parametrize("stage", ["ladder", "secondary", "refit"])
+def test_a_table_replaced_under_a_fit_is_never_published(tables, tmp_path, monkeypatch, stage):
+    _small(monkeypatch)
+    folder = tmp_path / "table"
+    shutil.copytree(next(iter(tables.values())).parent, folder)
+    copy = {site: folder / path.name for site, path in tables.items()}
+    nstar = {"wind": "b", "fog": "b"}
+    out = tmp_path / "out"
+    for earlier in ("ladder", "secondary")[:("ladder", "secondary", "refit").index(stage)]:
+        cli.run(_args(out, copy, earlier, rung="b" if earlier == "ladder" else None, nstar=nstar), copy, LAT, "digest")
+    args = _args(out, copy, stage, rung="b" if stage == "ladder" else None, nstar=nstar)
+    name = "refit_rung" if stage == "refit" else "fit_rung"
+    real, fitted = getattr(cli.ladder, name), []
+
+    def rebuilt_meanwhile(*a, **k):
+        result = real(*a, **k)
+        fitted.append(1)
+        copy["LEMD"].write_bytes(tables["LEMG"].read_bytes())  # another build lands while the fit runs
+        return result
+
+    monkeypatch.setattr(cli.ladder, name, rebuilt_meanwhile)
+    with pytest.raises(SystemExit, match="LEMD"):
+        cli.run(args, copy, LAT, "digest")
+    assert fitted and not (out / stage).exists()
+    fitted.clear()
+    with pytest.raises(SystemExit, match="LEMD"):  # and the next fit does not even load them
+        cli.run(args, copy, LAT, "digest")
+    assert not fitted
+
+
+def test_persistence_checks_the_tables_too(tables, tmp_path):
+    verified = {site: sha256_file(path) for site, path in tables.items()} | {"LEIB": "of another build"}
+    args = _args(tmp_path, tables, "ladder", rung="a")
+    args.base_table_sha256 = verified
+    with pytest.raises(SystemExit, match="LEIB"):
+        cli.run(args, tables, LAT, "digest")
+    assert not (tmp_path / "ladder").exists()

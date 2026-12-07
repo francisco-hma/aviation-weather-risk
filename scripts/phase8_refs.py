@@ -207,12 +207,15 @@ def input_schemas() -> list[dict]:
     return rows
 
 
+UNUSED_WIND_HOURS = (3.0, 6.0)
+
+
 def wind_hours_in_use(daily: pd.DataFrame) -> pd.DataFrame:
-    """Without the hours before the first of the wind field: the archive A0 also holds +3 and +6 h, which can never
-    bracket a t_k (a run counts from R + 8 h, protocol 4.5, so t_k >= R + 9 h).  Any other off-grid hour stays and
-    is rejected by ``refs``."""
+    """Without exactly the +3 and +6 h the archive A0 also holds, which can never bracket a t_k (a run counts from
+    R + 8 h, protocol 4.5, so t_k >= R + 9 h).  Anything else off the grid, a missing time included, stays and is
+    rejected by ``refs``."""
     offset = (daily["valid_time"] - daily["init_time"]) / pd.Timedelta(hours=1)
-    return daily.loc[offset >= refs.GRID_H["wind"][0]]
+    return daily.loc[~offset.isin(UNUSED_WIND_HOURS)]
 
 
 def check_maps(maps: dict) -> None:
@@ -246,7 +249,7 @@ def fit(lat_metar: pd.Timedelta, protocol_sha256: str, out: Path = OUT) -> None:
         del reports, site_labels, site_cases
     wind = [wind_hours_in_use(wind_a0(site)) for site in PHASE7_AIRPORTS]  # LEMD, LEMG: phase 1 A0 (protocol 6.2)
     daily = pd.concat([*wind, rolling_b("wind"), rolling_b("fog"), fog_a0_dev()], ignore_index=True)
-    daily = daily.loc[daily["init_time"] < TEST_START]
+    daily = daily.loc[~(daily["init_time"] >= TEST_START)]  # a missing run time reaches the grid check of refs
     labels = refs.compact_labels(pd.concat(labels, ignore_index=True))
     cases = pd.concat(cases, ignore_index=True)  # same categories in every block: stays categorical
     assert isinstance(cases["icao"].dtype, pd.CategoricalDtype)
