@@ -108,3 +108,16 @@ def test_parity_without_text_wind_is_not_a_version_difference():
     })
     row = _script("phase8_metar_parity").parity("LEBL", frame)
     assert row["wind_differs"] == 1 and row["version_indicator_differs"] == 0
+
+
+def test_parity_picks_the_iem_version_on_the_full_frame():
+    # Labels keep the gale COR; clean_reports keeps the calm last row, which has no text to decode.
+    time = pd.Timestamp("2024-06-01 10:00Z")
+    frame = pd.DataFrame({
+        "valid": [time, time], "metar": ["COR LEBL 011000Z VRB45KT 9999", None],
+        "drct": [np.nan, 270.0], "sknt": [45.0, 3.0], "gust": [np.nan, np.nan], "is_vrb": [True, False],
+    })
+    row = _script("phase8_metar_parity").parity("LEBL", frame)
+    assert row["compared"] == 1 and row["iem_without_text"] == 1
+    assert row["version_choice_not_comparable"] == 1
+    assert row["version_choice_differs"] == row["version_indicator_differs"] == 0

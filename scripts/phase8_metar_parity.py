@@ -19,11 +19,13 @@ def parity(site: str, frame: pd.DataFrame) -> dict:
     """Decoder parity row by row, so both sides see the same report; version choice is measured apart.
 
     Equal wind quantities must give an equal indicator. The version columns compare, with one decoder,
-    the row the labels keep (COR first) with the last row with an IEM speed (``clean_reports``).
+    the row the labels keep (COR first) with the last row with an IEM speed (``clean_reports``). When
+    that last row has no text, the choice cannot be compared and is counted apart.
     """
-    frame = frame.loc[frame["valid"].ge(TRAIN_START) & frame["valid"].lt(TEST_START)]
+    frame = frame.loc[frame["valid"].ge(TRAIN_START) & frame["valid"].lt(TEST_START)].reset_index(drop=True)
     has_text = frame["metar"].map(lambda raw: isinstance(raw, str) and bool(raw.strip()))
-    rows = frame.loc[has_text].reset_index(drop=True)
+    source = frame.index[has_text]  # position in the full frame of each report
+    rows = frame.loc[source].reset_index(drop=True)
     reports = list(from_iem(site, rows))  # one report per row, in row order
     spec = wind_event(site)
     text, iem = wind_quantities(decode(reports)), wind_quantities(rows)
@@ -36,8 +38,10 @@ def parity(site: str, frame: pd.DataFrame) -> dict:
 
     position = {id(report): i for i, report in enumerate(reports)}
     kept = {report.observed_at: position[id(report)] for report in label_versions(reports)}
-    last = rows.loc[comparable].drop_duplicates("valid", keep="last")
-    pairs = [(kept[time], i) for i, time in last["valid"].items()]
+    row_of = {full: i for i, full in enumerate(source)}
+    last = frame.loc[frame["sknt"].notna()].drop_duplicates("valid", keep="last")
+    chosen = [(kept[time], row_of.get(full)) for full, time in last["valid"].items() if time in kept]
+    pairs = [(i, j) for i, j in chosen if j is not None]
     raw = rows["metar"].to_numpy()
     compared = int(comparable.sum())
     return {
@@ -47,6 +51,7 @@ def parity(site: str, frame: pd.DataFrame) -> dict:
         "indicator_differs_same_wind": int((differs & same_wind).sum()),
         "indicator_differs_pct": round(100 * differs.sum() / max(compared, 1), 4),
         "instants_with_versions": int(rows.groupby("valid")["metar"].nunique().gt(1).sum()),
+        "version_choice_not_comparable": len(chosen) - len(pairs),
         "version_choice_differs": sum(raw[i] != raw[j] for i, j in pairs),
         "version_indicator_differs": sum(not np.isclose(text_event[i], text_event[j], equal_nan=True) for i, j in pairs),
     }
