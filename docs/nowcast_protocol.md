@@ -182,9 +182,11 @@ cases with D. Counted in G0 on training and validation only; never on the test b
 
 - It decides the reportability of each cell (airport x hazard) and of each per-airport seal.
 - An aggregated contrast (H1-H6 and every secondary except S6) uses the whole fixed population of section 13.1,
-  including airports whose cell is n/r. It is n/r only if it fails the minimum counted on its own eligible cases, with
-  the units pooled over airports: a day (night, week) is "with event" if any eligible case of any airport in it has
-  the event, and "without event" only if none has.
+  including airports whose cell is n/r. It is n/r only if it fails the minimum counted on its own eligible cases. Its
+  units are **airport x day** (airport x night, airport x week), and the counts are **summed over airports**: the
+  number of airport-days with event must be ≥ 20 and of airport-days without event ≥ 20, and likewise ≥ 10
+  airport-weeks with and ≥ 10 without; each unit is classed by the rule above (without event = no positive in that
+  airport and day). The **≥ 30 seven-day blocks** stay common calendar blocks (by t_k) with at least one eligible case.
 - S1 is counted per lead, on the cases of that lead.
 - S6 is a mean over the reportable airports, fixed before the bootstrap (as in phase 7).
 
@@ -220,13 +222,24 @@ publication) and **frozen at G0, before any feature is built**. The values go to
 **When a value can be frozen (E8-3).**
 
 - **Satellite.** The latency of a slot is the time of the first poll that saw it minus the end of its scan (section
-  4.4). A slot polled until the end of polling without being seen has a lower bound (last poll minus end of scan) and
-  no upper bound. A slot never polled because of our own gaps (logger not running) is **missing data**: it enters
-  neither computation and is reported separately. A day is **covered** when at least 50 % of its 96 slots were
-  determined (polled, seen or not). The 99th percentile is computed twice over the polled slots of the covered days:
-  **low**, with each unseen slot at its lower bound, and **high**, with each unseen slot as infinite. `LAT_SAT` can be
-  frozen only with **≥ 7 covered days** and only if max(20 min; p99), rounded up to 5 min, is the same for low and
-  high; otherwise measuring continues and G0 waits.
+  4.4). A slot polled until the end of polling without being seen is checked in the archive 3 days later: if it is
+  **not there**, it is a **source gap**, excluded from both computations and reported; if it is there, it is **not
+  seen in time**, with a lower bound (last poll minus end of scan) and no upper bound. A slot never polled because of
+  our own gaps (logger not running) is **missing data**: it enters neither computation and is reported separately.
+  A day is **covered** when at least 50 % of its 96 slots were determined (polled, and either seen or found later in
+  the archive). The 99th percentile is computed twice over the determined slots of the covered days: **low**, with each
+  slot not seen in time at its lower bound, and **high**, with each of them as infinite. Let L(p) = max(20 min; p),
+  rounded up to 5 min.
+  - **Frozen as soon as** there are ≥ 7 covered days and L(low) = L(high); `LAT_SAT` = that value.
+  - **G0 always closes (no endless wait):** if at 14 covered days L(low) and L(high) still differ, `LAT_SAT` = L(high)
+    when the high percentile is finite; when it is infinite (more than 1 % of the determined slots not seen in time),
+    `LAT_SAT` = L(polling horizon), the largest latency the logger can observe, and the share of slots not seen
+    within it is published as a limitation. The larger value from the observed data is taken; the satellite is never
+    dropped for an indeterminate percentile.
+  - If 28 calendar days after the logger starts there are still fewer than 7 covered days, the source is not available
+    and there is no satellite branch (said so).
+  - `LAT_SAT` is a condition only for enabling a satellite branch (section 17); G0 does not wait for it on the METAR
+    side. The live rule p95 ≤ 90 s per emission still applies.
 - **METAR.** The latency of a report is its AWC `receiptTime` minus its observation time, for every non-COR report seen
   by the captures of the logger; a report seen at a later capture keeps its own `receiptTime`. Every seen report has
   an exact value, so low and high coincide. A day is covered when at least 50 % of its 48 captures ran; captures
@@ -399,9 +412,12 @@ respect to the fit but **not** with respect to the choice. It affects the D_B ma
   - Only groups with at least one paired case in the fit interval enter the design; a group with none (an empty level)
     is left out, and D is **absent** for that group. Before the fit the design matrix must have full column rank
     (`numpy.linalg.matrix_rank` with its default tolerance); if it does not, the mapping is absent in that cut.
-  - **Fit:** Newton-Raphson on Firth's modified score, starting from zero, with the step halved while the penalised
-    log-likelihood does not increase; converged when the largest absolute change of a coefficient is < 1e-8 within
-    100 iterations. Otherwise the mapping is absent in that cut and recorded.
+  - **Fit:** Newton-Raphson on Firth's modified score U\*(β), starting from β = 0, at most 100 iterations. At each
+    iteration, **first** the convergence test: converged if max |U\*(β)| < 1e-8 or the full Newton step has
+    max |Δβ| < 1e-8 (so a design whose score is zero at the start converges at once). Otherwise the full step is tried
+    and halved while the penalised log-likelihood does not increase, at most 30 halvings. If the halvings are exhausted
+    with the score still outside the tolerance, or the 100 iterations end without convergence, the mapping is absent in
+    that cut and recorded.
   - **A failure affects only its own mapping or group, never C, P or the other mappings of the cut.**
 - **Where D is present (E8-3).** A case has D if its own input (B or A0) exists at t_k by section 4.5 and the mapping
   has every term the case uses. In wind this needs the airport's intercept, so D is present only at airports with
@@ -709,6 +725,8 @@ contribution of each airport to the Brier is always published.
 ### 15.4 Opening by calendar
 
 - **46 weeks, one opening, no extension.** Not before day 322 + 6 h + 3 days, and with the IEM archive complete.
+  "Complete" (E8-3) means that the IEM download, made once after those 3 days, covers every UTC day up to the last
+  t_k of the window; a report still missing then is a missing label (section 2.1), never a reason to wait.
 - **Window, anchor and blocks (E8-3).** Anchor = 00:00 UTC of the date of the t0 of day 0. The window holds the
   emissions with t0 from day 0 up to, not including, anchor + 322 days; block i (i = 0..45) is
   [anchor + 7i days, anchor + 7(i + 1) days) by t0 (block 0 starts at day 0).
