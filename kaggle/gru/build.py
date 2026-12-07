@@ -1,65 +1,120 @@
-"""Writes the private Kaggle dataset of rung (d) from the base table: data of 2012-2024 only.
+"""Writes what rung (d) needs in Kaggle: the private dataset of 2012-2024 and the private kernels.
 
-    ~/.venvs/awr/bin/python kaggle/gru/build.py
-    ~/.venvs/awr/bin/python kaggle/gru/build.py --check     # again, just before uploading
-    kaggle datasets create -p "$AWR_DATA_DIR/phase8/dev/gru_upload"     # private unless -u is given
+    ~/.venvs/awr/bin/python kaggle/gru/build.py                    # the dataset, from the base table
+    ~/.venvs/awr/bin/python kaggle/gru/build.py --check            # again, just before uploading
+    ~/.venvs/awr/bin/python kaggle/gru/build.py --speed            # kernel that times random tensors
+    ~/.venvs/awr/bin/python kaggle/gru/build.py --kernels --stage ladder [--resume]
+    ~/.venvs/awr/bin/python kaggle/gru/build.py --kernels --stage secondary|refit --nstar wind=d,fog=e
 
-It refuses, before reading or writing anything, unless the guard of every official fit passes
+The dataset (and the kernels of ``secondary`` and ``refit``, which take configuration and epochs from the imported
+units) refuse, before reading or writing anything, unless the guard of every official fit passes
 (``phase8_refs.check_fit``) and the base table is the one of the G0 annex.  Nothing is uploaded here; no credential
-is read or written.  The training kernel is not written yet: see the T9 report.
+is read or written.
 """
 from __future__ import annotations
 
 import argparse
+import base64
+import io
 import json
+import shutil
+import subprocess
 import sys
-from collections.abc import Callable, Sequence
+import zipfile
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "scripts"))
 
-import phase8_features as base_table  # noqa: E402
-import phase8_refs as seal  # noqa: E402
+import phase8_gru as mac  # noqa: E402
+import phase8_ladder as ladder_cli  # noqa: E402
 
 from awr.config import DATA_DIR  # noqa: E402
-from awr.custody import PHASE7_AIRPORTS  # noqa: E402
-from awr.nowcast import gru_data, ladder  # noqa: E402
+from awr.nowcast import gru, gru_data  # noqa: E402
 
 OUT = DATA_DIR / "phase8/dev/gru_upload"
+KERNEL_OUT = HERE / "build"
+DATASET = "awr-gru-dev"
+_IMPORTS = ("import sys, awr.nowcast.gru\n"
+            "print('\\n'.join(m.__file__ for n, m in sys.modules.items() if n == 'awr' or n.startswith('awr.')))")
+
+
+def code_zip() -> str:
+    """The ``awr`` modules the training imports, and nothing else."""
+    out = subprocess.run([sys.executable, "-c", _IMPORTS], cwd=REPO, check=True, capture_output=True, text=True)
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for path in sorted(Path(line) for line in out.stdout.split()):
+            archive.write(path, path.relative_to(REPO))
+    return base64.b64encode(buffer.getvalue()).decode()
+
+
+def write_kernels(out: Path, user: str, stage: str, todo: Sequence[Mapping], resume: bool = False,
+                  speed: bool = False) -> list[Path]:
+    """At most three kernels (specification 11), the jobs dealt in turn; one with ``speed``, without data."""
+    if not speed and not todo:
+        raise SystemExit(f"no training of rung (d) in the stage {stage}")
+    template, code = (HERE / "kernel.py").read_text(), code_zip()
+    parts = [[]] if speed else [todo[i::gru.KERNELS] for i in range(min(gru.KERNELS, len(todo)))]
+    shutil.rmtree(out, ignore_errors=True)
+    folders = []
+    for part, mine in enumerate(parts, 1):
+        name = "awr-gru-speed" if speed else f"awr-gru-{stage}-{part}"
+        folder = out / f"part{part}"
+        folder.mkdir(parents=True)
+        config = json.dumps({"part": part, "jobs": list(mine), "speed": speed})
+        (folder / f"{name}.py").write_text(template.replace("__CONFIG__", config).replace("__CODE__", code))
+        (folder / "kernel-metadata.json").write_text(json.dumps({
+            "id": f"{user}/{name}", "title": name, "code_file": f"{name}.py", "language": "python",
+            "kernel_type": "script", "is_private": "true", "enable_gpu": "false", "enable_internet": "true",
+            "dataset_sources": [] if speed else [f"{user}/{DATASET}"], "competition_sources": [],
+            "kernel_sources": [f"{user}/{name}"] if resume else []}, indent=1) + "\n")
+        folders.append(folder)
+    return folders
 
 
 def main(argv: Sequence[str] | None = None, verify: Callable | None = None, amendment: Path | None = None,
          canonical: tuple[Path, Path] | None = None) -> None:
     """``verify``, ``amendment`` and ``canonical`` are for tests only (see ``phase8_refs.check_fit``)."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--check", action="store_true", help="verify an upload folder already written")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="verify an upload folder already written")
+    mode.add_argument("--kernels", action="store_true")
+    mode.add_argument("--speed", action="store_true")
+    parser.add_argument("--stage", choices=("ladder", "secondary", "refit"), default="ladder")
+    parser.add_argument("--nstar", type=ladder_cli.parse_nstar)
+    parser.add_argument("--resume", action="store_true", help="each kernel reads its own previous output")
     parser.add_argument("--user", default="franciscoheras")
-    parser.add_argument("--table-dir", type=Path, default=base_table.OUT)
-    parser.add_argument("--out", type=Path, default=OUT)
-    parser.add_argument("--receipts-config", type=Path, default=seal.RECEIPTS_CONFIG)
-    parser.add_argument("--receipts-repo", type=Path, default=None)
-    parser.add_argument("--protocol", type=Path, default=seal.PROTOCOL)
-    parser.add_argument("--g0-annex", type=Path, default=seal.G0_ANNEX)
+    parser.add_argument("--upload-dir", type=Path, default=OUT)
+    parser.add_argument("--kernel-dir", type=Path, default=KERNEL_OUT)
+    mac.add_guard_arguments(parser)
     args = parser.parse_args(argv)
     if args.check:
-        gru_data.check_export(args.out)
+        gru_data.check_export(args.upload_dir)
         print("upload folder: nothing of 2025 or later")
         return
-    lat, digest, annex = seal.check_fit(args.protocol, args.receipts_config, args.receipts_repo, args.g0_annex,
-                                        verify, amendment, canonical)  # before anything is read or written
-    verified = base_table.check_manifest(args.table_dir, annex)
-    tables = {site: args.table_dir / f"{site}.parquet" for site in PHASE7_AIRPORTS}
-    months = base_table.month_chunks()
-    ladder.check_tables(tables, months[0].append(months[1:]))
-    gru_data.export(tables, args.out, verified=verified, record={
-        "protocol_sha256": digest, "lat_metar_min": lat.total_seconds() / 60,
-        "satellite_branch": annex["satellite_branch"], "base_table_sha256": verified})
-    (args.out / gru_data.METADATA).write_text(json.dumps({
-        "title": "awr-gru-dev", "id": f"{args.user}/awr-gru-dev", "licenses": [{"name": "other"}]}, indent=1) + "\n")
-    size = sum(path.stat().st_size for path in args.out.iterdir())
-    print(f"{args.out}: {size / 1e9:.2f} GB, nothing of 2025 or later")
+    if args.speed:
+        print(*write_kernels(args.kernel_dir / "speed", args.user, "speed", [], speed=True), sep="\n")
+        return
+    if args.kernels:
+        extra, satellite = None, True
+        if args.stage != "ladder":
+            if args.nstar is None or set(ladder_cli.HAZARDS) - set(args.nstar):
+                parser.error(f"--stage {args.stage} needs --nstar for both hazards")
+            _, extra, satellite = mac.guard(args, verify, amendment, canonical)
+        todo, _ = mac.plan(args.stage, args.out, extra, satellite, args.nstar)
+        print(*write_kernels(args.kernel_dir / args.stage, args.user, args.stage, todo, args.resume), sep="\n")
+        return
+    tables, extra, _ = mac.guard(args, verify, amendment, canonical)  # before anything is read or written
+    gru_data.export(tables, args.upload_dir, verified=extra["base_table_sha256"],
+                    record={key: extra[key] for key in mac.ensemble.INPUTS})
+    (args.upload_dir / gru_data.METADATA).write_text(json.dumps({
+        "title": DATASET, "id": f"{args.user}/{DATASET}", "licenses": [{"name": "other"}]}, indent=1) + "\n")
+    size = sum(path.stat().st_size for path in args.upload_dir.iterdir())
+    print(f"{args.upload_dir}: {size / 1e9:.2f} GB, nothing of 2025 or later")
 
 
 if __name__ == "__main__":

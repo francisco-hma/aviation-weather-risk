@@ -27,7 +27,7 @@ T0 = pd.DatetimeIndex(["2012-01-01 00:20Z", "2024-12-31 17:50Z", "2024-12-31 23:
 
 def _table(site, t0=T0):
     columns = {"icao": site, "t0": t0}
-    for name in build.base_table.TABLE_COLUMNS[2:]:
+    for name in build.mac.base_table.TABLE_COLUMNS[2:]:
         if name.startswith(("has_metar", "tramo")) or name.endswith(("_source", "_sha256", "_fit_cut")):
             columns[name] = "x"
         elif name.startswith("cert_"):
@@ -118,11 +118,11 @@ def _build(tmp_path, monkeypatch, stamped=True):
     protocol, config, repo, annex, sealed = sealed_world._receipts(tmp_path)
     verify, _ = sealed_world._verifier(sealed)
     tables = _tables(tmp_path / "base")
-    monkeypatch.setattr(build.base_table, "check_manifest", lambda folder, stated: {s: gru_data.sha256_file(p) for s, p in tables.items()})
-    monkeypatch.setattr(build.ladder, "check_tables", lambda t, t0s: None)
+    monkeypatch.setattr(build.mac.base_table, "check_manifest", lambda folder, stated: {s: gru_data.sha256_file(p) for s, p in tables.items()})
+    monkeypatch.setattr(build.mac.ladder, "check_tables", lambda t, t0s: None)
     if not stamped:
         (repo / "stamps/digicert/preregistration.tsr").unlink()
-    build.main(["--table-dir", str(tmp_path / "base"), "--out", str(tmp_path / "up"), "--protocol", str(protocol),
+    build.main(["--table-dir", str(tmp_path / "base"), "--upload-dir", str(tmp_path / "up"), "--protocol", str(protocol),
                 "--receipts-config", str(config), "--g0-annex", str(annex)],
                verify=verify, amendment=protocol.parent / "nowcast_protocol_amendment_01.md", canonical=(protocol, config))
 
