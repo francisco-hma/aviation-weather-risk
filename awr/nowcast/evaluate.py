@@ -44,7 +44,8 @@ NOT_SERVED_LABEL = "the nowcast does not beat persistence here"
 ABSENT = "absent"
 ABSENT_LABEL = "fog at LEZL is descriptive and absent live: nothing is served"
 BLIND_COLUMNS = ("hazard", "icao", "event", "t0", "lead", "valid", "state", "night", "o", "reason",
-                 *(f"has_{name}" for name in (*SERIES, "TAF")))  # TAF: only in the prospective window
+                 *(f"has_{name}" for name in (*SERIES, "TAF")),
+                 "version")  # has_TAF and version (providers of the sealed evidence): only in the prospective window
 NA, NR = "no aplica", "n/r"
 DESCRIPTIVE = "descriptive"
 
@@ -237,7 +238,7 @@ class BlindCounter:
         if not len(batch):
             return
         present = set(batch["hazard"].astype(str))
-        version = versions(batch["t0"])
+        version = batch["version"].to_numpy() if "version" in batch else versions(batch["t0"])
         for c in self.inventory:
             if c["hazard"] not in present:
                 continue

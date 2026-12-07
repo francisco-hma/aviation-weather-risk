@@ -1,5 +1,6 @@
 """The prospective opening (T18, gate G6) on synthetic data: emissions of the real live pipeline stamped by two local
 TSAs, indexed and pushed to a local bare repository; labels from a synthetic IEM; nothing leaves the machine."""
+import fcntl
 import importlib.util
 import json
 import shutil
@@ -11,7 +12,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from test_nowcast_live import T0, Artifact, Clock, Satellite, Sources, at, emitter
-from test_nowcast_receipts import Env, _authority, config, git
+from test_nowcast_receipts import Env, Tsas, _authority, config, git
 
 from awr.custody import PHASE7_AIRPORTS
 from awr.nowcast import live, opening, window
@@ -97,7 +98,9 @@ def template(tmp_path_factory, authorities):
 
 def iem(icao, first, last):
     lines = ["station,valid,drct,sknt,gust,vsby,metar"]
-    for t in pd.date_range("2027-01-12 06:00", "2027-01-13 12:00", freq="30min"):
+    times = [*pd.date_range("2027-01-12 06:00", "2027-01-13 12:00", freq="30min"),
+             pd.Timestamp(last) - pd.Timedelta(hours=1)]  # the archive reaches the end of the request
+    for t in times:
         step = int(t.timestamp() // 1800)
         raw = (f"{icao} {t:%d%H%M}Z {('27003KT', '34028G35KT', '09012KT')[step % 3]} "
                f"{('9999 FEW012', '0500 FG VV002')[step % 5 == 0]} 12/07 Q1015")
@@ -105,9 +108,13 @@ def iem(icao, first, last):
     return "\n".join(lines) + "\n"
 
 
+BEFORE_DAY0 = at(T0, -20)  # the rules are sealed before the t_cut of T0
+
+
 class World:
     def __init__(self, tmp_path, authorities, template, monkeypatch):
         source, times = template
+        self.tmp = tmp_path
         self.data = tmp_path / "data"
         self.results = tmp_path / "results"
         self.results.mkdir()
@@ -116,9 +123,17 @@ class World:
         self.bare = tmp_path / "remote.git"
         shutil.copytree(source / "remote.git", self.bare)
         git(self.repo, "remote", "set-url", "origin", str(self.bare))
-        monkeypatch.setattr(nc, "timestamp_time", lambda response, openssl="openssl": times[response])
+        self.clock = Clock(BEFORE_DAY0)
+        self.tsas = Tsas(authorities, self.clock)
+        self.tsas.times.update(times)
+        monkeypatch.setattr(nc, "timestamp_time", lambda response, openssl="openssl": self.tsas.times[response])
         self.cfg = config(authorities, test_remote=str(self.bare))
-        self.paths = window.Paths(self.results, ROOT, self.data, tmp_path / "unused.json")
+        self.code = tmp_path / "checkout"  # a checkout with a TAF protocol, which does not exist yet
+        for relative in (*window.REQUIRED_CODE, *window.DOCUMENTS.values()):
+            (self.code / relative).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / relative, self.code / relative)
+        (self.code / window.TAF_PROTOCOL).write_text("synthetic TAF protocol\n")
+        self.paths = window.Paths(self.results, self.code, self.data, tmp_path / "unused.json")
         self.fetched = []
         self.hooks = script.Hooks(now=Clock(OPENS), fetch=self.fetch, sleep=lambda s: None, http_get=self.activity,
                                   artifact=shifted(0.0), config=self.cfg, n_boot=200,
@@ -136,24 +151,37 @@ class World:
     def write(self, file, content):
         opening.write_json(self.results / file, content)
 
-    def records(self, **changes):
+    def push(self, *files):
+        nc.git(self.repo, "add", "--", *files)
+        nc.git(self.repo, "commit", "-q", "-m", "window")
+        nc.git(self.repo, "push", "-q", "origin", "HEAD:refs/heads/main")
+
+    def records(self, *, sealed=BEFORE_DAY0, day0=DAY0, push=True, **changes):
         self.write("frozen_choices.json", script.REHEARSAL_CHOICES)
-        self.write("window_day0.json", {
-            "schema": window.SCHEMA, "day0": DAY0, "frozen_sha256": opening.sha(self.paths.frozen),
-            "artifact_spec": "awr.nowcast.provisional:factory", "artefact_sha256": Artifact.sha256,
-            "fog_descriptive": False, **window.pins(ROOT), **changes})
+        self.write("g3.json", {"gate": "G3", "passed": True, "frozen_sha256": opening.sha(self.paths.frozen)})
+        content = {**window.pins(self.paths, self.cfg), "artifact_spec": "awr.nowcast.provisional:factory",
+                   "artefact_sha256": Artifact.sha256, "fog_descriptive": False,
+                   "providers": dict(script.UNKNOWN_PROVIDERS), **changes}
+        shutil.rmtree(self.repo / "window", ignore_errors=True)
+        self.clock.now = utc(sealed)
+        files = window.seal_rules(self.paths, self.cfg, content, post=self.tsas.post)
+        if push:
+            self.push(*files)
+        self.write("window_day0.json", {"schema": window.SCHEMA, "day0": day0,
+                                        "rules_sha256": opening.sha(self.repo / window.RULES)})
         self.authorise()
 
     def authorise(self, **changes):
         self.write("g6_authorization.json", {"gate": "G6", "authorized": True, "authorized_by": "author",
-                                             "date": "2027-12-01", "day0_sha256": opening.sha(self.paths.day0),
-                                             **changes})
+                                             "phrase": "autorizo abrir la ventana", "date": "2027-12-01",
+                                             "day0_sha256": opening.sha(self.paths.day0), **changes})
 
-    def final(self, resume=None, **hooks):
-        return script.run_final(self.paths, replace(self.hooks, **hooks), resume)
+    def final(self, resume=None, paths=None, **hooks):
+        return script.run_final(paths or self.paths, replace(self.hooks, **hooks), resume)
 
     def receipts(self):
-        return window.verify_receipts(self.repo, self.cfg, "main", window.calendar(DAY0), http_get=self.activity)
+        return window.verify_receipts(self.repo, self.cfg, "main", window.calendar(DAY0), self.tmp / "snapshot",
+                                      http_get=self.activity)
 
     def refused(self, match, **hooks):
         with pytest.raises(OpeningRefused, match=match):
@@ -204,8 +232,8 @@ def test_not_before_the_calendar(w):
     w.final()
 
 
-@pytest.mark.parametrize("change", [{"authorized": False}, {"authorized_by": " "}, {"date": ""}, {"gate": "G4"},
-                                    {"day0_sha256": "0" * 64}])
+@pytest.mark.parametrize("change", [{"authorized": False}, {"authorized_by": " "}, {"phrase": ""}, {"date": ""},
+                                    {"gate": "G4"}, {"day0_sha256": "0" * 64}])
 def test_the_authorisation_of_the_author_must_cover_this_window(w, change):
     w.authorise(**change)
     w.refused("G6 authorisation")
@@ -220,17 +248,81 @@ def test_without_a_record_of_authorisation_or_of_day_0_nothing_opens(w):
 
 @pytest.mark.parametrize(("change", "match"), [
     ({"fog_descriptive": None}, "P5"), ({"frozen_sha256": "0" * 64}, "frozen_choices"),
+    ({"g3_sha256": "0" * 64}, "G3"), ({"taf_protocol_sha256": "0" * 64}, "TAF protocol"),
+    ({"inventory_sha256": "0" * 64}, "inventory"), ({"providers": {"ifs": " ", "gefs": "x", "satellite": "y"}}, "providers"),
     ({"amendment_02_sha256": "0" * 64}, "amendment_02"), ({"code_sha256": {}}, "code awr/nowcast/window.py"),
 ])
-def test_the_rules_are_those_pinned_before_day_0(w, change, match):
+def test_the_rules_are_those_sealed_before_day_0(w, change, match):
     w.records(**change)
     w.refused(match)
 
 
-def test_another_artefact_or_a_day_0_that_did_not_emit_is_refused(w):
+def test_a_day_0_dated_back_to_an_authentic_manifest_is_refused(w):
+    # sealed after the first two emissions: day 0 is the third, whatever the record says
+    w.records(sealed=at(SLOTS[2], -9), day0=DAY0)
+    w.refused(f"day 0 is {live.slot_key(SLOTS[2])}")
+    w.records(sealed=at(SLOTS[2], -9), day0=live.slot_key(SLOTS[2]))
+    assert window.check_day0(w.paths, w.cfg)[0]["day0"] == live.slot_key(SLOTS[2])
+    w.records(day0=live.slot_key(SLOTS[3]))  # nor a later one than the first
+    w.refused(f"day 0 is {DAY0}")
+
+
+def test_a_working_copy_that_lost_a_record_cannot_move_day_0(w):
+    (w.repo / name(T0)).unlink()  # the record then names the second emission, the first one left on disk
+    w.records(day0=live.slot_key(SLOTS[1]))
+    w.refused("day 0 differs")
+
+
+def test_the_rules_need_both_stamps_and_must_be_pushed(w):
+    (w.repo / window.rules_stamp("two")).unlink()
+    w.refused("no verified two stamp")
+    w.records(push=False)
+    w.refused("not pushed")
+
+
+def test_another_artefact_is_refused(w):
     w.refused("artefact", artifact=lambda: type("A", (), {"sha256": "b" * 64})())
-    w.records(day0=live.slot_key(MISSED))
-    w.refused("day 0")
+
+
+def test_destination_authorities_and_chains_are_those_of_the_rules(w):
+    bound = window.receipts_binding(w.cfg)
+    window.check_config(w.paths, w.cfg, bound)
+    for changed in (replace(w.cfg, repo="other"), replace(w.cfg, branch="other"),
+                    replace(w.cfg, tsas=(w.cfg.tsas[0], replace(w.cfg.tsas[1], name="three")))):
+        w.refused("not that of the rules", config=changed)
+    one = w.cfg.tsas[0]
+    extra = {"version": 2, "ca_file": "tsa/new.pem", "untrusted": "tsa/new.crt", "ca_sha256": "1" * 64,
+             "untrusted_sha256": "2" * 64}
+    rotated = replace(w.cfg, tsas=(replace(one, extra_chains=(extra,)), w.cfg.tsas[1]))
+    with pytest.raises(OpeningRefused, match="without an approved annex"):
+        window.check_config(w.paths, rotated, bound)
+    annex = w.repo / "annexes/chains/one_v2.json"
+    opening.write_json(annex, {"authority": "one", **extra})
+    with pytest.raises(OpeningRefused, match="not approved"):
+        window.check_config(w.paths, rotated, bound)
+    opening.write_json(annex, {"authority": "one", "approved_by": "author", "date": "2027-06-01", **extra})
+    window.check_config(w.paths, rotated, bound)
+    removed = replace(one, chain_version=2, **{k: extra[k] for k in window.CHAIN_FIELDS})
+    with pytest.raises(OpeningRefused, match="initial chain was removed"):
+        window.check_config(w.paths, replace(w.cfg, tsas=(removed, w.cfg.tsas[1])), bound)
+    w.refused("not pushed")  # an approved annex that is only on disk
+
+
+def test_two_checkouts_with_one_data_directory_open_once(w):
+    def down(*args):
+        raise RuntimeError("IEM down")
+
+    with pytest.raises(RuntimeError):
+        w.final(fetch=down)
+    other = replace(w.paths, results=w.tmp / "second")
+    shutil.copytree(w.results, other.results)
+    with pytest.raises(OpeningRefused, match="already opened"):
+        w.final(paths=other)
+    with open(w.paths.work / ".lock", "w") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        with pytest.raises(OpeningRefused, match="another process"):
+            w.final(paths=other, resume="from the other checkout")
+    assert not w.fetched
 
 
 def test_the_real_layout_takes_no_substitute_and_an_order_cannot_be_made(w):
@@ -247,21 +339,41 @@ def test_the_real_layout_takes_no_substitute_and_an_order_cannot_be_made(w):
 
 # --------------------------------------------------------------------------- receipts and audit
 def test_only_what_a_verified_index_lists_is_evidence_and_k7_comes_from_the_first_stamp(w):
-    emissions, report = w.receipts()
+    emissions, report, snapshot = w.receipts()
     rows = emissions.set_index("slot")
     assert len(rows) == 24 and report["missed_slots"] == 1 + (40 - 24)  # the gap and the slots before AFTER_INDEX
     assert rows.loc[DAY0, "leads"] == "123456" and rows.loc[live.slot_key(LATE), "leads"] == "456"
+    assert rows.loc[DAY0, "chain_versions"] == "one:v1;two:v1" and rows.loc[DAY0, "k7_authority"] in ("one", "two")
     assert rows.loc[live.slot_key(UNSTAMPED), "stamps"] == 0
     assert not rows.loc[live.slot_key(AFTER_INDEX), "in_verified_index"]
     assert rows.loc[live.slot_key(AFTER_INDEX), "stamps"] == 0  # its stamps are on disk but listed nowhere
+    assert not snapshot.has(name(AFTER_INDEX)) and snapshot.has(name(T0))
     assert not report["invalid_stamps"] and not report["refused_indexes"]
 
 
-def test_a_working_copy_that_differs_from_the_batch_is_refused(w):
-    path = w.repo / name(SLOTS[2])
-    path.write_bytes(path.read_bytes() + b" ")
-    with pytest.raises(OpeningRefused, match="differs from the sealed batch"):
-        w.receipts()
+def test_what_is_read_is_the_verified_blob_not_the_working_copy(w):
+    emissions, _, snapshot = w.receipts()
+    sealed = snapshot.read(name(T0))
+    (w.repo / name(T0)).write_bytes(b"replaced after the verification")
+    assert snapshot.read(name(T0)) == sealed
+    again = w.receipts()  # replaced before it: still the blob of the commit
+    assert again[2].read(name(T0)) == sealed and again[0].equals(emissions)
+    (w.tmp / "snapshot" / name(T0)).write_bytes(b"replaced in the snapshot")
+    with pytest.raises(OpeningRefused, match="not the verified blob"):
+        again[2].read(name(T0))
+
+
+def test_inputs_that_no_index_lists_are_not_used_even_with_the_right_hash(w):
+    emissions, _, snapshot = w.receipts()
+    relative = live._relative("inputs", DAY0)
+    without = replace(snapshot, batch={k: v for k, v in snapshot.batch.items() if k != relative})
+    assert (snapshot.root / relative).is_file()
+    with pytest.raises(OpeningRefused, match="not part of the verified batch"):
+        without.read(relative)
+    assert "not in the batch" in window.rerun(without, DAY0, shifted(0.0)())
+    row = next(window.status(emissions, {"reconstructed": {}}, Artifact.sha256).itertuples())
+    cases, _ = script._emission(without, row, REGISTER, True)
+    assert {c["receipt"] for c in cases} == {"inputs_not_sealed"} and all(np.isnan(c["state"]) for c in cases)
 
 
 def test_a_broken_chain_is_refused(w):
@@ -271,18 +383,18 @@ def test_a_broken_chain_is_refused(w):
 
 
 def test_a_push_without_a_record_leaves_no_evidence(w):
-    with pytest.raises(OpeningRefused, match="no verified index"):
-        window.verify_receipts(w.repo, w.cfg, "main", window.calendar(DAY0), http_get=lambda *a: (200, {}, []))
-    with pytest.raises(OpeningRefused, match="try again"):
-        window.verify_receipts(w.repo, w.cfg, "main", window.calendar(DAY0), http_get=lambda *a: (500, {}, None))
+    for answer, match in (((200, {}, []), "no verified index"), ((500, {}, None), "try again")):
+        with pytest.raises(OpeningRefused, match=match):
+            window.verify_receipts(w.repo, w.cfg, "main", window.calendar(DAY0), w.tmp / "snapshot",
+                                   http_get=lambda *a, answer=answer: answer)
 
 
 def test_the_audit_reconstructs_only_a_difference_above_the_tolerance(w):
-    emissions, _ = w.receipts()
-    honest = window.audit(w.repo, emissions, shifted(0.0)())
+    emissions, _, snapshot = w.receipts()
+    honest = window.audit(snapshot, emissions, shifted(0.0)())
     assert honest["universe"] == 22 and len(honest["sample"]) == 2 and not honest["reconstructed"]
-    assert not window.audit(w.repo, emissions, shifted(5e-7)())["reconstructed"]
-    off = window.audit(w.repo, emissions, shifted(2e-6)())
+    assert not window.audit(snapshot, emissions, shifted(5e-7)())["reconstructed"]
+    off = window.audit(snapshot, emissions, shifted(2e-6)())
     assert sorted(off["reconstructed"]) == sorted(off["sample"]) and off["not_reproducible"]
     status = window.status(emissions, off, Artifact.sha256).set_index("slot")["status"]
     assert status[off["sample"][0]] == "reconstructed" and status[live.slot_key(UNSTAMPED)] == "unsealed"
@@ -290,40 +402,87 @@ def test_the_audit_reconstructs_only_a_difference_above_the_tolerance(w):
     assert set(other) == {"other_artefact", "unsealed"}
 
 
-def test_the_audit_refuses_a_tool_that_fails_everywhere_and_marks_altered_inputs(w):
-    emissions, _ = w.receipts()
+def test_the_audit_refuses_a_tool_that_fails_everywhere(w):
+    emissions, _, snapshot = w.receipts()
 
     class Broken(Taf):
         def predict(self, batch):
             raise RuntimeError("no weights")
 
     with pytest.raises(OpeningRefused, match="fails on every"):
-        window.audit(w.repo, emissions, Broken())
-    slot = window.audit(w.repo, emissions, shifted(0.0)())["sample"][0]
-    path = w.repo / live._relative("inputs", slot)
-    path.write_bytes(path.read_bytes() + b" ")
-    assert "inputs" in window.audit(w.repo, emissions, shifted(0.0)())["reconstructed"][slot]
+        window.audit(snapshot, emissions, Broken())
 
 
 def test_the_raw_daily_value_of_s5_is_the_sealed_logit(w):
-    emissions, _ = w.receipts()
+    emissions, _, snapshot = w.receipts()
     row = next(window.status(emissions, {"reconstructed": {}}, Artifact.sha256).itertuples())
-    path, manifest_path = (w.repo / live._relative(kind, row.slot) for kind in ("inputs", "manifest"))
-    inputs = json.loads(path.read_bytes())
+    relative, manifest_rel = (live._relative(kind, row.slot) for kind in ("inputs", "manifest"))
+    inputs = json.loads(snapshot.read(relative))
     inputs["daily"] = [[*r[:4], 1.0 if r[3] == "B" else None] for r in inputs["daily"]]
-    path.write_bytes(live._bytes(inputs))
-    manifest = json.loads(manifest_path.read_bytes())
-    manifest["hashes"]["inputs"] = nc.file_sha256(path)
-    manifest_path.write_bytes(live._bytes(manifest))
-    cases, absent = script._emission(w.repo, row._replace(manifest_sha256=nc.file_sha256(manifest_path)))
+    (snapshot.root / relative).write_bytes(live._bytes(inputs))
+    manifest = json.loads(snapshot.read(manifest_rel))
+    manifest["hashes"]["inputs"] = nc.file_sha256(snapshot.root / relative)
+    (snapshot.root / manifest_rel).write_bytes(live._bytes(manifest))
+    hashes = {p: nc.file_sha256(snapshot.root / p) for p in (relative, manifest_rel)}
+    cases, absent = script._emission(replace(snapshot, batch={**snapshot.batch, **hashes}),
+                                     row._replace(manifest_sha256=hashes[manifest_rel]), REGISTER, True)
     three = [c for c in cases if c["event"] == "wind3h"]
     assert three and all(c["p_raw_B"] == pytest.approx(1 / (1 + np.exp(-1.0))) for c in three)
     assert not any(c["has_raw_A0"] for c in three) and absent["daily"]
     assert all(np.isnan(c["p_raw_B"]) for c in cases if c["event"] != "wind3h")
 
 
+# --------------------------------------------------------------------------- provider versions and the IEM response
+REGISTER = window.provider_register(script.UNKNOWN_PROVIDERS)
+
+
+def test_provider_versions_follow_the_sealed_daily_run_and_satellite():
+    register = window.provider_register({"ifs": "49r1", "gefs": "12", "satellite": "MSG L2"},
+                                        [{"provider": "ifs", "from": "2027-05-01T00:00Z", "version": "50r2"}])
+    manifest = {"t0": "2027-05-01T09:20:00Z", "sat_missing": ["LEMD"],
+                "certificate": {"LEBL": {"daily_run_wind": "2027-04-30T00:00:00Z",
+                                         "daily_run_fog": "2027-05-01T00:00:00Z"}, "LEMD": {}}}
+    assert window.case_version(register, manifest, "LEBL", "wind", True) == "ifs 49r1; gefs 12; MSG L2"
+    assert window.case_version(register, manifest, "LEBL", "fog", True) == "ifs 50r2; gefs 12; MSG L2"
+    assert window.case_version(register, manifest, "LEMD", "fog", True) == "no daily; without satellite"
+    assert window.case_version(register, manifest, "LEBL", "fog", False).endswith("without satellite")
+
+
+@pytest.mark.parametrize(("damage", "match"), [
+    (lambda t: t.replace("\nLEBL,", "\nLEMD,"), "another station"),
+    (lambda t: t.replace("\nLEBL,", "\nLEMD,", 3), "another station"),
+    (lambda t: t.replace(",LEBL 12", ",LEMD 12", 1), "another station"),
+    (lambda t: t[:-20], "truncated"),
+    (lambda t: t[:t.rindex("LEBL ") - 25] + "\n", "truncated or malformed|does not cover"),
+    (lambda t: "\n".join(t.splitlines()[:-1]) + "\n", "does not cover"),
+    (lambda t: t.replace("2027-01-12 06:00", "2026-12-01 06:00"), "outside"),
+    (lambda t: "ERROR\n", "header"),
+])
+def test_an_iem_response_is_checked_before_it_is_written_down(damage, match):
+    first, last = window.calendar(DAY0).label_dates()
+    whole = iem("LEBL", first, last)
+    window.check_iem(whole, "LEBL", script.metar.COLUMNS, first, last)
+    with pytest.raises(OpeningRefused, match=match):
+        window.check_iem(damage(whole), "LEBL", script.metar.COLUMNS, first, last)
+
+
+def test_the_response_of_another_airport_is_never_recorded(w):
+    def routed(icao, first, last):
+        return iem(PHASE7_AIRPORTS[0] if icao == PHASE7_AIRPORTS[1] else icao, first, last)
+
+    with pytest.raises(OpeningRefused, match="another station"):
+        w.final(fetch=routed)
+    record = opening.read_json(w.paths.opened, "record")
+    assert set(record["iem"]) == {PHASE7_AIRPORTS[0]}
+    assert not (w.paths.work / f"iem/{PHASE7_AIRPORTS[1]}.csv").exists()
+
+
 # --------------------------------------------------------------------------- the opening
 def test_one_opening_end_to_end(w):
+    opening.write_json(w.repo / "annexes/providers/satellite.json", {
+        "provider": "satellite", "version": "FCI L2", "from": "2027-01-12T12:00:00Z", "approved_by": "author",
+        "date": "2027-01-12"})
+    w.push("annexes/providers/satellite.json")
     summary = w.final()
     assert [f[0] for f in w.fetched] == list(PHASE7_AIRPORTS)
     assert {f[1:] for f in w.fetched} == {("2027-01-11", "2027-11-30")}
@@ -347,6 +506,11 @@ def test_one_opening_end_to_end(w):
     # label of (t_k - 1 h, t_k] in the synthetic IEM: the gusty direction comes every third report
     assert set(labels.loc[wind & (labels["reason"] == ""), "o"]) <= {0.0, 1.0} and labels.loc[wind, "o"].max() == 1
     assert (out / "blocks.csv").is_file() and (out / "summary.json").is_file()
+    coverage = pd.read_csv(out / "coverage.csv")
+    h1 = coverage[(coverage["contrast_id"] == "H1") & (coverage["scope"] == "all")]
+    assert set(h1["version"]) == {"no daily; MSG L2", "no daily; FCI L2"}  # the window crosses a change
+    assert set(h1["event"]) == {"wind"} and set(h1["artefact"]) == {Artifact.sha256} and set(h1["lead"]) == set(range(1, 7))
+    assert (out / "window_opened.json").is_file()
     before = len(w.fetched)
     with pytest.raises(OpeningRefused, match="already opened"):
         w.final()
@@ -412,6 +576,7 @@ def synthetic_cases(folder: Path) -> None:
     for series in script.SERIES:
         frame[f"p_{series}"] = 0.25
         frame[f"has_{series}"] = True
+    frame["version"] = "no daily; MSG L2"
     frame["p_N"] = 0.05 + 0.8 * frame["o"]
     folder.mkdir()
     frame[[*script.CASE_COLUMNS, *(f"p_{s}" for s in script.SERIES)]].to_parquet(folder / "cases_all.parquet")

@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """The prospective opening of the nowcast window, gate G6 (see ``awr/nowcast/window.py``), and its rehearsal.
 
-``--check`` (default)  day-0 record, authorisation and calendar; reads no label and writes nothing.
-``--pins``             prints the hashes ``window_day0.json`` holds, from this checkout.
+``--check`` (default)  rules record, day 0, authorisation and calendar; reads no label and writes nothing.
+``--pins``             prints the rules record as this checkout gives it (the coordinator completes it).
+``--seal-rules FILE``  after the milestones of protocol 15.3 and before day 0: copies the completed record to the
+                       receipts working copy and asks both authorities for its stamp (sends a hash).
 ``--rehearsal NAME [--start SLOT]``  the same pipeline over a rehearsal attempt (``phase8_rehearsal.py``), with
                        SYNTHETIC labels: no report is downloaded or read.  It counts for nothing; writes under the
                        folder of the attempt.
 ``--final``            the opening.  Not before day 322 + 6 h + 3 days, and with the G6 authorisation of the author.
 ``--final --resume R`` resumes an interrupted opening with the same records; R is written down.
 
-Order of the opening: records, authorisation, calendar and room -> receipts (index stamps, batch against the commit
-blobs, chain, every stamp) and 5 % reproduction audit, without labels -> reservation (``window_opened.json``) ->
+Order of the opening: records, authorisation, calendar and room -> receipts (index stamps, snapshot of the commit
+blobs, chain, every stamp) and 5 % reproduction audit over that snapshot, without labels -> reservation (``window_opened.json``) ->
 cases from the sealed manifests, hashed -> IEM download, once -> labels -> blind counter (never reads a probability)
 -> contrasts, families and descriptive verification in ``results/phase8/window/``.
 
@@ -23,6 +25,7 @@ import fcntl
 import importlib
 import importlib.util
 import json
+import shutil
 import sys
 import time
 from collections.abc import Callable, Sequence
@@ -65,7 +68,8 @@ test_opening = _sibling("phase8_open_test")  # the label of a key, as in the clo
 SERIES = (*evaluate.SERIES, "TAF")
 SEALED_SERIES = (*live.SERIES, *live.OPTIONAL_SERIES)
 CASE_COLUMNS = ["hazard", "icao", "event", "t0", "lead", "valid", "state", "night",
-                *(f"has_{name}" for name in SERIES), "receipt"]
+                *(f"has_{name}" for name in SERIES), "version", "receipt"]
+UNKNOWN_PROVIDERS = {"ifs": "unknown", "gefs": "unknown", "satellite": "MSG L2"}
 # What the rehearsal assumes where the freeze does not exist yet; its figures count for nothing.
 REHEARSAL_CHOICES = {"rival": {"wind": "D_B", "fog": "D_B"}, "n_star_rung": {"wind": "b", "fog": "b"},
                      "models": {h: {"N": [], "N_noL2": []} for h in evaluate.HAZARDS}, "satellite": {"branch": "l2"}}
@@ -102,20 +106,17 @@ def load_artifact(spec: str, sha256: str, hooks: Hooks):
 
 
 # --------------------------------------------------------------------------- cases, from the sealed manifests
-def _emission(repo: Path, row) -> tuple[list[dict], dict]:
+def _emission(snapshot: window.Snapshot, row, register: dict, satellite: bool) -> tuple[list[dict], dict]:
     """The candidate keys of one emission with their sealed probabilities, state at emission and what stands
     between each and the confirmatory contrasts; and which inputs the emission lacked."""
-    path = repo / live._relative("manifest", row.slot)
-    data = path.read_bytes()
+    data = snapshot.read(live._relative("manifest", row.slot))
     if live._sha(data) != row.manifest_sha256:
         raise OpeningRefused(f"{row.slot}: the manifest is not the one verified")
     manifest = json.loads(data)
-    inputs_path = repo / live._relative("inputs", row.slot)
+    relative = live._relative("inputs", row.slot)
     inputs = None
-    if inputs_path.is_file() and nc.file_sha256(inputs_path) == manifest["hashes"]["inputs"]:
-        inputs = json.loads(inputs_path.read_bytes())
-    elif row.status == "sealed":
-        raise OpeningRefused(f"{row.slot}: the inputs are missing or are not those of the manifest")
+    if snapshot.has(relative) and snapshot.batch[relative] == manifest["hashes"]["inputs"]:
+        inputs = json.loads(snapshot.read(relative))
     t0 = utc(manifest["t0"])
     states, daily = {}, {}
     if inputs:
@@ -131,9 +132,12 @@ def _emission(repo: Path, row) -> tuple[list[dict], dict]:
         if event == "wind3h" and lead < 3:
             continue
         receipt = "" if row.status == "sealed" else row.status
+        if not receipt and inputs is None:
+            receipt = "inputs_not_sealed"
         if not receipt and lead not in leads:
             receipt = "not_confirmatory"
         case = {"hazard": hazard, "icao": icao, "event": event, "t0": t0, "lead": lead,
+                "version": window.case_version(register, manifest, icao, hazard, satellite),
                 "valid": t0 + pd.Timedelta(hours=lead), "receipt": receipt,
                 "state": float(states[icao]["wind" if event == "wind3h" else event]) if icao in states else np.nan}
         for name in SERIES:
@@ -151,7 +155,8 @@ def _emission(repo: Path, row) -> tuple[list[dict], dict]:
     return out, absent
 
 
-def build_cases(repo: Path, emissions: pd.DataFrame, folder: Path) -> tuple[dict, dict]:
+def build_cases(snapshot: window.Snapshot, emissions: pd.DataFrame, folder: Path, register: dict,
+                satellite: bool) -> tuple[dict, dict]:
     """``cases_YYYYMM.parquet`` of every emission with a verified index and a stamp.  No label."""
     folder.mkdir(parents=True, exist_ok=True)
     used = emissions.loc[emissions["status"] != "unsealed"].sort_values("slot")
@@ -159,7 +164,7 @@ def build_cases(repo: Path, emissions: pd.DataFrame, folder: Path) -> tuple[dict
     for month, part in used.groupby(used["slot"].str[:6]):
         rows = []
         for row in part.itertuples():
-            cases, absent = _emission(repo, row)
+            cases, absent = _emission(snapshot, row, register, satellite)
             rows += cases
             for name, value in absent.items():
                 missing[name] += value
@@ -195,9 +200,8 @@ def ingest(order: window.Order, cal: window.Calendar, hooks: Hooks) -> dict[str,
             continue
         hooks.sleep(metar.SLEEP_S)
         text = hooks.fetch(icao, first, last)
+        window.check_iem(text, icao, metar.COLUMNS, first, last)  # before its hash is written down
         out[icao] = metar.parse_csv(text)
-        if out[icao].empty:
-            raise OpeningRefused(f"{icao}: IEM returned no report; resume to ask again")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
         window.record_step(order, iem={**done, icao: {"sha256": opening.sha(path), "first": str(first),
@@ -312,27 +316,33 @@ def score(folder: Path, months, counts, choices: dict, cal: window.Calendar, out
 
 
 # --------------------------------------------------------------------------- receipts and audit, without labels
-def verify(repo: Path, cfg: nc.Config, branch: str, cal: window.Calendar, artifact, hooks: Hooks,
-           folder: Path) -> None:
-    """``emissions.csv``, ``receipts.json`` and ``audit.json`` in ``folder``."""
-    emissions, receipts = window.verify_receipts(repo, cfg, branch, cal, http_get=hooks.http_get)
-    first = emissions.loc[emissions["slot"] == live.slot_key(cal.first), "artefact_sha256"]
-    if list(first) != [artifact.sha256]:
-        raise OpeningRefused("day 0 is not an emission of this artefact")
-    found = window.audit(repo, emissions, artifact)
+VERIFIED = ("emissions.csv", "receipts.json", "audit.json", "batch.json", "providers.json")
+
+
+def verify(repo: Path, cfg: nc.Config, branch: str, cal: window.Calendar, artifact, hooks: Hooks, folder: Path,
+           providers: dict, publish: Sequence[str] = ()) -> None:
+    """The snapshot of the batch and the files of :data:`VERIFIED` in ``folder``."""
+    emissions, receipts, snapshot = window.verify_receipts(repo, cfg, branch, cal, folder / "snapshot",
+                                                           publish=publish, http_get=hooks.http_get)
+    first = emissions.loc[emissions["slot"] == live.slot_key(cal.first)]
+    if list(first["artefact_sha256"]) != [artifact.sha256] or not first["in_verified_index"].all():
+        raise OpeningRefused("day 0 is not an emission of this artefact in a verified index")
+    found = window.audit(snapshot, emissions, artifact)
     folder.mkdir(parents=True, exist_ok=True)
     window.status(emissions, found, artifact.sha256).to_csv(folder / "emissions.csv", index=False)
     opening.write_json(folder / "receipts.json", receipts)
     opening.write_json(folder / "audit.json", found)
+    opening.write_json(folder / "batch.json", dict(snapshot.batch))
+    opening.write_json(folder / "providers.json", providers)
 
 
-VERIFIED = ("emissions.csv", "receipts.json", "audit.json")
-
-
-def _verified(folder: Path) -> tuple[pd.DataFrame, dict, dict]:
-    emissions = pd.read_csv(folder / "emissions.csv", dtype={"slot": str, "leads": str}, keep_default_na=False)
-    return (emissions, opening.read_json(folder / "receipts.json", "receipts report"),
-            opening.read_json(folder / "audit.json", "audit"))
+def _verified(folder: Path) -> tuple[pd.DataFrame, dict, dict, window.Snapshot, dict]:
+    emissions = pd.read_csv(folder / "emissions.csv", keep_default_na=False,
+                            dtype={"slot": str, "leads": str, "chain_versions": str, "k7_authority": str})
+    receipts, found, batch, providers = (opening.read_json(folder / f"{name}.json", name)
+                                         for name in ("receipts", "audit", "batch", "providers"))
+    register = window.provider_register(providers["initial"], providers["changes"])
+    return emissions, receipts, found, window.Snapshot(folder / "snapshot", batch), register
 
 
 def _blocks(emissions: pd.DataFrame, cal: window.Calendar, out: Path) -> int:
@@ -354,18 +364,28 @@ def _extra(emissions: pd.DataFrame, receipts: dict, found: dict, missing: dict, 
     }
 
 
+def _evidence_key(out: Path, choices: dict, artefact: str) -> None:
+    """``coverage.csv`` with the whole evidence key of protocol 15.4: by contrast, lead and provider version, with
+    the artefact, the event and the scope (airport, or "all" of the population of the contrast)."""
+    coverage = pd.read_csv(out / "coverage.csv")
+    events = {c["id"]: c["event"] for c in window.inventory(choices["rival"])}
+    coverage.insert(0, "artefact", artefact)
+    coverage["event"] = coverage["contrast_id"].map(events)
+    coverage.rename(columns={"icao": "scope"}).to_csv(out / "coverage.csv", index=False)
+
+
 def _finish(order: window.Order, day0: dict, choices: dict, cal: window.Calendar, hooks: Hooks) -> dict:
     paths = order.paths
     folder, out = paths.work, paths.out
     record = opening.read_json(paths.opened, "opening record")
     if {name: opening.sha(folder / name) for name in VERIFIED} != record["verification"]:
         raise OpeningRefused("the verification of the receipts is not the one of the reservation")
-    emissions, receipts, found = _verified(folder)
+    emissions, receipts, found, snapshot, register = _verified(folder)
     if "cases" in record:  # resumed after the seal
         if {m: opening.sha(folder / f"cases_{m}.parquet") for m in record["cases"]} != record["cases"]:
             raise OpeningRefused("the sealed cases do not match their record")
     else:
-        files, missing = build_cases(paths.receipts, emissions, folder)
+        files, missing = build_cases(snapshot, emissions, folder, register, choices["satellite"]["branch"] != "none")
         window.record_step(order, status="cases_sealed", cases=files, missing_inputs=missing)
         record = opening.read_json(paths.opened, "opening record")
     months = sorted(record["cases"])
@@ -375,6 +395,7 @@ def _finish(order: window.Order, day0: dict, choices: dict, cal: window.Calendar
     window.record_step(order, status="labels_read", labels=stored)
     usable = _blocks(emissions, cal, out)
     counts = blind(folder, months, choices, cal, out)  # before any probability meets a label
+    _evidence_key(out, choices, day0["artefact_sha256"])
     extra = _extra(emissions, receipts, found, record["missing_inputs"], usable)
     extra |= {"day0": day0["day0"], "anchor": cal.anchor.isoformat(), "end": cal.end.isoformat(),
               "day0_sha256": order.day0_sha256,
@@ -384,13 +405,14 @@ def _finish(order: window.Order, day0: dict, choices: dict, cal: window.Calendar
                     fog_descriptive=day0["fog_descriptive"], n_boot=hooks.n_boot)
     window.record_step(order, status="completed", completed_utc=opening.now(),
                        outputs={name: opening.sha(out / name) for name in OUTPUTS})
+    shutil.copyfile(paths.opened, out / "window_opened.json")  # a copy for git; the canonical one stays beside the state
     return summary
 
 
 @contextmanager
 def _one_process(paths: window.Paths):
-    paths.results.mkdir(parents=True, exist_ok=True)
-    with open(paths.results / ".window_opening.lock", "w") as handle:
+    paths.work.mkdir(parents=True, exist_ok=True)
+    with open(paths.work / ".lock", "w") as handle:
         try:
             fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
@@ -404,20 +426,28 @@ def run_final(paths: window.Paths = window.REAL, hooks: Hooks | None = None, res
     if paths == window.REAL and hooks != REAL_HOOKS:
         raise OpeningRefused("the real layout runs with the real clock, sources and recipe only")
     with _one_process(paths):
-        day0, choices, digest = window.check_day0(paths)
-        window.check_authorisation(paths, digest)
-        cal = window.check_calendar(day0["day0"], hooks.now())
         if resume is None and paths.opened.exists():
             raise OpeningRefused(f"the window was already opened ({paths.opened}): one opening")
+        cfg = hooks.config or nc.Config.load(paths.config)
+        day0, choices, digest = window.check_day0(paths, cfg)
+        window.check_authorisation(paths, digest)
+        cal = window.check_calendar(day0["day0"], hooks.now())
         opening.check_resources(paths, hooks.resources)
         if resume is None:
-            cfg = hooks.config or nc.Config.load(paths.config)
             artifact = load_artifact(day0["artifact_spec"], day0["artefact_sha256"], hooks)
-            verify(paths.receipts, cfg, cfg.branch, cal, artifact, hooks, paths.work)
-            order = window.reserve(paths, hooks.now,
+            changes = window.annexes(paths.receipts, "providers")
+            publish = [window.RULES, *(window.rules_stamp(t.name) for t in cfg.tsas),
+                       *(name for name, _ in [*window.annexes(paths.receipts, "chains"), *changes])]
+            providers = {"initial": day0["providers"], "changes": [doc for _, doc in changes]}
+            verify(paths.receipts, cfg, cfg.branch, cal, artifact, hooks, paths.work, providers, publish)
+            # day 0 again, over the verified blobs: a working copy that lost a record cannot move it
+            if window.derive_day0(paths.work / "snapshot", window.rules_sealed_at(paths.receipts, cfg),
+                                  day0["artefact_sha256"]) != day0["day0"]:
+                raise OpeningRefused("day 0 differs between the working copy and the verified batch")
+            order = window.reserve(paths, cfg, hooks.now,
                                    verification={name: opening.sha(paths.work / name) for name in VERIFIED})
         else:
-            order = window.reopen(paths, hooks.now, resume)
+            order = window.reopen(paths, cfg, hooks.now, resume)
         return _finish(order, day0, choices, cal, hooks)
 
 
@@ -436,13 +466,15 @@ def run_rehearsal(name: str, data_dir: Path = DATA_DIR, hooks: Hooks | None = No
     cal = window.calendar(start or emitted[0])
     artifact = load_artifact(attempt["artifact_spec"], attempt["artefact"], hooks)
     clock = time.monotonic()
-    verify(repo, cfg, attempt["branch"], cal, artifact, hooks, folder)
-    emissions, receipts, found = _verified(folder)
-    files, missing = build_cases(repo, emissions, folder)
+    verify(repo, cfg, attempt["branch"], cal, artifact, hooks, folder,
+           {"initial": UNKNOWN_PROVIDERS, "changes": []})
+    emissions, receipts, found, snapshot, register = _verified(folder)
+    files, missing = build_cases(snapshot, emissions, folder, register, True)
     months = sorted(files)
     synthetic_labels(folder, months)
     usable = _blocks(emissions, cal, folder)
     counts = blind(folder, months, REHEARSAL_CHOICES, cal, folder)
+    _evidence_key(folder, REHEARSAL_CHOICES, artifact.sha256)
     extra = _extra(emissions, receipts, found, missing, usable)
     extra["note"] = "rehearsal: synthetic labels, counts for nothing"
     summary = score(folder, months, counts, REHEARSAL_CHOICES, cal, folder, extra, usable=usable,
@@ -456,6 +488,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--pins", action="store_true")
+    mode.add_argument("--seal-rules", type=Path, metavar="FILE")
     mode.add_argument("--rehearsal", metavar="NAME")
     mode.add_argument("--final", action="store_true")
     parser.add_argument("--resume", metavar="REASON")
@@ -464,7 +497,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.resume is not None and not args.final:
         parser.error("--resume only with --final")
     if args.pins:
-        print(json.dumps(window.pins(), indent=2, sort_keys=True))
+        print(json.dumps(window.pins(window.REAL, nc.Config.load(window.REAL.config)), indent=2, sort_keys=True))
+        return 0
+    if args.seal_rules:
+        files = window.seal_rules(window.REAL, nc.Config.load(window.REAL.config),
+                                  opening.read_json(args.seal_rules, "completed rules record"))
+        print(f"commit and push in {window.REAL.receipts}: {' '.join(files)}; "
+              f"rules_sha256 {opening.sha(window.REAL.receipts / window.RULES)}")
         return 0
     if args.rehearsal or args.final:
         config = (Path(opening.read_json(DATA_DIR / "phase8/ensayo" / args.rehearsal / "attempt.json",
@@ -475,7 +514,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(json.dumps({k: summary[k] for k in ("emissions", "audit", "usable_blocks", "not_reproducible", "success")},
                          indent=1, default=float))
         return 0
-    day0, _, digest = window.check_day0(window.REAL)
+    day0, _, digest = window.check_day0(window.REAL, nc.Config.load(window.REAL.config))
     cal = window.calendar(day0["day0"])
     print(f"day 0 {day0['day0']}; opens not before {cal.matures.isoformat()}; day-0 record sha256 {digest}")
     window.check_authorisation(window.REAL, digest)
