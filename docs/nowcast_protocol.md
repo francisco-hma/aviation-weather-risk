@@ -231,13 +231,18 @@ publication) and **frozen at G0, before any feature is built**. The values go to
   slot not seen in time at its lower bound, and **high**, with each of them as infinite. Let L(p) = max(20 min; p),
   rounded up to 5 min.
   - **Frozen as soon as** there are ≥ 7 covered days and L(low) = L(high); `LAT_SAT` = that value.
-  - **G0 always closes (no endless wait):** if at 14 covered days L(low) and L(high) still differ, `LAT_SAT` = L(high)
-    when the high percentile is finite; when it is infinite (more than 1 % of the determined slots not seen in time),
-    `LAT_SAT` = L(polling horizon), the largest latency the logger can observe, and the share of slots not seen
-    within it is published as a limitation. The larger value from the observed data is taken; the satellite is never
-    dropped for an indeterminate percentile.
-  - If 28 calendar days after the logger starts there are still fewer than 7 covered days, the source is not available
-    and there is no satellite branch (said so).
+  - **Fallback:** `LAT_SAT` = L(high) when the high percentile is finite; when it is infinite (more than 1 % of the
+    determined slots not seen in time), `LAT_SAT` = L(polling horizon), the largest latency the logger can observe,
+    and the share of slots not seen within it is published as a limitation. The larger value from the observed data
+    is taken; the satellite is never dropped for an indeterminate percentile.
+  - **G0 always closes (no endless wait), at the first of these moments:**
+    - ≥ 7 covered days and L(low) = L(high): freeze that value;
+    - 14 covered days reached with L(low) ≠ L(high): the fallback;
+    - **calendar day 28 after the logger starts (hard deadline):** with 7-13 covered days, L(low) = L(high) freezes
+      that value and L(low) ≠ L(high) takes the fallback; with fewer than 7 covered days the source is not available
+      and there is no satellite branch (said so).
+    Before day 28, with fewer than 14 covered days and no freeze, measuring continues. Every combination of covered
+    days, calendar day and equality therefore ends by day 28 at the latest.
   - `LAT_SAT` is a condition only for enabling a satellite branch (section 17); G0 does not wait for it on the METAR
     side. The live rule p95 ≤ 90 s per emission still applies.
 - **METAR.** The latency of a report is its AWC `receiptTime` minus its observation time, for every non-COR report seen
@@ -252,8 +257,11 @@ publication) and **frozen at G0, before any feature is built**. The values go to
   actually scanned, and the publication delay **measured against the end of the scan**. The rule of 4.2 uses that
   time, not the nominal one.
 - A missing slot, or a pair with one of the two products missing, is absent (`sat_missing`).
-- **Slot used (E8-3):** the most recent complete CLM + CTH pair that meets the rule of 4.2. The trends `d30_*` and
-  `d60_*` are taken against the slots 30 and 60 min before that slot.
+- **Slot used (E8-3):** the pair of the **expected slot**, the most recent slot of the grid whose end of scan +
+  `LAT_SAT` ≤ `t_cut`. If that pair is absent or incomplete, or, live, not published by `t_cut` or not fully downloaded
+  before t0, then `sat_missing` = 1 and **no older pair is used** (the emission serves N\* without satellite, section
+  4.8). The trends `d30_*` and `d60_*` are measured from the expected slot against the slots 30 and 60 min before it,
+  and are absent if those slots are missing.
 - The grid of slots used per emission (two per hour, plan 2.2) follows from the rule of 4.2 with the frozen `LAT_SAT`
   and the emission times HH:12 / HH:42; it is written in the G0 annex.
 
