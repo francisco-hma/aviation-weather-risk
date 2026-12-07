@@ -38,9 +38,13 @@ class SlotCalendar:
     anchor: pd.Timestamp
     step: pd.Timedelta
 
+    def __post_init__(self):
+        object.__setattr__(self, "anchor", utc(self.anchor))
+        if pd.isna(self.step) or self.step <= pd.Timedelta(0):
+            raise ValueError("the slot step must be a positive duration")
+
     def latest_end(self, limit: pd.Timestamp) -> pd.Timestamp:
-        anchor = utc(self.anchor)
-        return anchor + (limit - anchor) // self.step * self.step
+        return self.anchor + (limit - self.anchor) // self.step * self.step
 
 
 @dataclass(frozen=True)
@@ -123,6 +127,8 @@ class AsofReader:
             raise ValueError("satellite pairs need the slot calendar of the reader")
         # The most recent slot allowed by the calendar; an older one never replaces an absent product.
         end = self.slot_calendar.latest_end(case.cutoff - self.lat_sat)
+        if end + self.lat_sat > case.cutoff:
+            return None
         pair = next((pair for pair in pairs if utc(pair.scan_end) == end), None)
         if pair is None or pair.clm is None or pair.cth is None:
             return None

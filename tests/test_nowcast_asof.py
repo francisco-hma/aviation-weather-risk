@@ -106,3 +106,34 @@ def test_predictors_keep_one_version_per_observation(live):
     second = Report(observed, observed + pd.Timedelta("6min"), raw="aa second")
     rows = [second, first] if live else [first, second]
     assert reader.metar_at("LEBL", case, rows) == (first,)
+
+
+@pytest.mark.parametrize(
+    ("anchor", "step"),
+    [
+        (utc("2024-01-03"), pd.Timedelta(minutes=-15)),
+        (utc("2024-01-03"), pd.Timedelta(0)),
+        (utc("2024-01-03"), pd.NaT),
+        (pd.NaT, pd.Timedelta(minutes=15)),
+        (None, pd.Timedelta(minutes=15)),
+    ],
+)
+def test_slot_calendar_rejects_invalid_anchor_or_step(anchor, step):
+    with pytest.raises(ValueError):
+        SlotCalendar(anchor, step)
+
+
+def test_a_cut_between_slots_never_returns_a_later_scan(monkeypatch):
+    case = Case("2024-01-03 08:20", 1)  # t_cut 08:12, so scans may end at 07:52 at the latest
+    calendar = SlotCalendar(utc("2024-01-03 00:00"), pd.Timedelta(minutes=15))
+    reader = AsofReader(
+        lat_metar=pd.Timedelta(minutes=10), lat_sat=pd.Timedelta(minutes=20), live=False, slot_calendar=calendar
+    )
+    due, later = (SatellitePair(utc(f"2024-01-03 {end}"), 1, 2) for end in ("07:45", "08:00"))
+    inputs = reader.select(case, station="LEBL", risk="wind", event="aip_lebl_dia", pairs=[later, due])
+    assert inputs.satellite == due
+    assert inputs.certificate.avail_assumed <= case.cutoff
+    assert reader.satellite_at(case, [later]) is None
+    # The reader checks causality itself, whatever the calendar answers.
+    monkeypatch.setattr(SlotCalendar, "latest_end", lambda self, limit: later.scan_end)
+    assert reader.satellite_at(case, [later]) is None
