@@ -2,7 +2,7 @@
 
 Amends section 17 of `docs/nowcast_protocol.md` as sealed on 2026-12-07, which stays byte for byte unchanged, and the
 matching conditions of the approved plan. Amendments A1 and A2 stay unchanged. It is a dated amendment under section
-19. Decided by the author on 2026-12-07 at about 22:45 UTC.
+19. Decided by the author on 2026-12-07 at 22:39 UTC.
 
 **State of the evidence when it was decided.** No phase-8 nowcasting model and no reference mapping had been fitted,
 no phase-8 prediction had been scored and no label of 2025 or later had been read by phase-8 code. The first three
