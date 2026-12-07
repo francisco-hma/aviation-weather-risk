@@ -45,5 +45,7 @@ decoding dependencies as the code whose parity is checked.
 **How this amendment is sealed.** In the receipts repository, `amendments/A3/manifest.json` records the SHA-256 of
 this file and of the pre-registration, A1 and A2 manifests. Its stamps are `stamps/digicert/amendment_A3.tsr` and
 `stamps/sectigo/amendment_A3.tsr`, verified under A2.2 and pushed. Both `genTime`s and the push must be earlier than
-the end, as Kaggle records it, of the first extraction session to finish; the G0 annex records those UTC times. If this
-cannot be shown, this amendment does not apply and the limit stays at 27 h. G3 requires both stamps to verify.
+the end, as Kaggle records it, of the first extraction session to finish. The time of the push is that of the GitHub
+activity event of the receipts repository, kept with the remote commit SHA that holds the manifest and both stamps, as
+section 15.2 does for the daily index. The G0 annex records those UTC times and that event. If this cannot be shown,
+this amendment does not apply and the limit stays at 27 h. G3 requires both stamps to verify.
