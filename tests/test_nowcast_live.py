@@ -106,7 +106,8 @@ class Artifact:
                         if series in ("D_B", "D_A0"):
                             used = daily[(daily["risk"] == risk) & (daily["lead"] == lead)
                                          & (daily["series"] == series[2:])]
-                            p = p if np.isfinite(used["logit"].to_numpy(float)).all() else np.nan
+                            backed = event in ("wind", "v800")
+                            p = p if backed and np.isfinite(used["logit"].to_numpy(float)).all() else np.nan
                         rows.append((icao, lead, risk, event, series, p))
         return pd.DataFrame(rows, columns=["icao", "lead", "risk", "event", "series", "p"])
 
@@ -397,6 +398,99 @@ def test_a_crash_between_the_manifest_and_its_inputs_is_finished_by_the_next_run
     assert not list((tmp_path / "repo/.pending").iterdir())
 
 
+def die_before_inputs(tmp_path, monkeypatch):
+    """An emission killed right after its manifest was published; returns the emitter and its clock."""
+    import os
+
+    target = tmp_path / "repo/inputs/20270112/0920.json"
+    link = os.link
+
+    def crash(source, destination):
+        if Path(destination) == target:
+            raise KeyboardInterrupt
+        return link(source, destination)
+
+    monkeypatch.setattr(os, "link", crash)
+    emit, clock = emitter(tmp_path)
+    with pytest.raises(KeyboardInterrupt):
+        live.run_once(emit)
+    monkeypatch.setattr(os, "link", link)
+    return emit, clock
+
+
+@pytest.mark.parametrize("damage", ["pending altered", "pending deleted", "final altered"])
+def test_inputs_that_do_not_match_their_manifest_stop_the_run_and_are_kept(tmp_path, monkeypatch, damage):
+    emit, clock = die_before_inputs(tmp_path, monkeypatch)
+    pending = tmp_path / "repo/.pending/20270112T0920.json"
+    if damage == "pending altered":
+        pending.write_bytes(pending.read_bytes() + b" ")
+    elif damage == "pending deleted":
+        pending.unlink()
+    else:
+        target = tmp_path / "repo/inputs/20270112/0920.json"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b"other bytes")
+    before = snapshot(tmp_path / "repo")
+    clock.now = at(T0 + 2 * HALF)  # a lost slot and a new one would follow
+    for _ in range(2):
+        with pytest.raises(live.LiveError, match="inputs"):
+            live.run_once(emit)
+        assert snapshot(tmp_path / "repo") == before
+
+
+def test_a_stray_pending_file_is_dropped_when_the_published_inputs_match(tmp_path):
+    emit, clock = emitter(tmp_path)
+    live.run_once(emit)
+    stray = tmp_path / "repo/.pending/20270112T0920.json"
+    stray.write_bytes(b"left over")
+    clock.now = at(T0 + HALF)
+    assert live.run_once(emit).status == "emitted" and not stray.exists()
+
+
+def test_a_manifest_closed_by_a_dead_run_is_handed_to_the_hook(tmp_path, monkeypatch):
+    emit, clock = die_before_inputs(tmp_path, monkeypatch)
+    path = tmp_path / "repo/manifest/20270112/0920.json"
+    published = path.read_bytes()
+    clock.now = at(T0, -4)
+    result = live.run_once(emit)
+    assert (result.status, result.records, result.handoff) == ("already_closed", (), (path,))
+    assert result.handoff[0].read_bytes() == published
+    assert (tmp_path / "repo/inputs/20270112/0920.json").is_file()
+    # not acknowledged (the hook failed): offered again; acknowledged: never again
+    assert live.run_once(emit).handoff == (path,)
+    live.acknowledge(emit.paths.repo, result.handoff)
+    assert live.run_once(emit).handoff == ()
+    clock.now = at(T0 + 2 * HALF)
+    later = live.run_once(emit)
+    assert later.handoff == later.records and len(later.handoff) == 2  # one lost slot, one manifest
+
+
+@pytest.mark.parametrize("damage", [None, "deleted", "altered"])
+def test_migrating_a_state_without_chain_keeps_its_anchor(tmp_path, damage):
+    emit, clock = emitter(tmp_path)
+    for i in range(2):
+        clock.now = at(T0 + i * HALF)
+        live.run_once(emit)
+    path = tmp_path / "repo" / records(tmp_path)[-1]
+    old = {"schema": live.STATE_SCHEMA, "last_closed": "20270112T0950", "pending": None,
+           "head": {"path": records(tmp_path)[-1], "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}}
+    (tmp_path / "live/state.json").write_text(json.dumps(old))  # as 835f5c3 wrote it
+    if damage == "deleted":
+        path.unlink()
+    elif damage == "altered":
+        path.write_bytes(path.read_bytes() + b" ")
+    clock.now = at(T0 + 2 * HALF)
+    if damage is None:
+        assert live.run_once(emit).status == "emitted"
+        assert len(read(tmp_path / "live/state.json")["chain"]) == 3
+        return
+    before = records(tmp_path)
+    for _ in range(2):
+        with pytest.raises(live.LiveError):
+            live.run_once(emit)
+    assert records(tmp_path) == before and read(tmp_path / "live/state.json") == old
+
+
 def test_another_live_root_never_replaces_published_inputs(tmp_path):
     emit, clock = emitter(tmp_path)
     live.run_once(emit)
@@ -600,6 +694,49 @@ def test_a_daily_rival_without_its_input_is_an_error(tmp_path, series, passes):
     assert records(tmp_path) == []
 
 
+def fog_passes(root):
+    run = utc("2027-01-12")
+    cases = [{"site": "LEBL", "event": "V800", "valid_time": (run + pd.Timedelta(days=1)).isoformat(),
+              "p": {"A0": 0.2, "B": 0.3}}]
+    path = root / "manifest/fog/20270112.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"risk": "fog", "init_time": run.isoformat(), "cases": cases,
+                                "coverage": {"arm_hashes_by_group": {"new_airports": CANDIDATE["fog"]}}}))
+    return lambda risk, cut: current_run(risk, cut, root, lambda *_: utc("2027-01-12 07:00"))
+
+
+class Extra(Artifact):
+    """Sets one rival of LEBL at +1 h for one event."""
+
+    def __init__(self, event, series):
+        super().__init__()
+        self.where = event, series
+
+    def predict(self, batch):
+        out = super().predict(batch)
+        event, series = self.where
+        out.loc[(out["icao"] == "LEBL") & (out["lead"] == 1) & (out["event"] == event)
+                & (out["series"] == series), "p"] = 0.5
+        return out
+
+
+@pytest.mark.parametrize("series", ["D_B", "D_A0"])
+@pytest.mark.parametrize(("event", "status"), [("v800", "emitted"), ("v1500", "failed")])
+def test_a_daily_rival_belongs_only_to_the_event_of_its_input(tmp_path, series, event, status):
+    t0 = utc("2027-01-13 04:20")  # +1 h falls in the night the pass of the 12th covers
+    clock = Clock(at(t0))
+    sources = Sources(clock, daily=fog_passes(tmp_path / "daily"))
+    emit, _ = emitter(tmp_path, clock, sources=sources, artifact=Extra(event, series))
+    result = live.run_once(emit)
+    assert result.status == status, result.cause
+    if status == "failed":
+        assert f"{series} without its daily input" in result.cause
+    else:
+        row = next(r for r in manifest(tmp_path, t0)["predictions"]
+                   if (r["icao"], r["lead"], r["event"]) == ("LEBL", 1, "v800"))
+        assert row["p"][series] == 0.5
+
+
 def test_daily_rivals_are_sealed_exactly_where_the_input_is_frozen(tmp_path):
     clock = Clock(at(T0))
     emit, _ = emitter(tmp_path, clock, sources=Sources(clock, daily=wind_passes(tmp_path / "daily", (9, 12, 15))))
@@ -634,6 +771,30 @@ def test_the_script_loads_the_factories_and_runs_the_hook(tmp_path, monkeypatch,
     assert script.main(argv, now=Clock(at(T0))) == 0
     assert done[0].status == "emitted" and done[0].records == (tmp_path / "repo/manifest/20270112/0920.json",)
     assert json.loads(capsys.readouterr().out)["slot"] == "20270112T0920"
+    assert script.main(argv, now=Clock(at(T0, -4))) == 0 and done[-1].handoff == ()
+
+
+def test_the_script_does_not_acknowledge_a_hook_that_failed(tmp_path, monkeypatch):
+    spec = importlib.util.spec_from_file_location("phase8_emit", Path(__file__).parents[1] / "scripts/phase8_emit.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    seen = []
+
+    def hook(result):
+        seen.append(result.handoff)
+        if len(seen) == 1:
+            raise ConnectionError("TSA down")
+
+    monkeypatch.setattr(script, "load", {"art:f": Artifact, "src:f": lambda: Sources(Clock(utc("2027-01-12 09:12"))),
+                                         "hook:f": hook}.__getitem__)
+    monkeypatch.setattr(live, "free_resources", lambda path: (8.0, 50.0))
+    monkeypatch.setattr(features, "airport_elevations", lambda: dict.fromkeys(PHASE7_AIRPORTS, 10.0))
+    argv = ["--live-root", str(tmp_path / "live"), "--repo-root", str(tmp_path / "repo"), "--artifact", "art:f",
+            "--sources", "src:f", "--after", "hook:f", "--lat-metar-min", "10", "--lat-sat-min", "20"]
+    with pytest.raises(ConnectionError):
+        script.main(argv, now=Clock(at(T0)))
+    assert script.main(argv, now=Clock(at(T0, -4))) == 0
+    assert seen[1] == seen[0] != ()
 
 
 def test_free_resources_reads_this_machine(tmp_path):

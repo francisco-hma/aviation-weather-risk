@@ -8,7 +8,8 @@ One run (:func:`run_once`), under the lock of the receipts repository (:func:`re
    ``t_cut`` has passed.
 2. If its t0 has not been reached it is written down as open, then emitted: inputs frozen at ``t_cut`` by the same
    :class:`AsofReader` and ``emission_features`` as the archive, inference through :class:`Artifact`, manifest.  A
-   manifest that is not ready before t0 is never published: the slot is lost.
+   manifest that is not ready before t0 is never published: the slot is lost.  (t0 passing inside the link itself is
+   not guarded: the time evidence of an emission is the ``genTime`` of its TSA stamp, plan 7.2 point 4.)
 
 Slot keys are the t0 in UTC (``YYYYMMDDTHHMM``), whatever the local clock of launchd does.
 
@@ -21,12 +22,14 @@ Files, under ``live`` (``$AWR_DATA_DIR/phase8/live``): ``state.json`` (verified 
   takes this name only once its manifest is published (a run that dies in between is finished by the next one);
 * ``missed/YYYYMMDD/HHMM.json``: one lost slot.
 
-``.pending/``, ``.lock`` and ``*.tmp`` are never part of the evidence.  Every manifest and missed entry holds the path
+``.pending/``, ``.lock``, ``.handoff.json`` and ``*.tmp`` are never part of the evidence.  Every manifest and missed entry holds the path
 and SHA-256 of the previous one (:func:`walk_chain`).
 
 What T12b plugs in: a :class:`Sources` with the real requests, and a step after :func:`run_once` returns (the lock is
-already released) that stamps ``Result.records`` on their bytes as written, and builds the daily index and the push (taking its
-inventory under :func:`repo_lock`).
+already released) that stamps ``Result.handoff`` on their bytes as written, and builds the daily index and the push (taking its
+inventory under :func:`repo_lock`).  ``handoff`` holds every record not yet
+acknowledged (:func:`acknowledge`, called once that step has returned), so a run that dies or a step that fails gets
+the same files again: the step must be safe to repeat.
 """
 from __future__ import annotations
 
@@ -168,6 +171,7 @@ class Result:
     slot: str
     records: tuple[Path, ...] = ()  # manifests and missed entries closed by this run, in chain order
     cause: str | None = None
+    handoff: tuple[Path, ...] = ()  # every record not yet acknowledged, in chain order
 
 
 # --------------------------------------------------------------------------- slots
@@ -242,15 +246,47 @@ def repo_lock(repo: Path):
         yield True  # closing the file releases the lock
 
 
+def _inputs_of(manifest: Path) -> str:
+    return json.loads(manifest.read_bytes())["hashes"]["inputs"]
+
+
 def _promote(repo: Path) -> None:
-    """Give their name to the pending inputs a published manifest refers to; drop the rest.  Never replaces."""
+    """Give their name to the pending inputs a published manifest refers to; drop those no manifest names.
+
+    Never replaces.  If neither the published file nor the pending one is what the manifest names, both are kept.
+    """
     for pending in sorted((repo / ".pending").glob("*.json")):
         manifest, target = (repo / _relative(kind, pending.stem) for kind in ("manifest", "inputs"))
-        if (manifest.is_file() and not target.exists()
-                and json.loads(manifest.read_bytes())["hashes"]["inputs"] == _sha(pending.read_bytes())):
-            target.parent.mkdir(parents=True, exist_ok=True)
-            os.link(pending, target)
+        if manifest.is_file():
+            source = target if target.exists() else pending
+            if _sha(source.read_bytes()) != _inputs_of(manifest):
+                raise LiveError(f"the inputs of {pending.stem} do not match their manifest: {source} is kept")
+            if source == pending:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                os.link(pending, target)
         pending.unlink()
+
+
+def _check_last_inputs(repo: Path, chain: list[tuple[str, str]]) -> None:
+    """The only emission a dead run can leave unfinished is the last one."""
+    relative = next((r for r, _ in reversed(chain) if r.startswith("manifest/")), None)
+    if relative is None:
+        return
+    inputs = repo / _relative("inputs", _key_of(relative))
+    if not inputs.is_file() or _sha(inputs.read_bytes()) != _inputs_of(repo / relative):
+        raise LiveError(f"the inputs of {_key_of(relative)} are missing or are not those of their manifest")
+
+
+def _handed(repo: Path) -> str:
+    path = repo / ".handoff.json"
+    return json.loads(path.read_text())["last"] if path.is_file() else ""
+
+
+def acknowledge(repo: Path, records: tuple[Path, ...]) -> None:
+    """The step after the run has processed ``Result.handoff``: those records are not offered again."""
+    if records:
+        last = max(_key_of(Path(path).relative_to(repo).as_posix()) for path in records)
+        _write(Path(repo) / ".handoff.json", _bytes({"last": max(last, _handed(Path(repo)))}))
 
 
 def code_sha256(root: Path = REPO_ROOT) -> str:
@@ -314,6 +350,9 @@ class _State:
         self.pending = saved.get("pending")
         known = len(self.chain)
         found = list(_extend(paths.repo, self.chain))
+        anchor = saved.get("head")  # a state of 835f5c3 has no chain, only the record it closed last
+        if "chain" not in saved and anchor and (anchor["path"], anchor["sha256"]) not in self.chain:
+            raise LiveError(f"{anchor['path']} was altered or deleted")
         for doc in found:
             self._log(doc)
         if len(self.chain) != known:
@@ -500,7 +539,8 @@ def candidate_keys(t0: pd.Timestamp, airports: Mapping[str, dict]) -> dict[str, 
 
 
 def _predictions(output: pd.DataFrame, keys: Mapping[str, list], daily: list[list]) -> list[dict]:
-    """``daily``: the frozen rows ``icao, risk, lead, series, logit``; D_B and D_A0 exist only where B and A0 do."""
+    """``daily``: the frozen rows ``icao, risk, lead, series, logit``.  D_B and D_A0 exist only where B and A0 do, and
+    only for the event those carry (:data:`HEADLINE`)."""
     frozen = {(icao, risk, lead, f"D_{series}") for icao, risk, lead, series, logit in daily if logit is not None}
     values: dict[tuple, dict] = {}
     for icao, lead, risk, event, series, p in output[["icao", "lead", "risk", "event", "series", "p"]].itertuples(
@@ -510,7 +550,8 @@ def _predictions(output: pd.DataFrame, keys: Mapping[str, list], daily: list[lis
             raise LiveError(f"unknown output of the artefact: {risk} {event} {series}")
         if not (pd.isna(p) or 0 <= p <= 1):
             raise LiveError(f"{icao} +{lead} {event} {series}: {p} is not a probability")
-        if series in ("D_B", "D_A0") and not pd.isna(p) and (icao, risk, lead, series) not in frozen:
+        backed = event == HEADLINE[risk] and (icao, risk, lead, series) in frozen
+        if series in ("D_B", "D_A0") and not pd.isna(p) and not backed:
             raise LiveError(f"{icao} +{lead} {event}: {series} without its daily input")
         row = values.setdefault((risk, event, icao, int(lead)), {})
         if series in row:
@@ -573,45 +614,52 @@ def run_once(emitter: Emitter) -> Result:
     """Recover, reconcile, then emit the current slot if its t0 has not been reached."""
     now = utc(emitter.now())
     t0 = current_slot(now)
-    key = slot_key(t0)
     repo = emitter.paths.repo
     with repo_lock(repo) as got:
         if not got:
-            return Result("locked", key)
+            return Result("locked", slot_key(t0))
         _promote(repo)
         state = _State(emitter.paths, now)
-        if state.last is not None and key <= state.last:
-            return Result("already_closed", key)
-        if state.last is not None:
-            open_from = _t0_of(state.last) + STEP
-        else:  # nothing closed yet: from the slot an earlier run left open
-            open_from = min(_t0_of(state.pending["slot"]), t0) if state.pending else t0
-        records = [state.miss(t) for t in pd.date_range(open_from, t0 - STEP, freq=STEP)]
-        if now >= t0:
-            records.append(state.miss(t0))
-            return Result("missed", key, tuple(records), json.loads(records[-1].read_bytes())["cause"])
-        state.hold(key, "interrupted: the run did not finish")  # on disk before anything can kill it
-        ram, disk = (emitter.resources or free_resources)(repo)
-        cause = None
-        if ram < MIN_RAM_GB:
-            cause = f"low_ram: {ram:.2f} GB < {MIN_RAM_GB} GB"
-        elif disk < MIN_DISK_GB:
-            cause = f"low_disk: {disk:.2f} GB < {MIN_DISK_GB} GB"
-        else:
-            try:
-                path = _emit(emitter, t0, state.head)
-            except _Expired:
-                cause = "deadline: the manifest was not ready before t0"
-                state.hold(key, cause)
-                state.now = utc(emitter.now())
-                records.append(state.miss(t0))
-                _promote(repo)
-                return Result("missed", key, tuple(records), cause)
-            except Exception as error:  # noqa: BLE001 - kept as the cause of the slot
-                cause = f"{type(error).__name__}: {error}"
-        if cause:
+        _check_last_inputs(repo, state.chain)
+        result = _close_slots(emitter, state, now, t0)
+        offered = tuple(repo / r for r, _ in state.chain if _key_of(r) > _handed(repo))
+        return replace(result, handoff=offered)
+
+
+def _close_slots(emitter: Emitter, state: _State, now: pd.Timestamp, t0: pd.Timestamp) -> Result:
+    key, repo = slot_key(t0), emitter.paths.repo
+    if state.last is not None and key <= state.last:
+        return Result("already_closed", key)
+    if state.last is not None:
+        open_from = _t0_of(state.last) + STEP
+    else:  # nothing closed yet: from the slot an earlier run left open
+        open_from = min(_t0_of(state.pending["slot"]), t0) if state.pending else t0
+    records = [state.miss(t) for t in pd.date_range(open_from, t0 - STEP, freq=STEP)]
+    if now >= t0:
+        records.append(state.miss(t0))
+        return Result("missed", key, tuple(records), json.loads(records[-1].read_bytes())["cause"])
+    state.hold(key, "interrupted: the run did not finish")  # on disk before anything can kill it
+    ram, disk = (emitter.resources or free_resources)(repo)
+    cause = None
+    if ram < MIN_RAM_GB:
+        cause = f"low_ram: {ram:.2f} GB < {MIN_RAM_GB} GB"
+    elif disk < MIN_DISK_GB:
+        cause = f"low_disk: {disk:.2f} GB < {MIN_DISK_GB} GB"
+    else:
+        try:
+            path = _emit(emitter, t0, state.head)
+        except _Expired:
+            cause = "deadline: the manifest was not ready before t0"
             state.hold(key, cause)
-            return Result("failed", key, tuple(records), cause)
-        state.adopt(path)
-        _promote(repo)
-        return Result("emitted", key, (*records, path))
+            state.now = utc(emitter.now())
+            records.append(state.miss(t0))
+            _promote(repo)
+            return Result("missed", key, tuple(records), cause)
+        except Exception as error:  # noqa: BLE001 - kept as the cause of the slot
+            cause = f"{type(error).__name__}: {error}"
+    if cause:
+        state.hold(key, cause)
+        return Result("failed", key, tuple(records), cause)
+    state.adopt(path)
+    _promote(repo)
+    return Result("emitted", key, (*records, path))

@@ -5,8 +5,9 @@
 
 ``--artifact`` and ``--sources`` name zero-argument factories of ``awr.nowcast.live.Artifact`` (T10) and
 ``awr.nowcast.live.Sources`` (T12b).  ``--after module:function`` is called with the ``Result`` once the lock is
-released (T12b: stamps, daily index, push).  The latencies and ``--sat-anchor`` (the scan end of one satellite slot;
-without it there is no satellite) are those frozen at G0.
+released (T12b: stamps, daily index, push).  It processes ``Result.handoff``; only if it returns are those records
+acknowledged, otherwise the next run offers them again.  The latencies and ``--sat-anchor`` (the scan end of one
+satellite slot; without it there is no satellite) are those frozen at G0.
 
 Exit code: 0 emitted, already closed or another run holds the lock; 1 the slot was lost or could not be emitted.
 """
@@ -56,9 +57,10 @@ def main(argv: Sequence[str] | None = None, now: Callable[[], pd.Timestamp] | No
     after = load(args.after) if args.after else None
     result = live.run_once(emitter)
     print(json.dumps({"status": result.status, "slot": result.slot, "cause": result.cause,
-                      "records": [str(path) for path in result.records]}))
+                      "records": [str(path) for path in result.records], "unacknowledged": len(result.handoff)}))
     if after:
         after(result)
+        live.acknowledge(emitter.paths.repo, result.handoff)
     return 1 if result.status in ("missed", "failed") else 0
 
 
