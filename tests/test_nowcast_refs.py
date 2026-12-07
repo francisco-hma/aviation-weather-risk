@@ -1,6 +1,7 @@
 """Protocol section 7 references: C, P, P0, D_B and D_A0 on synthetic data only."""
 import importlib.util
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -499,6 +500,55 @@ def test_firth_gain_keeps_the_sign_of_a_tiny_increase():
         fast = refs._firth_gain(groups, x, y, 2, beta, beta + t * step)
         precise = refs._firth_gain_precise(groups, x, y, 2, beta, beta + t * step)
         assert np.sign(fast) == np.sign(precise) and fast == pytest.approx(precise, rel=1e-6)
+
+
+def test_firth_fit_through_the_precise_sign_check_needs_no_mpmath(monkeypatch):
+    """A fit whose step gain falls inside its rounding bound (ill-conditioned x) settles the sign with the standard
+    library: ``mpmath`` is not a dependency, and the fit converges with it unimportable."""
+    monkeypatch.setitem(sys.modules, "mpmath", None)  # import mpmath -> ModuleNotFoundError
+    rng = np.random.default_rng(0)
+    groups = rng.integers(0, 2, 150)
+    groups[:2] = [0, 1]
+    x = 5 + 0.01 * rng.normal(size=150)
+    y = (rng.random(150) < 0.3).astype(float)
+    real, calls = refs._firth_gain_precise, []
+    monkeypatch.setattr(refs, "_firth_gain_precise", lambda *a: calls.append(1) or real(*a))
+    beta = refs._firth(groups, x, y, 2)
+    assert calls  # the branch was reached
+    score, _ = refs._modified_score(groups, x, y, 2, beta)
+    assert np.max(np.abs(score)) < 1e-6
+    np.testing.assert_allclose(beta, [98.47389962, 97.89133215, -19.85657768], rtol=1e-8)
+
+
+def test_firth_gain_precise_is_exact_for_a_tiny_step():
+    """50-digit value of a step of 1e-12 on a well-conditioned problem: equals the double result to 1e-6."""
+    rng = np.random.default_rng(4)
+    groups, x = rng.integers(0, 2, 150), rng.normal(size=150)
+    y = (rng.random(150) < 0.3).astype(float)
+    beta = np.array([-0.8, -0.6, 0.4])
+    score, jacobian = refs._modified_score(groups, x, y, 2, beta)
+    new = beta - 1e-12 * np.linalg.solve(jacobian, score)
+    precise = refs._firth_gain_precise(groups, x, y, 2, beta, new)
+    assert precise > 0 and precise == pytest.approx(refs._firth_gain(groups, x, y, 2, beta, new), rel=1e-6)
+    assert refs._firth_gain_precise(groups, x, y, 2, beta, beta) == 0.0
+
+
+def test_an_unexpected_error_in_one_map_leaves_the_others(world, monkeypatch):
+    """Protocol 7: a failure affects only its own mapping, never C, P or the other mappings of the cut."""
+    labels, cases, daily = world
+    real = refs._firth
+
+    def broken(groups, x, y, n_groups, **kw):
+        if n_groups != 3:
+            raise ModuleNotFoundError("No module named 'mpmath'")
+        return real(groups, x, y, n_groups, **kw)
+
+    monkeypatch.setattr(refs, "_firth", broken)
+    built = _all_refs(labels, cases, daily, "2024-01-01")
+    assert set(built.maps) == {"D_B_wind", "D_A0_wind"}
+    assert set(built.meta["map_failures"]) == {"D_B_fog", "D_A0_fog"}
+    assert "ModuleNotFoundError" in built.meta["map_failures"]["D_B_fog"]
+    assert len(built.climatology) and len(built.persistence)
 
 
 def test_firth_matches_a_dense_reference():

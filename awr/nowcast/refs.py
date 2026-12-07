@@ -24,6 +24,7 @@ import json
 import math
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from decimal import Decimal, getcontext, localcontext
 from pathlib import Path
 
 import numpy as np
@@ -612,32 +613,70 @@ def _log_ratio(p: np.ndarray, q: np.ndarray, d: np.ndarray) -> np.ndarray:
     return np.where(np.abs(d) <= 0.5, small, large)
 
 
-def _firth_gain_precise(groups, x, y, n_groups, old, new) -> float:
-    """The same difference in 50-digit arithmetic: the sign check when the double result is within its error."""
-    import mpmath
+PRECISE_DIGITS = 50
 
+
+def _log1p_decimal(z: Decimal) -> Decimal:
+    """log(1 + z) for z >= 0 to the working precision, by its series when z is too small for 1 + z to keep it."""
+    if z >= Decimal("1e-6"):
+        return (1 + z).ln()
+    total, power, k = Decimal(0), z, 1
+    limit = Decimal(10) ** -(getcontext().prec + 5)
+    while True:
+        term = power / k
+        if term <= limit * abs(total) or term == 0:
+            return total
+        total += term if k % 2 else -term
+        power *= z
+        k += 1
+
+
+def _det_decimal(matrix: list[list[Decimal]]) -> Decimal:
+    """Determinant by Gaussian elimination with partial pivoting."""
+    a = [row[:] for row in matrix]
+    n, det = len(a), Decimal(1)
+    for col in range(n):
+        pivot = max(range(col, n), key=lambda r: abs(a[r][col]))
+        if a[pivot][col] == 0:
+            return Decimal(0)
+        if pivot != col:
+            a[col], a[pivot] = a[pivot], a[col]
+            det = -det
+        det *= a[col][col]
+        for r in range(col + 1, n):
+            f = a[r][col] / a[col][col]
+            for c in range(col, n):
+                a[r][c] -= f * a[col][c]
+    return det
+
+
+def _firth_gain_precise(groups, x, y, n_groups, old, new) -> float:
+    """The same difference in 50-digit arithmetic (``decimal``, standard library): the sign check when the double
+    result is within its error."""
     m = n_groups + 1
-    with mpmath.workdps(50):
-        old_m, new_m = [mpmath.mpf(float(v)) for v in old], [mpmath.mpf(float(v)) for v in new]
-        total = mpmath.mpf(0)
-        info0, info1 = mpmath.zeros(m, m), mpmath.zeros(m, m)
+    with localcontext() as ctx:
+        ctx.prec = PRECISE_DIGITS
+        old_d, new_d = [Decimal(float(v)) for v in old], [Decimal(float(v)) for v in new]
+        total = Decimal(0)
+        info0 = [[Decimal(0)] * m for _ in range(m)]
+        info1 = [[Decimal(0)] * m for _ in range(m)]
         for g, xi, yi in zip(groups.tolist(), x.tolist(), y.tolist()):
-            xm = mpmath.mpf(xi)
-            eta0, eta1 = old_m[g] + old_m[-1] * xm, new_m[g] + new_m[-1] * xm
-            total += yi * (eta1 - eta0) - (mpmath.log1p(mpmath.exp(eta1)) - mpmath.log1p(mpmath.exp(eta0)))
+            xm = Decimal(float(xi))
+            eta0, eta1 = old_d[g] + old_d[-1] * xm, new_d[g] + new_d[-1] * xm
+            total += Decimal(float(yi)) * (eta1 - eta0) - (_log1p_decimal(eta1.exp()) - _log1p_decimal(eta0.exp()))
             for info, eta in ((info0, eta0), (info1, eta1)):
-                p = 1 / (1 + mpmath.exp(-eta))
+                p = 1 / (1 + (-eta).exp())
                 w = p * (1 - p)
-                info[g, g] += w
-                info[g, m - 1] += w * xm
-                info[m - 1, m - 1] += w * xm * xm
+                info[g][g] += w
+                info[g][m - 1] += w * xm
+                info[m - 1][m - 1] += w * xm * xm
         for info in (info0, info1):
             for g in range(n_groups):
-                info[m - 1, g] = info[g, m - 1]
-        det0, det1 = mpmath.det(info0), mpmath.det(info1)
-        if det1 <= 0:
+                info[m - 1][g] = info[g][m - 1]
+        det0, det1 = _det_decimal(info0), _det_decimal(info1)
+        if det1 <= 0 or det0 <= 0:
             return -np.inf
-        return float(total + (mpmath.log(det1) - mpmath.log(det0)) / 2)
+        return float(total + (det1.ln() - det0.ln()) / 2)
 
 
 def _firth_gain(groups, x, y, n_groups, old, new) -> float:
@@ -785,6 +824,8 @@ def fit_maps(cases: pd.DataFrame, daily: pd.DataFrame, cuts=CUTS) -> dict:
                     out[cut]["maps"][name] = fit_map(rows, risk, series, cut)
                 except (ValueError, np.linalg.LinAlgError) as error:
                     out[cut]["failures"][name] = str(error)
+                except Exception as error:  # noqa: BLE001  protocol 7: a failure affects only its own mapping
+                    out[cut]["failures"][name] = f"{type(error).__name__}: {error}"
     return out
 
 
