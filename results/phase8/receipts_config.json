@@ -8,12 +8,13 @@
  "local_path": "~/data/aviation-weather-risk/phase8/receipts_repo",
  "tsas": [
   {
-   "name": "freetsa",
-   "url": "https://freetsa.org/tsr",
-   "ca_file": "tsa/freetsa-cacert.pem",
-   "untrusted": "tsa/freetsa-tsa.crt",
-   "ca_sha256": "2151b61137ffa86bf664691ba67e7da0b19f98c758e3d228d5d8ebf27e044438",
-   "untrusted_sha256": "8bfb0305bb64e2571ca507552ef3245cb1c2fee8728e0ff8689225081ea13467"
+   "name": "sectigo",
+   "url": "http://timestamp.sectigo.com",
+   "ca_file": "tsa/sectigo-cacert.pem",
+   "untrusted": "tsa/sectigo-chain.pem",
+   "ca_sha256": "8a3dbcb92ab1c6277647fe2ab8536b5c982abbfdb1f1df5728e01b906aba953a",
+   "untrusted_sha256": "c15d30ce6e0df3631b4307198d1b166dec8fd552fc48d49e7ab73267d5c5ea18",
+   "min_interval_s": 15
   },
   {
    "name": "digicert",

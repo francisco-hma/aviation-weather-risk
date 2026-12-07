@@ -719,12 +719,12 @@ def _annex():
 def _receipts(tmp_path):
     """A synthetic receipts repository and configuration laid out as the real ones."""
     repo = tmp_path / "receipts"
-    for folder in ("preregistration", "amendments/A1", "stamps/digicert", "stamps/freetsa", "tsa"):
+    for folder in ("preregistration", "amendments/A1", "stamps/digicert", "stamps/sectigo", "tsa"):
         (repo / folder).mkdir(parents=True, exist_ok=True)
     protocol = tmp_path / "nowcast_protocol.md"
     protocol.write_text("sealed protocol\n")
     chains = {"digicert-cacert.pem": b"dc-ca", "digicert-chain.pem": b"dc-chain",
-              "freetsa-cacert.pem": b"ft-ca", "freetsa-tsa.crt": b"ft-crt"}
+              "sectigo-cacert.pem": b"sg-ca", "sectigo-chain.pem": b"sg-crt"}
     for name, data in chains.items():
         (repo / "tsa" / name).write_bytes(data)
     manifest = {"files": {"nowcast_protocol.md": _sha(protocol.read_bytes())},
@@ -732,7 +732,7 @@ def _receipts(tmp_path):
     manifest_bytes = json.dumps(manifest, indent=1).encode()
     (repo / "preregistration/manifest.json").write_bytes(manifest_bytes)
     (repo / "stamps/digicert/preregistration.tsr").write_bytes(b"stamp-digicert")
-    (repo / "stamps/freetsa/preregistration.tsr").write_bytes(b"stamp-freetsa")
+    (repo / "stamps/sectigo/preregistration.tsr").write_bytes(b"stamp-sectigo")
     amendment = tmp_path / "nowcast_protocol_amendment_01.md"
     amendment.write_text("sealed amendment\n")
     a1 = {"files": {"nowcast_protocol_amendment_01.md": _sha(amendment.read_bytes())},
@@ -742,8 +742,8 @@ def _receipts(tmp_path):
     (repo / "stamps/digicert/amendment_A1.tsr").write_bytes(b"stamp-a1")
     config = {"local_path": str(repo), "preregistration": {"manifest_sha256": _sha(manifest_bytes)},
               "amendment_A1": {"manifest_sha256": _sha(a1_bytes)}, "tsas": [
-        {"name": "freetsa", "ca_file": "tsa/freetsa-cacert.pem", "untrusted": "tsa/freetsa-tsa.crt",
-         "ca_sha256": _sha(b"ft-ca"), "untrusted_sha256": _sha(b"ft-crt")},
+        {"name": "sectigo", "ca_file": "tsa/sectigo-cacert.pem", "untrusted": "tsa/sectigo-chain.pem",
+         "ca_sha256": _sha(b"sg-ca"), "untrusted_sha256": _sha(b"sg-crt")},
         {"name": "digicert", "ca_file": "tsa/digicert-cacert.pem", "untrusted": "tsa/digicert-chain.pem",
          "ca_sha256": _sha(b"dc-ca"), "untrusted_sha256": _sha(b"dc-chain")}]}
     config_path = tmp_path / "receipts_config.json"
@@ -753,7 +753,7 @@ def _receipts(tmp_path):
     return protocol, config_path, repo, annex, (_sha(manifest_bytes), _sha(a1_bytes))
 
 
-def _verifier(sealed, trusted=(b"dc-ca", b"ft-ca"), bad=()):
+def _verifier(sealed, trusted=(b"dc-ca", b"sg-ca"), bad=()):
     """Accepts a stamp only over its own manifest SHA-256, with a trusted CA file, and not named in ``bad``."""
     seen = []
     preregistration, amendment = sealed
@@ -779,26 +779,26 @@ def test_fit_runs_with_both_digicert_seals_and_the_fixed_latencies(tmp_path):
     protocol, config, repo, annex, sealed = _receipts(tmp_path)
     verify, seen = _verifier(sealed)
     assert _run(script, protocol, config, annex, verify) == [(pd.Timedelta(minutes=10), _sha(protocol.read_bytes()))]
-    assert set(seen) == {b"stamp-digicert", b"stamp-freetsa", b"stamp-a1"}  # freetsa is verified when it is there
+    assert set(seen) == {b"stamp-digicert", b"stamp-sectigo", b"stamp-a1"}  # sectigo is verified when it is there
 
 
-def test_fit_does_not_need_freetsa(tmp_path):
+def test_fit_does_not_need_sectigo(tmp_path):
     script = _script()
     protocol, config, repo, annex, sealed = _receipts(tmp_path)
-    (repo / "stamps/freetsa/preregistration.tsr").unlink()
+    (repo / "stamps/sectigo/preregistration.tsr").unlink()
     verify, seen = _verifier(sealed)
     assert len(_run(script, protocol, config, annex, verify)) == 1
     assert set(seen) == {b"stamp-digicert", b"stamp-a1"}
 
 
-def test_a_late_freetsa_stamp_of_the_amendment_is_verified(tmp_path):
+def test_a_late_sectigo_stamp_of_the_amendment_is_verified(tmp_path):
     script = _script()
     protocol, config, repo, annex, sealed = _receipts(tmp_path)
-    (repo / "stamps/freetsa/amendment_A1.tsr").write_bytes(b"freetsa-a1")
+    (repo / "stamps/sectigo/amendment_A1.tsr").write_bytes(b"sectigo-a1")
     verify, seen = _verifier(sealed)
-    assert len(_run(script, protocol, config, annex, verify)) == 1 and b"freetsa-a1" in seen
-    verify, _ = _verifier(sealed, bad=(b"freetsa-a1",))
-    with pytest.raises(SystemExit, match="freetsa"):
+    assert len(_run(script, protocol, config, annex, verify)) == 1 and b"sectigo-a1" in seen
+    verify, _ = _verifier(sealed, bad=(b"sectigo-a1",))
+    with pytest.raises(SystemExit, match="sectigo"):
         _run(script, protocol, config, annex, verify)
 
 
@@ -818,14 +818,14 @@ _LATENCIES = {"lat_metar_15": (15, 20), "lat_metar_5": (5, 20), "lat_metar_doubl
 
 
 @pytest.mark.parametrize("damage", ["no_manifest", "manifest_edited", "pin_differs", "protocol_edited", "no_digicert",
-                                    "digicert_unpinned", "freetsa_unpinned", "wrong_chain", "chain_swapped",
-                                    "bad_digicert", "bad_freetsa", "no_config", "no_annex", "no_a1_manifest",
+                                    "digicert_unpinned", "sectigo_unpinned", "wrong_chain", "chain_swapped",
+                                    "bad_digicert", "bad_sectigo", "no_config", "no_annex", "no_a1_manifest",
                                     "a1_manifest_edited", "a1_unpinned", "amendment_edited", "a1_other_prereg",
                                     "no_a1_stamp", "bad_a1_stamp", *_LATENCIES])
 def test_fit_refuses_before_reading_anything(tmp_path, damage):
     script = _script()
     protocol, config, repo, annex, sealed = _receipts(tmp_path)
-    trusted, bad = (b"dc-ca", b"ft-ca"), ()
+    trusted, bad = (b"dc-ca", b"sg-ca"), ()
     settings = json.loads(config.read_text())
     a1_path = repo / "amendments/A1/manifest.json"
     if damage == "no_manifest":
@@ -838,17 +838,17 @@ def test_fit_refuses_before_reading_anything(tmp_path, damage):
         protocol.write_text("edited after the seal\n")
     if damage == "no_digicert":
         (repo / "stamps/digicert/preregistration.tsr").unlink()
-    if damage in ("digicert_unpinned", "freetsa_unpinned"):  # a stamp whose chain the configuration drops
+    if damage in ("digicert_unpinned", "sectigo_unpinned"):  # a stamp whose chain the configuration drops
         settings["tsas"] = [tsa for tsa in settings["tsas"] if tsa["name"] != damage.split("_")[0]]
     if damage == "wrong_chain":  # another CA that would verify the stamp, but not the pinned one
         (repo / "tsa/digicert-cacert.pem").write_bytes(b"other-ca")
-        trusted = (b"other-ca", b"ft-ca")
-    if damage == "chain_swapped":  # the configuration points the DigiCert chain at the freetsa files
-        settings["tsas"][1].update(ca_file="tsa/freetsa-cacert.pem", untrusted="tsa/freetsa-tsa.crt")
+        trusted = (b"other-ca", b"sg-ca")
+    if damage == "chain_swapped":  # the configuration points the DigiCert chain at the sectigo files
+        settings["tsas"][1].update(ca_file="tsa/sectigo-cacert.pem", untrusted="tsa/sectigo-chain.pem")
     if damage == "bad_digicert":
         bad = (b"stamp-digicert",)
-    if damage == "bad_freetsa":
-        bad = (b"stamp-freetsa",)
+    if damage == "bad_sectigo":
+        bad = (b"stamp-sectigo",)
     if damage == "no_a1_manifest":
         a1_path.unlink()
     if damage in ("a1_manifest_edited", "a1_other_prereg"):

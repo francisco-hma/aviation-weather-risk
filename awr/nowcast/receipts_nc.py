@@ -2,7 +2,8 @@
 
 Everything is derived from the files of the receipts working copy, so every step can be repeated:
 
-* **Authorities.**  Names, URLs and certificate chains come only from the configuration; at least two.
+* **Authorities.**  Names, URLs, certificate chains and the pause an authority asks for between requests
+  (``min_interval_s``) come only from the configuration; at least two.  OpenSSL 3 is required (:func:`openssl3`).
 * **Stamps.**  ``stamps/<tsa>/YYYYMMDD/HHMM.tsr`` for a manifest and ``stamps/<tsa>/index/YYYYMMDD.tsr`` for an
   index.  A response is stored only after ``openssl ts -verify`` against the pinned chain of its TSA, always on the
   bytes already on disk.  :func:`after` is the burst of the emission; :func:`retry` the later attempts (one per run
@@ -24,6 +25,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import threading
 import time
@@ -70,6 +72,7 @@ class Tsa:
     untrusted: str
     ca_sha256: str
     untrusted_sha256: str
+    min_interval_s: float = 0.0  # at least this between two requests, unless waiting would miss t0
 
     def chain(self, repo: Path) -> tuple[Path, Path]:
         """The two certificate files of this TSA, only if they are the pinned ones."""
@@ -109,6 +112,9 @@ def file_sha256(path: Path | str) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+_clock, _sleep = time.time, time.sleep  # of the pause between requests
+
+
 def _now() -> pd.Timestamp:
     return pd.Timestamp.now("UTC")
 
@@ -143,6 +149,30 @@ def stamp_rel(relative: str, tsa: str) -> str:
     return "/".join(["stamps", tsa, *tail]) + ".tsr"
 
 
+# --------------------------------------------------------------------------- openssl
+OPENSSL_DIRS = ("/opt/homebrew/bin", "/usr/local/bin")
+_openssl_found: dict[str, str] = {}
+
+
+def openssl3(path: str | None = None) -> str:
+    """An OpenSSL 3 (or later) binary: the one of ``PATH``, else Homebrew's.  The LibreSSL of macOS rejects the
+    responses of some authorities (amendment A2), so anything else is an error, never a silent "does not verify"."""
+    path = os.environ.get("PATH", "") if path is None else path
+    if path not in _openssl_found:
+        seen = []
+        for candidate in (shutil.which("openssl", path=path), *(f"{d}/openssl" for d in OPENSSL_DIRS)):
+            if not candidate or not os.access(candidate, os.X_OK):
+                continue
+            version = subprocess.run([candidate, "version"], capture_output=True, text=True, timeout=30).stdout.split()
+            if version[:1] == ["OpenSSL"] and int(version[1].split(".")[0]) >= 3:
+                _openssl_found[path] = candidate
+                break
+            seen.append(f"{candidate}: {' '.join(version[:2])}")
+        else:
+            raise ReceiptsError(f"OpenSSL 3 is needed to verify the time stamps; found {seen or 'none'}")
+    return _openssl_found[path]
+
+
 # --------------------------------------------------------------------------- stamps
 def http_post(url: str, data: bytes, headers: dict) -> bytes:
     """THE request to a TSA, bounded in wall time (a read timeout alone lets a trickling answer run on)."""
@@ -166,7 +196,26 @@ def http_post(url: str, data: bytes, headers: dict) -> bytes:
     return box["body"]
 
 
-def attempt(repo: Path, relative: str, tsa: Tsa, post: HttpPost | None = None) -> bool:
+def _pace(repo: Path, tsa: Tsa, deadline: pd.Timestamp | None, now: Callable[[], pd.Timestamp]) -> None:
+    """Wait until ``tsa.min_interval_s`` have passed since the last request to it from any process of this working
+    copy.  A request still before its ``deadline`` (t0) is not delayed past it: then it goes at once."""
+    if not tsa.min_interval_s:
+        return
+    last = repo / ".locks" / f"{tsa.name}.last"
+    while True:
+        with open(repo / ".locks" / f"{tsa.name}.pace", "w") as handle:
+            fcntl.flock(handle, fcntl.LOCK_EX)  # never held while waiting
+            at = _clock()
+            wait = min(float(last.read_text()) + tsa.min_interval_s - at, tsa.min_interval_s) if last.is_file() else 0
+            missed = deadline is not None and now() < deadline <= now() + pd.Timedelta(seconds=max(wait, 0))
+            if wait <= 0 or missed:
+                last.write_text(repr(at))
+                return
+        _sleep(wait)
+
+
+def attempt(repo: Path, relative: str, tsa: Tsa, post: HttpPost | None = None,
+            now: Callable[[], pd.Timestamp] = _now) -> bool:
     """One request for the bytes of ``relative`` as they are on disk.  Stores the response only if it verifies."""
     target = repo / stamp_rel(relative, tsa.name)
     if target.is_file():
@@ -177,19 +226,24 @@ def attempt(repo: Path, relative: str, tsa: Tsa, post: HttpPost | None = None) -
     lock.parent.mkdir(exist_ok=True)
     with open(lock, "w") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)  # the holder is bounded by the wall limit of its request
-        return target.is_file() or _request(repo, relative, tsa, target, post)
+        if target.is_file():
+            return True
+        t0 = slot_t0(relative) if relative.startswith("manifest/") else None
+        _pace(repo, tsa, t0 if t0 is not None and now() < t0 else None, now)
+        return _request(repo, relative, tsa, target, post)
 
 
 def _request(repo: Path, relative: str, tsa: Tsa, target: Path, post: HttpPost | None) -> bool:
     ca, untrusted = tsa.chain(repo)
+    openssl = openssl3()
     digest = file_sha256(repo / relative)
     error = None
     try:
-        response = request_timestamp(digest, tsa.url, post or http_post)
-        if not verify_timestamp(response, digest, ca, untrusted):
+        response = request_timestamp(digest, tsa.url, post or http_post, openssl)
+        if not verify_timestamp(response, digest, ca, untrusted, openssl):
             error = "response does not verify"
         else:
-            timestamp_time(response)
+            timestamp_time(response, openssl)
             live._write(target, response, immutable=True)
     except Exception as failure:  # noqa: BLE001 - a TSA that fails is retried, never fatal
         error = f"{type(failure).__name__}: {failure}"[:200]
@@ -202,12 +256,13 @@ def burst(repo: Path, relative: str, tsas: Sequence[Tsa], *, until: pd.Timestamp
     """All TSAs at once; up to ``attempts`` each, the second and later ones only before ``until``."""
     for tsa in tsas:
         tsa.chain(repo)  # a wrong certificate is an error of this step, not a silent failure of a thread
+    openssl3()
 
     def one(tsa):
         for i in range(attempts):
             if i and now() >= until:
                 return
-            if attempt(repo, relative, tsa, post):
+            if attempt(repo, relative, tsa, post, now):
                 return
 
     threads = [threading.Thread(target=one, args=(tsa,)) for tsa in tsas]
@@ -226,8 +281,8 @@ def valid_stamps(repo: Path, relative: str, tsas: Sequence[Tsa]) -> dict[str, pd
         if path.is_file():
             ca, untrusted = tsa.chain(repo)
             response = path.read_bytes()
-            if verify_timestamp(response, file_sha256(repo / relative), ca, untrusted):
-                out[tsa.name] = timestamp_time(response)
+            if verify_timestamp(response, file_sha256(repo / relative), ca, untrusted, openssl3()):
+                out[tsa.name] = timestamp_time(response, openssl3())
     return out
 
 
@@ -558,10 +613,11 @@ def retry(repo: Path | str, cfg: Config, *, now: Callable[[], pd.Timestamp] = _n
 
     def one(i, tsa):
         for relative in wanted:
-            missing[i] += not attempt(repo, relative, tsa, post)
+            missing[i] += not attempt(repo, relative, tsa, post, now)
 
     for tsa in cfg.tsas:
         tsa.chain(repo)
+    openssl3()
     threads = [threading.Thread(target=one, args=(i, tsa)) for i, tsa in enumerate(cfg.tsas)]
     for thread in threads:
         thread.start()

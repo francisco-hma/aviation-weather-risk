@@ -34,7 +34,7 @@ RECEIPTS_CONFIG = RESULTS / "receipts_config.json"  # pins the TSA chains and bo
 G0_ANNEX = RESULTS / "g0/annex.json"  # the dated annex of G0; see lat_metar_from_annex
 SATELLITE_BRANCHES = ("mac", "mixed", "kaggle", "none")  # protocol 17
 REQUIRED_TSA = "digicert"  # amendment A1.2: one verified stamp suffices before G0
-OPTIONAL_TSA = "freetsa"  # added late when the authority answers; verified if present
+OPTIONAL_TSA = "sectigo"  # amendment A2: added late to the earlier seals; verified if present
 FOG_A0_RECORD = RESULTS / "g0/fog_a0.json"
 
 
@@ -47,7 +47,7 @@ def _sha(path: Path) -> str:
 
 
 def _check_stamps(repo: Path, tsas: dict, recorded_chains: dict, stem: str, digest: str, verify: Callable) -> None:
-    """The DigiCert stamp ``stamps/digicert/<stem>.tsr`` and, if there, the freetsa one, over ``digest``."""
+    """The DigiCert stamp ``stamps/digicert/<stem>.tsr`` and, if there, the Sectigo one, over ``digest``."""
     for name in (REQUIRED_TSA, OPTIONAL_TSA):
         tsr = repo / "stamps" / name / f"{stem}.tsr"
         if not tsr.is_file():
@@ -84,7 +84,7 @@ def check_seal(protocol: Path = PROTOCOL, config: Path = RECEIPTS_CONFIG, repo: 
     * the protocol and the amendment on disk have the SHA-256 those manifests record, and the A1 manifest names the
       SHA-256 of the pre-registration one;
     * the DigiCert stamp of each manifest verifies with its pinned chain; a missing stamp or chain refuses;
-    * a freetsa stamp is not required, but one that is there has to verify too.
+    * a Sectigo stamp is not required, but one that is there has to verify too.
     """
     if verify is None:
         from awr.receipts import verify_timestamp as verify
