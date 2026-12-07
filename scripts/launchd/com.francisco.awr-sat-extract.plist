@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TEMPLATE of the phase-8 bulk satellite extraction (T6b, scripts/phase8_sat_extract.py).  Install:
+       sed -e "s|__PYTHON__|$HOME/.venvs/awr/bin/python|g" -e "s|__REPO__|$HOME/portfolio/awr-fase8-sat|g" \
+           -e "s|__DATA_DIR__|$HOME/data/aviation-weather-risk|g" \
+           scripts/launchd/com.francisco.awr-sat-extract.plist > ~/Library/LaunchAgents/com.francisco.awr-sat-extract.plist
+       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.francisco.awr-sat-extract.plist
+     caffeinate -i: the Mac does not sleep from inactivity while it runs (a closed lid still sleeps it; it resumes).
+     KeepAlive: started again if it fails, is killed or after a reboot; an exit code 0 (all done) ends it.
+     __REPO__ must exist while the job is installed.
+     Stop: launchctl bootout gui/$(id -u)/com.francisco.awr-sat-extract -->
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.francisco.awr-sat-extract</string>
+  <key>ProgramArguments</key><array>
+    <string>/usr/bin/caffeinate</string>
+    <string>-i</string>
+    <string>__PYTHON__</string>
+    <string>__REPO__/scripts/phase8_sat_extract.py</string>
+    <string>--set</string>
+    <string>custody</string>
+  </array>
+  <key>WorkingDirectory</key><string>__REPO__</string>
+  <key>EnvironmentVariables</key><dict>
+    <key>PATH</key><string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>AWR_DATA_DIR</key><string>__DATA_DIR__</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
+  <key>ThrottleInterval</key><integer>120</integer>
+  <key>StandardOutPath</key><string>__DATA_DIR__/phase8/sat_extract.log</string>
+  <key>StandardErrorPath</key><string>__DATA_DIR__/phase8/sat_extract.log</string>
+  <key>Nice</key><integer>10</integer>
+</dict></plist>

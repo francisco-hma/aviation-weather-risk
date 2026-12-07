@@ -15,8 +15,6 @@ from zipfile import ZipFile
 import numpy as np
 import pandas as pd
 
-from awr.nowcast.tramo import utc
-
 CLM_WATER, CLM_LAND, CLM_CLOUD, CLM_UNPROCESSED = range(4)
 _PRODUCT_KEYS = {"CLM": (3, 0, 7), "CTH": (3, 1, 2)}
 _MAX_GRIB_BYTES = 16 * 1024 * 1024
@@ -94,13 +92,21 @@ def _pixels(eccodes, handle, name: str, coords: dict, cache_dir: Path | None) ->
     return out
 
 
-def read_sample(path: Path, name: str, coords: dict[str, tuple[float, float]], radius: int = 3,
-                cache_dir: Path | None = None) -> Sample:
-    """Return one native-grid window per airport. CTH returns heights in m, with bitmap gaps as NaN."""
+@dataclass(frozen=True)
+class Grid:
+    nominal_time: pd.Timestamp | None
+    values: np.ndarray  # whole disk in stored order, gaps still as ``missing``
+    pixels: dict[str, AirportPixel]
+    missing: float
+
+
+def read_grid(path: Path, name: str, coords: dict[str, tuple[float, float]],
+              cache_dir: Path | None = None) -> Grid:
+    """The whole field of one product, checked, with the nearest pixel of every airport of ``coords``."""
     import eccodes
 
-    if name not in _PRODUCT_KEYS or radius < 0:
-        raise ValueError("expected CLM/CTH and a nonnegative pixel radius")
+    if name not in _PRODUCT_KEYS:
+        raise ValueError("expected CLM/CTH")
     payload = grib_payload(path)
     handle = eccodes.codes_new_from_message(payload)
     try:
@@ -110,22 +116,36 @@ def read_sample(path: Path, name: str, coords: dict[str, tuple[float, float]], r
         nx, ny = (eccodes.codes_get(handle, field) for field in ("Nx", "Ny"))
         if eccodes.codes_get(handle, "scanningMode") != 192:
             raise ValueError(f"{name}: unexpected MSG scanning mode")
+        if eccodes.codes_get(handle, "longitudeOfSubSatellitePoint") != 0:
+            raise ValueError(f"{name}: not the 0 degree service")
         date = eccodes.codes_get(handle, "dataDate")
         time = eccodes.codes_get(handle, "dataTime")
-        nominal = utc(datetime.strptime(f"{date:08}{time:04}", "%Y%m%d%H%M"))
+        nominal = pd.Timestamp(datetime.strptime(f"{date:08}{time:04}", "%Y%m%d%H%M"), tz="UTC")
         values = eccodes.codes_get_values(handle).reshape(ny, nx)
         missing = eccodes.codes_get(handle, "missingValue")
-        windows = {}
-        for site, pixel in _pixels(eccodes, handle, name, coords, cache_dir).items():
-            i, j = pixel.row, pixel.col
-            if min(i, j) < radius or i + radius >= ny or j + radius >= nx:
-                raise ValueError(f"{name}: window for {site} extends outside the image")
-            window = values[i-radius:i+radius+1, j-radius:j+radius+1].copy()
-            window[window == missing] = np.nan
-            windows[site] = ProductWindow(pixel, window)
-        return Sample(name, nominal, (ny, nx), windows)
+        return Grid(nominal, values, _pixels(eccodes, handle, name, coords, cache_dir), missing)
     finally:
         eccodes.codes_release(handle)
+
+
+def crop(values: np.ndarray, row: int, col: int, radius: int, missing: float) -> np.ndarray:
+    """Square window of ``2 * radius + 1`` centred on (row, col), gaps as NaN."""
+    if min(row, col) < radius or row + radius >= values.shape[0] or col + radius >= values.shape[1]:
+        raise ValueError("window extends outside the image")
+    window = values[row-radius:row+radius+1, col-radius:col+radius+1].astype(float)
+    window[window == missing] = np.nan
+    return window
+
+
+def read_sample(path: Path, name: str, coords: dict[str, tuple[float, float]], radius: int = 3,
+                cache_dir: Path | None = None) -> Sample:
+    """Return one native-grid window per airport. CTH returns heights in m, with bitmap gaps as NaN."""
+    if radius < 0:
+        raise ValueError("expected a nonnegative pixel radius")
+    grid = read_grid(path, name, coords, cache_dir)
+    windows = {site: ProductWindow(px, crop(grid.values, px.row, px.col, radius, grid.missing))
+               for site, px in grid.pixels.items()}
+    return Sample(name, grid.nominal_time, grid.values.shape, windows)
 
 
 def pair_features(clm: Sample, cth: Sample, elevations: dict[str, float]) -> dict[str, dict[str, float]]:

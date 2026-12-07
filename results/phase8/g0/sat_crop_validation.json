@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-07",
+  "pass": true,
+  "airports": 12,
+  "slots": 24,
+  "airport_slots": 288,
+  "class_mismatches": 0,
+  "cth_segments": 1988,
+  "cth_without_cloud": 0,
+  "what": "24 slots fijos del piloto (2023-2024): clases CLM 7x7 y alineación CLM-CTH del recorte"
+}

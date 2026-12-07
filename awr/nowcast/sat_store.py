@@ -44,12 +44,12 @@ def _default_timeout(seconds: float) -> None:
 
 
 class Store:
-    def __init__(self, timeout: float = TIMEOUT_S) -> None:
+    def __init__(self, timeout: float = TIMEOUT_S, credentials: tuple[str, str] | None = None) -> None:
         import eumdac
         from eumdac.cli_helpers import load_credentials
 
         _default_timeout(timeout)
-        self.datastore = eumdac.DataStore(eumdac.AccessToken(load_credentials()))
+        self.datastore = eumdac.DataStore(eumdac.AccessToken(credentials or load_credentials()))
         self._collections: dict = {}
 
     def _collection(self, product: str):
@@ -59,15 +59,33 @@ class Store:
             self._collections[product] = collection
         return self._collections[product]
 
-    def search(self, product: str, start: datetime, end: datetime) -> list[Item]:
-        """Every product with nominal time in [start, end]; eumdac follows the pages."""
+    def _results(self, product: str, start: datetime, end: datetime):
         def naive(t):
             return t.astimezone(UTC).replace(tzinfo=None)
 
-        results = self._collection(product).search(
+        return self._collection(product).search(
             dtstart=naive(start - timedelta(minutes=1)), dtend=naive(end + timedelta(minutes=1)))
+
+    def list_products(self, product: str, start: datetime, end: datetime) -> dict[str, dict]:
+        """``{id: {"ingested", "sensing"}}`` from the search pages themselves.  Reading a date from a product object of
+        eumdac costs one request per product, to an endpoint that often takes more than the timeout."""
+        results = self._results(product, start, end)
+        times: dict[str, dict] = {}
+        pages = results._yield_products
+
+        def keeping(page):
+            for feature in page["features"]:
+                properties = feature.get("properties", {})
+                times[feature["id"]] = {"ingested": properties.get("updated"), "sensing": properties.get("date")}
+            return pages(page)
+
+        results._yield_products = keeping
+        return {str(p): times[str(p)] for p in results}
+
+    def search(self, product: str, start: datetime, end: datetime) -> list[Item]:
+        """Every product with nominal time in [start, end]; eumdac follows the pages."""
         out = []
-        for p in results:
+        for p in self._results(product, start, end):
             nominal = p.sensing_start.replace(tzinfo=UTC)
             if start <= nominal <= end:
                 out.append(Item(str(p), nominal, p.ingested.replace(tzinfo=UTC) if p.ingested else None))
