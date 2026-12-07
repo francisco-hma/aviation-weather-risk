@@ -7,6 +7,8 @@ import os
 import signal
 import socket
 import stat
+import subprocess
+import sys
 import threading
 import time
 from contextlib import contextmanager
@@ -724,3 +726,30 @@ def test_the_hang_exit_is_the_temporary_failure_code(monkeypatch):
     monkeypatch.setattr(sat_store.os, "write", lambda fd, data: len(data))
     sat_store._hung()
     assert exits == [75] and sat_store.HANG_GRACE_S == 30
+
+
+def test_a_full_stderr_pipe_does_not_keep_a_hung_process_alive(tmp_path):
+    """The real exit path, in a child whose stderr is a pipe nobody reads and that is already full."""
+    code = """
+import os, socket, time
+import requests
+from awr.nowcast import sat_store
+os.set_blocking(2, False)
+try:
+    while True:
+        os.write(2, b"x" * 4096)
+except BlockingIOError:
+    pass
+os.set_blocking(2, True)  # as a log reader that stopped draining leaves it
+socket.getaddrinfo = lambda *a, **k: time.sleep(60)
+sat_store.HANG_GRACE_S = 0.1
+with sat_store.wall_clock(0.05):
+    requests.get("http://example.invalid/", timeout=20)
+"""
+    child = subprocess.Popen([sys.executable, "-c", code], stderr=subprocess.PIPE, stdout=subprocess.DEVNULL,
+                             cwd=Path(__file__).resolve().parent.parent)
+    try:
+        assert child.wait(timeout=20) == sat_store.HUNG_EXIT
+    finally:
+        child.kill()
+        child.stderr.close()

@@ -6,6 +6,8 @@ from the Kaggle secrets EUMDAC_KEY and EUMDAC_SECRET and is never written or pri
 """
 import base64
 import io
+import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -52,12 +54,34 @@ def session() -> int:
                   stop=stop, log=lambda message: print(message, flush=True))
 
 
-try:
-    code = session()
-except Exception as e:  # noqa: BLE001 - no traceback: it could quote the token
-    print("session failed:", sx.describe("kernel", e))
+def child() -> None:
+    """The extraction, in a process of its own: a network call stuck past its limit ends it with 75 (sat_store._hung)
+    and the parent still cleans up and writes the status."""
     code = 1
+    try:
+        code = session()
+    except Exception as e:  # noqa: BLE001 - no traceback: it could quote the token
+        print("session failed:", sx.describe("kernel", e))
+    finally:  # never runs the parent's epilogue, whatever is raised
+        sys.stdout.flush()
+        os._exit(code)
+
+
+def supervised() -> int:
+    sys.stdout.flush()
+    pid = os.fork()
+    if pid == 0:
+        child()
+    code = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
+    out = sx.output_root(WORKING, "dev")
+    shutil.rmtree(out / ".work", ignore_errors=True)  # what a child ended at once leaves behind
+    for leftover in out.glob("*/.*.tmp"):
+        leftover.unlink()
+    return code
+
+
+code = supervised()
 # Always a clean exit, so that the output is kept: what matters is this line.
 print(f"part {PART}:", {0: "FINISHED", 1: "SLOTS LEFT, run again", 3: "EXHAUSTED SLOTS LEFT, ask for help",
-                        130: "TIME UP, run again"}.get(code, code))
+                        75: "NETWORK CALL HUNG, run again (resumes)", 130: "TIME UP, run again"}.get(code, code))
 (WORKING / f"status_part{PART}.txt").write_text(f"{code}\n")

@@ -5,6 +5,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 import re
 import subprocess
 import sys
@@ -113,24 +114,19 @@ def test_a_damaged_part_is_left_out_and_a_foreign_checkpoint_writes_nothing(tmp_
     assert not (tmp_path / "other").exists()
 
 
-def test_a_session_resumes_and_keeps_the_key_and_error_messages_to_itself(tmp_path, monkeypatch, capsys):
+def kernel_script(tmp_path):
     folder = load().build(tmp_path / "build", {"LEMD": [40.47, -3.56]}, "someone", resume=True)[0]
     script = (folder / "awr-sat-extract-1.py").read_text()
-    working = tmp_path / "working"
-    checkpoint(tmp_path / "input" / "old")
-    script = script.replace("/kaggle/working", str(working)).replace("/kaggle/input", str(tmp_path / "input"))
-    script = script.replace("/tmp/awr_code", str(tmp_path / "code"))
-    asked = []
+    script = script.replace("/kaggle/working", str(tmp_path / "working")).replace("/kaggle/input", str(tmp_path / "input"))
+    return script.replace("/tmp/awr_code", str(tmp_path / "code"))
+
+
+def run_kernel(script, monkeypatch, fake_run):
+    """The kernel as Kaggle runs it; the extraction happens in a forked child, so ``fake_run`` reports through files."""
 
     class Secrets:
         def get_secret(self, name):
             return f"value-of-{name}"
-
-    def fake_run(set_name, data_dir, airports, work, **kw):
-        asked.append((set_name, list(airports), sx.iso(kw["start"]), kw["shard"]))
-        if len(asked) > 1:
-            raise RuntimeError("Bearer value-of-token")
-        return 130
 
     monkeypatch.setitem(sys.modules, "kaggle_secrets", type(sys)("kaggle_secrets"))
     sys.modules["kaggle_secrets"].UserSecretsClient = Secrets
@@ -138,12 +134,48 @@ def test_a_session_resumes_and_keeps_the_key_and_error_messages_to_itself(tmp_pa
     monkeypatch.setattr(sx, "run", fake_run)
     monkeypatch.setattr(sys, "path", list(sys.path))
     exec(compile(script, "kernel", "exec"), {"__name__": "__main__"})
-    assert asked == [("dev", ["LEMD"], "2020-10-15T00:00:00Z", 336)]
+
+
+def test_a_session_resumes_and_keeps_the_key_and_error_messages_to_itself(tmp_path, monkeypatch, capfd):
+    script, working = kernel_script(tmp_path), tmp_path / "working"
+    checkpoint(tmp_path / "input" / "old")
+    asked = tmp_path / "asked.jsonl"
+
+    def fake_run(set_name, data_dir, airports, work, **kw):
+        with open(asked, "a") as fh:
+            fh.write(json.dumps([set_name, list(airports), sx.iso(kw["start"]), kw["shard"]]) + "\n")
+        if len(asked.read_text().splitlines()) > 1:
+            raise RuntimeError("Bearer value-of-token")
+        return 130
+
+    run_kernel(script, monkeypatch, fake_run)
+    assert [json.loads(line) for line in asked.read_text().splitlines()] == [
+        ["dev", ["LEMD"], "2020-10-15T00:00:00Z", 336]]
     assert len(sx.read_parts(working, "dev")) == 2
     assert (working / "status_part1.txt").read_text() == "130\n"
-    exec(compile(script, "kernel", "exec"), {"__name__": "__main__"})
-    out = capsys.readouterr().out
+    run_kernel(script, monkeypatch, fake_run)
+    out = capfd.readouterr().out
     assert "TIME UP" in out and "type=RuntimeError" in out and "value-of" not in out
+    assert (working / "status_part1.txt").read_text() == "1\n"
+
+
+def test_a_child_ended_by_the_hang_exit_still_leaves_a_clean_resumable_output(tmp_path, monkeypatch, capfd):
+    script, working = kernel_script(tmp_path), tmp_path / "working"
+    checkpoint(tmp_path / "input" / "old")
+
+    def hangs(set_name, data_dir, airports, work, **kw):
+        out = sx.output_root(data_dir, "dev")
+        (out / ".work").mkdir(parents=True, exist_ok=True)
+        (out / ".work" / "CLM.zip").write_bytes(b"half")
+        (out / "2020-10" / ".part-x.npz.tmp").write_bytes(b"half")
+        os._exit(75)  # what sat_store._hung does
+
+    run_kernel(script, monkeypatch, hangs)
+    out = sx.output_root(working, "dev")
+    assert (working / "status_part1.txt").read_text() == "75\n"
+    assert "run again (resumes)" in capfd.readouterr().out
+    assert not (out / ".work").exists() and not list(out.glob("*/.*.tmp"))
+    assert len(sx.read_parts(working, "dev")) == 2  # what the previous session saved is still the output
 
 
 def seen(root):
@@ -217,3 +249,14 @@ def test_a_checkpoint_bound_to_other_coordinates_is_refused(tmp_path):
     with pytest.raises(ValueError):
         sx.import_checkpoint(previous, tmp_path / "new", *sx.window("dev"), {"LEMD": (40.0, -3.56)})
     assert not (tmp_path / "new").exists()
+
+
+def test_a_part_excluded_after_its_row_is_not_imported(tmp_path):
+    previous = checkpoint(tmp_path / "old")
+    manifest = previous / "sat_extract" / "manifest" / "dev" / "2020-10.jsonl"
+    (name,) = [json.loads(line)["part"] for line in manifest.read_text().splitlines()]
+    sx.exclude_part(previous.parent, "dev", name, json.loads(manifest.read_text()))  # an I/O error, then readable again
+    start, end = sx.window("dev")
+    assert sx.import_checkpoint(previous, tmp_path / "new", start, end, COORDS) == {"parts": 0, "lost": 1}
+    assert not list(sx.output_root(tmp_path / "new", "dev").glob("*/part-*"))
+    assert len(seen(tmp_path / "new")["pending"]) == 3  # its index observations were left out too

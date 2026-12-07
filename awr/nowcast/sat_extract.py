@@ -636,16 +636,19 @@ def import_checkpoint(source: Path, data_dir: Path, start: datetime, end: dateti
     for month, rows in files("manifest"):
         for row in rows:
             found = _PART.match(str(row.get("part")))
-            if (set(row) != {"part", "sha256", "size", "slots"} or not found or found[1] != month or not row["slots"]
-                    or not all(s in allowed and s[:7] == month for s in row["slots"])):
+            excluded = row.get("size") == -1  # written by exclude_part: the part does not count any more
+            if (set(row) != {"part", "sha256", "size", "slots"} or not found or found[1] != month
+                    or not (row["slots"] or excluded) or not all(s in allowed and s[:7] == month for s in row["slots"])):
                 raise ValueError("manifest row outside the assigned period or with an unexpected schema")
-            entries[row["part"]] = row
-            path = source / "dev" / "sat" / row["part"]
-            if path.is_symlink() or not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != row["sha256"]:
-                lost.append(row["part"])
-                continue
-            states[row["part"]] = _check_part(path, list(coords), row["slots"])
-            good[row["part"]] = row
+            entries[row["part"]] = row  # the last row of a part decides, as in manifest_entries
+    for name, row in entries.items():
+        path = source / "dev" / "sat" / name
+        if (row["size"] == -1 or path.is_symlink() or not path.is_file()
+                or hashlib.sha256(path.read_bytes()).hexdigest() != row["sha256"]):
+            lost.append(name)  # its index rows are left out below
+            continue
+        states[name] = _check_part(path, list(coords), row["slots"])
+        good[name] = row
     index = {}
     for month, rows in files("index"):
         kept = []
@@ -655,7 +658,8 @@ def import_checkpoint(source: Path, data_dir: Path, start: datetime, end: dateti
             if (set(row) != keys or row["status"] not in STATES or row["slot"] not in allowed
                     or row["slot"][:7] != month):
                 raise ValueError("index row outside the assigned period or with an unexpected schema")
-            if saved and row["slot"] not in entries.get(row["part"], {}).get("slots", []):
+            declared = entries.get(row["part"], {}) if saved else {}
+            if saved and declared.get("size") != -1 and row["slot"] not in declared.get("slots", []):
                 raise ValueError("index row of a slot its part does not declare")
             if saved and row["part"] in good and states[row["part"]][row["slot"]] != row["status"]:
                 raise ValueError("index state does not match the products saved")

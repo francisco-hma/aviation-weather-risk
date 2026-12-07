@@ -149,9 +149,15 @@ def _track_connections() -> None:
 
 def _hung() -> None:
     """A call has outlived its wall-clock limit by ``HANG_GRACE_S`` in a phase Python cannot cancel: the process ends,
-    and launchd starts it again (the extraction resumes from its durable parts; every start closes custody again)."""
-    os.write(2, b"a network call outlived its wall-clock limit: exiting so that the job starts again\n")
-    os._exit(HUNG_EXIT)
+    and launchd starts it again (the extraction resumes from its durable parts; every start closes custody again).
+    The exit does not depend on the message: stderr is made non-blocking first, so a full pipe only loses the line
+    (the exit code 75 says the same)."""
+    try:
+        with suppress(OSError):
+            os.set_blocking(2, False)
+            os.write(2, b"a network call outlived its wall-clock limit: exiting so that the job starts again\n")
+    finally:
+        os._exit(HUNG_EXIT)
 
 
 @contextmanager
