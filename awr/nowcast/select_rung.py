@@ -45,10 +45,12 @@ def ladder_dir(paths: opening.Paths) -> Path:
 
 
 def refuse_outside_validation(frame: pd.DataFrame, what: str) -> None:
-    """Every case has its t0 and t_k, and both are inside the validation of 2024."""
+    """Every case has a lead of 1 to 6 whole hours, and its t0 and t_k are both inside the validation of 2024."""
+    if not frame["lead"].isin(range(1, 7)).all():
+        raise Refused(f"{what}: a lead that is not a whole number of hours from 1 to 6 (validation of 2024)")
     t0 = pd.to_datetime(frame["t0"], utc=True)
     valid = t0 + pd.to_timedelta(frame["lead"], unit="h")
-    if t0.isna().any() or valid.isna().any() or (t0 < ANCHOR).any() or (valid >= TEST_START).any():
+    if any(when.isna().any() or (when < ANCHOR).any() or (when >= TEST_START).any() for when in (t0, valid)):
         raise Refused(f"{what}: holds a case without a date, or with t0 or t_k outside the validation of 2024 "
                       "(before it, or from 2025 on)")
 
@@ -127,6 +129,9 @@ def read_candidates(paths: opening.Paths, hazard: str) -> tuple[pd.DataFrame, di
     manifests = {rung: sha256_file(folder / ladder.MANIFEST) for rung, folder in folders.items()}
     if records["e"].get("component_manifest_sha256") != {r: manifests[r] for r in ensemble.COMPONENTS}:
         raise Refused(f"{hazard}: (e) is not the mean of the (b), (c) and (d) of this selection; publish it again")
+    mean = sum(cases[r].to_numpy(float) for r in ensemble.COMPONENTS) / len(ensemble.COMPONENTS)
+    if not np.allclose(cases["e"].to_numpy(float), mean, rtol=0, atol=TIE):
+        raise Refused(f"{hazard}: (e) is not the mean of the probabilities of (b), (c) and (d)")
     return cases, records, manifests
 
 

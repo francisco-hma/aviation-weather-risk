@@ -59,7 +59,8 @@ def probability(label, squared):
 
 
 def write_units(paths, hazard, frame, p, records=None):
-    """The five units of one hazard; ``p``: probabilities per rung."""
+    """The five units of one hazard; ``p``: probabilities per rung.  That of (e) is not taken: it is the mean."""
+    p = {**p, "e": (np.asarray(p["b"], float) + np.asarray(p["c"], float) + np.asarray(p["d"], float)) / 3}
     for rung in RUNGS:
         predictions = ladder.prediction_frame(
             frame[["icao", "t0", "daily_present"]], frame["label"].to_numpy(), p[rung],
@@ -189,7 +190,8 @@ def test_r8_all_equal_gives_a_and_a_decisive_e_gives_e(tmp_path):
     frame = cases()
     base = np.full(len(frame), 0.2)
     assert chosen(tmp_path / "same", frame, dict.fromkeys(RUNGS, base))["n_star"] == "a"
-    better = {**dict.fromkeys("abcd", base), "e": base - 0.1}
+    third = np.arange(len(frame)) % 3  # each component fails on its own third: their mean beats the three
+    better = {"a": base + 0.1, **{rung: np.where(third == k, 0.9, 0.0) for k, rung in enumerate("bcd")}}
     assert chosen(tmp_path / "e", frame, better)["n_star"] == "e"
 
 
@@ -539,3 +541,34 @@ def test_the_power_records_what_it_was_computed_from(tmp_path):
         for name in ("manifest.json", "climatology.csv", "persistence.csv", "maps.json")}
     assert record["power_sha256"] == sha256_file(paths.file(sr.POWER_KEY))
     sr.check_power(paths)
+
+
+@pytest.mark.parametrize("lead", [0, 7, -1, 1.5, np.nan])
+def test_a_lead_that_is_not_a_whole_hour_from_1_to_6_is_refused_before_any_label(tmp_path, monkeypatch, lead):
+    paths = layout(tmp_path)
+    frame = cases()
+    write_units(paths, "wind", frame, {r: np.full(len(frame), 0.1) for r in RUNGS})
+    unit = sr.ladder_dir(paths) / "ladder" / "main_wind_a"
+    record = json.loads((unit / ladder.MANIFEST).read_bytes())
+    bad = pd.read_parquet(unit / "predictions.parquet")
+    bad["lead"] = bad["lead"].astype(float)
+    bad.loc[bad.index[-1], "lead"] = lead
+    ladder.publish(unit, {k: v for k, v in record.items() if k != "files"}, predictions=bad)
+    asked, real = [], pd.read_parquet
+
+    def spy(source, *args, **kwargs):
+        asked.append(kwargs.get("columns"))
+        return real(source, *args, **kwargs)
+
+    monkeypatch.setattr(sr.pd, "read_parquet", spy)
+    with pytest.raises(sr.Refused, match="lead"):
+        sr.predictions(unit, ladder.read_unit(unit), "wind", "a")
+    assert asked == [["t0", "lead"]]
+
+
+def test_a_mean_that_is_not_that_of_its_components_is_refused(tmp_path):
+    paths, *_ = _plain(tmp_path)
+    sr.select_hazard(paths, "wind")
+    _rewrite(paths, "e", lambda f: f.assign(p=f["p"] + 1e-9))  # same component manifests, other numbers
+    with pytest.raises(sr.Refused, match="not the mean of the probabilities"):
+        sr.select_hazard(paths, "wind")

@@ -36,6 +36,7 @@ EXTRA_CODE = (
     "awr/nowcast/ladder.py", "awr/nowcast/gru.py", "awr/nowcast/gru_data.py", "awr/nowcast/ensemble.py",
     "awr/nowcast/live.py", "awr/nowcast/live_daily.py", "awr/nowcast/select_rung.py", "awr/nowcast/artefact.py",
     "awr/nowcast/freeze.py", "awr/nowcast/replay.py", "scripts/phase8_select.py", "scripts/phase8_freeze.py",
+    "scripts/phase8_emit.py", "awr/nowcast/live_sources.py",
 )
 ARTEFACT_CODE = ("metar_text.py", "asof.py", "features.py", "satellite.py")
 CUT = f"{opening.ARTEFACT_CUT:%Y-%m-%d}"
@@ -194,6 +195,15 @@ def _input_manifests(paths: opening.Paths, rungs: dict) -> dict:
     return out
 
 
+def _check_dev_parts(paths: opening.Paths, frozen: dict) -> None:
+    """Every development crop listed as counting is, byte for byte, that of its row in the pinned manifests."""
+    entries = opening.sat_dev_entries(paths, frozen)
+    root = sat_extract.output_root(paths.data_dir, "dev")
+    for name in frozen["sat_dev_parts"]:
+        if opening.sha(root / name) != entries[name]["sha256"]:
+            raise Refused(f"{name}: development crop that is not that of its manifest")
+
+
 def write(paths: opening.Paths) -> dict:
     """Writes the freeze and returns ``frozen_choices.json``.  The whole generation is prepared and checked aside;
     a failure leaves any freeze there was untouched."""
@@ -270,6 +280,7 @@ def _prepare(paths: opening.Paths, staged: dict) -> dict:
         "live_artifact": artefact.LIVE,
         "gru_live_history": "pending" if any(r in ("d", "e") for r in rungs.values()) else "not_needed",
     }
+    _check_dev_parts(view, frozen)
     opening.write_json(view.frozen, frozen)
     opening.check_frozen(view)
     return frozen

@@ -81,7 +81,7 @@ class World:
         self.rungs = dict(zip(("wind", "fog"), rungs))
         satellite = branch != "none"
         for name in (*opening.REQUIRED_CODE, *freeze.EXTRA_CODE, opening.PROTOCOL, *freeze.AMENDMENTS,
-                     "awr/nowcast/sat_features.py"):
+                     "awr/nowcast/sat_features.py", "scripts/phase8_emit.py", "awr/nowcast/live_sources.py"):
             (paths.repo / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / name, paths.repo / name)
         paths.custody_manifest.write_text(json.dumps({"metar": {}}))
@@ -109,6 +109,10 @@ class World:
         for hazard, wanted in self.rungs.items():
             p = {rung: units.probability(self.cases["label"], np.full(len(self.cases), 0.1 if rung == wanted else 0.3))
                  for rung in sr.ORDER}
+            if wanted == "e":  # each component fails on its own third, so that their mean beats the three
+                third = np.arange(len(self.cases)) % 3
+                p |= {rung: units.probability(self.cases["label"], np.where(third == k, 0.9, 0.0))
+                      for k, rung in enumerate("bcd")}
             units.write_units(paths, hazard, self.cases, p, {rung: self.inputs for rung in sr.ORDER})
         sr.write_selection(paths)
         for variant in (*ladder.MAIN, *ladder.secondaries(satellite)):
@@ -186,7 +190,8 @@ def test_f5_the_code_of_the_ladder_the_live_path_and_the_freeze_is_pinned(tmp_pa
     frozen = freeze.write(World(tmp_path).paths)
     extra = {f"awr/nowcast/{n}.py" for n in ("ladder", "gru", "gru_data", "ensemble", "live", "live_daily",
                                              "select_rung", "artefact", "freeze", "replay")}
-    extra |= {"scripts/phase8_select.py", "scripts/phase8_freeze.py"}
+    extra |= {"scripts/phase8_select.py", "scripts/phase8_freeze.py", "scripts/phase8_emit.py",
+              "awr/nowcast/live_sources.py"}
     assert extra | set(opening.REQUIRED_CODE) <= set(frozen["code_sha256"])
     assert all(frozen["code_sha256"][name] == opening.sha(ROOT / name) for name in extra)
     assert set(frozen["input_manifests"]) == {"base_table", "references", "g0_annex", "daily_series", "fit_inventory",
@@ -337,6 +342,20 @@ def test_the_development_crops_that_count_at_the_freeze_are_listed(tmp_path):
     gone = {**row, "part": "2024-12/part-gone-1.npz"}  # damaged before the freeze: extracted again
     manifest.write_text(json.dumps(gone) + "\n" + json.dumps(row) + "\n")
     assert freeze.write(world.paths)["sat_dev_parts"] == [row["part"]]
+
+
+def test_a_listed_development_crop_that_is_not_that_of_its_row_stops_the_freeze(tmp_path):
+    world = World(tmp_path, branch="mixed", power=False)
+    record = {"meta": {"slot": "2024-12-31T00:00:00Z", "present": ["CLM", "CTH"]}, "clm": np.zeros((12, 15, 15)),
+              "cth": np.zeros((12, 7, 7)), "pixel_rc": np.zeros((12, 2))}
+    folder = sat_extract.output_root(world.paths.data_dir, "dev") / "2024-12"
+    row = sat_extract.write_part(folder, [record], list(PHASE7_AIRPORTS), closed=False)
+    (sat_extract.manifest_root(world.paths.data_dir, "dev") / "2024-12.jsonl").write_text(json.dumps(row) + "\n")
+    part = folder / Path(row["part"]).name
+    part.write_bytes(part.read_bytes()[:-1] + b"x")  # same size, other bytes
+    with pytest.raises(sr.Refused, match="development crop"):
+        freeze.write(world.paths)
+    assert _nothing_published(world) and _no_leftover(world)
 
 
 # --------------------------------------------------------------------------- one commit point

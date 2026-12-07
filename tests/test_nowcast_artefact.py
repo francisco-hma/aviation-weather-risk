@@ -209,7 +209,8 @@ def test_the_live_artefact_refuses_changed_code_or_static_inputs(tmp_path, monke
     frozen = freeze.write(world.paths)
     artefact.live_artifact(world.paths)
     changed = [world.paths.repo / name for name in ("awr/nowcast/ladder.py", "awr/nowcast/refs.py",
-                                                    "awr/nowcast/artefact.py")]
+                                                    "awr/nowcast/artefact.py", "awr/nowcast/live_sources.py",
+                                                    "scripts/phase8_emit.py")]
     changed += [world.paths.file(key) for key in (opening.E4_KEY, opening.AIP_KEY, opening.ETOPO_KEY,
                                                   opening.ANNEX_KEY, opening.REFERENCE_KEYS["persistence"])]
     for path in changed:
