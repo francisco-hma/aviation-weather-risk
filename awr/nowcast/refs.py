@@ -803,17 +803,14 @@ def fit_maps(cases: pd.DataFrame, daily: pd.DataFrame, cuts=CUTS) -> dict:
         sites = sorted(str(site) for site in pd.unique(cases.loc[event, "icao"]))
         for series in ("B", "A0"):
             name = f"D_{series}_{risk}"
-            mine = daily.loc[daily["risk"].eq(risk) & daily["series"].eq(series)]
-            pieces = []
-            for icao in sites:
-                rows = cases.loc[event & cases["icao"].eq(icao).to_numpy()]
-                rows = rows.loc[((cutoff_of(rows) >= MAP_START[series]) & (valid_of(rows) < max(cuts))).to_numpy()]
-                x = daily_at_cases(rows, mine.loc[mine["icao"].eq(icao)], risk, series)
-                kept = map_rows(rows, x, risk, series, max(cuts))
-                pieces.append(kept[[c for c in kept if c in FIT_COLUMNS]])
-                del rows, x, kept
-            fit_all = pd.concat(pieces) if pieces else pd.DataFrame()
-            del pieces
+            try:  # protocol 7: a failure in the preparation is a failure of this map only
+                fit_all = _map_fit_rows(cases, daily, event, sites, risk, series, max(cuts))
+            except Exception as error:  # noqa: BLE001
+                reason = f"preparación: {type(error).__name__}: {error}"
+                for cut in cuts:
+                    out[cut]["meta"][name] = _span(pd.Series([], dtype=object))
+                    out[cut]["failures"][name] = reason
+                continue
             for cut in cuts:
                 rows = fit_all.loc[_before(fit_all, cut)] if len(fit_all) else fit_all
                 out[cut]["meta"][name] = _span(rows["valid"]) if len(rows) else _span(pd.Series([], dtype=object))
@@ -831,6 +828,21 @@ def fit_maps(cases: pd.DataFrame, daily: pd.DataFrame, cuts=CUTS) -> dict:
 
 FIT_COLUMNS = ("icao", "valid", "label", "run", "x", *(f"{side}_{c}" for side in ("left", "right")
                                                     for c in ("valid", "fit_cut", "source", "source_sha256")))
+
+
+def _map_fit_rows(cases: pd.DataFrame, daily: pd.DataFrame, event: np.ndarray, sites: list, risk: str, series: str,
+                  last_cut: pd.Timestamp) -> pd.DataFrame:
+    """The rows that may fit the (risk, series) map at the last cut, one airport at a time."""
+    mine = daily.loc[daily["risk"].eq(risk) & daily["series"].eq(series)]
+    pieces = []
+    for icao in sites:
+        rows = cases.loc[event & cases["icao"].eq(icao).to_numpy()]
+        rows = rows.loc[((cutoff_of(rows) >= MAP_START[series]) & (valid_of(rows) < last_cut)).to_numpy()]
+        x = daily_at_cases(rows, mine.loc[mine["icao"].eq(icao)], risk, series)
+        kept = map_rows(rows, x, risk, series, last_cut)
+        pieces.append(kept[[c for c in kept if c in FIT_COLUMNS]])
+        del rows, x, kept
+    return pd.concat(pieces) if pieces else pd.DataFrame()
 
 
 def _before(rows: pd.DataFrame, cut) -> pd.Series:

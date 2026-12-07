@@ -551,6 +551,27 @@ def test_an_unexpected_error_in_one_map_leaves_the_others(world, monkeypatch):
     assert len(built.climatology) and len(built.persistence)
 
 
+def test_a_bad_daily_row_of_one_map_leaves_c_p_and_the_other_maps(world):
+    """Protocol 7: one daily valid time off the grid, only in the B fog series, makes D_B_fog absent in every cut
+    with its reason; C, P and the other three maps are those of the clean input."""
+    labels, cases, daily = world
+    base = _all_refs(labels, cases, daily, "2024-01-01")
+    bad = daily.copy()
+    row = bad.index[bad["risk"].eq("fog") & bad["series"].eq("B")][0]
+    bad.loc[row, "valid_time"] = bad.loc[row, "valid_time"] + pd.Timedelta(hours=1)
+    fitted = refs.fit_maps(cases, bad)
+    for cut in refs.CUTS:
+        assert "D_B_fog" not in fitted[refs.check_cut(cut)]["maps"]
+        assert "outside the grid" in fitted[refs.check_cut(cut)]["failures"]["D_B_fog"]
+    got = _all_refs(labels, cases, bad, "2024-01-01")
+    pd.testing.assert_frame_equal(got.climatology, base.climatology)
+    pd.testing.assert_frame_equal(got.persistence, base.persistence)
+    pd.testing.assert_frame_equal(got.levels, base.levels)
+    assert set(got.maps) == set(base.maps) - {"D_B_fog"}
+    assert all(got.maps[name] == base.maps[name] for name in got.maps)
+    assert "outside the grid" in got.meta["map_failures"]["D_B_fog"]
+
+
 def test_firth_matches_a_dense_reference():
     """The O(n) Firth equals the textbook matrix form on a small problem."""
     rng = np.random.default_rng(5)
