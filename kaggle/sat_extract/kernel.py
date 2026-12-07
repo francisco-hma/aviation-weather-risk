@@ -40,7 +40,7 @@ def session() -> int:
         raise RuntimeError("more than one checkpoint attached")
     for found in checkpoints:
         print("resuming from", found.parents[2], sx.import_checkpoint(found.parents[2], WORKING, parse(START),
-                                                                      parse(END)))
+                                                                      parse(END), COORDS))
 
     stop = threading.Event()
     timer = threading.Timer(SESSION_S, stop.set)
@@ -48,7 +48,7 @@ def session() -> int:
     timer.start()
     work, lister = sx.store_workers(lambda: Store(20, credentials=credentials), COORDS, Path("/tmp/awr_pixels"),
                                     sx.output_root(WORKING, "dev") / ".work")
-    return sx.run("dev", WORKING, list(COORDS), work, lister=lister, start=parse(START), end=parse(END), shard=SHARD,
+    return sx.run("dev", WORKING, COORDS, work, lister=lister, start=parse(START), end=parse(END), shard=SHARD,
                   stop=stop, log=lambda message: print(message, flush=True))
 
 

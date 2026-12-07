@@ -108,7 +108,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--end", type=lambda s: sl.parse(s if "T" in s else s + "T23:30:00Z"), help="a date includes it")
     a = p.parse_args(argv)
     try:
+        if opened := sx.lock_custody(a.data_dir):  # first of all, whatever the command
+            log(f"closed {opened} custody parts found open")
         return dispatch(a)
+    except sx.Terminated:
+        return 130
     except Exception as e:  # noqa: BLE001 - no traceback: it could quote the token
         log(f"failed: {sx.describe('main', e)}")
         return 1
@@ -123,7 +127,7 @@ def dispatch(a: argparse.Namespace) -> int:
                 log("an extraction is running: stop it first")
                 return 2
             if a.source:
-                log(json.dumps(sx.import_checkpoint(a.source, a.data_dir, *sx.window("dev"))))
+                log(json.dumps(sx.import_checkpoint(a.source, a.data_dir, *sx.window("dev"), site_inputs()[0])))
             elif a.reopen:
                 log(f"reopened {sx.reopen(a.data_dir, a.set, a.reopen)} slots")
             else:
@@ -137,7 +141,7 @@ def dispatch(a: argparse.Namespace) -> int:
                                     sx.output_root(a.data_dir, a.set) / ".work")
     signal.alarm(STALL_S)
     log(f"{sl.iso(datetime.now(UTC))} {a.set}: start")
-    code = sx.run(a.set, a.data_dir, list(coords), work, lister=lister, start=a.start, end=a.end, stop=stop, log=log,
+    code = sx.run(a.set, a.data_dir, coords, work, lister=lister, start=a.start, end=a.end, stop=stop, log=log,
                   beat=lambda: signal.alarm(STALL_S))
     if code == 3:  # launchd would start it again at once; there is nothing to do until someone reopens the slots
         signal.alarm(0)

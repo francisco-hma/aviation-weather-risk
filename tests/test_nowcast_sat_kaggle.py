@@ -1,6 +1,7 @@
 """The generated Kaggle kernels: private, no credential in the code, the three parts cover the development period once
 and the embedded code imports on its own."""
 import base64
+import hashlib
 import importlib.util
 import io
 import json
@@ -54,16 +55,22 @@ def test_kernels_are_private_self_contained_and_hold_no_key(tmp_path):
         "someone/awr-sat-extract-1"]
 
 
-def checkpoint(root):
-    """A real previous output: two slots of the first part, made by the extraction itself."""
+COORDS = {"LEMD": (40.47, -3.56)}
+
+
+def checkpoint(root, slots_absent=()):
+    """A real previous output: two or three slots of the first part, made by the extraction itself."""
     def work(slot, ids):
+        if slot in slots_absent:
+            return {"slot": slot, "status": "absent"}
         return {"slot": slot, "status": "ok", "record": {
             "clm": np.zeros((1, 15, 15), np.uint8), "cth": np.zeros((1, 7, 7), np.float32),
-            "pixel_rc": np.zeros((1, 2), np.int32), "meta": {"slot": slot, "present": ["CLM", "CTH"]}}}
+            "pixel_rc": np.zeros((1, 2), np.int32),
+            "meta": {"slot": slot, "present": ["CLM", "CTH"], "catalogued": ["CLM", "CTH"]}}}
 
-    start = parse("2020-10-15T00:00:00Z")
-    assert sx.run("dev", root, ["LEMD"], work, lister=lambda t: {}, start=start, end=parse("2020-10-15T00:30:00Z"),
-                  resources=lambda p: (1e12, 1e12), log=lambda m: None) == 0
+    end = "2020-10-15T01:00:00Z" if slots_absent else "2020-10-15T00:30:00Z"
+    sx.run("dev", root, COORDS, work, lister=lambda t: {}, start=parse("2020-10-15T00:00:00Z"), end=parse(end),
+           resources=lambda p: (1e12, 1e12), log=lambda m: None)
     return root / "phase8"
 
 
@@ -78,10 +85,11 @@ def test_only_what_the_manifest_declares_is_restored(tmp_path):
         (previous / stray).parent.mkdir(parents=True, exist_ok=True)
         (previous / stray).write_text("not ours")
     start, end = sx.window("dev")
-    assert sx.import_checkpoint(previous, tmp_path / "new", start, end) == {"parts": 1, "lost": 0}
+    assert sx.import_checkpoint(previous, tmp_path / "new", start, end, COORDS) == {"parts": 1, "lost": 0}
     files = listed(tmp_path / "new" / "phase8")
-    assert len(files) == 3 and files[0].startswith("dev/sat/2020-10/part-")
-    assert files[1:] == ["sat_extract/index/dev/2020-10.jsonl", "sat_extract/manifest/dev/2020-10.jsonl"]
+    assert len(files) == 4 and files[0].startswith("dev/sat/2020-10/part-")
+    assert files[1:] == ["sat_extract/checkpoint/dev.json", "sat_extract/index/dev/2020-10.jsonl",
+                         "sat_extract/manifest/dev/2020-10.jsonl"]
     assert len(sx.read_parts(tmp_path / "new", "dev")) == 2
 
 
@@ -90,18 +98,18 @@ def test_a_damaged_part_is_left_out_and_a_foreign_checkpoint_writes_nothing(tmp_
     (part,) = previous.glob("dev/sat/*/part-*.npz")
     part.write_bytes(b"damaged")
     start, end = sx.window("dev")
-    assert sx.import_checkpoint(previous, tmp_path / "new", start, end) == {"parts": 0, "lost": 1}
+    assert sx.import_checkpoint(previous, tmp_path / "new", start, end, COORDS) == {"parts": 0, "lost": 1}
     assert len(sx.coverage(tmp_path / "new", "dev", sx.slots(start, parse("2020-10-15T00:30:00Z")))["pending"]) == 2
     index = previous / "sat_extract" / "index" / "dev" / "2020-10.jsonl"
     good = index.read_text()
     for bad in ('{"slot": "2025-01-01T00:00:00Z", "status": "absent"}', '{"slot": "2020-10-15T00:00:00Z"}',
-                '{"slot": "2020-10-15T00:00:00Z", "status": "absent", "value": 3}'):
+                '{"id": "a", "slot": "2020-10-15T00:00:00Z", "status": "absent", "value": 3}'):
         index.write_text(good + bad + "\n")
         with pytest.raises(ValueError):
-            sx.import_checkpoint(previous, tmp_path / "other", start, end)
+            sx.import_checkpoint(previous, tmp_path / "other", start, end, COORDS)
     index.write_text(good)
     with pytest.raises(ValueError):  # the slots belong to another third
-        sx.import_checkpoint(previous, tmp_path / "other", parse("2023-01-01T00:00:00Z"), end)
+        sx.import_checkpoint(previous, tmp_path / "other", parse("2023-01-01T00:00:00Z"), end, COORDS)
     assert not (tmp_path / "other").exists()
 
 
@@ -119,7 +127,7 @@ def test_a_session_resumes_and_keeps_the_key_and_error_messages_to_itself(tmp_pa
             return f"value-of-{name}"
 
     def fake_run(set_name, data_dir, airports, work, **kw):
-        asked.append((set_name, airports, sx.iso(kw["start"]), kw["shard"]))
+        asked.append((set_name, list(airports), sx.iso(kw["start"]), kw["shard"]))
         if len(asked) > 1:
             raise RuntimeError("Bearer value-of-token")
         return 130
@@ -136,3 +144,76 @@ def test_a_session_resumes_and_keeps_the_key_and_error_messages_to_itself(tmp_pa
     exec(compile(script, "kernel", "exec"), {"__name__": "__main__"})
     out = capsys.readouterr().out
     assert "TIME UP" in out and "type=RuntimeError" in out and "value-of" not in out
+
+
+def seen(root):
+    return sx.coverage(root, "dev", sx.slots(parse("2020-10-15T00:00:00Z"), parse("2020-10-15T01:00:00Z")))
+
+
+def test_importing_again_or_after_an_interruption_adds_no_observation(tmp_path, monkeypatch):
+    absent = "2020-10-15T01:00:00Z"
+    previous = checkpoint(tmp_path / "old", slots_absent=(absent,))
+    index = previous / "sat_extract" / "index" / "dev" / "2020-10.jsonl"
+    once = [line for line in index.read_text().splitlines() if absent not in line]
+    once.append(next(line for line in index.read_text().splitlines() if absent in line))  # seen absent only once
+    index.write_text("\n".join(once) + "\n")
+    start, end = sx.window("dev")
+    real = sx._append_lines
+
+    def dies_at_the_index(path, rows):
+        if path.parent.parent.name == "index":
+            raise OSError("power cut")
+        real(path, rows)
+
+    monkeypatch.setattr(sx, "_append_lines", dies_at_the_index)
+    with pytest.raises(OSError):
+        sx.import_checkpoint(previous, tmp_path / "new", start, end, COORDS)
+    monkeypatch.setattr(sx, "_append_lines", real)
+    for _ in range(3):
+        sx.import_checkpoint(previous, tmp_path / "new", start, end, COORDS)
+    assert seen(tmp_path / "new")["pending"] == [absent] and len(seen(tmp_path / "new")["complete"]) == 2
+    rows = (tmp_path / "new" / "phase8" / "sat_extract" / "index" / "dev" / "2020-10.jsonl").read_text()
+    assert len(rows.splitlines()) == 3
+    assert len(list((tmp_path / "new" / "phase8" / "sat_extract" / "manifest" / "dev" / "2020-10.jsonl")
+                    .read_text().splitlines())) == 1
+
+
+def rewrite(previous, **changes):
+    """Change the arrays of the only part and declare it consistently."""
+    (part,) = previous.glob("dev/sat/*/part-*.npz")
+    with np.load(part) as data:
+        arrays = {k: data[k] for k in data.files}
+    for key, change in changes.items():
+        arrays[key] = change(arrays[key])
+    np.savez_compressed(part, **arrays)
+    manifest = previous / "sat_extract" / "manifest" / "dev" / "2020-10.jsonl"
+    row = json.loads(manifest.read_text())
+    row["sha256"], row["size"] = hashlib.sha256(part.read_bytes()).hexdigest(), part.stat().st_size
+    manifest.write_text(json.dumps(row) + "\n")
+
+
+def other_state(metas):
+    first = json.loads(str(metas[0]))
+    first["present"] = first["catalogued"] = ["CLM"]
+    return np.array([json.dumps(first), str(metas[1])])
+
+
+@pytest.mark.parametrize("changes", [
+    {"airports": lambda a: np.array(["LEMG"])},
+    {"clm": lambda a: a[:, :, :11, :11]},
+    {"cth": lambda a: a.astype(np.float64)},
+    {"meta": other_state},
+])
+def test_a_checkpoint_of_something_else_is_refused_before_any_write(tmp_path, changes):
+    previous = checkpoint(tmp_path / "old")
+    rewrite(previous, **changes)
+    with pytest.raises(ValueError):
+        sx.import_checkpoint(previous, tmp_path / "new", *sx.window("dev"), COORDS)
+    assert not (tmp_path / "new").exists()
+
+
+def test_a_checkpoint_bound_to_other_coordinates_is_refused(tmp_path):
+    previous = checkpoint(tmp_path / "old")
+    with pytest.raises(ValueError):
+        sx.import_checkpoint(previous, tmp_path / "new", *sx.window("dev"), {"LEMD": (40.0, -3.56)})
+    assert not (tmp_path / "new").exists()

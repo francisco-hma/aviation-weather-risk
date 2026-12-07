@@ -8,9 +8,11 @@ products carry no quality value per segment; the quality status of the whole pro
 
 Layout under ``$AWR_DATA_DIR/phase8``: ``custody/sat/YYYY-MM/part-*.npz`` (2025 on, mode 000 once written) or
 ``dev/sat/...`` (to 2024); outside custody and without any value, ``sat_extract/manifest/<set>/YYYY-MM.jsonl`` (name,
-SHA-256, size and slot keys of every part) and ``sat_extract/index/<set>/YYYY-MM.jsonl`` (slot, state, part).  A part
-is made durable, then entered in the manifest, then its slots in the index.  A slot counts only while its part is
-there with the size of the manifest, so a lost part is extracted again.
+SHA-256, size and slot keys of every part) and ``sat_extract/index/<set>/YYYY-MM.jsonl`` (id of the observation, slot, state, part),
+and ``sat_extract/checkpoint/<set>.json`` (schema, airports and grids the parts are bound to).  A part is made durable,
+then entered in the manifest, then its slots in the index.  A slot counts only while its part is there with the size
+of the manifest, so a lost part is extracted again; and the period is only reconciled after the blind SHA-256 of every
+part has passed.  Every start closes (mode 000) whatever custody part was left open.
 
 A pair is saved only if both ids name the same platform, both fields carry the nominal time of the slot and the same
 satellite number, and both grids are the reference 0 degree grids.  Final states: complete, absent or partial (the
@@ -24,13 +26,15 @@ import json
 import os
 import re
 import shutil
+import signal
 import tempfile
 import threading
 import time
+import uuid
 from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import suppress
+from contextlib import contextmanager, suppress
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
@@ -49,10 +53,11 @@ MAX_HARD, MAX_FAILED = 6, 30  # a slot is given up after this many bad-file fail
 BREAKER = 6  # consecutive failures before pausing
 MAX_WAIT_S = 600
 SLOT_BUDGET_S, LIST_BUDGET_S = 180, 300  # all attempts of a slot; one week of listing
-GRIDS = {"CLM": {"Nx": 3712, "Ny": 3712, "Xp": 1856000, "Yp": 1856000, "dx": 3622, "dy": 3610, "Xo": 0, "Yo": 0,
-                 "Nr": 6610700},
-         "CTH": {"Nx": 1237, "Ny": 1237, "Xp": 619000, "Yp": 619000, "dx": 1207, "dy": 1203, "Xo": 0, "Yo": 0,
-                 "Nr": 6610700}}
+_GEOS = {"latitudeOfSubSatellitePoint": 0, "longitudeOfSubSatellitePoint": 0, "orientationOfTheGrid": 0,
+         "scanningMode": 192, "Xo": 0, "Yo": 0, "Nr": 6610700}
+GRIDS = {"CLM": {"Nx": 3712, "Ny": 3712, "Xp": 1856000, "Yp": 1856000, "dx": 3622, "dy": 3610, **_GEOS},
+         "CTH": {"Nx": 1237, "Ny": 1237, "Xp": 619000, "Yp": 619000, "dx": 1207, "dy": 1203, **_GEOS}}
+SCHEMA = "awr-sat-crops-2"
 STATES = ("ok", "partial", "absent", "failed", "failed_hard", "reopen")
 _PART = re.compile(r"^(\d{4}-\d{2})/part-\d{8}T\d{6}Z-\d+\.npz$")
 _HALF = timedelta(minutes=30)
@@ -163,6 +168,8 @@ def read_crop(paths: dict, coords: dict[str, tuple[float, float]], cache_dir: Pa
             raise GeometryMismatch(name)
         if slot is not None and iso(grid.nominal_time) != slot:
             raise TimeMismatch(name)
+        if grid.satellite is None:
+            raise PlatformMismatch(name)
         numbers[name] = grid.satellite
         return grid
 
@@ -355,8 +362,9 @@ def _append_lines(path: Path, rows: list[dict]) -> None:
 
 
 def append_index(path: Path, rows: list[tuple]) -> None:
-    """``(slot, state)`` or ``(slot, state, part)``."""
-    _append_lines(path, [dict(zip(("slot", "status", "part"), row, strict=False)) for row in rows])
+    """``(slot, state)`` or ``(slot, state, part)``.  Each row is one observation, with an id that travels with it."""
+    _append_lines(path, [{"id": uuid.uuid4().hex, **dict(zip(("slot", "status", "part"), row, strict=False))}
+                         for row in rows])
 
 
 def manifest_entries(data_dir: Path, set_name: str) -> dict[str, dict]:
@@ -375,10 +383,15 @@ def read_index(path: Path, parts: set[str]) -> dict[str, Counter]:
     """State counts per slot.  A saved crop counts only if its part is in ``parts``; ``reopen`` forgets what was seen
     of a slot that is not complete."""
     out: dict[str, Counter] = {}
+    ids: set = set()
     for row in _read_lines(path):
         slot, status = row.get("slot"), row.get("status")
         if status not in STATES or (status in ("ok", "partial") and row.get("part") not in parts):
             continue
+        if "id" in row:  # the same observation twice is still one
+            if row["id"] in ids:
+                continue
+            ids.add(row["id"])
         seen = out.setdefault(slot, Counter())
         if status != "reopen":
             seen[status] += 1
@@ -440,24 +453,90 @@ def write_part(folder: Path, records: list[dict], airports: list[str], closed: b
     return row
 
 
+class Terminated(BaseException):
+    """A signal arrived while a custody part was open."""
+
+
+@contextmanager
+def _terminable():
+    """SIGTERM, SIGINT and SIGHUP raise inside the block (once), so that ``finally`` closes the file again."""
+    if threading.current_thread() is not threading.main_thread():
+        yield
+        return
+    fired = []
+
+    def stop(signum, frame):
+        if not fired:
+            fired.append(signum)
+            raise Terminated(signum)
+
+    previous = {s: signal.signal(s, stop) for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)}
+    try:
+        yield
+    finally:
+        for signum, handler in previous.items():
+            signal.signal(signum, handler)
+
+
+def lock_custody(data_dir: Path) -> int:
+    """Mode 000 on every custody part, whatever a killed run or a power cut left.  Returns how many were open."""
+    opened = 0
+    for path in output_root(data_dir, "custody").glob("*/part-*"):
+        if path.is_file() and not path.is_symlink() and path.stat().st_mode & 0o777:
+            path.chmod(0)
+            opened += 1
+    return opened
+
+
 def verify_hashes(data_dir: Path, set_name: str) -> list[str]:
     """Blind check of every part against its SHA-256: bytes are hashed, nothing is decoded.  A part that differs is
     renamed to ``.bad``, so its slots are extracted again.  A closed file is opened only for the hashing."""
     out, bad = output_root(data_dir, set_name), []
-    for name, row in manifest_entries(data_dir, set_name).items():
-        path = out / name
-        if not path.is_file():
-            continue
-        mode = path.stat().st_mode & 0o777
-        path.chmod(0o400)
-        try:
-            same = hashlib.sha256(path.read_bytes()).hexdigest() == row["sha256"]
-        finally:
-            path.chmod(mode)
-        if not same:
-            path.rename(path.with_suffix(".bad"))
-            bad.append(name)
+    with _terminable():
+        entries = manifest_entries(data_dir, set_name)
+        for name in sorted(valid_parts(data_dir, set_name)):  # the ones that count; the rest are already due again
+            path, row = out / name, entries[name]
+            mode = 0 if set_name == "custody" else path.stat().st_mode & 0o777
+            try:
+                path.chmod(0o400)
+                same = hashlib.sha256(path.read_bytes()).hexdigest() == row["sha256"]
+            finally:
+                path.chmod(mode)
+            if not same:
+                path.rename(path.with_suffix(".bad"))
+                bad.append(name)
     return bad
+
+
+def descriptor(coords: dict) -> dict:
+    """What the parts of a checkpoint are bound to."""
+    return {"schema": SCHEMA, "airports": list(coords),
+            "coords": [[round(float(lat), 6), round(float(lon), 6)] for lat, lon in coords.values()],
+            "clm_radius": CLM_RADIUS, "cth_radius": CTH_RADIUS, "grids": GRIDS}
+
+
+def checkpoint_path(data_dir: Path, set_name: str) -> Path:
+    return state_root(data_dir) / "checkpoint" / f"{set_name}.json"
+
+
+def _write_atomic(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.tmp")
+    with open(tmp, "wb") as fh:
+        fh.write(data)
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.replace(tmp, path)
+    _fsync_dir(path.parent)
+
+
+def bind(data_dir: Path, set_name: str, coords: dict) -> None:
+    """Write the descriptor of a checkpoint, or refuse to add to one made for something else."""
+    path = checkpoint_path(data_dir, set_name)
+    if not path.exists():
+        _write_atomic(path, (json.dumps(descriptor(coords), indent=1) + "\n").encode())
+    elif json.loads(path.read_text()) != descriptor(coords):
+        raise ValueError("this checkpoint is bound to other airports, grids or schema")
 
 
 def _load_part(path: Path) -> tuple[list[str], list[dict], dict]:
@@ -479,13 +558,41 @@ def read_parts(data_dir: Path, set_name: str) -> dict[str, dict]:
     return out
 
 
-def import_checkpoint(source: Path, data_dir: Path, start: datetime, end: datetime) -> dict:
+def _check_part(path: Path, airports: list[str], keys: list[str]) -> dict[str, str]:
+    """The state every slot of a part supports, after checking airports, shapes and that crops and products agree."""
+    names, metas, arrays = _load_part(path)
+    n, a = len(keys), len(airports)
+    shapes = {"clm": ((n, a, 2 * CLM_RADIUS + 1, 2 * CLM_RADIUS + 1), np.uint8),
+              "cth": ((n, a, 2 * CTH_RADIUS + 1, 2 * CTH_RADIUS + 1), np.float32), "pixel_rc": ((n, a, 2), np.int32)}
+    if names != airports or [m.get("slot") for m in metas] != keys:
+        raise ValueError("a part holds other airports or slots than declared")
+    if any(arrays[k].shape != shape or arrays[k].dtype != kind for k, (shape, kind) in shapes.items()):
+        raise ValueError("a part has crops of an unexpected shape or type")
+    if not np.isin(arrays["clm"], (0, 1, 2, 3, NO_CLASS)).all():
+        raise ValueError("a part has unknown CLM classes")
+    states = {}
+    for i, meta in enumerate(metas):
+        present = meta.get("present")
+        if present not in (["CLM"], ["CTH"], ["CLM", "CTH"]) or meta.get("catalogued") != present:
+            raise ValueError("a slot does not say which products it saved")
+        if ("CLM" not in present and (arrays["clm"][i] != NO_CLASS).any()) or (
+                "CTH" not in present and np.isfinite(arrays["cth"][i]).any()):
+            raise ValueError("a slot has crops of a product it did not save")
+        states[meta["slot"]] = "ok" if len(present) == len(PRODUCTS) else "partial"
+    return states
+
+
+def import_checkpoint(source: Path, data_dir: Path, start: datetime, end: datetime, coords: dict) -> dict:
     """Bring the development parts of another ``phase8`` folder (a Kaggle output).  Only what its manifest declares is
-    copied, and everything is checked before the first write: names, keys inside [start, end], states, SHA-256 and the
-    slots inside each file.  A declared part that is missing or differs is left out, with its index rows."""
+    copied, and everything is checked before the first write: the descriptor (schema, airports, coordinates, grids),
+    names, keys inside [start, end], SHA-256, crops and states.  A declared part that is missing or differs is left
+    out, with its index rows.  Importing again, also after an interrupted import, adds nothing twice."""
     source = Path(source)
     start, end = window("dev", start, end)
     allowed = {iso(t) for t in slots(start, end)}
+    declared = checkpoint_path(source.parent, "dev") if source.name == "phase8" else None
+    if declared is None or not declared.is_file() or json.loads(declared.read_text()) != descriptor(coords):
+        raise ValueError("the checkpoint is not bound to these airports, grids and schema")
 
     def files(kind):
         for path in sorted((source / "sat_extract" / kind / "dev").glob("*.jsonl")):
@@ -493,7 +600,7 @@ def import_checkpoint(source: Path, data_dir: Path, start: datetime, end: dateti
                 raise ValueError("unexpected file name in the checkpoint")
             yield path.stem, _read_lines(path)
 
-    entries, good, lost = {}, {}, []
+    entries, good, states, lost = {}, {}, {}, []
     for month, rows in files("manifest"):
         for row in rows:
             found = _PART.match(str(row.get("part")))
@@ -505,31 +612,40 @@ def import_checkpoint(source: Path, data_dir: Path, start: datetime, end: dateti
             if path.is_symlink() or not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != row["sha256"]:
                 lost.append(row["part"])
                 continue
-            if [m["slot"] for m in _load_part(path)[1]] != row["slots"]:
-                raise ValueError("a part does not hold the slots its manifest says")
+            states[row["part"]] = _check_part(path, list(coords), row["slots"])
             good[row["part"]] = row
     index = {}
     for month, rows in files("index"):
         kept = []
         for row in rows:
             saved = row.get("status") in ("ok", "partial")
-            if (set(row) != ({"slot", "status", "part"} if saved else {"slot", "status"}) or row["status"] not in STATES
-                    or row["slot"] not in allowed or row["slot"][:7] != month):
+            keys = {"id", "slot", "status", "part"} if saved else {"id", "slot", "status"}
+            if (set(row) != keys or row["status"] not in STATES or row["slot"] not in allowed
+                    or row["slot"][:7] != month):
                 raise ValueError("index row outside the assigned period or with an unexpected schema")
             if saved and row["slot"] not in entries.get(row["part"], {}).get("slots", []):
                 raise ValueError("index row of a slot its part does not declare")
+            if saved and row["part"] in good and states[row["part"]][row["slot"]] != row["status"]:
+                raise ValueError("index state does not match the products saved")
             if not saved or row["part"] in good:
                 kept.append(row)
         index[month] = kept
 
+    bind(data_dir, "dev", coords)
+    known = manifest_entries(data_dir, "dev")
     for name, row in good.items():
-        target = output_root(data_dir, "dev") / name
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes((source / "dev" / "sat" / name).read_bytes())
-        _fsync_dir(target.parent)
-        _append_lines(manifest_root(data_dir, "dev") / f"{name[:7]}.jsonl", [row])
+        data = (source / "dev" / "sat" / name).read_bytes()
+        if hashlib.sha256(data).hexdigest() != row["sha256"]:
+            raise ValueError("a part changed while it was being imported")
+        _write_atomic(output_root(data_dir, "dev") / name, data)
+        if name not in known:
+            _append_lines(manifest_root(data_dir, "dev") / f"{name[:7]}.jsonl", [row])
     for month, rows in index.items():
-        _append_lines(index_root(data_dir, "dev") / f"{month}.jsonl", rows)
+        path = index_root(data_dir, "dev") / f"{month}.jsonl"
+        published = {r.get("id") for r in _read_lines(path)}
+        new = [r for r in rows if r["id"] not in published]
+        if new:
+            _append_lines(path, new)
     return {"parts": len(good), "lost": len(lost)}
 
 
@@ -541,17 +657,20 @@ def _resources(path: Path) -> tuple[float, float]:
     return shutil.disk_usage(path).free, psutil.virtual_memory().available
 
 
-def run(set_name: str, data_dir: Path, airports: list[str], work: Callable[[str, dict], dict], *,
+def run(set_name: str, data_dir: Path, coords: dict, work: Callable[[str, dict], dict], *,
         lister: Callable, start: datetime | None = None, end: datetime | None = None, flows: int = FLOWS,
         shard: int = SHARD, stop: threading.Event | None = None, sleep: Callable[[float], None] | None = None,
         resources: Callable = _resources, log: Callable[[str], None] = print,
         beat: Callable[[], None] = lambda: None) -> int:
     """Extract every pending slot, month by month, in two passes.  0: the period is reconciled (every slot complete or
-    confirmed absent or partial); 1: some slots are still due; 2: another extraction holds the lock; 3: nothing due but
+    confirmed absent or partial, and every part passes its SHA-256); 1: some slots are still due; 2: another extraction holds the lock; 3: nothing due but
     some slots are exhausted; 130: stopped."""
     start, end = window(set_name, start, end)
     stop = stop or threading.Event()
     sleep = sleep or stop.wait
+    airports = list(coords)
+    if opened := lock_custody(data_dir):
+        log(f"closed {opened} custody parts found open")
     with exclusive(state_root(data_dir)) as alone:
         if not alone:
             log("another extraction holds the lock: not started")
@@ -570,6 +689,7 @@ def run(set_name: str, data_dir: Path, airports: list[str], work: Callable[[str,
             state_root(data_dir).joinpath("flows").write_text("1")
 
         try:
+            bind(data_dir, set_name, coords)
             with sat_store.on_throttle(one_flow):
                 _passes(set_name, data_dir, airports, work, slots(start, end), out, closed, lister=lister, flows=flows,
                         shard=shard, stop=stop, sleep=sleep, resources=resources, log=log, beat=beat)
@@ -584,7 +704,18 @@ def run(set_name: str, data_dir: Path, airports: list[str], work: Callable[[str,
         found = {k: len(v) for k, v in coverage(data_dir, set_name, slots(start, end)).items()}
         log(f"{set_name}: end of run; " + ", ".join(
             f"{name} {found.get(name, 0)}" for name in ("complete", "absent", "partial", "pending", "exhausted")))
-        return 1 if found.get("pending") else 3 if found.get("exhausted") else 0
+        if found.get("pending") or found.get("exhausted"):
+            return 1 if found.get("pending") else 3
+        try:
+            bad = verify_hashes(data_dir, set_name)
+        except Terminated:
+            log("stopped while verifying; run again")
+            return 130
+        if bad:
+            log(f"{len(bad)} parts fail their SHA-256 and are set aside: their slots are due again")
+            return 1
+        log(f"{set_name}: every part passes its SHA-256: reconciled")
+        return 0
 
 
 def _passes(set_name, data_dir, airports, work, wanted, out, closed, *, lister, flows, shard, stop, sleep, resources,

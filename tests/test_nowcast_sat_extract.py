@@ -2,9 +2,13 @@
 import hashlib
 import json
 import logging
+import os
+import signal
 import stat
 import threading
+import time
 from datetime import UTC, datetime
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -14,7 +18,7 @@ import requests
 from awr.nowcast import sat_extract as sx
 from awr.nowcast import sat_store, satellite
 
-SITES = ["LEMD", "LEBL"]
+SITES = {"LEMD": (40.47, -3.56), "LEBL": (41.3, 2.08)}
 START, END = datetime(2025, 3, 31, 22, 0, tzinfo=UTC), datetime(2025, 4, 1, 1, 30, tzinfo=UTC)  # 8 slots, 2 months
 
 
@@ -84,13 +88,14 @@ def test_custody_parts_are_closed_and_the_index_holds_only_keys_and_state(tmp_pa
     assert sx.output_root(tmp_path, "custody") == tmp_path / "phase8" / "custody" / "sat"
     assert "custody" not in sx.index_root(tmp_path, "custody").relative_to(tmp_path / "phase8").parts[0]
     rows = index_rows(tmp_path)
-    assert len(rows) == 8 and all(set(r) == {"slot", "status", "part"} for r in rows)
+    assert len(rows) == 8 and all(set(r) == {"id", "slot", "status", "part"} for r in rows)
     manifest = sx.manifest_entries(tmp_path, "custody")
     assert sorted(s for e in manifest.values() for s in e["slots"]) == sorted(r["slot"] for r in rows)
     assert all(set(e) == {"part", "sha256", "size", "slots"} for e in manifest.values())
     assert not (sx.output_root(tmp_path, "custody") / ".work").exists()
     unlock(closed)
     assert sorted(sx.read_parts(tmp_path, "custody")) == [sx.iso(t) for t in sx.slots(START, END)]
+    unlock(closed)
     assert all(hashlib.sha256((sx.output_root(tmp_path, "custody") / n).read_bytes()).hexdigest() == e["sha256"]
                for n, e in manifest.items())
 
@@ -100,7 +105,7 @@ def test_development_parts_stay_readable(tmp_path):
     assert extract(tmp_path, "dev", start=start, end=end) == 0
     saved = sx.read_parts(tmp_path, "dev")
     assert len(saved) == 3 and saved[sx.iso(start)]["clm"].shape == (2, 15, 15)
-    assert saved[sx.iso(start)]["airports"] == SITES
+    assert saved[sx.iso(start)]["airports"] == list(SITES)
 
 
 def test_resume_after_a_stop_does_only_what_is_left(tmp_path):
@@ -449,3 +454,91 @@ def test_a_throttled_slot_is_not_retried_inside(tmp_path):
 
     out = sx.process_slot("2025-01-01T00:00:00Z", {"CLM": pid("CLM")}, fetch=fetch, decode=crops, workdir=tmp_path)
     assert calls == [1] and out["throttled"] and out["retry_after"] == 30 and not out["hard"]
+
+
+def test_sigterm_during_the_hash_leaves_the_part_closed(tmp_path, monkeypatch):
+    assert extract(tmp_path) == 0
+    real = Path.read_bytes
+    opened = []
+
+    def interrupted(self):
+        if self.suffix == ".npz":
+            opened.append(stat.S_IMODE(self.stat().st_mode))
+            os.kill(os.getpid(), signal.SIGTERM)
+            time.sleep(0.2)
+        return real(self)
+
+    before = signal.getsignal(signal.SIGTERM)
+    monkeypatch.setattr(Path, "read_bytes", interrupted)
+    with pytest.raises(sx.Terminated):
+        sx.verify_hashes(tmp_path, "custody")
+    assert opened == [0o400] and all(stat.S_IMODE(p.stat().st_mode) == 0 for p in parts(tmp_path))
+    assert signal.getsignal(signal.SIGTERM) == before
+    messages = []
+    assert extract(tmp_path, log=messages.append) == 130 and "verifying" in messages[-1]
+
+
+def test_every_start_closes_what_was_left_open(tmp_path):
+    assert extract(tmp_path) == 0
+    left = parts(tmp_path)[0]
+    left.chmod(0o400)  # a power cut in the middle of a verification
+    seen = []
+    assert extract(tmp_path, log=seen.append, resources=lambda p: seen.append(stat.S_IMODE(left.stat().st_mode))
+                   or (1e12, 1e12)) == 0
+    assert stat.S_IMODE(left.stat().st_mode) == 0 and "closed 1 custody parts found open" in seen[0]
+
+
+def test_the_checkpoint_refuses_other_airports(tmp_path):
+    assert extract(tmp_path) == 0
+    messages = []
+    assert sx.run("custody", tmp_path, {"LEMD": (40.47, -3.56)}, ok_work, lister=lister, start=START, end=END,
+                  log=messages.append) == 1
+    assert "type=ValueError" in messages[-1]
+
+
+def test_a_missing_satellite_number_or_another_orientation_is_refused(monkeypatch):
+    fake_grids(monkeypatch, numbers={"CLM": None, "CTH": None})
+    with pytest.raises(sx.PlatformMismatch):
+        crop({"CLM": "c", "CTH": "h"})
+    for key in ("latitudeOfSubSatellitePoint", "orientationOfTheGrid"):
+        fake_grids(monkeypatch, geometry={**sx.GRIDS, "CLM": {**sx.GRIDS["CLM"], key: 1}})
+        with pytest.raises(sx.GeometryMismatch):
+            crop({"CLM": "c", "CTH": "h"})
+
+
+def test_a_download_that_never_ends_is_cut_by_the_clock(tmp_path):
+    release = threading.Event()
+
+    class Source:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self, n):
+            release.wait(20)  # a response that trickles: every single read stays within the socket timeout
+            return b""
+
+    store = object.__new__(sat_store.Store)
+    store.datastore = type("D", (), {"get_product": lambda *a: type("P", (), {"open": lambda self: Source()})()})()
+    started = time.monotonic()
+    with sat_store.budget(0.3), pytest.raises(sat_store.DeadlineExceeded):
+        store.download("CLM", "id", tmp_path / "x.zip")
+    assert time.monotonic() - started < 2
+    release.set()
+
+
+def test_same_size_corruption_never_ends_as_reconciled(tmp_path):
+    assert extract(tmp_path) == 0
+    victim = parts(tmp_path)[0]
+    victim.chmod(0o600)
+    data = bytearray(victim.read_bytes())
+    data[40] ^= 1
+    victim.write_bytes(bytes(data))
+    victim.chmod(0)
+    messages, asked = [], []
+    assert extract(tmp_path, work=lambda s, i: pytest.fail("size alone says it is there"), log=messages.append) == 1
+    assert "SHA-256" in messages[-1]
+    assert extract(tmp_path, work=lambda s, i: asked.append(s) or ok_work(s, i), log=messages.append) == 0
+    assert len(asked) == 3 and "reconciled" in messages[-1]

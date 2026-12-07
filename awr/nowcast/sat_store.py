@@ -21,6 +21,7 @@ import awr  # noqa: F401  (sets SSL_CERT_FILE)
 
 COLLECTIONS = {"CLM": "EO:EUM:DAT:MSG:CLM", "CTH": "EO:EUM:DAT:MSG:CTH"}
 TIMEOUT_S = 60
+DOWNLOAD_WALL_S, LISTING_WALL_S = 90, 300
 # The query keys of both collections.  eumdac only uses their names, to validate a query, but fetches them from an
 # endpoint of their own on every new collection object, and that endpoint often takes more than the timeout.
 _SEARCH_KEYS = ("bbox", "dtend", "dtstart", "geo", "publication", "sat", "set", "sort", "title", "type")
@@ -68,6 +69,30 @@ def remaining() -> float:
     if left <= 0:
         raise DeadlineExceeded("time budget spent")
     return left
+
+
+def bounded(function: Callable, seconds: float):
+    """``function()`` with a wall-clock limit.  A socket timeout only measures silence, so a response that trickles can
+    last for ever: the work runs in a daemon thread that is abandoned when the time (or the budget) is up."""
+    seconds = min(seconds, remaining())
+    done: list = []
+    failed: list = []
+
+    def target():
+        try:
+            with budget(seconds):
+                done.append(function())
+        except BaseException as e:  # noqa: BLE001 - handed to the caller
+            failed.append(e)
+
+    worker = threading.Thread(target=target, daemon=True)
+    worker.start()
+    worker.join(seconds)
+    if worker.is_alive():
+        raise DeadlineExceeded("wall-clock limit")
+    if failed:
+        raise failed[0]
+    return done[0]
 
 
 @contextmanager
@@ -156,6 +181,9 @@ class Store:
     def list_products(self, product: str, start: datetime, end: datetime) -> dict[str, dict]:
         """``{id: {"ingested", "sensing"}}`` from the search pages themselves.  Reading a date from a product object of
         eumdac costs one request per product, to an endpoint that often takes more than the timeout."""
+        return bounded(lambda: self._list_products(product, start, end), LISTING_WALL_S)
+
+    def _list_products(self, product: str, start: datetime, end: datetime) -> dict[str, dict]:
         results = self._results(product, start, end)
         times: dict[str, dict] = {}
         pages = results._yield_products
@@ -179,6 +207,9 @@ class Store:
         return out
 
     def download(self, product: str, product_id: str, dest: Path) -> int:
+        return bounded(lambda: self._download(product, product_id, dest), DOWNLOAD_WALL_S)
+
+    def _download(self, product: str, product_id: str, dest: Path) -> int:
         item = self.datastore.get_product(COLLECTIONS[product], product_id)
         with item.open() as source, open(dest, "wb") as target:
             while chunk := source.read(1 << 16):
