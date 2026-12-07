@@ -82,6 +82,8 @@ and V1500 have none.
 - Coverage is published by contrast and lead. Opened once, with the rest of the window; never before.
 
 Descriptive, outside BH and without a p-value (E-7 §3): the same two contrasts with TEMPO = 0.3 and TEMPO = 0.7 (PROB weights unchanged), computed at the opening from the sealed texts of the manifests. The manifest seals only TEMPO = 0.5.
+Each of these is published only if it scores exactly the cases of its main contrast; if the sealed text of any of them
+cannot be used it reads n/r, with the number of those cases.
 
 ## 6. Limitations (published with the result)
 

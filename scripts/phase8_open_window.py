@@ -114,6 +114,8 @@ def load_artifact(spec: str, sha256: str, hooks: Hooks):
 def _taf_again(snapshot: window.Snapshot, manifest: dict) -> dict:
     """``{(tempo, hazard, airport, lead): p}`` with the other TEMPO weights, from the capture the manifest names.  A
     response, or the text of an airport, whose SHA-256 is not the sealed one is not used."""
+    if "taf_reports" not in manifest:  # sealed before the series existed: no record of the texts
+        return {}
     used = manifest["taf_used"]
     relative = live._relative("inputs", used["slot"]) if used else None
     if not (relative and snapshot.has(relative)):
@@ -306,20 +308,22 @@ def blind(folder: Path, months, choices: dict, cal: window.Calendar, out: Path) 
 
 
 def taf_sensitivity(scorer: evaluate.Scorer, counts: pd.DataFrame, anchor, n_boot: int) -> pd.DataFrame:
-    """N* - TAF with the other TEMPO weights: estimate and nominal interval, no p-value and in no family.  Reportable
-    where the main contrast is; ``n_without_text`` counts its cases whose sealed text could not be used."""
+    """N* - TAF with the other TEMPO weights: estimate and nominal interval, no p-value and in no family.  Published
+    only on exactly the cases of the main contrast, and where that one is reportable; ``n_without_text`` counts its
+    cases whose sealed text could not be used."""
     main = counts.set_index("contrast_id")
-    own = []
+    own, short = [], []
     for c in scorer.inventory:
         sums = scorer.merged(c["id"], evaluate.sg.BLOCK_DAYS)
         n = 0 if sums is None else int(sums["n"].sum())
         row = main.loc[f"TAF.{c['hazard']}"]
-        own.append({"contrast_id": c["id"], "n_cases": n, "reportable": bool(row["reportable"]) and n > 0,
+        short.append(int(row["n_cases"]) - n)  # its cases are a subset of those of the main contrast
+        own.append({"contrast_id": c["id"], "n_cases": n, "reportable": bool(row["reportable"]) and not short[-1],
                     "units": row["units"]})
     table = evaluate.evaluate(scorer, pd.DataFrame(own), scorer.inventory, {}, anchor, n_boot, families={})
     table["tempo"] = [c["tempo"] for c in scorer.inventory]
-    table["n_without_text"] = [int(main.loc[f"TAF.{c['hazard']}", "n_cases"]) - n["n_cases"]
-                               for c, n in zip(scorer.inventory, own, strict=True)]
+    table["n_without_text"] = short
+    table.loc[table["n_without_text"] > 0, ["brier_model", "brier_comparator"]] = np.nan
     return table[["contrast_id", "family", "hazard", "event", "model", "comparator", "tempo", "estimate", "ci_lo",
                   "ci_hi", "ci_label", "n_cases", "n_without_text", "brier_model", "brier_comparator", "verdict"]]
 

@@ -458,9 +458,27 @@ def test_the_audit_compares_the_taf_only_where_the_manifest_declares_it(w):
         row = next(r for r in doc["predictions"] if r["p"].get("TAF") is not None)
         row["p"]["TAF"] += 0.25
 
+    def series_omitted(doc):
+        for row in doc["predictions"]:
+            row["p"].pop("TAF", None)
+
     assert sealed_as(before_t17) is None
     (snapshot.root / relative).write_bytes(original)
     assert sealed_as(altered).startswith("difference")
+    (snapshot.root / relative).write_bytes(original)
+    assert sealed_as(series_omitted) == "TAF series missing"
+
+
+def test_a_null_taf_cannot_be_omitted_either(w):
+    _, _, snapshot = w.receipts()
+    relative = live._relative("manifest", DAY0)  # no capture before it: every TAF is null
+    doc = json.loads(snapshot.read(relative))
+    row = next(r for r in doc["predictions"] if r["event"] == "v800")
+    assert row["p"].pop("TAF", 0) is None
+    data = live._bytes(doc)
+    (snapshot.root / relative).write_bytes(data)
+    changed = replace(snapshot, batch=snapshot.batch | {relative: live._sha(data)})
+    assert window.rerun(changed, DAY0, Taf()) == "TAF series missing"
 
 
 def test_a_broken_chain_is_refused(w):
@@ -746,6 +764,22 @@ def test_the_sensitivities_read_the_same_cases_and_change_no_main_number(whole, 
     assert (without["n_cases"], without["n_without_text"], without["verdict"]) == (0, wind.sum(), "n/r")
 
 
+def test_a_sensitivity_is_published_only_on_exactly_the_cases_of_the_main_contrast(whole, tmp_path):
+    cases = pd.read_parquet(whole / "cases_all.parquet")
+    cases.loc[cases.index[cases["hazard"] == "wind"][0], "p_TAF_tempo03"] = np.nan
+    folder = tmp_path / "cases"
+    folder.mkdir()
+    cases.to_parquet(folder / "cases_all.parquet")
+    shutil.copy(whole / "labels_all.parquet", folder)
+    _, table = scored(folder, tmp_path / "out")
+    found = pd.read_csv(tmp_path / "out/taf_sensitivity.csv").set_index("contrast_id")
+    short, full = found.loc["TAF.wind.tempo_0.3"], found.loc["TAF.wind.tempo_0.7"]
+    assert (short["verdict"], short["n_without_text"]) == ("n/r", 1)
+    assert short["n_cases"] == table.loc["TAF.wind", "n_cases"] - 1
+    assert short[["estimate", "ci_lo", "ci_hi", "brier_model", "brier_comparator"]].isna().all()
+    assert full["verdict"] == "descriptive" and np.isfinite(full["estimate"]) and full["n_without_text"] == 0
+
+
 def test_the_sensitivities_are_read_from_the_sealed_text_only(w):
     emissions, _, snapshot = w.receipts()
     slot = live.slot_key(SLOTS[1])
@@ -759,7 +793,7 @@ def test_the_sensitivities_are_read_from_the_sealed_text_only(w):
     keys = {"wind": [], "fog": [[icao, 1] for icao in PHASE7_AIRPORTS]}
     texts = {icao: r["sha256"] for icao, r in taf.probabilities(text, keys, T0)[1].items()}
 
-    def read(*, body_sha=None, text_sha=None):
+    def read(*, body_sha=None, text_sha=None, earlier_format=False):
         """The emission of ``slot`` as if the sealed capture were ``text``, with the sealed hashes given."""
         inputs = json.loads(snapshot.read(previous))
         inputs["taf_capture"]["body"] = text
@@ -767,6 +801,8 @@ def test_the_sensitivities_are_read_from_the_sealed_text_only(w):
         manifest["hashes"]["taf"] = body_sha or live._sha(text.encode())
         for icao, record in manifest["taf_reports"].items():
             record["sha256"] = (text_sha or {}).get(icao, texts[icao])
+        if earlier_format:
+            del manifest["taf_reports"]
         batch, kept = dict(snapshot.batch), {}
         for path, doc in ((previous, inputs), (relative, manifest)):
             kept[path] = (snapshot.root / path).read_bytes()
@@ -788,6 +824,8 @@ def test_the_sensitivities_are_read_from_the_sealed_text_only(w):
     assert one.loc["LEBL", "p_TAF"] == 0.4 and one.loc["LEMD", "p_TAF_tempo03"] == 0.3
     none = read(body_sha="0" * 64)
     assert none["p_TAF_tempo03"].isna().all() and none["p_TAF_tempo07"].isna().all()
+    earlier = read(earlier_format=True)  # sealed before T17: no per-airport record, and nothing aborts
+    assert earlier["p_TAF_tempo03"].isna().all() and earlier["p_TAF_tempo07"].isna().all()
 
 
 # --------------------------------------------------------------------------- contrasts over a whole window
