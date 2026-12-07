@@ -1,0 +1,244 @@
+{
+ "folds": [
+  {
+   "chosen_params": {
+    "l2": 0.003
+   },
+   "fit_cut": "2022-07-01T00:00:00+00:00",
+   "last_fit_night": "2022-06-27",
+   "model_sha256": "7d92ceb84ee258152902b2d8166dd4d5d8c20f8331c6461b7390ea691c459ac3",
+   "n_fit_rows": 4943,
+   "season": 2022,
+   "train": [
+    2020
+   ],
+   "val": [
+    2021
+   ]
+  },
+  {
+   "chosen_params": {
+    "l2": 0.0001
+   },
+   "fit_cut": "2023-07-01T00:00:00+00:00",
+   "last_fit_night": "2023-06-27",
+   "model_sha256": "22f1fc5d616c63fd77b5781cdc098edb393b2b494174dd87fe515656972c3c8e",
+   "n_fit_rows": 7856,
+   "season": 2023,
+   "train": [
+    2020,
+    2021
+   ],
+   "val": [
+    2022
+   ]
+  },
+  {
+   "chosen_params": {
+    "l2": 0.001
+   },
+   "fit_cut": "2024-07-01T00:00:00+00:00",
+   "last_fit_night": "2024-06-27",
+   "model_sha256": "a088b59c54e8f3d1f8065e5fcf454b31a0c79d35943830aff97603e3525194c9",
+   "n_fit_rows": 10777,
+   "season": 2024,
+   "train": [
+    2020,
+    2021,
+    2022
+   ],
+   "val": [
+    2023
+   ]
+  }
+ ],
+ "frozen_code_sha256": {
+  "awr/config.py": "4d19192e11fc5b0e3a59a0dda23956020c6d271ba220f22dca36268b2f7586ae",
+  "awr/correction.py": "acc59bb5b6577dfe728da93e363caba4d579ce22f1653215f99bac1e18d044e3",
+  "awr/crosswind.py": "8cd1e8774459223a0ccf5f2acaa8e32ab6a563b1832c71c718c3fb5ff1824309",
+  "awr/fog.py": "beb1a0c421d90d60ffdac91fa2d47b671365def8d00ba83a9d5282836c1853d6",
+  "awr/fog_models.py": "29fc6642b4a17cd990f6e32cf1e9283510885ae5ce5fc89e95cade93802ced17",
+  "awr/fog_pipeline.py": "28bff05c63e1fb9de196cfd66e387a23f88ae75f01b18908f59fae7551dbf298",
+  "awr/pipeline.py": "aa38b4fbffef2b637225da187e8ac84a6447367c35e2f48fb8ad01ae0de9203e",
+  "awr/postprocess/logistic.py": "2abbaa5e0f26d10d60ecace81ffa7cbbcf2cdc8787a278171e372ba2f64422b4",
+  "awr/runways.py": "ec05ac19630348a30fb31d4d8f9098ffb5ce0f5451a610837c4e53e74873b82e",
+  "awr/verify.py": "041248bd6be40a2dde107010985712b3690357be1319ad7c3f14e5b754f723f9"
+ },
+ "inputs_sha256": {
+  "ens_fog/gefs/LEDA/<=2024-06": "a502ff73ad90fabd3deb6dc30bb5baa2b27bd2a4b0b81fc7484dc95c9ae3f1ed",
+  "ens_fog/gefs/LEGR/<=2024-06": "a49c5ad01b035bf6d490c4842401003fc6a8a9f2584a3ad2a297ce8354b02a22",
+  "ens_fog/gefs/LEJR/<=2024-06": "eceea8d2dbdc05688d29428d0634869699f97e40bb1f64807dac35bff35f8326",
+  "ens_fog/gefs/LEMD/<=2024-06": "97c8d869feaaea220f158461926da75c3a04b009defde8bcc67c4bfc7f7f670e",
+  "ens_fog/gefs/LEMD/<=2024-12": "ea03b4f6a9e9f1cd3e3a8c9bb1846310c2287102c77176916deda4c5c7f8aed7",
+  "ens_fog/gefs/LEMG/<=2024-06": "a9217d05f444e94d5ef307254789ef20933c0fce1a6f0466c7b73d312fd7de5a",
+  "ens_fog/gefs/LEMG/<=2024-12": "62953b6d877c4c152bbd2fb0e6fee41aa6e3c0c342220788e086936fd15c8d61",
+  "ens_fog/gefs/LEVD/<=2024-06": "5ba8859d70695e4675580185e68c5d08dcfa7f1f077859a60a7d00afaf6ae5fb",
+  "ens_fog/gefs/LEZG/<=2024-06": "fafa1e4f84e7f1d746c2bbd7ba7bf87e822bedf02089c1d505978d7d0fcccfda",
+  "ens_fog/gefs/LEZL/<=2024-06": "356964c0b2382577ebf336653eb70c2c075904e61104bd09038e7b5281cbd9b8",
+  "ens_fog/ifs/LEDA/<=2024-06": "186f5af6df9a97a8a113e6cced9264b1203874ebc07048dedeb0ab48ef24cd44",
+  "ens_fog/ifs/LEGR/<=2024-06": "c0eeb122cb445d61b5991847d9cc310f64931415adbd768e260808fb0b77bb7b",
+  "ens_fog/ifs/LEJR/<=2024-06": "7bf7121f202033e5a4a51a33980f4434248f064739009946dfbdccf6647d9505",
+  "ens_fog/ifs/LEMD/<=2024-06": "08a165150936da0108e25d8c0cb4fdddc20161bed7dfcf9bc7be20a923646a97",
+  "ens_fog/ifs/LEMD/<=2024-12": "3045abe0c06f6ad436500c6b95250cd7941fbf6a1840143c4badd17d719b8d5a",
+  "ens_fog/ifs/LEMG/<=2024-06": "60ec2b86ce2ae841f4c6a2725631c09754059a00d7aa29b48550dce0d83ee968",
+  "ens_fog/ifs/LEMG/<=2024-12": "ce28b23932cb241a771c1a666bb433734843e0d50c6dc09550dac4c23bf5fb5c",
+  "ens_fog/ifs/LEVD/<=2024-06": "b840c412e1dc3f57ce4f0705da46ff75b6e0c43e350bf5787ecabe604b0c1d66",
+  "ens_fog/ifs/LEZG/<=2024-06": "c132ad5fd91026f918ddbc3644e4b3474d11e3d4bf85b66e27f156c9c7730714",
+  "ens_fog/ifs/LEZL/<=2024-06": "b002ae11381a4b990e8f8b782597f3b4bf74801217dd99909b5679a65024d332",
+  "phase7/dev/metar_ext/LEZL.parquet": "5f18cf7db9e87976123175ec4050bea308fa36e2b83453d5a0ab173b9469de5d",
+  "phase8/dev/metar/LEMD.parquet": "52c65330b2be17611c302a9ae1748faac19ba5c79252b2d9cec9a8bfeb5d6983",
+  "phase8/dev/metar/LEMG.parquet": "80bcc927dbd3fca964c9f8c225ef3dacdb064ae31bad5614ce843f4232696572",
+  "phase8/dev/metar_training/LEDA.parquet": "710e232f70bde11e5d49779fc434e7fefe0db2fff5364694458760c21853b6c2",
+  "phase8/dev/metar_training/LEGR.parquet": "6ea771576ec164c295c2c9bb4b29894f6e56d38abaa49ebd387a7d9f09b3fbd7",
+  "phase8/dev/metar_training/LEJR.parquet": "559a45a6f78e77505d7afe67cec89c1cfd66a67a3e601d39c7c8318834f194aa",
+  "phase8/dev/metar_training/LEVD.parquet": "25662dcee96ebe96bb43bd524c1c701f3ce9b6e25743ca445ed11f5f7e0fc663",
+  "phase8/dev/metar_training/LEZG.parquet": "c5a20ec656c6ccf997d2e3574eff5fefebfb992acc8ba249dadf21d41015ed94"
+ },
+ "output": "phase8/daily/a0_fog.parquet",
+ "output_sha256": "3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34",
+ "reproduction": [
+  {
+   "cases": 364,
+   "icao": "LEMD",
+   "max_abs_diff": 5.551115123125783e-17,
+   "reference": "results/phase3/predictions.parquet",
+   "reference_sha256": "431dcab539e792ea83e4b0b3c7630b71a390365d9fdcf7672ff138490d17df9d",
+   "season": 2022
+  },
+  {
+   "cases": 364,
+   "icao": "LEMG",
+   "max_abs_diff": 2.0816681711721685e-17,
+   "reference": "results/phase3/predictions.parquet",
+   "reference_sha256": "431dcab539e792ea83e4b0b3c7630b71a390365d9fdcf7672ff138490d17df9d",
+   "season": 2022
+  },
+  {
+   "cases": 364,
+   "icao": "LEZL",
+   "max_abs_diff": 4.163336342344337e-17,
+   "reference": "results/phase3/predictions.parquet",
+   "reference_sha256": "431dcab539e792ea83e4b0b3c7630b71a390365d9fdcf7672ff138490d17df9d",
+   "season": 2022
+  },
+  {
+   "cases": 365,
+   "icao": "LEMD",
+   "max_abs_diff": 2.168404344971009e-18,
+   "reference": "results/phase3/predictions.parquet",
+   "reference_sha256": "431dcab539e792ea83e4b0b3c7630b71a390365d9fdcf7672ff138490d17df9d",
+   "season": 2023
+  },
+  {
+   "cases": 365,
+   "icao": "LEMG",
+   "max_abs_diff": 1.3877787807814457e-17,
+   "reference": "results/phase3/predictions.parquet",
+   "reference_sha256": "431dcab539e792ea83e4b0b3c7630b71a390365d9fdcf7672ff138490d17df9d",
+   "season": 2023
+  },
+  {
+   "cases": 365,
+   "icao": "LEZL",
+   "max_abs_diff": 1.3877787807814457e-17,
+   "reference": "results/phase3/predictions.parquet",
+   "reference_sha256": "431dcab539e792ea83e4b0b3c7630b71a390365d9fdcf7672ff138490d17df9d",
+   "season": 2023
+  },
+  {
+   "cases": 183,
+   "icao": "LEMD",
+   "max_abs_diff": 2.7755575615628914e-16,
+   "reference": "results/phase3/predictions.parquet",
+   "reference_sha256": "431dcab539e792ea83e4b0b3c7630b71a390365d9fdcf7672ff138490d17df9d",
+   "season": 2024
+  },
+  {
+   "cases": 183,
+   "icao": "LEMG",
+   "max_abs_diff": 5.551115123125783e-17,
+   "reference": "results/phase3/predictions.parquet",
+   "reference_sha256": "431dcab539e792ea83e4b0b3c7630b71a390365d9fdcf7672ff138490d17df9d",
+   "season": 2024
+  },
+  {
+   "cases": 183,
+   "icao": "LEZL",
+   "max_abs_diff": 2.220446049250313e-16,
+   "reference": "results/phase3/predictions.parquet",
+   "reference_sha256": "431dcab539e792ea83e4b0b3c7630b71a390365d9fdcf7672ff138490d17df9d",
+   "season": 2024
+  },
+  {
+   "cases": 183,
+   "icao": "LEBL",
+   "max_abs_diff": 1.1102230246251565e-16,
+   "reference": "phase7/a0/predictions_fog_LEBL.parquet",
+   "season": 2024
+  },
+  {
+   "cases": 183,
+   "icao": "LEPA",
+   "max_abs_diff": 1.6653345369377348e-16,
+   "reference": "phase7/a0/predictions_fog_LEPA.parquet",
+   "season": 2024
+  },
+  {
+   "cases": 183,
+   "icao": "LEAL",
+   "max_abs_diff": 1.6653345369377348e-16,
+   "reference": "phase7/a0/predictions_fog_LEAL.parquet",
+   "season": 2024
+  },
+  {
+   "cases": 183,
+   "icao": "GCLP",
+   "max_abs_diff": 2.7755575615628914e-17,
+   "reference": "phase7/a0/predictions_fog_GCLP.parquet",
+   "season": 2024
+  },
+  {
+   "cases": 183,
+   "icao": "GCTS",
+   "max_abs_diff": 4.336808689942018e-18,
+   "reference": "phase7/a0/predictions_fog_GCTS.parquet",
+   "season": 2024
+  },
+  {
+   "cases": 183,
+   "icao": "GCXO",
+   "max_abs_diff": 1.1102230246251565e-16,
+   "reference": "phase7/a0/predictions_fog_GCXO.parquet",
+   "season": 2024
+  },
+  {
+   "cases": 183,
+   "icao": "LEVC",
+   "max_abs_diff": 1.1102230246251565e-16,
+   "reference": "phase7/a0/predictions_fog_LEVC.parquet",
+   "season": 2024
+  },
+  {
+   "cases": 183,
+   "icao": "LEZL",
+   "max_abs_diff": 2.220446049250313e-16,
+   "reference": "phase7/a0/predictions_fog_LEZL.parquet",
+   "season": 2024
+  },
+  {
+   "cases": 183,
+   "icao": "LEBB",
+   "max_abs_diff": 3.3306690738754696e-16,
+   "reference": "phase7/a0/predictions_fog_LEBB.parquet",
+   "season": 2024
+  },
+  {
+   "cases": 183,
+   "icao": "LEIB",
+   "max_abs_diff": 2.7755575615628914e-17,
+   "reference": "phase7/a0/predictions_fog_LEIB.parquet",
+   "season": 2024
+  }
+ ],
+ "rows": 10968
+}

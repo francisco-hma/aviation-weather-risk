@@ -52,5 +52,32 @@
       "sha256": "d86bc301affff8fce9cb0981c6a5040e090570e4ce97ec2123e852d9d6934738"
     }
   },
+  "metar_training": {
+    "LEDA": {
+      "dev_sha256": "710e232f70bde11e5d49779fc434e7fefe0db2fff5364694458760c21853b6c2",
+      "path": "phase8/custody/metar_training/LEDA.parquet",
+      "sha256": "72920900e6228931b0622e8f87c4eedc92ee7be2b36d4840d42a744df38639dd"
+    },
+    "LEGR": {
+      "dev_sha256": "6ea771576ec164c295c2c9bb4b29894f6e56d38abaa49ebd387a7d9f09b3fbd7",
+      "path": "phase8/custody/metar_training/LEGR.parquet",
+      "sha256": "fabb56457e034adfb65f6f7f56253015a37ecce43df86e1e0837dcc674f7563b"
+    },
+    "LEJR": {
+      "dev_sha256": "559a45a6f78e77505d7afe67cec89c1cfd66a67a3e601d39c7c8318834f194aa",
+      "path": "phase8/custody/metar_training/LEJR.parquet",
+      "sha256": "db2eb03a5f83a7ba17b26a9ca67a9762bc9bfc4c490c0da6e76dc88921f01881"
+    },
+    "LEVD": {
+      "dev_sha256": "25662dcee96ebe96bb43bd524c1c701f3ce9b6e25743ca445ed11f5f7e0fc663",
+      "path": "phase8/custody/metar_training/LEVD.parquet",
+      "sha256": "fbeec9512bb15cebcad2e825cf9c68b563e6094a4a90d885c5af7c02d1f037fc"
+    },
+    "LEZG": {
+      "dev_sha256": "c5a20ec656c6ccf997d2e3574eff5fefebfb992acc8ba249dadf21d41015ed94",
+      "path": "phase8/custody/metar_training/LEZG.parquet",
+      "sha256": "8be7f74504fd152a306e60d2c548308ca355c7450fc1d647d2ff8ede9d02881a"
+    }
+  },
   "test_start": "2025-01-01T00:00:00+00:00"
 }

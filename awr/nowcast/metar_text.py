@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from awr.fog import parse_reports
+from awr.nowcast.asof import latest_versions
 from awr.nowcast.tramo import utc
 
 _HEADER = re.compile(r"^(?:(?:METAR|SPECI|COR)\s+)*(?:[A-Z]{4}\s+)?(?:\d{6}Z\s+)?(?:(?:AUTO|COR)\s+)*")
@@ -71,24 +72,8 @@ def from_awc(rows: Iterable[dict], captured_at: pd.Timestamp) -> Iterable[Report
 
 
 def label_versions(reports: Iterable[Report]) -> list[Report]:
-    """Latest version for each observation, with corrections taking precedence.
-
-    Order live versions by receipt, then capture. Preserve input order for ties
-    and for the archive, which has no version timestamps.
-    """
-    exact: dict[tuple, Report] = {}
-    for report in reports:
-        if report.key not in exact:
-            exact[report.key] = report
-
-    earliest = pd.Timestamp.min.tz_localize("UTC")
-    chosen: dict[tuple, Report] = {}
-    ordered = sorted(
-        exact.values(), key=lambda r: (r.is_correction, r.received_at or earliest, r.first_seen_at or earliest),
-    )
-    for report in ordered:
-        chosen[report.observation] = report
-    return sorted(chosen.values(), key=lambda r: r.observation)
+    """Versions that make the labels: every report, so a COR replaces the original (:func:`latest_versions`)."""
+    return latest_versions(reports)
 
 
 def parse(texts: Iterable[str]) -> pd.DataFrame:

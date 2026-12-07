@@ -55,16 +55,17 @@ def test_versions_source_adapters_and_causal_windows():
     spec_gap = Report("LEBL", case.cutoff + pd.Timedelta("1min"), "SPECI LEBL 010613Z 09030KT 0000")
     spec_label = Report("LEBL", case.t0 + pd.Timedelta("1min"), "SPECI LEBL 010621Z 09030KT 0799 NOSIG")
     label_end = Report("LEBL", case.valid, "LEBL 010720Z 27002KT 0800")
-    same_time = Report("LEBL", original.observed_at, "SPECI " + raw.replace("9999", "1800"))
+    same_time = Report("LEBL", original.observed_at, "SPECI " + raw.replace("9999", "1800"), received_at=case.cutoff)
     archive = list(from_iem("LEBL", pd.DataFrame({"valid": [original.observed_at], "metar": [raw]})))
     live = list(from_awc([{"icaoId": "LEBL", "obsTime": int(original.observed_at.timestamp()), "rawOb": raw,
                            "metarType": "METAR", "receiptTime": case.cutoff.isoformat(), "visib": 1}], case.cutoff))
     assert archive[0].key == live[0].key == original.key
     assert live[0].first_seen_at == case.cutoff
     versions = [original, original, correction, same_time, spec_gap, spec_label, label_end]
-    assert label_versions(versions)[:2] == [correction, same_time]
+    assert label_versions(versions)[:2] == [correction, spec_gap]  # one per time, the COR first
     reader = AsofReader(lat_metar=pd.Timedelta("10min"), lat_sat=pd.Timedelta("20min"), live=False)
-    assert reader.metar_at("LEBL", case, versions) == (original, same_time)
+    # As predictors, one report per observation time, the last row; the labels keep both.
+    assert reader.metar_at("LEBL", case, versions) == (same_time,)
     labels = window_labels("LEBL", report_events("LEBL", versions), [case.valid]).iloc[0]
     assert labels["v800_reports"] == 2 and labels["v800"] == labels["v1500"] == 1
     assert labels["wind_reports"] == 2 and labels["wind"] == 1

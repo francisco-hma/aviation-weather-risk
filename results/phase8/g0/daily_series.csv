@@ -1,0 +1,385 @@
+aeropuerto,riesgo,evento,serie,periodo,fuente,corte_ajuste,hash,casos,presentes,cobertura,motivo
+LEMD,wind,E3,A0,2020,phase1/verif_LEMD.parquet,2020-10-15..2020-12-31,343936392b7897023c8cdc6f15ee6049aa8bb29a5e63154d1453823738ab7aed,1299,1299,1.0,
+LEMD,wind,E3,A0,2021,phase1/verif_LEMD.parquet,2021-01-01..2021-12-31,343936392b7897023c8cdc6f15ee6049aa8bb29a5e63154d1453823738ab7aed,5554,5554,1.0,
+LEMD,wind,E3,A0,2022,phase1/verif_LEMD.parquet,2022-01-01..2022-12-31,343936392b7897023c8cdc6f15ee6049aa8bb29a5e63154d1453823738ab7aed,5554,5554,1.0,
+LEMD,wind,E3,A0,2023,phase1/verif_LEMD.parquet,2023-01-01..2023-12-31,343936392b7897023c8cdc6f15ee6049aa8bb29a5e63154d1453823738ab7aed,5554,5554,1.0,
+LEMD,wind,E3,A0,2024,phase1/verif_LEMD.parquet,2024-01-01..2024-12-31,343936392b7897023c8cdc6f15ee6049aa8bb29a5e63154d1453823738ab7aed,5592,2374,0.4245,falta la racha de IFS del 2024-04-01 al 2024-11-12
+LEMD,wind,E3,A0,2025,phase1/verif_LEMD.parquet,2025-01-01..2025-12-31,343936392b7897023c8cdc6f15ee6049aa8bb29a5e63154d1453823738ab7aed,5575,5575,1.0,
+LEMD,wind,E3,A0,2026,phase1/verif_LEMD.parquet,2026-01-01..2026-11-29,343936392b7897023c8cdc6f15ee6049aa8bb29a5e63154d1453823738ab7aed,5048,5013,0.9931,
+LEMD,wind,E3,B,2020,ausente,,,1299,0,0.0,sin predicciones de origen rodante antes de 2022
+LEMD,wind,E3,B,2021,ausente,,,5554,0,0.0,sin predicciones de origen rodante antes de 2022
+LEMD,wind,E3,B,2022,ausente,,,5554,0,0.0,V5 no se ajusto con LEMD ni LEMG: no hay predicciones de origen rodante suyas
+LEMD,wind,E3,B,2023,ausente,,,5554,0,0.0,V5 no se ajusto con LEMD ni LEMG: no hay predicciones de origen rodante suyas
+LEMD,wind,E3,B,2024,ausente,,,5592,0,0.0,V5 no se ajusto con LEMD ni LEMG: no hay predicciones de origen rodante suyas
+LEMD,wind,E3,B,2025,ausente,,,5575,0,0.0,E-6 dejo solo agregados: no hay predicciones por caso de B
+LEMD,wind,E3,B,2026,ausente,,,5048,0,0.0,E-6 dejo solo agregados: no hay predicciones por caso de B
+LEMD,fog,v800,A0,2020,ausente,,,78,0,0.0,no hay pliegue causal antes de 2022-07
+LEMD,fog,v800,A0,2021,ausente,,,365,0,0.0,no hay pliegue causal antes de 2022-07
+LEMD,fog,v800,A0,2022,phase8/daily/a0_fog.parquet,2022-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,365,184,0.5041,ausente hasta 2022-06: no hay pliegue causal
+LEMD,fog,v800,A0,2023,phase8/daily/a0_fog.parquet,2022-07-01..2023-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,365,365,1.0,
+LEMD,fog,v800,A0,2024,phase8/daily/a0_fog.parquet,2023-07-01..2024-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,366,365,0.9973,
+LEMD,fog,v800,A0,2025,ausente,,,365,0,0.0,no estan en test_predictions y las fases 1 y 2 no publican niebla
+LEMD,fog,v800,A0,2026,ausente,,,334,0,0.0,no estan en test_predictions y las fases 1 y 2 no publican niebla
+LEMD,fog,v800,B,2020,ausente,,,78,0,0.0,sin predicciones de origen rodante antes de 2022
+LEMD,fog,v800,B,2021,ausente,,,365,0,0.0,sin predicciones de origen rodante antes de 2022
+LEMD,fog,v800,B,2022,ausente,,,365,0,0.0,N7 vio sus etiquetas (el marco de ajuste incluye LEMD y LEMG)
+LEMD,fog,v800,B,2023,ausente,,,365,0,0.0,N7 vio sus etiquetas (el marco de ajuste incluye LEMD y LEMG)
+LEMD,fog,v800,B,2024,ausente,,,366,0,0.0,N7 vio sus etiquetas (el marco de ajuste incluye LEMD y LEMG)
+LEMD,fog,v800,B,2025,ausente,,,365,0,0.0,E-6 dejo solo agregados: no hay predicciones por caso de B
+LEMD,fog,v800,B,2026,ausente,,,334,0,0.0,E-6 dejo solo agregados: no hay predicciones por caso de B
+LEMG,wind,E3,A0,2020,phase1/verif_LEMG.parquet,2020-10-15..2020-12-31,a34fbee3979a0758c38260c7cf6ca6563668a643e2debd06ac596766e4f3daf6,1716,1716,1.0,
+LEMG,wind,E3,A0,2021,phase1/verif_LEMG.parquet,2021-01-01..2021-12-31,a34fbee3979a0758c38260c7cf6ca6563668a643e2debd06ac596766e4f3daf6,8030,8030,1.0,
+LEMG,wind,E3,A0,2022,phase1/verif_LEMG.parquet,2022-01-01..2022-12-31,a34fbee3979a0758c38260c7cf6ca6563668a643e2debd06ac596766e4f3daf6,8030,8030,1.0,
+LEMG,wind,E3,A0,2023,phase1/verif_LEMG.parquet,2023-01-01..2023-12-31,a34fbee3979a0758c38260c7cf6ca6563668a643e2debd06ac596766e4f3daf6,8030,8030,1.0,
+LEMG,wind,E3,A0,2024,phase1/verif_LEMG.parquet,2024-01-01..2024-12-31,a34fbee3979a0758c38260c7cf6ca6563668a643e2debd06ac596766e4f3daf6,8052,3080,0.3825,falta la racha de IFS del 2024-04-01 al 2024-11-12
+LEMG,wind,E3,A0,2025,phase1/verif_LEMG.parquet,2025-01-01..2025-12-31,a34fbee3979a0758c38260c7cf6ca6563668a643e2debd06ac596766e4f3daf6,8030,8030,1.0,
+LEMG,wind,E3,A0,2026,phase1/verif_LEMG.parquet,2026-01-01..2026-11-29,a34fbee3979a0758c38260c7cf6ca6563668a643e2debd06ac596766e4f3daf6,7348,7299,0.9933,
+LEMG,wind,E3,B,2020,ausente,,,1716,0,0.0,sin predicciones de origen rodante antes de 2022
+LEMG,wind,E3,B,2021,ausente,,,8030,0,0.0,sin predicciones de origen rodante antes de 2022
+LEMG,wind,E3,B,2022,ausente,,,8030,0,0.0,V5 no se ajusto con LEMD ni LEMG: no hay predicciones de origen rodante suyas
+LEMG,wind,E3,B,2023,ausente,,,8030,0,0.0,V5 no se ajusto con LEMD ni LEMG: no hay predicciones de origen rodante suyas
+LEMG,wind,E3,B,2024,ausente,,,8052,0,0.0,V5 no se ajusto con LEMD ni LEMG: no hay predicciones de origen rodante suyas
+LEMG,wind,E3,B,2025,ausente,,,8030,0,0.0,E-6 dejo solo agregados: no hay predicciones por caso de B
+LEMG,wind,E3,B,2026,ausente,,,7348,0,0.0,E-6 dejo solo agregados: no hay predicciones por caso de B
+LEMG,fog,v800,A0,2020,ausente,,,78,0,0.0,no hay pliegue causal antes de 2022-07
+LEMG,fog,v800,A0,2021,ausente,,,365,0,0.0,no hay pliegue causal antes de 2022-07
+LEMG,fog,v800,A0,2022,phase8/daily/a0_fog.parquet,2022-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,365,184,0.5041,ausente hasta 2022-06: no hay pliegue causal
+LEMG,fog,v800,A0,2023,phase8/daily/a0_fog.parquet,2022-07-01..2023-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,365,365,1.0,
+LEMG,fog,v800,A0,2024,phase8/daily/a0_fog.parquet,2023-07-01..2024-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,366,365,0.9973,
+LEMG,fog,v800,A0,2025,ausente,,,365,0,0.0,no estan en test_predictions y las fases 1 y 2 no publican niebla
+LEMG,fog,v800,A0,2026,ausente,,,334,0,0.0,no estan en test_predictions y las fases 1 y 2 no publican niebla
+LEMG,fog,v800,B,2020,ausente,,,78,0,0.0,sin predicciones de origen rodante antes de 2022
+LEMG,fog,v800,B,2021,ausente,,,365,0,0.0,sin predicciones de origen rodante antes de 2022
+LEMG,fog,v800,B,2022,ausente,,,365,0,0.0,N7 vio sus etiquetas (el marco de ajuste incluye LEMD y LEMG)
+LEMG,fog,v800,B,2023,ausente,,,365,0,0.0,N7 vio sus etiquetas (el marco de ajuste incluye LEMD y LEMG)
+LEMG,fog,v800,B,2024,ausente,,,366,0,0.0,N7 vio sus etiquetas (el marco de ajuste incluye LEMD y LEMG)
+LEMG,fog,v800,B,2025,ausente,,,365,0,0.0,E-6 dejo solo agregados: no hay predicciones por caso de B
+LEMG,fog,v800,B,2026,ausente,,,334,0,0.0,E-6 dejo solo agregados: no hay predicciones por caso de B
+LEBL,wind,aip_lebl_dia,A0,2020,phase7/a0/predictions_wind_LEBL.parquet,2020-10-15..2020-12-31,171644efb15f0633f64e88fec183539875643e485cf90335b7f326caaf7aba85,1299,1299,1.0,
+LEBL,wind,aip_lebl_dia,A0,2021,phase7/a0/predictions_wind_LEBL.parquet,2021-01-01..2021-12-31,171644efb15f0633f64e88fec183539875643e485cf90335b7f326caaf7aba85,5554,5554,1.0,
+LEBL,wind,aip_lebl_dia,A0,2022,phase7/a0/predictions_wind_LEBL.parquet,2022-01-01..2022-12-31,171644efb15f0633f64e88fec183539875643e485cf90335b7f326caaf7aba85,5554,5554,1.0,
+LEBL,wind,aip_lebl_dia,A0,2023,phase7/a0/predictions_wind_LEBL.parquet,2023-01-01..2023-12-31,171644efb15f0633f64e88fec183539875643e485cf90335b7f326caaf7aba85,5554,5554,1.0,
+LEBL,wind,aip_lebl_dia,A0,2024,phase7/a0/predictions_wind_LEBL.parquet,2024-01-01..2024-12-31,171644efb15f0633f64e88fec183539875643e485cf90335b7f326caaf7aba85,5592,2356,0.4213,falta la racha de IFS del 2024-04-01 al 2024-11-12
+LEBL,wind,aip_lebl_dia,A0,2025,results/phase7/test/test_predictions.parquet,2025-01-01..2025-12-31,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,5575,5575,1.0,
+LEBL,wind,aip_lebl_dia,A0,2026,results/phase7/test/test_predictions.parquet,2026-01-01..2026-11-30,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,5048,5030,0.9964,
+LEBL,wind,aip_lebl_dia,B,2020,ausente,,,1299,0,0.0,sin predicciones de origen rodante antes de 2022
+LEBL,wind,aip_lebl_dia,B,2021,ausente,,,5554,0,0.0,sin predicciones de origen rodante antes de 2022
+LEBL,wind,aip_lebl_dia,B,2022,phase7/m3/pred_wind_V5.parquet,2022-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,5554,5533,0.9962,
+LEBL,wind,aip_lebl_dia,B,2023,phase7/m3/pred_wind_V5.parquet,2023-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,5554,5536,0.9968,
+LEBL,wind,aip_lebl_dia,B,2024,phase7/m3/pred_wind_V5.parquet,2024-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,5592,2356,0.4213,falta la racha de IFS del 2024-04-01 al 2024-11-12
+LEBL,wind,aip_lebl_dia,B,2025,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,5575,5575,1.0,
+LEBL,wind,aip_lebl_dia,B,2026,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,5048,5030,0.9964,
+LEBL,fog,v800,A0,2020,ausente,,,78,0,0.0,no hay pliegue causal antes de 2022-07
+LEBL,fog,v800,A0,2021,ausente,,,365,0,0.0,no hay pliegue causal antes de 2022-07
+LEBL,fog,v800,A0,2022,phase8/daily/a0_fog.parquet,2022-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,365,184,0.5041,ausente hasta 2022-06: no hay pliegue causal
+LEBL,fog,v800,A0,2023,phase8/daily/a0_fog.parquet,2022-07-01..2023-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,365,365,1.0,
+LEBL,fog,v800,A0,2024,phase8/daily/a0_fog.parquet,2023-07-01..2024-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,366,365,0.9973,
+LEBL,fog,v800,A0,2025,results/phase7/test/test_predictions.parquet,2024-07-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,365,365,1.0,
+LEBL,fog,v800,A0,2026,results/phase7/test/test_predictions.parquet,2024-07-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,334,333,0.997,
+LEBL,fog,v800,B,2020,ausente,,,78,0,0.0,sin predicciones de origen rodante antes de 2022
+LEBL,fog,v800,B,2021,ausente,,,365,0,0.0,sin predicciones de origen rodante antes de 2022
+LEBL,fog,v800,B,2022,phase7/m3/pred_fog_N7.parquet,2022-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,365,364,0.9973,
+LEBL,fog,v800,B,2023,phase7/m3/pred_fog_N7.parquet,2023-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,365,364,0.9973,
+LEBL,fog,v800,B,2024,phase7/m3/pred_fog_N7.parquet,2024-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,366,365,0.9973,
+LEBL,fog,v800,B,2025,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,365,365,1.0,
+LEBL,fog,v800,B,2026,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,334,333,0.997,
+LEPA,wind,aip_lepa_cola,A0,2020,phase7/a0/predictions_wind_LEPA.parquet,2020-10-15..2020-12-31,795af949d48be7de6f45fd98d069e9c18d106db6c1f8d05b05628f761315dc35,1716,1716,1.0,
+LEPA,wind,aip_lepa_cola,A0,2021,phase7/a0/predictions_wind_LEPA.parquet,2021-01-01..2021-12-31,795af949d48be7de6f45fd98d069e9c18d106db6c1f8d05b05628f761315dc35,8030,8030,1.0,
+LEPA,wind,aip_lepa_cola,A0,2022,phase7/a0/predictions_wind_LEPA.parquet,2022-01-01..2022-12-31,795af949d48be7de6f45fd98d069e9c18d106db6c1f8d05b05628f761315dc35,8030,8030,1.0,
+LEPA,wind,aip_lepa_cola,A0,2023,phase7/a0/predictions_wind_LEPA.parquet,2023-01-01..2023-12-31,795af949d48be7de6f45fd98d069e9c18d106db6c1f8d05b05628f761315dc35,8030,8030,1.0,
+LEPA,wind,aip_lepa_cola,A0,2024,phase7/a0/predictions_wind_LEPA.parquet,2024-01-01..2024-12-31,795af949d48be7de6f45fd98d069e9c18d106db6c1f8d05b05628f761315dc35,8052,3053,0.3792,falta la racha de IFS del 2024-04-01 al 2024-11-12
+LEPA,wind,aip_lepa_cola,A0,2025,results/phase7/test/test_predictions.parquet,2025-01-01..2025-12-31,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,8030,8030,1.0,
+LEPA,wind,aip_lepa_cola,A0,2026,results/phase7/test/test_predictions.parquet,2026-01-01..2026-11-30,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,7348,7321,0.9963,
+LEPA,wind,aip_lepa_cola,B,2020,ausente,,,1716,0,0.0,sin predicciones de origen rodante antes de 2022
+LEPA,wind,aip_lepa_cola,B,2021,ausente,,,8030,0,0.0,sin predicciones de origen rodante antes de 2022
+LEPA,wind,aip_lepa_cola,B,2022,phase7/m3/pred_wind_V5.parquet,2022-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8030,8000,0.9963,
+LEPA,wind,aip_lepa_cola,B,2023,phase7/m3/pred_wind_V5.parquet,2023-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8030,8003,0.9966,
+LEPA,wind,aip_lepa_cola,B,2024,phase7/m3/pred_wind_V5.parquet,2024-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8052,3053,0.3792,falta la racha de IFS del 2024-04-01 al 2024-11-12
+LEPA,wind,aip_lepa_cola,B,2025,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,8030,8030,1.0,
+LEPA,wind,aip_lepa_cola,B,2026,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,7348,7321,0.9963,
+LEPA,fog,v800,A0,2020,ausente,,,78,0,0.0,no hay pliegue causal antes de 2022-07
+LEPA,fog,v800,A0,2021,ausente,,,365,0,0.0,no hay pliegue causal antes de 2022-07
+LEPA,fog,v800,A0,2022,phase8/daily/a0_fog.parquet,2022-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,365,184,0.5041,ausente hasta 2022-06: no hay pliegue causal
+LEPA,fog,v800,A0,2023,phase8/daily/a0_fog.parquet,2022-07-01..2023-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,365,365,1.0,
+LEPA,fog,v800,A0,2024,phase8/daily/a0_fog.parquet,2023-07-01..2024-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,366,365,0.9973,
+LEPA,fog,v800,A0,2025,results/phase7/test/test_predictions.parquet,2024-07-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,365,365,1.0,
+LEPA,fog,v800,A0,2026,results/phase7/test/test_predictions.parquet,2024-07-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,334,333,0.997,
+LEPA,fog,v800,B,2020,ausente,,,78,0,0.0,sin predicciones de origen rodante antes de 2022
+LEPA,fog,v800,B,2021,ausente,,,365,0,0.0,sin predicciones de origen rodante antes de 2022
+LEPA,fog,v800,B,2022,phase7/m3/pred_fog_N7.parquet,2022-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,365,364,0.9973,
+LEPA,fog,v800,B,2023,phase7/m3/pred_fog_N7.parquet,2023-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,365,364,0.9973,
+LEPA,fog,v800,B,2024,phase7/m3/pred_fog_N7.parquet,2024-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,366,365,0.9973,
+LEPA,fog,v800,B,2025,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,365,365,1.0,
+LEPA,fog,v800,B,2026,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,334,333,0.997,
+LEAL,wind,comun_20_10,A0,2020,phase7/a0/predictions_wind_LEAL.parquet,2020-10-15..2020-12-31,5e3a484797bb327311932638d945c382ec6a40fccefe4b9c3b96730eb4b1bc62,1716,1716,1.0,
+LEAL,wind,comun_20_10,A0,2021,phase7/a0/predictions_wind_LEAL.parquet,2021-01-01..2021-12-31,5e3a484797bb327311932638d945c382ec6a40fccefe4b9c3b96730eb4b1bc62,8030,8030,1.0,
+LEAL,wind,comun_20_10,A0,2022,phase7/a0/predictions_wind_LEAL.parquet,2022-01-01..2022-12-31,5e3a484797bb327311932638d945c382ec6a40fccefe4b9c3b96730eb4b1bc62,8030,8030,1.0,
+LEAL,wind,comun_20_10,A0,2023,phase7/a0/predictions_wind_LEAL.parquet,2023-01-01..2023-12-31,5e3a484797bb327311932638d945c382ec6a40fccefe4b9c3b96730eb4b1bc62,8030,8030,1.0,
+LEAL,wind,comun_20_10,A0,2024,phase7/a0/predictions_wind_LEAL.parquet,2024-01-01..2024-12-31,5e3a484797bb327311932638d945c382ec6a40fccefe4b9c3b96730eb4b1bc62,8052,3053,0.3792,falta la racha de IFS del 2024-04-01 al 2024-11-12
+LEAL,wind,comun_20_10,A0,2025,results/phase7/test/test_predictions.parquet,2025-01-01..2025-12-31,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,8030,8030,1.0,
+LEAL,wind,comun_20_10,A0,2026,results/phase7/test/test_predictions.parquet,2026-01-01..2026-11-30,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,7348,7321,0.9963,
+LEAL,wind,comun_20_10,B,2020,ausente,,,1716,0,0.0,sin predicciones de origen rodante antes de 2022
+LEAL,wind,comun_20_10,B,2021,ausente,,,8030,0,0.0,sin predicciones de origen rodante antes de 2022
+LEAL,wind,comun_20_10,B,2022,phase7/m3/pred_wind_V5.parquet,2022-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8030,8000,0.9963,
+LEAL,wind,comun_20_10,B,2023,phase7/m3/pred_wind_V5.parquet,2023-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8030,8003,0.9966,
+LEAL,wind,comun_20_10,B,2024,phase7/m3/pred_wind_V5.parquet,2024-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8052,3053,0.3792,falta la racha de IFS del 2024-04-01 al 2024-11-12
+LEAL,wind,comun_20_10,B,2025,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,8030,8030,1.0,
+LEAL,wind,comun_20_10,B,2026,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,7348,7321,0.9963,
+LEAL,fog,v800,A0,2020,ausente,,,78,0,0.0,no hay pliegue causal antes de 2022-07
+LEAL,fog,v800,A0,2021,ausente,,,365,0,0.0,no hay pliegue causal antes de 2022-07
+LEAL,fog,v800,A0,2022,phase8/daily/a0_fog.parquet,2022-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,365,184,0.5041,ausente hasta 2022-06: no hay pliegue causal
+LEAL,fog,v800,A0,2023,phase8/daily/a0_fog.parquet,2022-07-01..2023-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,365,365,1.0,
+LEAL,fog,v800,A0,2024,phase8/daily/a0_fog.parquet,2023-07-01..2024-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,366,365,0.9973,
+LEAL,fog,v800,A0,2025,results/phase7/test/test_predictions.parquet,2024-07-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,365,365,1.0,
+LEAL,fog,v800,A0,2026,results/phase7/test/test_predictions.parquet,2024-07-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,334,333,0.997,
+LEAL,fog,v800,B,2020,ausente,,,78,0,0.0,sin predicciones de origen rodante antes de 2022
+LEAL,fog,v800,B,2021,ausente,,,365,0,0.0,sin predicciones de origen rodante antes de 2022
+LEAL,fog,v800,B,2022,phase7/m3/pred_fog_N7.parquet,2022-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,365,364,0.9973,
+LEAL,fog,v800,B,2023,phase7/m3/pred_fog_N7.parquet,2023-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,365,364,0.9973,
+LEAL,fog,v800,B,2024,phase7/m3/pred_fog_N7.parquet,2024-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,366,365,0.9973,
+LEAL,fog,v800,B,2025,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,365,365,1.0,
+LEAL,fog,v800,B,2026,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,334,333,0.997,
+GCLP,wind,comun_20_10,A0,2020,phase7/a0/predictions_wind_GCLP.parquet,2020-10-15..2020-12-31,417855948575465016e222dc10c5755519e78a997afaf2e3a702fd726ba0fef9,1716,1716,1.0,
+GCLP,wind,comun_20_10,A0,2021,phase7/a0/predictions_wind_GCLP.parquet,2021-01-01..2021-12-31,417855948575465016e222dc10c5755519e78a997afaf2e3a702fd726ba0fef9,8030,8030,1.0,
+GCLP,wind,comun_20_10,A0,2022,phase7/a0/predictions_wind_GCLP.parquet,2022-01-01..2022-12-31,417855948575465016e222dc10c5755519e78a997afaf2e3a702fd726ba0fef9,8030,8030,1.0,
+GCLP,wind,comun_20_10,A0,2023,phase7/a0/predictions_wind_GCLP.parquet,2023-01-01..2023-12-31,417855948575465016e222dc10c5755519e78a997afaf2e3a702fd726ba0fef9,8030,8030,1.0,
+GCLP,wind,comun_20_10,A0,2024,phase7/a0/predictions_wind_GCLP.parquet,2024-01-01..2024-12-31,417855948575465016e222dc10c5755519e78a997afaf2e3a702fd726ba0fef9,8052,3053,0.3792,falta la racha de IFS del 2024-04-01 al 2024-11-12
+GCLP,wind,comun_20_10,A0,2025,results/phase7/test/test_predictions.parquet,2025-01-01..2025-12-31,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,8030,8030,1.0,
+GCLP,wind,comun_20_10,A0,2026,results/phase7/test/test_predictions.parquet,2026-01-01..2026-11-30,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,7348,7321,0.9963,
+GCLP,wind,comun_20_10,B,2020,ausente,,,1716,0,0.0,sin predicciones de origen rodante antes de 2022
+GCLP,wind,comun_20_10,B,2021,ausente,,,8030,0,0.0,sin predicciones de origen rodante antes de 2022
+GCLP,wind,comun_20_10,B,2022,phase7/m3/pred_wind_V5.parquet,2022-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8030,8000,0.9963,
+GCLP,wind,comun_20_10,B,2023,phase7/m3/pred_wind_V5.parquet,2023-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8030,8003,0.9966,
+GCLP,wind,comun_20_10,B,2024,phase7/m3/pred_wind_V5.parquet,2024-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8052,3053,0.3792,falta la racha de IFS del 2024-04-01 al 2024-11-12
+GCLP,wind,comun_20_10,B,2025,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,8030,8030,1.0,
+GCLP,wind,comun_20_10,B,2026,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,7348,7321,0.9963,
+GCLP,fog,v800,A0,2020,ausente,,,78,0,0.0,no hay pliegue causal antes de 2022-07
+GCLP,fog,v800,A0,2021,ausente,,,365,0,0.0,no hay pliegue causal antes de 2022-07
+GCLP,fog,v800,A0,2022,phase8/daily/a0_fog.parquet,2022-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,365,184,0.5041,ausente hasta 2022-06: no hay pliegue causal
+GCLP,fog,v800,A0,2023,phase8/daily/a0_fog.parquet,2022-07-01..2023-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,365,365,1.0,
+GCLP,fog,v800,A0,2024,phase8/daily/a0_fog.parquet,2023-07-01..2024-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,366,365,0.9973,
+GCLP,fog,v800,A0,2025,results/phase7/test/test_predictions.parquet,2024-07-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,365,365,1.0,
+GCLP,fog,v800,A0,2026,results/phase7/test/test_predictions.parquet,2024-07-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,334,333,0.997,
+GCLP,fog,v800,B,2020,ausente,,,78,0,0.0,sin predicciones de origen rodante antes de 2022
+GCLP,fog,v800,B,2021,ausente,,,365,0,0.0,sin predicciones de origen rodante antes de 2022
+GCLP,fog,v800,B,2022,phase7/m3/pred_fog_N7.parquet,2022-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,365,364,0.9973,
+GCLP,fog,v800,B,2023,phase7/m3/pred_fog_N7.parquet,2023-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,365,364,0.9973,
+GCLP,fog,v800,B,2024,phase7/m3/pred_fog_N7.parquet,2024-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,366,365,0.9973,
+GCLP,fog,v800,B,2025,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,365,365,1.0,
+GCLP,fog,v800,B,2026,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,334,333,0.997,
+GCTS,wind,comun_20_10,A0,2020,phase7/a0/predictions_wind_GCTS.parquet,2020-10-15..2020-12-31,90b5d354e5e96afa56029d747237ebb3865ae4322e592ffbcca911aef959efa1,1716,1716,1.0,
+GCTS,wind,comun_20_10,A0,2021,phase7/a0/predictions_wind_GCTS.parquet,2021-01-01..2021-12-31,90b5d354e5e96afa56029d747237ebb3865ae4322e592ffbcca911aef959efa1,8030,8030,1.0,
+GCTS,wind,comun_20_10,A0,2022,phase7/a0/predictions_wind_GCTS.parquet,2022-01-01..2022-12-31,90b5d354e5e96afa56029d747237ebb3865ae4322e592ffbcca911aef959efa1,8030,8030,1.0,
+GCTS,wind,comun_20_10,A0,2023,phase7/a0/predictions_wind_GCTS.parquet,2023-01-01..2023-12-31,90b5d354e5e96afa56029d747237ebb3865ae4322e592ffbcca911aef959efa1,8030,8030,1.0,
+GCTS,wind,comun_20_10,A0,2024,phase7/a0/predictions_wind_GCTS.parquet,2024-01-01..2024-12-31,90b5d354e5e96afa56029d747237ebb3865ae4322e592ffbcca911aef959efa1,8052,3053,0.3792,falta la racha de IFS del 2024-04-01 al 2024-11-12
+GCTS,wind,comun_20_10,A0,2025,results/phase7/test/test_predictions.parquet,2025-01-01..2025-12-31,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,8030,8030,1.0,
+GCTS,wind,comun_20_10,A0,2026,results/phase7/test/test_predictions.parquet,2026-01-01..2026-11-30,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,7348,7321,0.9963,
+GCTS,wind,comun_20_10,B,2020,ausente,,,1716,0,0.0,sin predicciones de origen rodante antes de 2022
+GCTS,wind,comun_20_10,B,2021,ausente,,,8030,0,0.0,sin predicciones de origen rodante antes de 2022
+GCTS,wind,comun_20_10,B,2022,phase7/m3/pred_wind_V5.parquet,2022-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8030,8000,0.9963,
+GCTS,wind,comun_20_10,B,2023,phase7/m3/pred_wind_V5.parquet,2023-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8030,8003,0.9966,
+GCTS,wind,comun_20_10,B,2024,phase7/m3/pred_wind_V5.parquet,2024-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8052,3053,0.3792,falta la racha de IFS del 2024-04-01 al 2024-11-12
+GCTS,wind,comun_20_10,B,2025,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,8030,8030,1.0,
+GCTS,wind,comun_20_10,B,2026,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,7348,7321,0.9963,
+GCTS,fog,v800,A0,2020,ausente,,,78,0,0.0,no hay pliegue causal antes de 2022-07
+GCTS,fog,v800,A0,2021,ausente,,,365,0,0.0,no hay pliegue causal antes de 2022-07
+GCTS,fog,v800,A0,2022,phase8/daily/a0_fog.parquet,2022-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,365,184,0.5041,ausente hasta 2022-06: no hay pliegue causal
+GCTS,fog,v800,A0,2023,phase8/daily/a0_fog.parquet,2022-07-01..2023-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,365,365,1.0,
+GCTS,fog,v800,A0,2024,phase8/daily/a0_fog.parquet,2023-07-01..2024-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,366,365,0.9973,
+GCTS,fog,v800,A0,2025,results/phase7/test/test_predictions.parquet,2024-07-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,365,365,1.0,
+GCTS,fog,v800,A0,2026,results/phase7/test/test_predictions.parquet,2024-07-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,334,333,0.997,
+GCTS,fog,v800,B,2020,ausente,,,78,0,0.0,sin predicciones de origen rodante antes de 2022
+GCTS,fog,v800,B,2021,ausente,,,365,0,0.0,sin predicciones de origen rodante antes de 2022
+GCTS,fog,v800,B,2022,phase7/m3/pred_fog_N7.parquet,2022-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,365,364,0.9973,
+GCTS,fog,v800,B,2023,phase7/m3/pred_fog_N7.parquet,2023-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,365,364,0.9973,
+GCTS,fog,v800,B,2024,phase7/m3/pred_fog_N7.parquet,2024-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,366,365,0.9973,
+GCTS,fog,v800,B,2025,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,365,365,1.0,
+GCTS,fog,v800,B,2026,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,334,333,0.997,
+GCXO,wind,comun_20_10,A0,2020,phase7/a0/predictions_wind_GCXO.parquet,2020-10-15..2020-12-31,310e153bc48550b5049436c85954b0d66647beadfdd0b288708490e157f46603,1716,1716,1.0,
+GCXO,wind,comun_20_10,A0,2021,phase7/a0/predictions_wind_GCXO.parquet,2021-01-01..2021-12-31,310e153bc48550b5049436c85954b0d66647beadfdd0b288708490e157f46603,8030,8030,1.0,
+GCXO,wind,comun_20_10,A0,2022,phase7/a0/predictions_wind_GCXO.parquet,2022-01-01..2022-12-31,310e153bc48550b5049436c85954b0d66647beadfdd0b288708490e157f46603,8030,8030,1.0,
+GCXO,wind,comun_20_10,A0,2023,phase7/a0/predictions_wind_GCXO.parquet,2023-01-01..2023-12-31,310e153bc48550b5049436c85954b0d66647beadfdd0b288708490e157f46603,8030,8030,1.0,
+GCXO,wind,comun_20_10,A0,2024,phase7/a0/predictions_wind_GCXO.parquet,2024-01-01..2024-12-31,310e153bc48550b5049436c85954b0d66647beadfdd0b288708490e157f46603,8052,3053,0.3792,falta la racha de IFS del 2024-04-01 al 2024-11-12
+GCXO,wind,comun_20_10,A0,2025,results/phase7/test/test_predictions.parquet,2025-01-01..2025-12-31,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,8030,8030,1.0,
+GCXO,wind,comun_20_10,A0,2026,results/phase7/test/test_predictions.parquet,2026-01-01..2026-11-30,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,7348,7321,0.9963,
+GCXO,wind,comun_20_10,B,2020,ausente,,,1716,0,0.0,sin predicciones de origen rodante antes de 2022
+GCXO,wind,comun_20_10,B,2021,ausente,,,8030,0,0.0,sin predicciones de origen rodante antes de 2022
+GCXO,wind,comun_20_10,B,2022,phase7/m3/pred_wind_V5.parquet,2022-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8030,7999,0.9961,
+GCXO,wind,comun_20_10,B,2023,phase7/m3/pred_wind_V5.parquet,2023-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8030,8001,0.9964,
+GCXO,wind,comun_20_10,B,2024,phase7/m3/pred_wind_V5.parquet,2024-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8052,3053,0.3792,falta la racha de IFS del 2024-04-01 al 2024-11-12
+GCXO,wind,comun_20_10,B,2025,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,8030,8030,1.0,
+GCXO,wind,comun_20_10,B,2026,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,7348,7321,0.9963,
+GCXO,fog,v800,A0,2020,ausente,,,78,0,0.0,no hay pliegue causal antes de 2022-07
+GCXO,fog,v800,A0,2021,ausente,,,365,0,0.0,no hay pliegue causal antes de 2022-07
+GCXO,fog,v800,A0,2022,phase8/daily/a0_fog.parquet,2022-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,365,184,0.5041,ausente hasta 2022-06: no hay pliegue causal
+GCXO,fog,v800,A0,2023,phase8/daily/a0_fog.parquet,2022-07-01..2023-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,365,365,1.0,
+GCXO,fog,v800,A0,2024,phase8/daily/a0_fog.parquet,2023-07-01..2024-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,366,365,0.9973,
+GCXO,fog,v800,A0,2025,results/phase7/test/test_predictions.parquet,2024-07-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,365,365,1.0,
+GCXO,fog,v800,A0,2026,results/phase7/test/test_predictions.parquet,2024-07-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,334,333,0.997,
+GCXO,fog,v800,B,2020,ausente,,,78,0,0.0,sin predicciones de origen rodante antes de 2022
+GCXO,fog,v800,B,2021,ausente,,,365,0,0.0,sin predicciones de origen rodante antes de 2022
+GCXO,fog,v800,B,2022,phase7/m3/pred_fog_N7.parquet,2022-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,365,363,0.9945,
+GCXO,fog,v800,B,2023,phase7/m3/pred_fog_N7.parquet,2023-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,365,363,0.9945,
+GCXO,fog,v800,B,2024,phase7/m3/pred_fog_N7.parquet,2024-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,366,364,0.9945,
+GCXO,fog,v800,B,2025,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,365,365,1.0,
+GCXO,fog,v800,B,2026,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,334,333,0.997,
+LEVC,wind,comun_20_10,A0,2020,phase7/a0/predictions_wind_LEVC.parquet,2020-10-15..2020-12-31,56d98454aeb1b9949bf554a34ffe588d97e1c1b404bfb2611b2eec71a16afb91,1716,1716,1.0,
+LEVC,wind,comun_20_10,A0,2021,phase7/a0/predictions_wind_LEVC.parquet,2021-01-01..2021-12-31,56d98454aeb1b9949bf554a34ffe588d97e1c1b404bfb2611b2eec71a16afb91,8030,8030,1.0,
+LEVC,wind,comun_20_10,A0,2022,phase7/a0/predictions_wind_LEVC.parquet,2022-01-01..2022-12-31,56d98454aeb1b9949bf554a34ffe588d97e1c1b404bfb2611b2eec71a16afb91,8030,8030,1.0,
+LEVC,wind,comun_20_10,A0,2023,phase7/a0/predictions_wind_LEVC.parquet,2023-01-01..2023-12-31,56d98454aeb1b9949bf554a34ffe588d97e1c1b404bfb2611b2eec71a16afb91,8030,8030,1.0,
+LEVC,wind,comun_20_10,A0,2024,phase7/a0/predictions_wind_LEVC.parquet,2024-01-01..2024-12-31,56d98454aeb1b9949bf554a34ffe588d97e1c1b404bfb2611b2eec71a16afb91,8052,3053,0.3792,falta la racha de IFS del 2024-04-01 al 2024-11-12
+LEVC,wind,comun_20_10,A0,2025,results/phase7/test/test_predictions.parquet,2025-01-01..2025-12-31,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,8030,8030,1.0,
+LEVC,wind,comun_20_10,A0,2026,results/phase7/test/test_predictions.parquet,2026-01-01..2026-11-30,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,7348,7321,0.9963,
+LEVC,wind,comun_20_10,B,2020,ausente,,,1716,0,0.0,sin predicciones de origen rodante antes de 2022
+LEVC,wind,comun_20_10,B,2021,ausente,,,8030,0,0.0,sin predicciones de origen rodante antes de 2022
+LEVC,wind,comun_20_10,B,2022,phase7/m3/pred_wind_V5.parquet,2022-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8030,8000,0.9963,
+LEVC,wind,comun_20_10,B,2023,phase7/m3/pred_wind_V5.parquet,2023-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8030,8003,0.9966,
+LEVC,wind,comun_20_10,B,2024,phase7/m3/pred_wind_V5.parquet,2024-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8052,3053,0.3792,falta la racha de IFS del 2024-04-01 al 2024-11-12
+LEVC,wind,comun_20_10,B,2025,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,8030,8030,1.0,
+LEVC,wind,comun_20_10,B,2026,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,7348,7321,0.9963,
+LEVC,fog,v800,A0,2020,ausente,,,78,0,0.0,no hay pliegue causal antes de 2022-07
+LEVC,fog,v800,A0,2021,ausente,,,365,0,0.0,no hay pliegue causal antes de 2022-07
+LEVC,fog,v800,A0,2022,phase8/daily/a0_fog.parquet,2022-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,365,184,0.5041,ausente hasta 2022-06: no hay pliegue causal
+LEVC,fog,v800,A0,2023,phase8/daily/a0_fog.parquet,2022-07-01..2023-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,365,365,1.0,
+LEVC,fog,v800,A0,2024,phase8/daily/a0_fog.parquet,2023-07-01..2024-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,366,365,0.9973,
+LEVC,fog,v800,A0,2025,results/phase7/test/test_predictions.parquet,2024-07-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,365,365,1.0,
+LEVC,fog,v800,A0,2026,results/phase7/test/test_predictions.parquet,2024-07-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,334,333,0.997,
+LEVC,fog,v800,B,2020,ausente,,,78,0,0.0,sin predicciones de origen rodante antes de 2022
+LEVC,fog,v800,B,2021,ausente,,,365,0,0.0,sin predicciones de origen rodante antes de 2022
+LEVC,fog,v800,B,2022,phase7/m3/pred_fog_N7.parquet,2022-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,365,364,0.9973,
+LEVC,fog,v800,B,2023,phase7/m3/pred_fog_N7.parquet,2023-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,365,364,0.9973,
+LEVC,fog,v800,B,2024,phase7/m3/pred_fog_N7.parquet,2024-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,366,365,0.9973,
+LEVC,fog,v800,B,2025,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,365,365,1.0,
+LEVC,fog,v800,B,2026,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,334,333,0.997,
+LEZL,wind,comun_20_10,A0,2020,phase7/a0/predictions_wind_LEZL.parquet,2020-10-15..2020-12-31,6d38fe0bf1711b6640afe91c7ae697bc520f5f42279dbd60c9956966b9e24ab6,1716,1716,1.0,
+LEZL,wind,comun_20_10,A0,2021,phase7/a0/predictions_wind_LEZL.parquet,2021-01-01..2021-12-31,6d38fe0bf1711b6640afe91c7ae697bc520f5f42279dbd60c9956966b9e24ab6,8030,8030,1.0,
+LEZL,wind,comun_20_10,A0,2022,phase7/a0/predictions_wind_LEZL.parquet,2022-01-01..2022-12-31,6d38fe0bf1711b6640afe91c7ae697bc520f5f42279dbd60c9956966b9e24ab6,8030,8030,1.0,
+LEZL,wind,comun_20_10,A0,2023,phase7/a0/predictions_wind_LEZL.parquet,2023-01-01..2023-12-31,6d38fe0bf1711b6640afe91c7ae697bc520f5f42279dbd60c9956966b9e24ab6,8030,8030,1.0,
+LEZL,wind,comun_20_10,A0,2024,phase7/a0/predictions_wind_LEZL.parquet,2024-01-01..2024-12-31,6d38fe0bf1711b6640afe91c7ae697bc520f5f42279dbd60c9956966b9e24ab6,8052,3053,0.3792,falta la racha de IFS del 2024-04-01 al 2024-11-12
+LEZL,wind,comun_20_10,A0,2025,results/phase7/test/test_predictions.parquet,2025-01-01..2025-12-31,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,8030,8030,1.0,
+LEZL,wind,comun_20_10,A0,2026,results/phase7/test/test_predictions.parquet,2026-01-01..2026-11-30,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,7348,7321,0.9963,
+LEZL,wind,comun_20_10,B,2020,ausente,,,1716,0,0.0,sin predicciones de origen rodante antes de 2022
+LEZL,wind,comun_20_10,B,2021,ausente,,,8030,0,0.0,sin predicciones de origen rodante antes de 2022
+LEZL,wind,comun_20_10,B,2022,phase7/m3/pred_wind_V5.parquet,2022-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8030,8000,0.9963,
+LEZL,wind,comun_20_10,B,2023,phase7/m3/pred_wind_V5.parquet,2023-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8030,8003,0.9966,
+LEZL,wind,comun_20_10,B,2024,phase7/m3/pred_wind_V5.parquet,2024-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8052,3051,0.3789,falta la racha de IFS del 2024-04-01 al 2024-11-12
+LEZL,wind,comun_20_10,B,2025,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,8030,8030,1.0,
+LEZL,wind,comun_20_10,B,2026,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,7348,7321,0.9963,
+LEZL,fog,v800,A0,2020,ausente,,,78,0,0.0,descriptivo (LEZL); no hay pliegue causal antes de 2022-07
+LEZL,fog,v800,A0,2021,ausente,,,365,0,0.0,descriptivo (LEZL); no hay pliegue causal antes de 2022-07
+LEZL,fog,v800,A0,2022,phase8/daily/a0_fog.parquet,2022-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,365,184,0.5041,"descriptivo (LEZL): aeropuerto fuente, no se sella en vivo; ausente hasta 2022-06"
+LEZL,fog,v800,A0,2023,phase8/daily/a0_fog.parquet,2022-07-01..2023-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,365,365,1.0,"descriptivo (LEZL): aeropuerto fuente, no se sella en vivo"
+LEZL,fog,v800,A0,2024,phase8/daily/a0_fog.parquet,2023-07-01..2024-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,366,365,0.9973,"descriptivo (LEZL): aeropuerto fuente, no se sella en vivo"
+LEZL,fog,v800,A0,2025,ausente,,,365,0,0.0,descriptivo (LEZL); no esta en test_predictions
+LEZL,fog,v800,A0,2026,ausente,,,334,0,0.0,descriptivo (LEZL); no esta en test_predictions
+LEZL,fog,v800,B,2020,ausente,,,78,0,0.0,"LEZL niebla: B descriptivo, no se lee en T4"
+LEZL,fog,v800,B,2021,ausente,,,365,0,0.0,"LEZL niebla: B descriptivo, no se lee en T4"
+LEZL,fog,v800,B,2022,ausente,,,365,0,0.0,"LEZL niebla: B descriptivo, no se lee en T4"
+LEZL,fog,v800,B,2023,ausente,,,365,0,0.0,"LEZL niebla: B descriptivo, no se lee en T4"
+LEZL,fog,v800,B,2024,ausente,,,366,0,0.0,"LEZL niebla: B descriptivo, no se lee en T4"
+LEZL,fog,v800,B,2025,ausente,,,365,0,0.0,"LEZL niebla: B descriptivo, no se lee en T4"
+LEZL,fog,v800,B,2026,ausente,,,334,0,0.0,"LEZL niebla: B descriptivo, no se lee en T4"
+LEBB,wind,comun_20_10,A0,2020,phase7/a0/predictions_wind_LEBB.parquet,2020-10-15..2020-12-31,66b3d7584365e2591a2e43f829dce875454b2b534ffa3450b36ae61a5f39abfa,1716,1716,1.0,
+LEBB,wind,comun_20_10,A0,2021,phase7/a0/predictions_wind_LEBB.parquet,2021-01-01..2021-12-31,66b3d7584365e2591a2e43f829dce875454b2b534ffa3450b36ae61a5f39abfa,8030,8030,1.0,
+LEBB,wind,comun_20_10,A0,2022,phase7/a0/predictions_wind_LEBB.parquet,2022-01-01..2022-12-31,66b3d7584365e2591a2e43f829dce875454b2b534ffa3450b36ae61a5f39abfa,8030,8030,1.0,
+LEBB,wind,comun_20_10,A0,2023,phase7/a0/predictions_wind_LEBB.parquet,2023-01-01..2023-12-31,66b3d7584365e2591a2e43f829dce875454b2b534ffa3450b36ae61a5f39abfa,8030,8030,1.0,
+LEBB,wind,comun_20_10,A0,2024,phase7/a0/predictions_wind_LEBB.parquet,2024-01-01..2024-12-31,66b3d7584365e2591a2e43f829dce875454b2b534ffa3450b36ae61a5f39abfa,8052,3053,0.3792,falta la racha de IFS del 2024-04-01 al 2024-11-12
+LEBB,wind,comun_20_10,A0,2025,results/phase7/test/test_predictions.parquet,2025-01-01..2025-12-31,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,8030,8030,1.0,
+LEBB,wind,comun_20_10,A0,2026,results/phase7/test/test_predictions.parquet,2026-01-01..2026-11-30,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,7348,7321,0.9963,
+LEBB,wind,comun_20_10,B,2020,ausente,,,1716,0,0.0,sin predicciones de origen rodante antes de 2022
+LEBB,wind,comun_20_10,B,2021,ausente,,,8030,0,0.0,sin predicciones de origen rodante antes de 2022
+LEBB,wind,comun_20_10,B,2022,phase7/m3/pred_wind_V5.parquet,2022-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8030,7979,0.9936,
+LEBB,wind,comun_20_10,B,2023,phase7/m3/pred_wind_V5.parquet,2023-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8030,8003,0.9966,
+LEBB,wind,comun_20_10,B,2024,phase7/m3/pred_wind_V5.parquet,2024-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8052,3046,0.3783,falta la racha de IFS del 2024-04-01 al 2024-11-12
+LEBB,wind,comun_20_10,B,2025,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,8030,8030,1.0,
+LEBB,wind,comun_20_10,B,2026,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,7348,7321,0.9963,
+LEBB,fog,v800,A0,2020,ausente,,,78,0,0.0,no hay pliegue causal antes de 2022-07
+LEBB,fog,v800,A0,2021,ausente,,,365,0,0.0,no hay pliegue causal antes de 2022-07
+LEBB,fog,v800,A0,2022,phase8/daily/a0_fog.parquet,2022-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,365,184,0.5041,ausente hasta 2022-06: no hay pliegue causal
+LEBB,fog,v800,A0,2023,phase8/daily/a0_fog.parquet,2022-07-01..2023-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,365,365,1.0,
+LEBB,fog,v800,A0,2024,phase8/daily/a0_fog.parquet,2023-07-01..2024-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,366,365,0.9973,
+LEBB,fog,v800,A0,2025,results/phase7/test/test_predictions.parquet,2024-07-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,365,365,1.0,
+LEBB,fog,v800,A0,2026,results/phase7/test/test_predictions.parquet,2024-07-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,334,333,0.997,
+LEBB,fog,v800,B,2020,ausente,,,78,0,0.0,sin predicciones de origen rodante antes de 2022
+LEBB,fog,v800,B,2021,ausente,,,365,0,0.0,sin predicciones de origen rodante antes de 2022
+LEBB,fog,v800,B,2022,phase7/m3/pred_fog_N7.parquet,2022-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,365,363,0.9945,
+LEBB,fog,v800,B,2023,phase7/m3/pred_fog_N7.parquet,2023-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,365,364,0.9973,
+LEBB,fog,v800,B,2024,phase7/m3/pred_fog_N7.parquet,2024-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,366,363,0.9918,
+LEBB,fog,v800,B,2025,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,365,365,1.0,
+LEBB,fog,v800,B,2026,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,334,333,0.997,
+LEIB,wind,aip_leib_cola,A0,2020,phase7/a0/predictions_wind_LEIB.parquet,2020-10-15..2020-12-31,5643e6af42fa91e4cdce1ee90ac3274041379e59b8fab30d240da31ef53ab4e8,1716,1716,1.0,
+LEIB,wind,aip_leib_cola,A0,2021,phase7/a0/predictions_wind_LEIB.parquet,2021-01-01..2021-12-31,5643e6af42fa91e4cdce1ee90ac3274041379e59b8fab30d240da31ef53ab4e8,8030,8030,1.0,
+LEIB,wind,aip_leib_cola,A0,2022,phase7/a0/predictions_wind_LEIB.parquet,2022-01-01..2022-12-31,5643e6af42fa91e4cdce1ee90ac3274041379e59b8fab30d240da31ef53ab4e8,8030,8030,1.0,
+LEIB,wind,aip_leib_cola,A0,2023,phase7/a0/predictions_wind_LEIB.parquet,2023-01-01..2023-12-31,5643e6af42fa91e4cdce1ee90ac3274041379e59b8fab30d240da31ef53ab4e8,8030,8030,1.0,
+LEIB,wind,aip_leib_cola,A0,2024,phase7/a0/predictions_wind_LEIB.parquet,2024-01-01..2024-12-31,5643e6af42fa91e4cdce1ee90ac3274041379e59b8fab30d240da31ef53ab4e8,8052,3053,0.3792,falta la racha de IFS del 2024-04-01 al 2024-11-12
+LEIB,wind,aip_leib_cola,A0,2025,results/phase7/test/test_predictions.parquet,2025-01-01..2025-12-31,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,8030,8030,1.0,
+LEIB,wind,aip_leib_cola,A0,2026,results/phase7/test/test_predictions.parquet,2026-01-01..2026-11-30,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,7348,7321,0.9963,
+LEIB,wind,aip_leib_cola,B,2020,ausente,,,1716,0,0.0,sin predicciones de origen rodante antes de 2022
+LEIB,wind,aip_leib_cola,B,2021,ausente,,,8030,0,0.0,sin predicciones de origen rodante antes de 2022
+LEIB,wind,aip_leib_cola,B,2022,phase7/m3/pred_wind_V5.parquet,2022-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8030,7998,0.996,
+LEIB,wind,aip_leib_cola,B,2023,phase7/m3/pred_wind_V5.parquet,2023-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8030,8003,0.9966,
+LEIB,wind,aip_leib_cola,B,2024,phase7/m3/pred_wind_V5.parquet,2024-01-01,ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2,8052,3053,0.3792,falta la racha de IFS del 2024-04-01 al 2024-11-12
+LEIB,wind,aip_leib_cola,B,2025,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,8030,8030,1.0,
+LEIB,wind,aip_leib_cola,B,2026,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,7348,7321,0.9963,
+LEIB,fog,v800,A0,2020,ausente,,,78,0,0.0,no hay pliegue causal antes de 2022-07
+LEIB,fog,v800,A0,2021,ausente,,,365,0,0.0,no hay pliegue causal antes de 2022-07
+LEIB,fog,v800,A0,2022,phase8/daily/a0_fog.parquet,2022-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,365,184,0.5041,ausente hasta 2022-06: no hay pliegue causal
+LEIB,fog,v800,A0,2023,phase8/daily/a0_fog.parquet,2022-07-01..2023-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,365,365,1.0,
+LEIB,fog,v800,A0,2024,phase8/daily/a0_fog.parquet,2023-07-01..2024-07-01,3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34,366,365,0.9973,
+LEIB,fog,v800,A0,2025,results/phase7/test/test_predictions.parquet,2024-07-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,365,365,1.0,
+LEIB,fog,v800,A0,2026,results/phase7/test/test_predictions.parquet,2024-07-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,334,333,0.997,
+LEIB,fog,v800,B,2020,ausente,,,78,0,0.0,sin predicciones de origen rodante antes de 2022
+LEIB,fog,v800,B,2021,ausente,,,365,0,0.0,sin predicciones de origen rodante antes de 2022
+LEIB,fog,v800,B,2022,phase7/m3/pred_fog_N7.parquet,2022-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,365,363,0.9945,
+LEIB,fog,v800,B,2023,phase7/m3/pred_fog_N7.parquet,2023-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,365,364,0.9973,
+LEIB,fog,v800,B,2024,phase7/m3/pred_fog_N7.parquet,2024-01-01,e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793,366,365,0.9973,
+LEIB,fog,v800,B,2025,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,365,365,1.0,
+LEIB,fog,v800,B,2026,results/phase7/test/test_predictions.parquet,2025-01-01,6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2,334,333,0.997,
+LEMD,wind,E3,A0,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/wind,2025-01-01,0b84e67ed775d1dc514d5bb0e0ade079c034c0ef4f13fc0057df031d4dab2575,816,534,0.6544,sin pasada legible y sellada: 48; sello posterior al corte: 186; sin las dos horas: 48
+LEMD,wind,E3,B,vivo 20261203T0800..20261207T1200,ausente,2025-01-01,,816,0,0.0,"el B sellado son los modelos de la fase 2, no el candidato; sin pasada legible y sellada: 48; sello posterior al corte: 186; sin las dos horas: 582"
+LEMG,wind,E3,A0,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/wind,2025-01-01,0b84e67ed775d1dc514d5bb0e0ade079c034c0ef4f13fc0057df031d4dab2575,1200,966,0.805,sin pasada legible y sellada: 48; sello posterior al corte: 186
+LEMG,wind,E3,B,vivo 20261203T0800..20261207T1200,ausente,2025-01-01,,1200,0,0.0,"el B sellado son los modelos de la fase 2, no el candidato; sin pasada legible y sellada: 48; sello posterior al corte: 186; sin las dos horas: 966"
+LEBL,wind,aip_lebl_dia,A0,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/wind,2025-01-01,0b84e67ed775d1dc514d5bb0e0ade079c034c0ef4f13fc0057df031d4dab2575,816,534,0.6544,sin pasada legible y sellada: 48; sello posterior al corte: 186; sin las dos horas: 48
+LEBL,wind,aip_lebl_dia,B,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/wind,2025-01-01,0b84e67ed775d1dc514d5bb0e0ade079c034c0ef4f13fc0057df031d4dab2575,816,534,0.6544,sin pasada legible y sellada: 48; sello posterior al corte: 186; sin las dos horas: 48
+LEPA,wind,aip_lepa_cola,A0,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/wind,2025-01-01,0b84e67ed775d1dc514d5bb0e0ade079c034c0ef4f13fc0057df031d4dab2575,1200,966,0.805,sin pasada legible y sellada: 48; sello posterior al corte: 186
+LEPA,wind,aip_lepa_cola,B,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/wind,2025-01-01,0b84e67ed775d1dc514d5bb0e0ade079c034c0ef4f13fc0057df031d4dab2575,1200,966,0.805,sin pasada legible y sellada: 48; sello posterior al corte: 186
+LEAL,wind,comun_20_10,A0,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/wind,2025-01-01,0b84e67ed775d1dc514d5bb0e0ade079c034c0ef4f13fc0057df031d4dab2575,1200,966,0.805,sin pasada legible y sellada: 48; sello posterior al corte: 186
+LEAL,wind,comun_20_10,B,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/wind,2025-01-01,0b84e67ed775d1dc514d5bb0e0ade079c034c0ef4f13fc0057df031d4dab2575,1200,966,0.805,sin pasada legible y sellada: 48; sello posterior al corte: 186
+GCLP,wind,comun_20_10,A0,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/wind,2025-01-01,0b84e67ed775d1dc514d5bb0e0ade079c034c0ef4f13fc0057df031d4dab2575,1200,966,0.805,sin pasada legible y sellada: 48; sello posterior al corte: 186
+GCLP,wind,comun_20_10,B,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/wind,2025-01-01,0b84e67ed775d1dc514d5bb0e0ade079c034c0ef4f13fc0057df031d4dab2575,1200,966,0.805,sin pasada legible y sellada: 48; sello posterior al corte: 186
+GCTS,wind,comun_20_10,A0,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/wind,2025-01-01,0b84e67ed775d1dc514d5bb0e0ade079c034c0ef4f13fc0057df031d4dab2575,1200,966,0.805,sin pasada legible y sellada: 48; sello posterior al corte: 186
+GCTS,wind,comun_20_10,B,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/wind,2025-01-01,0b84e67ed775d1dc514d5bb0e0ade079c034c0ef4f13fc0057df031d4dab2575,1200,966,0.805,sin pasada legible y sellada: 48; sello posterior al corte: 186
+GCXO,wind,comun_20_10,A0,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/wind,2025-01-01,0b84e67ed775d1dc514d5bb0e0ade079c034c0ef4f13fc0057df031d4dab2575,1200,966,0.805,sin pasada legible y sellada: 48; sello posterior al corte: 186
+GCXO,wind,comun_20_10,B,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/wind,2025-01-01,0b84e67ed775d1dc514d5bb0e0ade079c034c0ef4f13fc0057df031d4dab2575,1200,966,0.805,sin pasada legible y sellada: 48; sello posterior al corte: 186
+LEVC,wind,comun_20_10,A0,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/wind,2025-01-01,0b84e67ed775d1dc514d5bb0e0ade079c034c0ef4f13fc0057df031d4dab2575,1200,966,0.805,sin pasada legible y sellada: 48; sello posterior al corte: 186
+LEVC,wind,comun_20_10,B,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/wind,2025-01-01,0b84e67ed775d1dc514d5bb0e0ade079c034c0ef4f13fc0057df031d4dab2575,1200,966,0.805,sin pasada legible y sellada: 48; sello posterior al corte: 186
+LEZL,wind,comun_20_10,A0,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/wind,2025-01-01,0b84e67ed775d1dc514d5bb0e0ade079c034c0ef4f13fc0057df031d4dab2575,1200,966,0.805,sin pasada legible y sellada: 48; sello posterior al corte: 186
+LEZL,wind,comun_20_10,B,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/wind,2025-01-01,0b84e67ed775d1dc514d5bb0e0ade079c034c0ef4f13fc0057df031d4dab2575,1200,966,0.805,sin pasada legible y sellada: 48; sello posterior al corte: 186
+LEBB,wind,comun_20_10,A0,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/wind,2025-01-01,0b84e67ed775d1dc514d5bb0e0ade079c034c0ef4f13fc0057df031d4dab2575,1200,966,0.805,sin pasada legible y sellada: 48; sello posterior al corte: 186
+LEBB,wind,comun_20_10,B,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/wind,2025-01-01,0b84e67ed775d1dc514d5bb0e0ade079c034c0ef4f13fc0057df031d4dab2575,1200,966,0.805,sin pasada legible y sellada: 48; sello posterior al corte: 186
+LEIB,wind,aip_leib_cola,A0,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/wind,2025-01-01,0b84e67ed775d1dc514d5bb0e0ade079c034c0ef4f13fc0057df031d4dab2575,1200,966,0.805,sin pasada legible y sellada: 48; sello posterior al corte: 186
+LEIB,wind,aip_leib_cola,B,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/wind,2025-01-01,0b84e67ed775d1dc514d5bb0e0ade079c034c0ef4f13fc0057df031d4dab2575,1200,966,0.805,sin pasada legible y sellada: 48; sello posterior al corte: 186
+LEMD,fog,v800,A0,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/fog,2024-07-01,89c5fce1aeed1f07a4351aa304b5f760702b4a5d073b5472837ba87562a0becb,588,528,0.898,sin pasada legible y sellada: 12; sello posterior al corte: 40; sin las dos horas: 8
+LEMD,fog,v800,B,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/fog,2025-01-01,89c5fce1aeed1f07a4351aa304b5f760702b4a5d073b5472837ba87562a0becb,588,528,0.898,sin pasada legible y sellada: 12; sello posterior al corte: 40; sin las dos horas: 8
+LEMG,fog,v800,A0,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/fog,2024-07-01,89c5fce1aeed1f07a4351aa304b5f760702b4a5d073b5472837ba87562a0becb,588,528,0.898,sin pasada legible y sellada: 12; sello posterior al corte: 40; sin las dos horas: 8
+LEMG,fog,v800,B,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/fog,2025-01-01,89c5fce1aeed1f07a4351aa304b5f760702b4a5d073b5472837ba87562a0becb,588,528,0.898,sin pasada legible y sellada: 12; sello posterior al corte: 40; sin las dos horas: 8
+LEBL,fog,v800,A0,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/fog,2024-07-01,89c5fce1aeed1f07a4351aa304b5f760702b4a5d073b5472837ba87562a0becb,588,528,0.898,sin pasada legible y sellada: 12; sello posterior al corte: 40; sin las dos horas: 8
+LEBL,fog,v800,B,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/fog,2025-01-01,89c5fce1aeed1f07a4351aa304b5f760702b4a5d073b5472837ba87562a0becb,588,528,0.898,sin pasada legible y sellada: 12; sello posterior al corte: 40; sin las dos horas: 8
+LEPA,fog,v800,A0,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/fog,2024-07-01,89c5fce1aeed1f07a4351aa304b5f760702b4a5d073b5472837ba87562a0becb,588,528,0.898,sin pasada legible y sellada: 12; sello posterior al corte: 40; sin las dos horas: 8
+LEPA,fog,v800,B,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/fog,2025-01-01,89c5fce1aeed1f07a4351aa304b5f760702b4a5d073b5472837ba87562a0becb,588,528,0.898,sin pasada legible y sellada: 12; sello posterior al corte: 40; sin las dos horas: 8
+LEAL,fog,v800,A0,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/fog,2024-07-01,89c5fce1aeed1f07a4351aa304b5f760702b4a5d073b5472837ba87562a0becb,588,528,0.898,sin pasada legible y sellada: 12; sello posterior al corte: 40; sin las dos horas: 8
+LEAL,fog,v800,B,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/fog,2025-01-01,89c5fce1aeed1f07a4351aa304b5f760702b4a5d073b5472837ba87562a0becb,588,528,0.898,sin pasada legible y sellada: 12; sello posterior al corte: 40; sin las dos horas: 8
+GCLP,fog,v800,A0,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/fog,2024-07-01,89c5fce1aeed1f07a4351aa304b5f760702b4a5d073b5472837ba87562a0becb,588,528,0.898,sin pasada legible y sellada: 12; sello posterior al corte: 40; sin las dos horas: 8
+GCLP,fog,v800,B,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/fog,2025-01-01,89c5fce1aeed1f07a4351aa304b5f760702b4a5d073b5472837ba87562a0becb,588,528,0.898,sin pasada legible y sellada: 12; sello posterior al corte: 40; sin las dos horas: 8
+GCTS,fog,v800,A0,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/fog,2024-07-01,89c5fce1aeed1f07a4351aa304b5f760702b4a5d073b5472837ba87562a0becb,588,528,0.898,sin pasada legible y sellada: 12; sello posterior al corte: 40; sin las dos horas: 8
+GCTS,fog,v800,B,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/fog,2025-01-01,89c5fce1aeed1f07a4351aa304b5f760702b4a5d073b5472837ba87562a0becb,588,528,0.898,sin pasada legible y sellada: 12; sello posterior al corte: 40; sin las dos horas: 8
+GCXO,fog,v800,A0,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/fog,2024-07-01,89c5fce1aeed1f07a4351aa304b5f760702b4a5d073b5472837ba87562a0becb,588,528,0.898,sin pasada legible y sellada: 12; sello posterior al corte: 40; sin las dos horas: 8
+GCXO,fog,v800,B,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/fog,2025-01-01,89c5fce1aeed1f07a4351aa304b5f760702b4a5d073b5472837ba87562a0becb,588,528,0.898,sin pasada legible y sellada: 12; sello posterior al corte: 40; sin las dos horas: 8
+LEVC,fog,v800,A0,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/fog,2024-07-01,89c5fce1aeed1f07a4351aa304b5f760702b4a5d073b5472837ba87562a0becb,588,528,0.898,sin pasada legible y sellada: 12; sello posterior al corte: 40; sin las dos horas: 8
+LEVC,fog,v800,B,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/fog,2025-01-01,89c5fce1aeed1f07a4351aa304b5f760702b4a5d073b5472837ba87562a0becb,588,528,0.898,sin pasada legible y sellada: 12; sello posterior al corte: 40; sin las dos horas: 8
+LEZL,fog,v800,A0,vivo 20261203T0800..20261207T1200,ausente,2024-07-01,,588,0,0.0,LEZL niebla no se sella; sin pasada legible y sellada: 12; sello posterior al corte: 40; sin las dos horas: 536
+LEZL,fog,v800,B,vivo 20261203T0800..20261207T1200,ausente,2025-01-01,,588,0,0.0,LEZL niebla no se sella; sin pasada legible y sellada: 12; sello posterior al corte: 40; sin las dos horas: 536
+LEBB,fog,v800,A0,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/fog,2024-07-01,89c5fce1aeed1f07a4351aa304b5f760702b4a5d073b5472837ba87562a0becb,588,528,0.898,sin pasada legible y sellada: 12; sello posterior al corte: 40; sin las dos horas: 8
+LEBB,fog,v800,B,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/fog,2025-01-01,89c5fce1aeed1f07a4351aa304b5f760702b4a5d073b5472837ba87562a0becb,588,528,0.898,sin pasada legible y sellada: 12; sello posterior al corte: 40; sin las dos horas: 8
+LEIB,fog,v800,A0,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/fog,2024-07-01,89c5fce1aeed1f07a4351aa304b5f760702b4a5d073b5472837ba87562a0becb,588,528,0.898,sin pasada legible y sellada: 12; sello posterior al corte: 40; sin las dos horas: 8
+LEIB,fog,v800,B,vivo 20261203T0800..20261207T1200,phase7/prospective/receipts_repo/manifest/fog,2025-01-01,89c5fce1aeed1f07a4351aa304b5f760702b4a5d073b5472837ba87562a0becb,588,528,0.898,sin pasada legible y sellada: 12; sello posterior al corte: 40; sin las dos horas: 8

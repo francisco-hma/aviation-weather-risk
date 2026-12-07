@@ -1,4 +1,57 @@
 {
+  "daily": {
+    "phase1/verif_LEMD.parquet": {
+      "sha256": "37c56e605815a49ad45790ceee0248433a1283ca06b41afea2884f288cdc91e8"
+    },
+    "phase1/verif_LEMG.parquet": {
+      "sha256": "14f05b39dc0d5450149e35db6643575f08be11cb9f8579aaf548dae3a366c298"
+    },
+    "phase7/a0/predictions_wind_GCLP.parquet": {
+      "sha256": "0f41e2ef7d9412be678a02ef0432a9ee9efe896d724dc1f1c5162651472220d9"
+    },
+    "phase7/a0/predictions_wind_GCTS.parquet": {
+      "sha256": "b6d06f88aad3a933b9dd6f9269e5eaba78e7f2c0f2d390b956c2b32f64b03046"
+    },
+    "phase7/a0/predictions_wind_GCXO.parquet": {
+      "sha256": "35bb75f366dee6961236a9eda42beb81622491ec6be17b685651a1d6f565cf92"
+    },
+    "phase7/a0/predictions_wind_LEAL.parquet": {
+      "sha256": "dc4ffb57e1b826fea107e3dedf37981d1314c2d9a52ecd3ab312f9ff3feab54d"
+    },
+    "phase7/a0/predictions_wind_LEBB.parquet": {
+      "sha256": "f0636e0a2bd2c8f3e46cf5ec018adb07ee6b481e20d7f33abc1eabaa4b8c9928"
+    },
+    "phase7/a0/predictions_wind_LEBL.parquet": {
+      "sha256": "32b0ebd7c843bf8cab3b6d2dafef1867675b5fb63ab516204ac6fdb0567e8abc"
+    },
+    "phase7/a0/predictions_wind_LEIB.parquet": {
+      "sha256": "069284fdc4dd93ce78835f3446d0e60205b56a3a12326abf5df216ba045cae32"
+    },
+    "phase7/a0/predictions_wind_LEPA.parquet": {
+      "sha256": "5f6ecf5d819c62f1d18b7aaed22c047f63af8b709c8c9de236ece3420b9a3dec"
+    },
+    "phase7/a0/predictions_wind_LEVC.parquet": {
+      "sha256": "d5478d5226f768f465a7a59301b3e1312daf916237e49b3e1f58d7211ed9da5e"
+    },
+    "phase7/a0/predictions_wind_LEZL.parquet": {
+      "sha256": "6cddaf421091ab751887d2645c1d187dbe27bf94050d946b124f7d72cbcf55eb"
+    },
+    "phase7/m3/frame_fog.parquet": {
+      "sha256": "f24300ecf9674ad81660b91dc2ce36c357c586937668eebfcac59641d3d9d19f"
+    },
+    "phase7/m3/frame_wind.parquet": {
+      "sha256": "91c4a64eeb86df363b8ae10d084f91361565f43159413efe396c671861bd8f76"
+    },
+    "phase7/m3/pred_fog_N7.parquet": {
+      "sha256": "e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793"
+    },
+    "phase7/m3/pred_wind_V5.parquet": {
+      "sha256": "ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2"
+    },
+    "results/phase7/test/test_predictions.parquet": {
+      "sha256": "6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2"
+    }
+  },
   "data_dir": "AWR_DATA_DIR",
   "files": {
     "phase7/dev/metar/GCLP.parquet": {
@@ -60,6 +113,33 @@
       "icao": "LEMG",
       "kind": "metar_dev",
       "sha256": "80bcc927dbd3fca964c9f8c225ef3dacdb064ae31bad5614ce843f4232696572"
+    }
+  },
+  "fog_training": {
+    "phase8/dev/metar_training/LEDA.parquet": {
+      "icao": "LEDA",
+      "kind": "metar_dev",
+      "sha256": "710e232f70bde11e5d49779fc434e7fefe0db2fff5364694458760c21853b6c2"
+    },
+    "phase8/dev/metar_training/LEGR.parquet": {
+      "icao": "LEGR",
+      "kind": "metar_dev",
+      "sha256": "6ea771576ec164c295c2c9bb4b29894f6e56d38abaa49ebd387a7d9f09b3fbd7"
+    },
+    "phase8/dev/metar_training/LEJR.parquet": {
+      "icao": "LEJR",
+      "kind": "metar_dev",
+      "sha256": "559a45a6f78e77505d7afe67cec89c1cfd66a67a3e601d39c7c8318834f194aa"
+    },
+    "phase8/dev/metar_training/LEVD.parquet": {
+      "icao": "LEVD",
+      "kind": "metar_dev",
+      "sha256": "25662dcee96ebe96bb43bd524c1c701f3ce9b6e25743ca445ed11f5f7e0fc663"
+    },
+    "phase8/dev/metar_training/LEZG.parquet": {
+      "icao": "LEZG",
+      "kind": "metar_dev",
+      "sha256": "c5a20ec656c6ccf997d2e3574eff5fefebfb992acc8ba249dadf21d41015ed94"
     }
   }
 }
