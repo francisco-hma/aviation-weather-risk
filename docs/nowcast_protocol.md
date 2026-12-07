@@ -44,6 +44,12 @@ this file is not edited to hold them. Any other change is a dated amendment made
 - 48 emissions per day x 12 airports x 6 leads.
 - **A case** = (airport, t0, k). It exists if its label exists **and** the emission has at least one usable METAR in
   the 2 h before `t_cut`.
+- **Candidate keys and scored cases (E8-3).** The second condition is known at `t_cut`; the first is not. An
+  emission therefore seals every **candidate key**: each (airport, t0, k) whose emission has a usable METAR in the 2 h
+  before `t_cut` (and, at LEBL in wind, whose t_k is in the local window). The sealed keys are never changed. At the
+  opening the blind counter joins them with the labels; a candidate key without a label (fewer than 2 reports, or
+  fewer than 2 with visibility) is excluded and counted by reason, airport and lead. The same rule holds in the
+  archive.
 - **Base table:** one row per (airport, t0) with all the features and the labels of the 6 leads in columns. Features are
   common to the leads and are not copied.
 
@@ -111,6 +117,17 @@ Adaptation of plan v4 §4.5 to the half-hour scale, declared as such. Per cell (
 - **≥ 20 distinct days with event** (in fog, nights from 12 to 12 UTC) and ≥ 20 without;
 - ≥ 30 seven-day blocks;
 - ≥ 10 weeks with event and ≥ 10 without.
+
+**How the units are counted (E8-3; as `scripts/phase8_metar_counts.py` does):**
+
+- each labelled case is assigned by its t_k (the end of its window): wind to the UTC date of t_k; fog to the night
+  [12 UTC of day D, 12 UTC of D + 1) that contains t_k; week to the 7-day block, anchored at the start of the period, that contains
+  t_k (the blocks of section 12.2 in validation, test and window);
+- a unit counts if it has at least one labelled case; no further coverage is required;
+- the classes are exclusive: a unit is "with event" if any of its cases has the event, and "without event" only if
+  none has;
+- "seven-day blocks" are the blocks with at least one labelled case;
+- the counts are made on the eligible cases of each contrast (for D, the paired intersection below).
 
 If any fails: **n/r** and p = 1. In contrasts with D, reportability is computed on the **paired intersection** of
 cases with D. Counted in G0 on training and validation only; never on the test before the opening.
@@ -292,7 +309,7 @@ respect to the fit but **not** with respect to the choice. It affects the D_B ma
 | (e) | Simple mean of (b), (c) and (d), no weights | Mac |
 
 Kaggle: 2 hazards x 4 configurations x 3 seeds = 24 trainings, plus the final refit, in a private dataset with data
-≤ 2024 (authorised at G1). **The test is never uploaded.**
+≤ 2024 (authorised at G1). **No test label, METAR or prediction is ever uploaded** (satellite feature extraction in Kaggle: section 17).
 
 ### 8.2 Masking in training
 
@@ -368,6 +385,11 @@ expected in crosswind.
   without L2; the C and P tables and the D_B and D_A0 mappings of the **cut 2025-01-01**; the hashes of
   `metar_text.py`, `asof.py`, `features.py` and `satellite.py`; `LAT_METAR`, `LAT_SAT` and the emission calendar; the
   hash of the dependency file with the library versions.
+- **Every model that feeds a contrast is frozen the same way (E8-3):** N\*V1500 (S3), wind N\*3h (S5) and the
+  sensitivity 2020-10 → 2024, each with its weights, feature list, configuration and SHA-256, and the V1500 C and P
+  tables; the whole fit inventory (section 8.4) is pinned in `frozen_choices.json`. The opening guard checks every pin
+  of the inventory before it reserves the opening or reads custody, and the opening rehearsal at G3 runs every model
+  of the inventory. A contrast whose model is not pinned is not run after the opening; it enters with p = 1.
 - `results/phase8/frozen_choices.json` gathers the above plus the contrast inventory (section 13), the seeds, the
   input manifests, the satellite branch (section 17) and the SHA-256 of this protocol.
 - **Reproduction:** the live pipeline, run on 3 rebuilt validation days, equals the historical one (≤ 1e-9 on the same
@@ -416,6 +438,10 @@ expected in crosswind.
   6.2: wind without LEMD and LEMG; fog without LEMD and LEMG in the test).
 - Only if it existed at no airport would H3 and H4 move to D_A0, labelled "earlier headline (A0)", and no text would
   say "beats the daily model".
+- **The rival is fixed at G0 (E8-3):** the G0 annex states, per hazard, the rival of H3 / H4 (D_B; D_A0 only under the
+  rule above) and its **structural** coverage per airport and period (archive, test, window), with the T4 fact. That is
+  the only point where the rival can change. If, at an opening, the frozen rival has no eligible paired cases in a
+  cell or contrast, that cell or contrast is "n/r" with p = 1; the rival is never switched after G0.
 
 ### 13.3 Per-airport seals, Holm at 5 % per family
 
@@ -473,7 +499,7 @@ contribution of each airport to the Brier is always published.
   at G3**, the same script end to end, with its time and memory.
 - **Launched by the coordinator with the author's authorisation:** `scripts/phase8_open_test.py --final`. It writes
   `results/phase8/test_opened.json` before reading the custody.
-- **The evaluator builds the test features** with the per-emission reader over the custody, and runs N\* on the Mac:
+- **The evaluator builds the test features** with the per-emission reader over the custody, and runs N\* and every other frozen model of the inventory (section 11) on the Mac:
   the test is not uploaded to Kaggle.
 - **Blind counter first:** it reads labels and keys, never probabilities.
 - **Outputs:** `results/phase8/test/{contrasts,cells,served}.csv` and `summary.json`.
@@ -503,7 +529,7 @@ contribution of each airport to the Brier is always published.
   `awr/receipts.py` and `awr-receipts` are not touched.
 - **Per emission:**
   1. The **immutable manifest** `manifest/YYYYMMDD/HHMM.json` and its `inputs/YYYYMMDD/HHMM.json` are written. The
-     manifest holds the keys of every case; the probabilities of N\*, N\* without L2, C, P, D_B and D_A0, and that of
+     manifest holds every candidate key of the emission (section 2.1); the probabilities of N\*, N\* without L2, C, P, D_B and D_A0, and that of
      the TAF; the hashes of the artefact, the code, the inputs and the daily manifest used; `t_cut`, the causal
      certificate and the generation time; the **SHA-256 of the previous manifest** (a chain that includes the missed
      entries). `inputs` holds the raw AWC response, the satellite features and the hash of the TAF used.
@@ -516,12 +542,14 @@ contribution of each airport to the Brier is always published.
   4. **K7 time of the emission:** the `genTime` of the first valid stamp. Lead k is confirmatory if
      `genTime` ≤ t0 + (k - 1) h. Wrong digest, incomplete response, late stamp and late backup TSA are tested.
 - **Daily sealing at 00:30 UTC:** an **index** `index/YYYYMMDD.json` with path and SHA-256 of every manifest, input,
-  stamp and missed entry of the previous day; the index is stamped by both TSAs and committed in **one commit** with
+  stamp and missed entry **written since the previous index** (by write time, not by emission date; E8-3). A stamp
+  that arrives after an index (for example a retry at 00:40 for the 23:50 emission, which still makes lead +2
+  confirmatory) goes into the next index; its K7 value comes from its own `genTime`, never from the index. The index is stamped by both TSAs and committed in **one commit** with
   everything it lists; it is pushed, and the GitHub activity entry of that push is stored (own logic equivalent to
   `fetch_activity_entry`). It is the **remote custody of the day**, not the K7 receipt of the cases.
 - **Keys apart, without probabilities,** for the blind counter: `keys/nowcast_{wind,fog}.parquet`.
-- **At the opening:** every stamp is verified; **every member of the batch** is verified against the blob of the day's
-  commit; the manifest chain is walked end to end; **reproduction audit:** the evaluator re-runs the artefact on 5 % of
+- **At the opening:** every stamp is verified; **every member of the batch** is verified against the blob of the commit of the index
+  that lists it; a file listed in no index is not sealed evidence; the manifest chain is walked end to end; **reproduction audit:** the evaluator re-runs the artefact on 5 % of
   the emissions (chosen with seed 20261201) from their `inputs`; a difference > 1e-6 makes that emission
   "reconstructed". **A reconstructed emission is not sealed evidence (E8-3):** its cases leave the confirmatory
   contrasts and do not count towards a usable block; they are reported descriptively, with their number.
@@ -532,7 +560,8 @@ contribution of each airport to the Brier is always published.
    hashes only.
 2. **7-day rehearsal** (T12b) with a provisional artefact and **everything real**: two TSAs, chain, daily index, push to
    an `ensayo/` branch of the own repository, reconciliation, RSS, swap and disk **with the other jobs running**,
-   AWC ↔ IEM parity and latencies. It counts for nothing.
+   AWC ↔ IEM parity and latencies, and a stamp that arrives after the daily index and still makes a lead
+   confirmatory (E8-3). It counts for nothing.
 3. **Freeze** (G3).
 4. **TAF protocol sealed** (P8 = yes at G1): `docs/taf_nowcast_protocol.md`.
 5. **Day 0** = the first emission after 1-4.
@@ -558,6 +587,12 @@ contribution of each airport to the Brier is always published.
   hourly capture of E-7 is not touched.
 - **TAF of the case:** the one in force for the airport in the last capture with retrieval time ≤ `t_cut`. Without
   TAF, or NIL or CNL, the case has no TAF and is counted. AMD, COR and absences are tested.
+- **Which capture that is (E8-3).** The emission runs from `t_cut`, so its own capture always completes after its
+  `t_cut` and is never used by that emission: it is stored in `inputs` with its retrieval time (end of the response)
+  and serves the **next** emission. The case therefore uses the capture of the previous emission, if its retrieval time
+  is ≤ `t_cut` and at most 35 min before it; otherwise the case has no TAF (counted). The manifest seals the hash of the
+  chosen response and its retrieval time. Limitation written: the TAF used can be up to about 30 min older than
+  `t_cut`, and an AMD issued in that interval is not seen; this works against the TAF.
 - **Conversion:** that of E-7 (base, FM and BECMG = 1; PROB30 = 0.3; PROB40 = 0.4; TEMPO = 0.5), applied to the 1 h
   window; a group counts if it is in force ≥ 30 min of the window.
 - The TAF-derived probability and the hash of the text are sealed in the manifest.
@@ -592,7 +627,7 @@ contribution of each airport to the Brier is always published.
 |---|---|
 | **L2 on the Mac** (default, E8-1) | projection ≤ 72 h of wall clock with 2 streams, and live p95 ≤ 90 s per emission |
 | **Mixed** (E8-1) | the Mac projection exceeds 72 h: Kaggle extracts 2020-10-15 → 2024-12-31 and the Mac extracts 2025 onwards (custody; it never goes through Kaggle). Requires a new OK of the author, who enters the key in Kaggle himself. **It fits (E8-3)** if each part meets the existing thresholds: the Kaggle part ≤ 27 h with 3 Kaggle places, the Mac part (2025 onwards) ≤ 72 h with 2 streams, and live p95 ≤ 90 s per emission |
-| **Rows of plan 9.3** | if not even the mixed branch fits: L2 in Kaggle only if ≤ 27 h with 3 Kaggle places; otherwise **without satellite**: S2 does not exist and the phase continues with METAR + daily. **[Pending the author's answer before sealing (E8-3, gap 11): whether this Kaggle row may extract 2025 onwards in Kaggle.]** |
+| **All in Kaggle** (rows of plan 9.3) | if not even the mixed branch fits: L2 extraction in Kaggle, **2025 onwards included**, only if ≤ 27 h with 3 Kaggle places (decided by the author before sealing, E8-3). Only public EUMETSAT L2 products are processed there: no labels, no METAR and no prediction of 2025 onwards goes to Kaggle; the features of 2025 onwards are written to a separate file that goes to custody without being inspected. Otherwise **without satellite**: S2 does not exist and the phase continues with METAR + daily |
 
 The branch is recorded in the G0 annex and in `frozen_choices.json` before any fit.
 
@@ -637,3 +672,8 @@ lead it claims; a phase-7 file touched; private paths or credentials.
 - Scope additions (radar, the 10.8-3.9 µm channel, FCI, TREND, LVP, limited-area models) only by dated amendment
   before G0.
 - The values fixed at G0 (see the header) are written in the dated G0 annex.
+- **Confirmatory rules are frozen before the data they judge can be seen (E8-3):** those of the closed test at G3,
+  before G4; those of the window before day 0. After that, a substantive change (eligibility, labels, references,
+  contrasts, families, readings) applies only to emissions issued after its dated amendment, as a new evidence line
+  with its own period and opening. A re-analysis of emissions already issued or of the opened test under a changed
+  rule is descriptive and labelled so, never confirmatory.
