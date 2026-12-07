@@ -16,6 +16,7 @@ from pathlib import Path
 
 PART, START, END = __PART__, "__START__", "__END__"  # noqa: F821
 COORDS = __COORDS__  # noqa: F821
+PARITY = __PARITY__  # noqa: F821  None, or {slot: product ids}: only those slots, for the parity with the Mac
 CODE = "__CODE__"
 SESSION_S = 11 * 3600
 MARGIN_S = 1800  # past the session limit the parent no longer trusts the worker to end by itself
@@ -45,7 +46,14 @@ from awr.nowcast.sat_store import Store
 
 def session():
     credentials = (os.environ.pop("EUMDAC_KEY"), os.environ.pop("EUMDAC_SECRET"))
-    working, start, end, coords = Path(CONFIG["working"]), parse(CONFIG["start"]), parse(CONFIG["end"]), CONFIG["coords"]
+    working, coords = Path(CONFIG["working"]), CONFIG["coords"]
+    if CONFIG["parity"]:  # a few slots and no checkpoint
+        Path(CONFIG["restored"]).touch()
+        scratch = Path("/tmp/awr_parity_work")
+        scratch.mkdir(parents=True, exist_ok=True)
+        work, _ = sx.store_workers(lambda: Store(20, credentials=credentials), coords, Path("/tmp/awr_pixels"), scratch)
+        return sx.extract_slots(working, CONFIG["parity"], coords, work)
+    start, end = parse(CONFIG["start"]), parse(CONFIG["end"])
 
     # Resume: one checkpoint (own output or a dataset made of it), only what its manifest declares, checked first.
     checkpoints = sorted(Path(CONFIG["input"]).rglob("sat_extract/manifest/dev"))
@@ -97,7 +105,7 @@ def work() -> int:
                "EUMDAC_SECRET": secrets.get_secret("EUMDAC_SECRET")}
         config = {"code": CODE_DIR, "working": str(WORKING), "input": str(INPUT), "start": START, "end": END,
                   "coords": COORDS, "shard": SHARD, "session_s": SESSION_S,
-                  "restored": str(RESTORED)}
+                  "restored": str(RESTORED), "parity": PARITY}
         sys.stdout.flush()
         worker = subprocess.Popen([sys.executable, "-u", "-c", WORKER, json.dumps(config)], env=env)
     except Exception as e:  # noqa: BLE001 - no traceback: it could quote the key

@@ -49,3 +49,13 @@ sintaxis de las órdenes con la ayuda del CLI 2.2.4.
     kaggle kernels output franciscoheras/awr-sat-extract-1 -p <carpeta vacía>   # y 2, 3
     ~/.venvs/awr/bin/python scripts/phase8_sat_extract.py --import <carpeta>/phase8   # una vez por carpeta
 Solo entra lo que declara el manifiesto, comprobado por SHA-256.
+
+## Paridad Kaggle ↔ Mac (protocolo §17)
+Un kernel aparte, `awr-sat-parity`, recorta solo los 24 slots fijos del piloto (2023-2024) con el mismo código y las
+mismas dependencias que la extracción. Necesita los mismos secretos que los otros (paso 3).
+
+    ~/.venvs/awr/bin/python kaggle/sat_extract/build.py --parity
+    kaggle kernels push -p kaggle/sat_extract/build/parity
+    kaggle kernels output franciscoheras/awr-sat-parity -p <carpeta vacía>        # el log debe acabar en FINISHED
+    ~/.venvs/awr/bin/python scripts/phase8_sat_parity.py --extract <carpeta vacía del Mac>
+    ~/.venvs/awr/bin/python scripts/phase8_sat_parity.py --mac <carpeta del Mac> --kaggle <carpeta de Kaggle>
