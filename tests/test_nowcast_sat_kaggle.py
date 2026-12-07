@@ -207,23 +207,53 @@ def test_a_child_ended_by_the_hang_exit_still_leaves_a_clean_resumable_output(tm
     assert len(sx.read_parts(working, "dev")) == 2  # what the previous session saved is still the output
 
 
-def test_a_worker_that_never_ends_is_killed_at_the_deadline_and_reported(tmp_path, monkeypatch, capfd):
-    script, working = kernel_script(tmp_path), tmp_path / "working"
+def short_deadline(script):
     assert "SESSION_S = 11 * 3600\n" in script and "MARGIN_S = 1800 " in script
-    script = script.replace("SESSION_S = 11 * 3600\n", "SESSION_S = 4\n").replace("MARGIN_S = 1800 ", "MARGIN_S = 4 ")
-    pid = tmp_path / "pid"
-    working.mkdir()  # Kaggle's exists; here no worker gets far enough to make it
-    # Stuck before any timer of the session exists, deaf to SIGTERM.
-    run_kernel(script, monkeypatch, tmp_path, f"""
-    import signal, time
+    return script.replace("SESSION_S = 11 * 3600\n", "SESSION_S = 4\n").replace("MARGIN_S = 1800 ", "MARGIN_S = 4 ")
+
+
+STICKS = """
+import signal, time
+
+def stick(*a, **k):
     signal.signal(signal.SIGTERM, signal.SIG_IGN)
-    open({str(pid)!r}, "w").write(str(os.getpid()))
+    open(PID, "w").write(str(os.getpid()))
     time.sleep(120)
-    """)
+"""
+
+
+def test_a_worker_that_never_ends_is_killed_at_the_deadline_and_reported(tmp_path, monkeypatch, capfd):
+    script, working = short_deadline(kernel_script(tmp_path)), tmp_path / "working"
+    checkpoint(tmp_path / "input" / "old")
+    pid = tmp_path / "pid"
+    # The session ignores its stop event and SIGTERM: only the parent can end it.
+    run_kernel(script, monkeypatch, tmp_path, f"PID = {str(pid)!r}\n" + STICKS + "sx.run = stick\n")
     with pytest.raises(ProcessLookupError):  # killed and reaped
         os.kill(int(pid.read_text()), 0)
     assert (working / "status_part1.txt").read_text() == "124\n"
-    assert "run again (resumes)" in capfd.readouterr().out
+    out = capfd.readouterr().out
+    assert "run again (resumes)" in out and "do not resume" not in out
+
+
+@pytest.mark.parametrize(("cut", "copied"), [
+    ("sx.import_checkpoint = stick", 0),  # before the first write
+    ("sx._append_lines = stick", 1),  # the part is there, its index and manifest are not
+    ("def fails(*a):\n    raise OSError('disk')\nsx._append_lines = fails", 1),
+])
+def test_an_output_cut_before_the_checkpoint_was_restored_is_not_to_be_resumed(tmp_path, monkeypatch, capfd, cut,
+                                                                              copied):
+    script, working = short_deadline(kernel_script(tmp_path)), tmp_path / "working"
+    checkpoint(tmp_path / "input" / "old")
+    working.mkdir()  # Kaggle's exists
+    (tmp_path / "code").mkdir()
+    (tmp_path / "code" / "restored").write_text("")  # a marker of an earlier run does not count
+    run_kernel(script, monkeypatch, tmp_path, f"PID = {str(tmp_path / 'pid')!r}\n" + STICKS + cut + "\n")
+    out = sx.output_root(working, "dev")
+    assert len(list(out.glob("*/part-*.npz"))) == copied
+    assert not list((working / "phase8" / "sat_extract").rglob("*.jsonl"))
+    assert (working / "status_part1.txt").read_text() == "125\n"
+    log = capfd.readouterr().out
+    assert "do not resume from this output" in log and "last valid checkpoint" in log and "run again" not in log
 
 
 def test_a_failing_cleanup_still_writes_the_status(tmp_path, monkeypatch, capfd):

@@ -19,6 +19,11 @@ Cada sesión nueva necesita como entrada la salida de la anterior, y solo esa: e
 el propio kernel, y *Save & Run All*. Por línea de órdenes: `build.py --resume` y `kaggle kernels push` otra vez.
 Comprueba en el log que aparece `resuming from`; si no aparece, para la ejecución (empezaría de cero).
 
+Si el log acaba en `CHECKPOINT NOT RESTORED` (estado 125), **no uses la salida de esa ejecución**: puede estar vacía o
+a medias. Tampoco `build.py --resume`, que toma la última salida. En el editor vuelve a poner como entrada el último
+checkpoint válido (la versión anterior de la salida, la que acabó en `run again`) y *Save & Run All*. Si era la primera
+sesión no hay ninguno: arregla el fallo y lánzala sin entrada.
+
 ## Recoger
     kaggle kernels output franciscoheras/awr-sat-extract-1 -p <carpeta vacía>   # y 2, 3
     ~/.venvs/awr/bin/python scripts/phase8_sat_extract.py --import <carpeta>/phase8   # una vez por carpeta
