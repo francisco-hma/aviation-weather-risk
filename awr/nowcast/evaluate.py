@@ -2,8 +2,10 @@
 
 Protocol sections 3.2, 12.2, 13 and 14.  Pure functions over case frames; nothing here reads data.
 
-Where a function takes ``cases``, it is a frame or ``load(hazard) -> frame``: only one hazard (about five million
-rows in the test) is held at a time.
+Where a function takes ``cases``, it is a frame or ``load(hazard) -> frame or frames``: counts and Brier terms are
+accumulated batch by batch (the opening gives one airport at a time), per unit and per bootstrap block.
+
+The blind counter also takes the exclusion ``reason`` of each candidate key ("" for a case).
 
 A case frame has one row per case: ``hazard, icao, event, t0, lead, valid, state, night`` with ``event`` in
 ``wind, wind3h, v800, v1500``.  The blind counter gets ``o`` and boolean ``has_<series>`` columns and refuses any
@@ -39,7 +41,9 @@ EXPOSURE_SENTENCE = (
     "modelo de nowcasting se ajustó ni se eligió con ellas; la confirmación ciega es la ventana prospectiva"
 )
 NOT_SERVED_LABEL = "the nowcast does not beat persistence here"
-BLIND_COLUMNS = ("hazard", "icao", "event", "t0", "lead", "valid", "state", "night", "o",
+ABSENT = "absent"
+ABSENT_LABEL = "fog at LEZL is descriptive and absent live: nothing is served"
+BLIND_COLUMNS = ("hazard", "icao", "event", "t0", "lead", "valid", "state", "night", "o", "reason",
                  *(f"has_{name}" for name in SERIES))
 NA, NR = "no aplica", "n/r"
 
@@ -159,26 +163,38 @@ def eligible(frame: pd.DataFrame, contrast: dict) -> np.ndarray:
     return mask
 
 
-def sample_counts(cases: pd.DataFrame, hazard: str, anchor) -> dict:
-    """Protocol 3.2 on labelled cases, by t_k.  Units are airport x day (fog: night 12-12 UTC) and airport x
-    week, summed over airports; the seven-day blocks are common calendar blocks."""
-    if not len(cases):
-        return {"n_cases": 0, "units_with": 0, "units_without": 0, "blocks": 0, "weeks_with": 0,
-                "weeks_without": 0, "reportable": False}
+def versions(t0: pd.Series) -> np.ndarray:
+    """IFS cycle of each case, split as S8 splits it."""
+    return np.where(np.asarray(t0 >= pd.Timestamp(IFS_50R1, tz="UTC")), "from_50r1", "before_50r1")
+
+
+def _units(cases: pd.DataFrame, hazard: str, anchor) -> tuple[pd.Series, pd.Series]:
+    """Largest label of each airport x day (fog: night 12-12 UTC) and airport x week, by t_k."""
     valid = pd.DatetimeIndex(cases["valid"])
-    day = (valid - pd.Timedelta(hours=12 if hazard == "fog" else 0)).normalize()
-    week = sg.block_ids(valid, anchor, sg.BLOCK_DAYS)
-    data = pd.DataFrame({"icao": cases["icao"].to_numpy(), "day": day, "week": week,
-                         "o": cases["o"].to_numpy(float)})
-    days = data.groupby(["icao", "day"])["o"].max()
-    weeks = data.groupby(["icao", "week"])["o"].max()
-    out = {"n_cases": int(len(data)), "units_with": int((days == 1).sum()), "units_without": int((days == 0).sum()),
-           "blocks": int(data["week"].nunique()), "weeks_with": int((weeks == 1).sum()),
-           "weeks_without": int((weeks == 0).sum())}
+    data = pd.DataFrame({
+        "icao": np.asarray(cases["icao"], dtype=object),
+        "day": (valid - pd.Timedelta(hours=12 if hazard == "fog" else 0)).normalize(),
+        "week": sg.block_ids(valid, anchor, sg.BLOCK_DAYS), "o": cases["o"].to_numpy(float),
+    })
+    return data.groupby(["icao", "day"])["o"].max(), data.groupby(["icao", "week"])["o"].max()
+
+
+def _summary(n_cases: int, days: pd.Series, weeks: pd.Series) -> dict:
+    out = {"n_cases": int(n_cases), "units_with": int((days == 1).sum()), "units_without": int((days == 0).sum()),
+           "blocks": int(weeks.index.get_level_values("week").nunique()) if len(weeks) else 0,
+           "weeks_with": int((weeks == 1).sum()), "weeks_without": int((weeks == 0).sum())}
     out["reportable"] = bool(out["units_with"] >= MIN_UNITS and out["units_without"] >= MIN_UNITS
                              and out["blocks"] >= MIN_BLOCKS and out["weeks_with"] >= MIN_WEEKS
                              and out["weeks_without"] >= MIN_WEEKS)
     return out
+
+
+def sample_counts(cases: pd.DataFrame, hazard: str, anchor) -> dict:
+    """Protocol 3.2 on labelled cases, by t_k.  Units are airport x day (fog: night 12-12 UTC) and airport x
+    week, summed over airports; the seven-day blocks are common calendar blocks."""
+    if not len(cases):
+        return _summary(0, pd.Series(dtype=float), pd.Series(dtype=float))
+    return _summary(len(cases), *_units(cases, hazard, anchor))
 
 
 def by_hazard(cases):
@@ -188,38 +204,192 @@ def by_hazard(cases):
     return lambda hazard: cases.loc[cases["hazard"] == hazard].reset_index(drop=True)
 
 
-def blind_count(frame: pd.DataFrame, inventory: list[dict], anchor) -> pd.DataFrame:
-    """The blind counter (protocol 14.3): labels, keys and which series exist; never a probability."""
-    extra = sorted(set(frame.columns) - set(BLIND_COLUMNS))
-    if extra:
-        raise ValueError(f"the blind counter takes labels and keys only, not {extra}")
-    rows = []
-    for c in inventory:
-        mask = eligible(frame, c) & frame[f"has_{c['model']}"].to_numpy(bool) & frame[
-            f"has_{c['comparator']}"].to_numpy(bool)
-        cases = frame.loc[mask]
-        row = {"contrast_id": c["id"], "hazard": c["hazard"], **sample_counts(cases, c["hazard"], anchor)}
-        row["units"] = ""
-        if c["sample"] == "airport_mean":
-            units = [icao for icao, group in cases.groupby("icao", sort=True, observed=True)
-                     if sample_counts(group, c["hazard"], anchor)["reportable"]]
-            row["units"], row["reportable"] = ",".join(units), bool(units)
-        rows.append(row)
-    return pd.DataFrame(rows)
+def batches(cases, hazard: str):
+    """The cases of one hazard as one frame or as the frames of a loader."""
+    part = by_hazard(cases)(hazard)
+    yield from ([part] if isinstance(part, pd.DataFrame) else part)
 
 
-def _contrast(boot: sg.BlockBootstrap, frame: pd.DataFrame, c: dict, count: pd.Series) -> sg.ContrastResult:
-    model, comparator = frame[f"p_{c['model']}"].to_numpy(float), frame[f"p_{c['comparator']}"].to_numpy(float)
-    mask = eligible(frame, c) & np.isfinite(model) & np.isfinite(comparator)
-    if int(mask.sum()) != int(count["n_cases"]):
+class BlindCounter:
+    """The blind counter (protocol 14.3): labels, keys, exclusion reasons and which series exist; never a
+    probability.  Fed batch by batch."""
+
+    def __init__(self, inventory: list[dict], anchor):
+        self.inventory, self.anchor = inventory, anchor
+        self.n = {c["id"]: 0 for c in inventory}
+        self.days: dict[str, list] = {c["id"]: [] for c in inventory}
+        self.weeks: dict[str, list] = {c["id"]: [] for c in inventory}
+        self.paired: list[pd.DataFrame] = []
+        self.excluded: list[pd.DataFrame] = []
+
+    def add(self, batch: pd.DataFrame) -> None:
+        extra = sorted(set(batch.columns) - set(BLIND_COLUMNS))
+        if extra:
+            raise ValueError(f"the blind counter takes labels and keys only, not {extra}")
+        if "reason" in batch:
+            out = batch["reason"].astype(str) != ""
+            if out.any():
+                keys = ["hazard", "event", "icao", "lead", "reason"]
+                self.excluded.append(batch.loc[out, keys].astype({k: str for k in keys if k != "lead"})
+                                     .value_counts().rename("n").reset_index())
+            batch = batch.loc[~out]
+        if not len(batch):
+            return
+        present = set(batch["hazard"].astype(str))
+        version = versions(batch["t0"])
+        for c in self.inventory:
+            if c["hazard"] not in present:
+                continue
+            population = eligible(batch, c)
+            if not population.any():
+                continue
+            model = batch[f"has_{c['model']}"].to_numpy(bool)
+            comparator = batch[f"has_{c['comparator']}"].to_numpy(bool)
+            mask = population & model & comparator
+            self.paired.append(pd.DataFrame({
+                "contrast_id": c["id"], "hazard": c["hazard"], "lead": batch["lead"].to_numpy()[population],
+                "version": version[population], "n_cases": 1, "n_model": model[population].astype(int),
+                "n_comparator": comparator[population].astype(int), "n_paired": mask[population].astype(int),
+            }).groupby(["contrast_id", "hazard", "lead", "version"], as_index=False).sum())
+            if mask.any():
+                days, weeks = _units(batch.loc[mask], c["hazard"], self.anchor)
+                self.n[c["id"]] += int(mask.sum())
+                self.days[c["id"]].append(days)
+                self.weeks[c["id"]].append(weeks)
+
+    def _merged(self, parts: list) -> pd.Series:
+        if not parts:
+            return pd.Series(dtype=float)
+        return pd.concat(parts).groupby(level=[0, 1]).max()
+
+    def cells(self) -> pd.DataFrame:
+        rows = []
+        for c in self.inventory:
+            days, weeks = self._merged(self.days[c["id"]]), self._merged(self.weeks[c["id"]])
+            row = {"contrast_id": c["id"], "hazard": c["hazard"], **_summary(self.n[c["id"]], days, weeks),
+                   "units": ""}
+            if c["sample"] == "airport_mean":
+                units = [] if not len(days) else [
+                    icao for icao in sorted(set(days.index.get_level_values("icao")))
+                    if _summary(0, days.loc[[icao]], weeks.loc[[icao]])["reportable"]]
+                row["units"], row["reportable"] = ",".join(units), bool(units)
+            rows.append(row)
+        return pd.DataFrame(rows)
+
+    def coverage(self) -> pd.DataFrame:
+        """Paired coverage by contrast, lead and version (protocol 13.1)."""
+        keys = ["contrast_id", "hazard", "lead", "version"]
+        columns = [*keys, "n_cases", "n_model", "n_comparator", "n_paired"]
+        if not self.paired:
+            return pd.DataFrame(columns=columns)
+        return pd.concat(self.paired, ignore_index=True).groupby(keys, as_index=False).sum()[columns]
+
+    def exclusions(self) -> pd.DataFrame:
+        """Candidate keys that are not cases, by reason, airport and lead (protocol 2.1)."""
+        keys = ["hazard", "event", "icao", "lead", "reason"]
+        if not self.excluded:
+            return pd.DataFrame(columns=[*keys, "n"])
+        return pd.concat(self.excluded, ignore_index=True).groupby(keys, as_index=False)["n"].sum()
+
+
+def blind_count(cases, inventory: list[dict], anchor) -> pd.DataFrame:
+    counter = BlindCounter(inventory, anchor)
+    for hazard in HAZARDS:
+        for batch in batches(cases, hazard):
+            counter.add(batch)
+    return counter.cells()
+
+
+class Scorer:
+    """Per-block sums of the Brier terms of every contrast, so that no more than one batch of cases is held."""
+
+    DAYS = (sg.BLOCK_DAYS, sg.BLOCK_DAYS_SENSITIVITY)
+
+    def __init__(self, inventory: list[dict], anchor):
+        self.inventory, self.anchor = inventory, pd.Timestamp(anchor)
+        self.population = {(h, d): set() for h in HAZARDS for d in self.DAYS}
+        self.sums: dict[tuple, list] = {(c["id"], d): [] for c in inventory for d in self.DAYS}
+
+    def add(self, batch: pd.DataFrame) -> None:
+        if not len(batch):
+            return
+        hazards = np.asarray(batch["hazard"], dtype=object)
+        blocks = {d: sg.block_ids(batch["t0"], self.anchor, d) for d in self.DAYS}
+        present = set(hazards)
+        for hazard in present:
+            for d in self.DAYS:
+                self.population[hazard, d].update(np.unique(blocks[d][hazards == hazard]).tolist())
+        o = batch["o"].to_numpy(float)
+        icao = np.asarray(batch["icao"], dtype=object)
+        for c in self.inventory:
+            if c["hazard"] not in present:
+                continue
+            model = batch[f"p_{c['model']}"].to_numpy(float)
+            comparator = batch[f"p_{c['comparator']}"].to_numpy(float)
+            mask = eligible(batch, c) & np.isfinite(model) & np.isfinite(comparator)
+            if not mask.any():
+                continue
+            m, r = (model[mask] - o[mask]) ** 2, (comparator[mask] - o[mask]) ** 2
+            for d in self.DAYS:  # the difference is summed per case: two identical arms give exactly 0
+                self.sums[c["id"], d].append(pd.DataFrame(
+                    {"icao": icao[mask], "block": blocks[d][mask], "n": 1.0, "d": m - r, "m": m, "r": r}
+                ).groupby(["icao", "block"]).sum())
+
+    def merged(self, cid: str, days: int) -> pd.DataFrame | None:
+        parts = self.sums[cid, days]
+        return pd.concat(parts).groupby(level=[0, 1]).sum() if parts else None
+
+    def boot(self, hazard: str, days: int, n_boot: int) -> sg.BlockBootstrap | None:
+        """The bootstrap over the blocks of every case of the hazard: one pseudo case per block, so the blocks and
+        the weights are those of ``awr.significance`` over the cases themselves."""
+        blocks = np.array(sorted(self.population[hazard, days]), dtype=np.int64)
+        if not len(blocks):
+            return None
+        return sg.BlockBootstrap(self.anchor + pd.to_timedelta(blocks * days, unit="D"), self.anchor, days, n_boot,
+                                 sg.SEED)
+
+
+def score_cases(cases, inventory: list[dict], anchor, *others) -> Scorer:
+    """One pass over the labelled cases; ``others`` are fed the same batches."""
+    scorer = Scorer(inventory, anchor)
+    for hazard in HAZARDS:
+        for batch in batches(cases, hazard):
+            scorer.add(batch)
+            for other in others:
+                other.add(batch)
+    return scorer
+
+
+def _per_block(boot: sg.BlockBootstrap, sums: pd.DataFrame, column: str) -> np.ndarray:
+    out = np.zeros(boot.nb)
+    np.add.at(out, np.searchsorted(boot.uniq, sums.index.get_level_values("block")), sums[column].to_numpy(float))
+    return out
+
+
+def _contrast(boot: sg.BlockBootstrap, sums: pd.DataFrame | None, c: dict, count: pd.Series) -> sg.ContrastResult:
+    """``brier_diff`` and ``mean_bss`` of ``awr.significance``, from the per-block sums."""
+    n = 0 if sums is None else int(sums["n"].sum())
+    if n != int(count["n_cases"]):
         raise ValueError(f"{c['id']}: the cases differ from those of the blind counter")
+    days = boot.block_days
     if not count["reportable"]:
-        return sg.undefined(NR, boot.block_days)
-    o = frame["o"].to_numpy(float)
-    if c["statistic"] == "mean_bss":
-        units = {a: mask & (frame["icao"] == a).to_numpy() for a in count["units"].split(",")}
-        return boot.mean_bss(units, o, model, comparator)
-    return boot.brier_diff(model, comparator, o, mask)
+        return sg.undefined(NR, days)
+    if c["statistic"] != "mean_bss":
+        sd, sn = _per_block(boot, sums, "d"), _per_block(boot, sums, "n")
+        draws = boot._ratio(boot.resample(sd), boot.resample(sn))
+        return sg.summarize(draws, float(sd.sum() / sn.sum()), days, n_cases=n)
+    units = count["units"].split(",")
+    draws, point, used = np.zeros(boot.n_boot), [], 0
+    for unit in units:
+        mine = sums.loc[[unit]]
+        sn, sm, sr = (_per_block(boot, mine, column) for column in ("n", "m", "r"))
+        n_rs = boot.resample(sn)
+        m_rs, r_rs = boot._ratio(boot.resample(sm), n_rs), boot._ratio(boot.resample(sr), n_rs)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            draws += np.where((n_rs > 0) & (r_rs > 0), 1.0 - m_rs / r_rs, np.nan)
+        point.append(1.0 - sm.sum() / sr.sum() if sr.sum() > 0 else np.nan)
+        used += int(sn.sum())
+    return sg.summarize(draws / len(units), float(np.mean(point)), days, n_cases=used, units=units)
 
 
 def _reading(result: sg.ContrastResult, rejected: bool, sign: str) -> str:
@@ -233,22 +403,20 @@ def _reading(result: sg.ContrastResult, rejected: bool, sign: str) -> str:
 def evaluate(cases, counts: pd.DataFrame, inventory: list[dict], na: dict[str, str], anchor,
              n_boot: int = sg.N_BOOT) -> pd.DataFrame:
     """Every contrast with 7-day blocks (the reading) and 14-day blocks (the sensitivity note), corrected by
-    family with fixed sizes."""
+    family with fixed sizes.  ``cases`` may be a :class:`Scorer` already fed."""
     counts = counts.set_index("contrast_id")
-    load = by_hazard(cases)
-    all_results: dict[int, dict] = {sg.BLOCK_DAYS: {}, sg.BLOCK_DAYS_SENSITIVITY: {}}
-    for hazard in HAZARDS:
-        part = load(hazard)
-        for days, results in all_results.items():
-            boot = sg.BlockBootstrap(part["t0"], anchor, days, n_boot, sg.SEED) if len(part) else None
-            for c in (c for c in inventory if c["hazard"] == hazard):
-                if c["id"] in na:
-                    results[c["id"]] = sg.undefined(f"{NA}: {na[c['id']]}", days)
-                elif boot is None:
-                    results[c["id"]] = sg.undefined(NR, days)
-                else:
-                    results[c["id"]] = _contrast(boot, part, c, counts.loc[c["id"]])
-        del part
+    scorer = cases if isinstance(cases, Scorer) else score_cases(cases, inventory, anchor)
+    all_results: dict[int, dict] = {days: {} for days in Scorer.DAYS}
+    for days, results in all_results.items():
+        boots = {hazard: scorer.boot(hazard, days, n_boot) for hazard in HAZARDS}
+        for c in inventory:
+            if c["id"] in na:
+                results[c["id"]] = sg.undefined(f"{NA}: {na[c['id']]}", days)
+            elif boots[c["hazard"]] is None:
+                results[c["id"]] = sg.undefined(NR, days)
+            else:
+                results[c["id"]] = _contrast(boots[c["hazard"]], scorer.merged(c["id"], days), c,
+                                             counts.loc[c["id"]])
     by_days: dict[int, tuple] = {}
     for days, results in all_results.items():
         corrected = {}
@@ -262,6 +430,9 @@ def evaluate(cases, counts: pd.DataFrame, inventory: list[dict], na: dict[str, s
 
     rows = []
     for c in inventory:
+        sums = scorer.merged(c["id"], sg.BLOCK_DAYS)
+        brier = (np.nan, np.nan) if sums is None else (sums["m"].sum() / sums["n"].sum(),
+                                                       sums["r"].sum() / sums["n"].sum())
         sign = "positive" if c["statistic"] == "mean_bss" else "negative"
         verdicts, row = {}, {}
         for days, (results, corrected) in by_days.items():
@@ -273,7 +444,8 @@ def evaluate(cases, counts: pd.DataFrame, inventory: list[dict], na: dict[str, s
                        "comparator": c["comparator"], "statistic": c["statistic"], "sign": sign,
                        "estimate": result.estimate, "p": result.p, "p_adj": adjusted, "rejected": rejected,
                        "ci_lo": result.ci_lo, "ci_hi": result.ci_hi, "ci_label": "nominal, sin corregir",
-                       "n_cases": int(counts.loc[c["id"], "n_cases"]), "reason": result.reason}
+                       "n_cases": int(counts.loc[c["id"], "n_cases"]), "reason": result.reason,
+                       "brier_model": float(brier[0]), "brier_comparator": float(brier[1])}
             else:
                 row |= {"p_14d": result.p, "p_adj_14d": adjusted}
         seven, fourteen = verdicts[sg.BLOCK_DAYS], verdicts[sg.BLOCK_DAYS_SENSITIVITY]
@@ -283,11 +455,16 @@ def evaluate(cases, counts: pd.DataFrame, inventory: list[dict], na: dict[str, s
 
 
 def served(table: pd.DataFrame) -> pd.DataFrame:
-    """Protocol 14.2: N* with its two seals (against P and against D_B), P only where N* - P is "peor"."""
+    """Protocol 14.2: N* with its two seals (against P and against D_B), P only where N* - P is "peor".  Fog at
+    LEZL is absent whatever the table says (protocol 6.2): neither N* nor P."""
     verdict = table.set_index("contrast_id")["verdict"]
     rows = []
     for hazard in HAZARDS:
         for icao in PHASE7_AIRPORTS:
+            if hazard == "fog" and icao == FOG_EXCLUDED:
+                rows.append({"hazard": hazard, "icao": icao, "served": ABSENT, "seal_vs_P": NA, "seal_vs_D_B": NA,
+                             "label": ABSENT_LABEL})
+                continue
             against_p, against_b = verdict[f"seal.{hazard}.{icao}.P"], verdict[f"seal.{hazard}.{icao}.D_B"]
             worse = against_p == "peor"
             rows.append({"hazard": hazard, "icao": icao, "served": "P" if worse else "N*",
@@ -296,18 +473,15 @@ def served(table: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def success(table: pd.DataFrame, cases, inventory: list[dict]) -> dict:
+def success(table: pd.DataFrame, inventory: list[dict]) -> dict:
     """Protocol 14.1, per hazard, with the BSS of N* against P on the cases of H1 / H2."""
-    verdict = table.set_index("contrast_id")["verdict"]
+    rows = table.set_index("contrast_id")
+    verdict = rows["verdict"]
     by_id = {c["id"]: c for c in inventory}
     out = {}
     for hazard, headline, rival in (("wind", "H1", "H3"), ("fog", "H2", "H4")):
-        c = by_id[headline]
-        frame = by_hazard(cases)(hazard)
-        part = frame.loc[eligible(frame, c) & frame["p_N"].notna().to_numpy() & frame["p_P"].notna().to_numpy()]
-        reference = float(np.mean((part["p_P"] - part["o"]) ** 2)) if len(part) else np.nan
-        model = float(np.mean((part["p_N"] - part["o"]) ** 2)) if len(part) else np.nan
-        bss = 1 - model / reference if reference > 0 else np.nan
+        reference, model = rows.loc[headline, "brier_comparator"], rows.loc[headline, "brier_model"]
+        bss = float(1 - model / reference) if reference > 0 else np.nan
         shown, shown_rival = verdict[headline] == "demostrado", verdict[rival] == "demostrado"
         if shown and bss >= MARGIN_BSS:
             reading = "success"
@@ -320,32 +494,3 @@ def success(table: pd.DataFrame, cases, inventory: list[dict]) -> dict:
                        "rival": by_id[rival]["comparator"],
                        "rival_label": "earlier headline (A0)" if by_id[rival]["comparator"] == "D_A0" else ""}
     return out
-
-
-def descriptives(cases) -> dict:
-    """Coverage by hazard, event, lead and series; each airport's share of events and of the Brier of N*; and the
-    Brier of the 2020-10 sensitivity refit beside N* on their common cases (descriptive only)."""
-    load = by_hazard(cases)
-    coverage, airports, sensitivity = [], [], {}
-    for hazard in HAZARDS:
-        frame = load(hazard)
-        coverage += [
-            {"hazard": hazard, "event": e, "lead": int(k), "cases": int(len(g)),
-             **{name: int(g[f"p_{name}"].notna().sum()) for name in SERIES}}
-            for (e, k), g in frame.groupby(["event", "lead"], sort=True, observed=True)
-        ]
-        main = frame.loc[frame["event"] == HEADLINE[hazard]]
-        if hazard == "fog":
-            main = main.loc[main["icao"] != FOG_EXCLUDED]
-        error = (main["p_N"] - main["o"]) ** 2
-        events, total = main["o"].sum(), error.sum()
-        for icao, group in main.groupby("icao", sort=True, observed=True):
-            airports.append({"hazard": hazard, "icao": icao, "events": int(group["o"].sum()),
-                             "event_share": float(group["o"].sum() / events) if events else None,
-                             "brier_share": float(error[group.index].sum() / total) if total else None})
-        both = main.loc[main["p_N"].notna() & main["p_N_sens"].notna()]
-        if len(both):
-            sensitivity[hazard] = {"cases": int(len(both)),
-                                   "brier_N": float(np.mean((both["p_N"] - both["o"]) ** 2)),
-                                   "brier_2020_10": float(np.mean((both["p_N_sens"] - both["o"]) ** 2))}
-    return {"coverage": coverage, "airports": airports, "sensitivity_2020_10": sensitivity}

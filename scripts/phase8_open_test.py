@@ -7,8 +7,10 @@
 ``--final``            the opening.  Needs the G4 authorisation (see ``awr/nowcast/opening.py``).
 ``--final --resume R`` resumes an interrupted opening with the same choices; R is recorded.
 
-Order of the opening: every pin and input -> reservation (``test_opened.json``) -> test features from custody
--> frozen predictions, sealed -> labels -> blind counter -> contrasts, families and what is served.
+Order of the opening: every pin and input, room and locks (its own and that of the satellite custody) ->
+reservation (``test_opened.json``) -> test features from custody -> frozen predictions and which series exist,
+sealed -> labels and exclusion reasons -> blind counter (never reads a probability) -> contrasts, families, what
+is served and the descriptive verification.
 
 Predictor interface: ``factory(frozen, resolve_file)`` returns an object whose ``predict(icao, table)`` gets the
 features of one airport (``icao, t0, has_metar_wind, has_metar_fog`` and ``FEATURE_COLUMNS``; every half hour,
@@ -33,12 +35,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pyarrow as pa
-import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 from awr import crosswind_spain
 from awr.custody import NEW_AIRPORTS, PHASE7_AIRPORTS, PROSPECTIVE_ONLY, TEST_END, TEST_START
-from awr.nowcast import evaluate, opening, refs, sat_extract
+from awr.nowcast import evaluate, opening, refs, sat_extract, verification
 from awr.nowcast import features as ft
 from awr.nowcast.asof import AsofReader, SlotCalendar
 from awr.nowcast.custody import REPO, DailySources, DevelopmentMetar
@@ -77,9 +78,16 @@ _CATEGORIES = {"hazard": list(evaluate.HAZARDS), "icao": list(PHASE7_AIRPORTS), 
 _TIME = pa.timestamp("ns", tz="UTC")
 _TEXT = pa.dictionary(pa.int8(), pa.string())
 KEY_SCHEMA = [("hazard", _TEXT), ("icao", _TEXT), ("event", _TEXT), ("t0", _TIME), ("lead", pa.int8())]
-PREDICTION_SCHEMA = pa.schema([*KEY_SCHEMA, ("valid", _TIME), ("state", pa.float32()), ("night", pa.bool_()),
-                               *((f"p_{name}", pa.float64()) for name in evaluate.SERIES)])
-LABEL_SCHEMA = pa.schema([*KEY_SCHEMA, ("o", pa.float64())])
+CASE_SCHEMA = [*KEY_SCHEMA, ("valid", _TIME), ("state", pa.float32()), ("night", pa.bool_()),
+               *((f"has_{name}", pa.bool_()) for name in evaluate.SERIES)]
+PREDICTION_SCHEMA = pa.schema([*CASE_SCHEMA, *((f"p_{name}", pa.float64()) for name in evaluate.SERIES)])
+LABEL_SCHEMA = pa.schema([*KEY_SCHEMA, ("o", pa.float64()), ("reason", pa.string())])
+# why a candidate key is not a case (protocol 2.1): "" for a case
+NO_STATE, FEW_REPORTS = "sin_estado", "pocos_partes"
+FEW_WITH = {"wind": "pocos_con_viento", "wind3h": "pocos_con_viento", "v800": "pocos_con_visibilidad",
+            "v1500": "pocos_con_visibilidad"}
+OUTPUTS = ("cells.csv", "coverage.csv", "exclusions.csv", "contrasts.csv", "served.csv", "metrics.csv",
+           "reliability.csv", "scores.csv", "star.csv", "summary.json")
 
 
 @dataclass(frozen=True)
@@ -121,6 +129,7 @@ class Hooks:
     test: Period = TEST
     validation: Period = VALIDATION
     n_boot: int = evaluate.sg.N_BOOT
+    resources: Callable | None = None  # (path) -> (free disk, free RAM) in bytes
 
 
 def check_hooks(paths: Paths, hooks: Hooks) -> None:
@@ -371,32 +380,43 @@ def predictions(inputs: Inputs, custody: opening.Custody | None, folder: Path) -
             cases = site_cases(inputs.period, site, reports, table)
             cases = cases.join(reference_columns(inputs, site, cases))
             cases = cases.join(model_columns(inputs, site, table, cases))
+            for name in evaluate.SERIES:  # which series exist is fixed with the seal
+                cases[f"has_{name}"] = cases[f"p_{name}"].notna()
             for hazard in evaluate.HAZARDS:
                 write(hazard, cases.loc[cases["hazard"] == hazard])
             del reports, table, cases
     return done
 
 
-def _site_labels(site: str, events: pd.DataFrame, keys: pd.DataFrame) -> np.ndarray:
-    """The label of each key of one airport (NaN: the case does not exist)."""
+def _site_labels(site: str, events: pd.DataFrame, keys: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    """The label of each key of one airport (NaN: the case does not exist) and why it has none."""
     o = np.full(len(keys), np.nan)
+    reason = np.full(len(keys), "", dtype=object)
     valid = pd.DatetimeIndex(keys["valid"]).as_unit("ns")
     event_of = keys["event"].astype(str).to_numpy()
+    observed = pd.DatetimeIndex(events["valid"]).as_unit("ns")
     for hours in (1, 3):
         wanted = (event_of == "wind3h") == (hours == 3)
         if not wanted.any():
             continue
-        table = window_labels(site, events, valid[wanted].unique().sort_values(), hours=hours)
+        ends = valid[wanted].unique().sort_values()
+        table = window_labels(site, events, ends, hours=hours)
+        reports = observed.searchsorted(ends, side="right") - observed.searchsorted(
+            ends - pd.Timedelta(hours=hours), side="right")
+        minimum = crosswind_spain.MIN_REPORTS if hours == 3 else 2
         for event in np.unique(event_of[wanted]):
             pick = event_of == event
             column = "wind" if event == "wind3h" else event
-            o[pick] = table[column].to_numpy(float)[table.index.get_indexer(valid[pick])]
-    return o
+            at = table.index.get_indexer(valid[pick])
+            o[pick] = table[column].to_numpy(float)[at]
+            reason[pick] = np.where(np.isfinite(o[pick]), "",
+                                    np.where(reports[at] < minimum, FEW_REPORTS, FEW_WITH[event]))
+    return o, reason
 
 
 def labels(inputs: Inputs, custody: opening.Custody | None, folder: Path) -> dict:
     """``labels_<hazard>.parquet``, row for row with the sealed predictions, from the last version of each
-    report."""
+    report: the label and, for a key that is not a case, the reason."""
     sealed = {h: pq.ParquetFile(folder / f"predictions_{h}.parquet") for h in evaluate.HAZARDS}
     with _writers(folder, "labels", LABEL_SCHEMA) as (write, done):
         for group, site in enumerate(PHASE7_AIRPORTS):  # one row group per airport, in this order
@@ -404,10 +424,12 @@ def labels(inputs: Inputs, custody: opening.Custody | None, folder: Path) -> dic
             reports = [r for r in site_reports(inputs, custody, site) if low <= r.observed_at < inputs.period.stop]
             events = report_events(site, reports)
             for hazard, parquet in sealed.items():
-                keys = parquet.read_row_group(group, columns=[*KEYS, "valid"]).to_pandas()
+                keys = parquet.read_row_group(group, columns=[*KEYS, "valid", "state"]).to_pandas()
                 if len(keys) and set(keys["icao"]) != {site}:
                     raise OpeningRefused("the sealed predictions are not grouped by airport")
-                write(hazard, keys.assign(o=_site_labels(site, events, keys)))
+                o, reason = _site_labels(site, events, keys)
+                reason[keys["state"].isna().to_numpy()] = NO_STATE
+                write(hazard, keys.assign(o=o, reason=reason))
     return done
 
 
@@ -417,59 +439,85 @@ def check_memory(where: str) -> None:
               file=sys.stderr, flush=True)
 
 
-def loader(folder: Path) -> Callable[[str], pd.DataFrame]:
-    """``load(hazard)``: the labelled cases (a case without label does not exist)."""
-    def load(hazard: str) -> pd.DataFrame:
-        cases = pq.read_table(folder / f"predictions_{hazard}.parquet")
-        observed = pq.read_table(folder / f"labels_{hazard}.parquet", columns=["t0", "o"])
-        if observed.num_rows != cases.num_rows or not observed["t0"].equals(cases["t0"]):
+def _rows(folder: Path, hazard: str, columns: list[str]):
+    """``columns`` of the sealed predictions beside the labels, one airport (row group) at a time."""
+    cases = pq.ParquetFile(folder / f"predictions_{hazard}.parquet")
+    observed = pq.ParquetFile(folder / f"labels_{hazard}.parquet")
+    if cases.num_row_groups != observed.num_row_groups:
+        raise OpeningRefused("labels and predictions are not row for row")
+    for group in range(cases.num_row_groups):
+        part = cases.read_row_group(group, columns=columns)
+        found = observed.read_row_group(group, columns=["t0", "o", "reason"])
+        if found.num_rows != part.num_rows or not found["t0"].equals(part["t0"]):
             raise OpeningRefused("labels and predictions are not row for row")
-        # filtered in Arrow and handed over column by column: no second copy of the frame
-        cases = cases.append_column("o", observed["o"]).filter(pc.is_valid(observed["o"]))
-        frame = cases.to_pandas(split_blocks=True, self_destruct=True)
+        yield part.append_column("o", found["o"]).append_column("reason", found["reason"]).to_pandas()
         check_memory(f"evaluation of {hazard}")
-        return frame
+
+
+def blind_loader(folder: Path) -> Callable:
+    """``load(hazard)`` of the blind counter: every candidate key; no probability column is ever read."""
+    columns = [name for name, _ in CASE_SCHEMA]
+    return lambda hazard: _rows(folder, hazard, columns)
+
+
+def loader(folder: Path) -> Callable:
+    """``load(hazard)``: the labelled cases with their probabilities (a candidate key with a reason is no case)."""
+    def load(hazard: str):
+        for frame in _rows(folder, hazard, PREDICTION_SCHEMA.names):
+            frame = frame.loc[frame["reason"] == ""]
+            if len(frame):
+                yield frame.reset_index(drop=True)
 
     return load
 
 
-def blind(load: Callable, frozen: dict, period: Period) -> pd.DataFrame:
-    """The counter sees keys, labels and which series exist: the probabilities are dropped before the call."""
-    inventory = evaluate.contrasts(frozen["rival"])
-    parts = []
+def blind(folder: Path, frozen: dict, period: Period, out: Path) -> pd.DataFrame:
+    """The blind counter: cells, paired coverage and exclusions, written before any probability meets a label."""
+    counter = evaluate.BlindCounter(evaluate.contrasts(frozen["rival"]), period.anchor)
+    load = blind_loader(folder)
     for hazard in evaluate.HAZARDS:
-        frame = load(hazard)
-        seen = frame[[c for c in frame.columns if not c.startswith("p_")]].copy()
-        for name in evaluate.SERIES:
-            seen[f"has_{name}"] = frame[f"p_{name}"].notna().to_numpy()
-        del frame
-        parts.append(evaluate.blind_count(seen, [c for c in inventory if c["hazard"] == hazard], period.anchor))
-    return pd.concat(parts, ignore_index=True)
+        for batch in load(hazard):
+            counter.add(batch)
+    counts = counter.cells()
+    out.mkdir(parents=True, exist_ok=True)
+    counts.to_csv(out / "cells.csv", index=False)
+    counter.coverage().to_csv(out / "coverage.csv", index=False)
+    counter.exclusions().to_csv(out / "exclusions.csv", index=False)
+    return counts
 
 
 def score(load: Callable, counts: pd.DataFrame, frozen: dict, period: Period, out: Path, extra: dict,
           n_boot: int) -> dict:
     inventory = evaluate.contrasts(frozen["rival"])
     na = evaluate.not_applicable(frozen["n_star_rung"], frozen["models"], frozen["satellite"]["branch"] != "none")
-    table = evaluate.evaluate(load, counts, inventory, na, period.anchor, n_boot)
+    described = verification.Verification(period.anchor)
+    scorer = evaluate.score_cases(load, inventory, period.anchor, described)
+    table = evaluate.evaluate(scorer, counts, inventory, na, period.anchor, n_boot)
     seals = counts.set_index("contrast_id")
+    descriptives = described.descriptives()
+    n_cases = {}
+    for row in descriptives["coverage"]:
+        key = f"{row['hazard']}.{row['event']}"
+        n_cases[key] = n_cases.get(key, 0) + row["cases"]
     summary = {
-        "period": period.name, **extra,
-        "n_cases": {f"{h}.{e}": int(n) for h in evaluate.HAZARDS
-                    for e, n in load(h)["event"].value_counts().sort_index().items() if n},
+        "period": period.name, **extra, "n_cases": n_cases,
         "principal": table.loc[table["family"] == "principal",
                                ["contrast_id", "estimate", "p", "p_adj", "ci_lo", "ci_hi", "verdict", "note"]
                                ].to_dict("records"),
-        "success": evaluate.success(table, load, inventory),
+        "success": evaluate.success(table, inventory),
         "reportable_airports": {h: int(sum(seals.loc[f"seal.{h}.{a}.P", "reportable"] for a in PHASE7_AIRPORTS
                                            if not (h == "fog" and a == evaluate.FOG_EXCLUDED)))
                                 for h in evaluate.HAZARDS},
-        "not_applicable": na, **evaluate.descriptives(load), "bootstrap": evaluate.sg.recipe(),
-        "n_boot": n_boot, "exposure": evaluate.EXPOSURE_SENTENCE,
+        "not_applicable": na, **descriptives, "crossing_lead_of_P_and_D_B": described.crossing(),
+        "bootstrap": evaluate.sg.recipe(), "n_boot": n_boot, "exposure": evaluate.EXPOSURE_SENTENCE,
     }
     out.mkdir(parents=True, exist_ok=True)
     table.to_csv(out / "contrasts.csv", index=False)
     evaluate.served(table).to_csv(out / "served.csv", index=False)
+    described.metrics().to_csv(out / "metrics.csv", index=False)
+    described.reliability().to_csv(out / "reliability.csv", index=False)
+    described.scores(n_boot).to_csv(out / "scores.csv", index=False)
+    described.star().to_csv(out / "star.csv", index=False)
     opening.write_json(out / "summary.json", json.loads(json.dumps(summary, default=float).replace("NaN", "null")))
     return summary
 
@@ -494,19 +542,15 @@ def _finish(order: opening.Order, inputs: Inputs, n_boot: int) -> dict:
     if "labels" in record and record["labels"] != stored:
         raise OpeningRefused("the labels differ from those of the interrupted opening")
     opening.record_step(order, status="labels_read", labels=stored)
-    load = loader(paths.sealed)
-    counts = blind(load, inputs.frozen, inputs.period)  # before any probability meets a label
-    paths.out.mkdir(parents=True, exist_ok=True)
-    counts.to_csv(paths.out / "cells.csv", index=False)
+    counts = blind(paths.sealed, inputs.frozen, inputs.period, paths.out)  # before any probability meets a label
     opening.record_step(order, cells_sha256=opening.sha(paths.out / "cells.csv"))
     extra = {"frozen_sha256": order.frozen_sha256, "predictions_sha256": _hashes(paths.sealed, "predictions"),
              "labels_sha256": _hashes(paths.sealed, "labels"), "satellite": inputs.frozen["satellite"]["branch"]}
-    summary = score(load, counts, inputs.frozen, inputs.period, paths.out, extra, n_boot)
+    summary = score(loader(paths.sealed), counts, inputs.frozen, inputs.period, paths.out, extra, n_boot)
     opening.record_step(
         order, status="completed", completed_utc=opening.now(), seconds=round(time.monotonic() - started, 1),
         peak_rss_bytes=base.peak_rss(),
-        outputs={name: opening.sha(paths.out / name) for name in
-                 ("cells.csv", "contrasts.csv", "served.csv", "summary.json")},
+        outputs={name: opening.sha(paths.out / name) for name in OUTPUTS},
     )
     return summary
 
@@ -526,11 +570,14 @@ def run_final(paths: Paths = opening.REAL, hooks: Hooks | None = None, resume: s
     hooks = hooks or Hooks()
     check_hooks(paths, hooks)
     frozen, raw = opening.check_frozen(paths)
-    with _one_process(paths):
+    with _one_process(paths), opening.custody_lock(paths):
         if resume is None and paths.opened.exists():
             raise OpeningRefused(f"the test was already opened or reserved ({paths.opened}): no second opening")
+        opening.check_resources(paths, hooks.resources)
+        opening.check_gates(paths, opening.sha_bytes(raw), hooks.seal)  # before loading anything
+        if resume is not None:  # close what an abrupt end left open, under the locks and with G4 checked
+            opening.relock(paths, raw, hooks.seal)
         opening.check_custody_closed(paths, frozen, hooks.test.start, hooks.test.stop)
-        opening.check_gates(paths, opening.sha(paths.frozen), hooks.seal)  # before loading anything
         inputs = prepare(paths, frozen, hooks.test, hooks)
         order = (opening.reserve(paths, raw, hooks.seal) if resume is None
                  else opening.reopen(paths, raw, resume, hooks.seal))
@@ -557,20 +604,17 @@ def run_rehearsal(paths: Paths = opening.REAL, hooks: Hooks | None = None) -> di
     predictions(inputs, None, out)
     lap("features_and_predictions")
     labels(inputs, None, out)
-    load = loader(out)
     lap("labels")
-    counts = blind(load, frozen, period)
-    out.mkdir(parents=True, exist_ok=True)
-    counts.to_csv(out / "cells.csv", index=False)
+    counts = blind(out, frozen, period, out)
     lap("blind_counter")
     digest = opening.sha_bytes(raw)
-    score(load, counts, frozen, period, out, {"frozen_sha256": digest, "note": "validation, not evidence"},
-          hooks.n_boot)
+    summary = score(loader(out), counts, frozen, period, out,
+                    {"frozen_sha256": digest, "note": "validation, not evidence"}, hooks.n_boot)
     lap("contrasts")
     report = {
         "status": "completed", "frozen_sha256": digest, "period": period.name, "run_utc": opening.now(),
         "seconds": seconds, "total_seconds": round(sum(seconds.values()), 2), "peak_rss_bytes": base.peak_rss(),
-        "cases": sum(len(load(h)) for h in evaluate.HAZARDS), "models": {h: sorted(frozen["models"][h]) for h in evaluate.HAZARDS},
+        "cases": sum(summary["n_cases"].values()), "models": {h: sorted(frozen["models"][h]) for h in evaluate.HAZARDS},
         "satellite": frozen["satellite"]["branch"], "note": "validation, not evidence",
     }
     opening.write_json(paths.rehearsal, report)
