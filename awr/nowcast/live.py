@@ -1,0 +1,546 @@
+"""The live emission of every 30 min, without network, stamps or git (protocol sections 4 and 15; task T12a).
+
+One run (:func:`run_once`), under its own lock:
+
+1. **Reconciliation.**  Every slot between the last closed one and the current one is recorded as missed (``no_run``,
+   or the cause a previous run left) and never redone.  The current slot is the last one whose ``t_cut`` has passed.
+2. If its t0 has not been reached it is emitted: inputs frozen at ``t_cut`` by the same :class:`AsofReader` and
+   ``emission_features`` as the archive, inference through :class:`Artifact`, then ``inputs`` and the manifest.
+
+Slot keys are the t0 in UTC (``YYYYMMDDTHHMM``), whatever the local clock of launchd does.
+
+Files, under ``live`` (``$AWR_DATA_DIR/phase8/live``): ``state.json``, ``missed.jsonl``, ``seen.json`` (first capture of
+each report) and ``.lock``.  Under ``repo`` (``$AWR_DATA_DIR/phase8/receipts_repo``), all immutable:
+
+* ``manifest/YYYYMMDD/HHMM.json``: the commit point of an emission, published whole or not at all;
+* ``inputs/YYYYMMDD/HHMM.json``: everything the artefact saw, and the raw responses;
+* ``missed/YYYYMMDD/HHMM.json``: one lost slot.
+
+Every manifest and missed entry holds the path and SHA-256 of the previous one (:func:`walk_chain`).
+
+What T12b plugs in: a :class:`Sources` with the real requests, and a step after :func:`run_once` returns (the lock is
+already released) that stamps ``Result.records`` on their bytes as written, and builds the daily index and the push.
+"""
+from __future__ import annotations
+
+import fcntl
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+from collections.abc import Callable, Mapping
+from contextlib import contextmanager
+from dataclasses import dataclass, replace
+from pathlib import Path
+from typing import Protocol
+
+import numpy as np
+import pandas as pd
+
+from awr import crosswind_spain
+from awr.config import DATA_DIR
+from awr.custody import PHASE7_AIRPORTS
+from awr.nowcast import features as ft
+from awr.nowcast.asof import AsofReader
+from awr.nowcast.daily import interpolate_logit
+from awr.nowcast.labels import wind_event
+from awr.nowcast.metar_text import Report, from_awc
+from awr.nowcast.tramo import CUT_DELAY, Case, utc
+
+STEP = pd.Timedelta(minutes=30)
+MIN_RAM_GB, MIN_DISK_GB = 1.5, 2.0
+TAF_MAX_AGE = pd.Timedelta(minutes=35)
+SEEN_KEPT = pd.Timedelta(days=2)
+MANIFEST_SCHEMA = "awr-nowcast-manifest-v1"
+INPUTS_SCHEMA = "awr-nowcast-inputs-v1"
+MISSED_SCHEMA = "awr-nowcast-missed-v1"
+STATE_SCHEMA = "awr-nowcast-state-v1"
+HEADLINE = {"wind": "wind", "fog": "v800"}
+SECONDARY = {"wind": ("wind3h",), "fog": ("v1500",)}
+REQUIRED_SERIES = ("N", "N_noL2", "C", "P")  # one row each per candidate key; P is NaN without a state
+NEVER_ABSENT = ("N", "N_noL2", "C")
+SERIES = (*REQUIRED_SERIES, "D_B", "D_A0")  # always in the manifest, null when absent
+OPTIONAL_SERIES = ("TAF",)
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+class LiveError(RuntimeError):
+    """The records on disk, or what a source or the artefact returned, cannot be used."""
+
+
+class Sources(Protocol):
+    """Everything that comes from outside.  The real one (network) is T12b."""
+
+    def metar(self) -> tuple[bytes, pd.Timestamp]:
+        """The raw AWC JSON of the 12 airports and the time the response ended.  It must reach at least 8 h back."""
+
+    def taf(self) -> tuple[bytes, pd.Timestamp] | None:
+        """The own TAF capture of this emission (it serves the next one); None without it."""
+
+    def satellite(self) -> ft.SatelliteSource | None:
+        """None is the branch without satellite.  A slot that could not be obtained is simply not returned."""
+
+    def daily(self, risk: str, cutoff: pd.Timestamp):
+        """``awr.nowcast.live_daily.current_run``: the sealed pass in force, or None."""
+
+
+@dataclass(frozen=True)
+class Batch:
+    """What the artefact sees of one emission; rebuilt from ``inputs`` alone by :func:`load_batch`."""
+
+    t0: pd.Timestamp
+    features: pd.DataFrame  # index icao (airports with a candidate key), columns FEATURE_COLUMNS
+    metar: Mapping[str, tuple[Report, ...]]  # the versions the reader accepted
+    daily: pd.DataFrame  # icao, risk, lead, series (A0, B), logit (NaN: absent)
+    taf: str | None  # body of the TAF capture in use
+
+
+class Artifact(Protocol):
+    sha256: str
+
+    def predict(self, batch: Batch) -> pd.DataFrame:
+        """Rows ``icao, lead, risk, event, series, p``: events :data:`HEADLINE` and :data:`SECONDARY`, series
+        :data:`SERIES` and :data:`OPTIONAL_SERIES`."""
+
+
+@dataclass(frozen=True)
+class Paths:
+    live: Path
+    repo: Path
+
+    def __post_init__(self):
+        for name in ("live", "repo"):
+            path = Path(getattr(self, name)).expanduser()
+            if "phase7" in path.resolve().parts:
+                raise ValueError(f"phase 8 never writes under phase7: {path}")
+            object.__setattr__(self, name, path)
+
+    @classmethod
+    def default(cls, data_dir: Path = DATA_DIR) -> Paths:
+        return cls(Path(data_dir) / "phase8/live", Path(data_dir) / "phase8/receipts_repo")
+
+
+def free_resources(path: Path) -> tuple[float, float]:
+    """``(free RAM, free disk)`` in GB.  RAM as macOS can give it: free, inactive, speculative and purgeable."""
+    path = Path(path).resolve()
+    while not path.exists():
+        path = path.parent
+    disk = shutil.disk_usage(path).free / 1e9
+    if os.uname().sysname != "Darwin":
+        return os.sysconf("SC_AVPHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") / 1e9, disk
+    out = subprocess.run(["/usr/bin/vm_stat"], capture_output=True, text=True, check=True, timeout=30).stdout
+    page = int(out.split("page size of")[1].split("bytes")[0])
+    kinds = ("Pages free", "Pages inactive", "Pages speculative", "Pages purgeable")
+    pages = sum(int(line.split(":")[1].strip().rstrip(".")) for line in out.splitlines() if line.startswith(kinds))
+    return pages * page / 1e9, disk
+
+
+@dataclass(frozen=True)
+class Emitter:
+    paths: Paths
+    reader: AsofReader  # live=True, with the latencies frozen at G0
+    artifact: Callable[[], Artifact]  # loaded inside the emission, so a failure leaves its cause
+    sources: Callable[[], Sources]
+    elevations: Callable[[], Mapping[str, float]] | None = None
+    now: Callable[[], pd.Timestamp] = lambda: pd.Timestamp.now("UTC")
+    resources: Callable[[Path], tuple[float, float]] | None = None
+
+    def __post_init__(self):
+        if not self.reader.live:
+            raise ValueError("the emission needs a live reader (receipt and publication times)")
+
+
+@dataclass(frozen=True)
+class Result:
+    status: str  # emitted | missed | already_closed | locked | failed
+    slot: str
+    records: tuple[Path, ...] = ()  # manifests and missed entries closed by this run, in chain order
+    cause: str | None = None
+
+
+# --------------------------------------------------------------------------- slots
+def slot_key(t0: pd.Timestamp) -> str:
+    return f"{utc(t0):%Y%m%dT%H%M}"
+
+
+def _t0_of(key: str) -> pd.Timestamp:
+    return utc(pd.to_datetime(key, format="%Y%m%dT%H%M"))
+
+
+def current_slot(now: pd.Timestamp) -> pd.Timestamp:
+    """The latest t0 (HH:20 or HH:50 UTC) whose ``t_cut`` is not after ``now``."""
+    offset = pd.Timedelta(minutes=20)
+    return (utc(now) + CUT_DELAY - offset).floor("30min") + offset
+
+
+def _relative(kind: str, key: str) -> str:
+    return f"{kind}/{key[:8]}/{key[9:]}.json"
+
+
+# --------------------------------------------------------------------------- files
+def _iso(t) -> str | None:
+    return None if t is None or pd.isna(t) else utc(t).isoformat().replace("+00:00", "Z")
+
+
+def _number(x) -> float | None:
+    return float(x) if np.isfinite(x) else None
+
+
+def _bytes(doc) -> bytes:
+    text = json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+    return (text + "\n").encode()
+
+
+def _sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _write(path: Path, data: bytes, *, immutable: bool = False) -> None:
+    """Whole or not at all: a temporary file, then a rename (or a hard link, which never replaces)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    try:
+        with open(temporary, "wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        if immutable:
+            os.link(temporary, path)
+        else:
+            os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+@contextmanager
+def _lock(root: Path):
+    root.mkdir(parents=True, exist_ok=True)
+    with open(root / ".lock", "w") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            yield False
+            return
+        yield True  # closing the file releases the lock
+
+
+def code_sha256(root: Path = REPO_ROOT) -> str:
+    """Every source file of the package and the entry script, by relative path and content."""
+    digest = hashlib.sha256()
+    for path in (*sorted((root / "awr").rglob("*.py")), root / "scripts/phase8_emit.py"):
+        digest.update(f"{path.relative_to(root).as_posix()}\0{_sha(path.read_bytes())}\n".encode())
+    return digest.hexdigest()
+
+
+# --------------------------------------------------------------------------- chain and state
+def _record(repo: Path, key: str) -> Path | None:
+    found = [repo / _relative(kind, key) for kind in ("manifest", "missed")]
+    found = [path for path in found if path.is_file()]
+    if len(found) > 1:
+        raise LiveError(f"slot {key} is both emitted and missed")
+    return found[0] if found else None
+
+
+def _reference(repo: Path, path: Path) -> dict:
+    return {"path": path.relative_to(repo).as_posix(), "sha256": _sha(path.read_bytes())}
+
+
+def _all_slots(repo: Path) -> list[str]:
+    return sorted(f"{p.parent.name}T{p.stem}" for kind in ("manifest", "missed") for p in repo.glob(f"{kind}/*/*.json"))
+
+
+def walk_chain(repo: Path) -> list[dict]:
+    """Every manifest and missed entry in slot order; raises if one is absent or does not match the next."""
+    repo = Path(repo)
+    out, previous, expected = [], None, None
+    for key in _all_slots(repo):
+        path = _record(repo, key)
+        doc = json.loads(path.read_bytes())
+        if doc["slot"] != key or doc["previous"] != previous or (expected is not None and key != expected):
+            raise LiveError(f"the chain breaks at {key}")
+        out.append(doc)
+        previous, expected = _reference(repo, path), slot_key(_t0_of(key) + STEP)
+    return out
+
+
+class _State:
+    """Last closed slot and head of the chain.  The records are the truth: ``state.json`` may lag behind them."""
+
+    def __init__(self, paths: Paths, now: pd.Timestamp):
+        self.paths, self.now = paths, now
+        path = paths.live / "state.json"
+        saved = json.loads(path.read_text()) if path.is_file() else {}
+        self.last, self.head, self.pending = saved.get("last_closed"), saved.get("head"), saved.get("pending")
+        if self.last is None:
+            keys = _all_slots(paths.repo)
+            if keys:
+                self.last, self.head = keys[-1], _reference(paths.repo, _record(paths.repo, keys[-1]))
+            return
+        head = paths.repo / self.head["path"]
+        if not head.is_file() or _reference(paths.repo, head) != self.head:
+            raise LiveError(f"{self.head['path']} is not the record the state closed")
+        while (found := _record(paths.repo, slot_key(_t0_of(self.last) + STEP))) is not None:
+            doc = json.loads(found.read_bytes())
+            if doc["previous"] != self.head:
+                raise LiveError(f"{found} does not continue the chain")
+            self.adopt(doc, found)
+
+    def save(self) -> None:
+        _write(self.paths.live / "state.json", _bytes(
+            {"schema": STATE_SCHEMA, "last_closed": self.last, "head": self.head, "pending": self.pending}))
+
+    def adopt(self, doc: dict, path: Path) -> None:
+        if doc["kind"] == "missed":
+            log = self.paths.live / "missed.jsonl"
+            old = log.read_bytes() if log.is_file() else b""
+            if not any(json.loads(line)["slot"] == doc["slot"] for line in old.splitlines()):
+                _write(log, old + _bytes(doc))
+        self.last, self.head = doc["slot"], _reference(self.paths.repo, path)
+        if self.pending and self.pending["slot"] <= self.last:
+            self.pending = None
+        self.save()
+
+    def cause(self, key: str) -> str:
+        return self.pending["cause"] if self.pending and self.pending["slot"] == key else "no_run"
+
+    def miss(self, t0: pd.Timestamp) -> Path:
+        key = slot_key(t0)
+        doc = {"schema": MISSED_SCHEMA, "kind": "missed", "slot": key, "t0": _iso(t0), "cause": self.cause(key),
+               "recorded_at": _iso(self.now), "previous": self.head}
+        path = self.paths.repo / _relative("missed", key)
+        _write(path, _bytes(doc), immutable=True)
+        self.adopt(doc, path)
+        return path
+
+    def hold(self, key: str, cause: str) -> None:
+        """The slot stays open: a run before its t0 may still emit it, a later one records this cause."""
+        self.pending = {"slot": key, "cause": cause[:300]}
+        self.save()
+
+
+# --------------------------------------------------------------------------- inputs
+def _first_seen(paths: Paths, reports: list[Report], captured: pd.Timestamp) -> list[Report]:
+    """Time of our first capture of each report (protocol 4.2), kept between emissions."""
+    path = paths.live / "seen.json"
+    seen = json.loads(path.read_text()) if path.is_file() else {}
+    out = []
+    for report in reports:
+        name = f"{report.station}|{_iso(report.observed_at)}|{report.sha256}"
+        seen.setdefault(name, _iso(captured))
+        out.append(replace(report, first_seen_at=seen[name]))
+    kept = {name: at for name, at in seen.items() if utc(at) >= captured - SEEN_KEPT}
+    _write(path, _bytes(kept))
+    return out
+
+
+def _capture(body: bytes, retrieved: pd.Timestamp) -> dict:
+    return {"retrieved_at": _iso(retrieved), "sha256": _sha(body), "body": body.decode("utf-8")}
+
+
+def _previous_taf(repo: Path, case: Case) -> tuple[dict | None, str | None]:
+    """The capture of the previous emission, if retrieved within the 35 min up to ``t_cut`` (protocol 15.5).
+
+    Without that emission, or with an inputs file that is not the one its manifest names, there is no TAF."""
+    key = slot_key(case.t0 - STEP)
+    manifest = repo / _relative("manifest", key)
+    inputs = repo / _relative("inputs", key)
+    if not (manifest.is_file() and inputs.is_file()):
+        return None, None
+    data = inputs.read_bytes()
+    if _sha(data) != json.loads(manifest.read_bytes())["hashes"]["inputs"]:
+        return None, None
+    capture = json.loads(data)["taf_capture"]
+    if not capture or "body" not in capture:
+        return None, None
+    retrieved = utc(capture["retrieved_at"])
+    if not case.cutoff - TAF_MAX_AGE <= retrieved <= case.cutoff:
+        return None, None
+    return {"slot": key, "retrieved_at": capture["retrieved_at"], "sha256": capture["sha256"]}, capture["body"]
+
+
+def _freeze(emitter: Emitter, t0: pd.Timestamp, sources: Sources) -> tuple[dict, dict, str | None]:
+    """``(inputs document, daily manifest hashes, TAF body in use)``: everything as available at ``t_cut``."""
+    first = Case(t0, 1)
+    body, captured = sources.metar()
+    rows = json.loads(body)
+    if not isinstance(rows, list) or not rows:
+        raise LiveError("the METAR response is not a non-empty list")
+    reports = _first_seen(emitter.paths, list(from_awc(rows, utc(captured))), utc(captured))
+    try:
+        taf = sources.taf()
+        taf_capture = None if taf is None else _capture(taf[0], taf[1])
+    except Exception as error:  # noqa: BLE001 - the TAF is a rival, never a reason to lose the emission
+        taf_capture = {"error": f"{type(error).__name__}: {error}"[:300]}
+    taf_used, taf_body = _previous_taf(emitter.paths.repo, first)
+
+    satellite = sources.satellite()
+    runs = {risk: sources.daily(risk, first.cutoff) for risk in ft.RISKS}
+    elevations = (emitter.elevations or ft.airport_elevations)()
+    reader = emitter.reader
+    airports, daily, used = {}, [], set()
+    for icao in PHASE7_AIRPORTS:
+        mine = [r for r in reports if r.station == icao]
+        emission = ft.emission_features(icao, t0, reader, versions=mine, daily=runs, elevation_m=elevations[icao],
+                                        satellite=satellite)
+        certificate = dict(emission.certificate)
+        events = {"wind": wind_event(icao).event_id, "fog": "v800"}
+        for risk in ft.RISKS:
+            for series in ("A0", "B"):
+                for lead in ft.LEADS:
+                    case = Case(t0, lead)
+                    got = reader.select(case, station=icao, risk=risk, event=events[risk], series=series,
+                                        daily_run=runs[risk])
+                    value = None
+                    if got.daily is not None:
+                        value = _number(interpolate_logit(got.daily, case.valid))
+                        used.add(risk)
+                        certificate[f"daily_run_{risk}"] = got.certificate.daily_run
+                        certificate[f"daily_sealed_at_{risk}"] = got.certificate.daily_sealed_at
+                        certificate["avail_assumed"] = max(
+                            t for t in (certificate["avail_assumed"], got.certificate.avail_assumed) if t is not None)
+                    daily.append([icao, risk, lead, series, value])
+        airports[icao] = {
+            "has_metar": emission.has_metar,
+            "features": {name: _number(value) for name, value in emission.features.items()},
+            "certificate": {name: _iso(value) for name, value in certificate.items()},
+            "reports": [[_iso(r.observed_at), r.report_type, _iso(r.received_at), _iso(r.first_seen_at), r.raw]
+                        for r in reader.metar_at(icao, first, mine)],
+        }
+    document = {
+        "schema": INPUTS_SCHEMA, "slot": slot_key(t0), "t0": _iso(t0), "t_cut": _iso(first.cutoff),
+        "latencies_s": {"metar": reader.lat_metar.total_seconds(), "sat": reader.lat_sat.total_seconds()},
+        "metar": _capture(body, captured), "taf_capture": taf_capture, "taf_used": taf_used,
+        "airports": airports, "daily": daily,
+    }
+    hashes = {risk: getattr(runs[risk], "manifest_sha256", None) if risk in used else None for risk in ft.RISKS}
+    return document, hashes, taf_body
+
+
+def load_batch(document: dict, taf: str | None = None) -> Batch:
+    """The batch of an emission from its ``inputs`` (``taf``: the body of the capture named in ``taf_used``)."""
+    airports = document["airports"]
+    sites = [icao for icao in PHASE7_AIRPORTS if airports[icao]["has_metar"]]
+    table = np.array([[airports[icao]["features"][name] for name in ft.FEATURE_COLUMNS] for icao in sites], float)
+    table = table.reshape(len(sites), len(ft.FEATURE_COLUMNS))
+    metar = {
+        icao: tuple(Report(icao, observed, raw, kind, received, seen)
+                    for observed, kind, received, seen, raw in airports[icao]["reports"])
+        for icao in sites
+    }
+    daily = pd.DataFrame([row for row in document["daily"] if row[0] in sites],
+                         columns=["icao", "risk", "lead", "series", "logit"]).astype({"logit": float})
+    return Batch(utc(document["t0"]),
+                 pd.DataFrame(table, index=pd.Index(sites, name="icao"), columns=list(ft.FEATURE_COLUMNS)),
+                 metar, daily, taf)
+
+
+# --------------------------------------------------------------------------- inference and manifest
+def candidate_keys(t0: pd.Timestamp, airports: Mapping[str, dict]) -> dict[str, list[list]]:
+    """Per hazard, every ``[airport, lead]`` sealed (protocol 2.1): a usable METAR and, in wind, the local window."""
+    valid = pd.DatetimeIndex([Case(t0, lead).valid for lead in ft.LEADS])
+    keys = {risk: [] for risk in ft.RISKS}
+    for icao in PHASE7_AIRPORTS:
+        if not airports[icao]["has_metar"]:
+            continue
+        inside = crosswind_spain.in_local_window(valid.to_numpy(), wind_event(icao))
+        keys["wind"] += [[icao, lead] for lead, keep in zip(ft.LEADS, inside, strict=True) if keep]
+        keys["fog"] += [[icao, lead] for lead in ft.LEADS]
+    return keys
+
+
+def _predictions(output: pd.DataFrame, keys: Mapping[str, list]) -> list[dict]:
+    values: dict[tuple, dict] = {}
+    for icao, lead, risk, event, series, p in output[["icao", "lead", "risk", "event", "series", "p"]].itertuples(
+            index=False, name=None):
+        known = risk in HEADLINE and event in (HEADLINE[risk], *SECONDARY[risk])
+        if not known or series not in (*SERIES, *OPTIONAL_SERIES):
+            raise LiveError(f"unknown output of the artefact: {risk} {event} {series}")
+        if not (pd.isna(p) or 0 <= p <= 1):
+            raise LiveError(f"{icao} +{lead} {event} {series}: {p} is not a probability")
+        row = values.setdefault((risk, event, icao, int(lead)), {})
+        if series in row:
+            raise LiveError(f"{icao} +{lead} {event} {series} is given twice")
+        row[series] = None if pd.isna(p) else float(p)
+    out = []
+    for risk in ft.RISKS:
+        for event in (HEADLINE[risk], *SECONDARY[risk]):
+            for icao, lead in keys[risk]:
+                row = values.get((risk, event, icao, lead))
+                if row is None and event != HEADLINE[risk]:
+                    continue
+                if event == HEADLINE[risk]:
+                    missing = [s for s in REQUIRED_SERIES if s not in (row or {})]
+                    missing += [s for s in NEVER_ABSENT if s not in missing and row[s] is None]
+                    if missing:
+                        raise LiveError(f"{icao} +{lead} {event}: no {', '.join(missing)}")
+                p = dict.fromkeys(SERIES) | row
+                out.append({"icao": icao, "lead": lead, "risk": risk, "event": event, "p": p})
+    return out
+
+
+def _emit(emitter: Emitter, t0: pd.Timestamp, head: dict | None) -> Path:
+    key, repo = slot_key(t0), emitter.paths.repo
+    artifact = emitter.artifact()
+    document, daily_hashes, taf_body = _freeze(emitter, t0, emitter.sources())
+    data = _bytes(document)
+    # The artefact sees what was serialised and nothing else: the reproduction audit reruns exactly this.
+    batch = load_batch(json.loads(data), taf_body)
+    keys = candidate_keys(t0, document["airports"])
+    predictions = _predictions(artifact.predict(batch), keys) if len(batch.features) else []
+    # Without a manifest the slot was never emitted: an inputs file left by a crash is replaced.
+    _write(repo / _relative("inputs", key), data)
+    generated = utc(emitter.now())
+    taf_used = document["taf_used"]
+    manifest = {
+        "schema": MANIFEST_SCHEMA, "kind": "manifest", "slot": key, "t0": document["t0"],
+        "t_cut": document["t_cut"], "generated_at": _iso(generated), "late": bool(generated >= t0),
+        "previous": head,
+        "hashes": {"artefact": artifact.sha256, "code": code_sha256(), "inputs": _sha(data), "daily": daily_hashes,
+                   "taf": taf_used["sha256"] if taf_used else None},
+        "taf_used": taf_used,
+        "keys": keys,
+        "predictions": predictions,
+        "certificate": {icao: a["certificate"] for icao, a in document["airports"].items()},
+        "sat_missing": [icao for icao, a in document["airports"].items() if a["features"]["sat_missing"]],
+    }
+    path = repo / _relative("manifest", key)
+    _write(path, _bytes(manifest), immutable=True)
+    return path
+
+
+def run_once(emitter: Emitter) -> Result:
+    """Reconcile, then emit the current slot if its t0 has not been reached."""
+    now = utc(emitter.now())
+    t0 = current_slot(now)
+    key = slot_key(t0)
+    with _lock(emitter.paths.live) as got:
+        if not got:
+            return Result("locked", key)
+        state = _State(emitter.paths, now)
+        if state.last is not None and key <= state.last:
+            return Result("already_closed", key)
+        if state.last is not None:
+            open_from = _t0_of(state.last) + STEP
+        else:  # nothing closed yet: only a slot that an earlier run left held
+            open_from = min(_t0_of(state.pending["slot"]), t0) if state.pending else t0
+        records = [state.miss(t) for t in pd.date_range(open_from, t0 - STEP, freq=STEP)]
+        if now >= t0:
+            records.append(state.miss(t0))
+            return Result("missed", key, tuple(records), json.loads(records[-1].read_bytes())["cause"])
+        ram, disk = (emitter.resources or free_resources)(emitter.paths.live)
+        cause = None
+        if ram < MIN_RAM_GB:
+            cause = f"low_ram: {ram:.2f} GB < {MIN_RAM_GB} GB"
+        elif disk < MIN_DISK_GB:
+            cause = f"low_disk: {disk:.2f} GB < {MIN_DISK_GB} GB"
+        else:
+            try:
+                path = _emit(emitter, t0, state.head)
+            except Exception as error:  # noqa: BLE001 - kept as the cause of the slot
+                cause = f"{type(error).__name__}: {error}"
+        if cause:
+            state.hold(key, cause)
+            return Result("failed", key, tuple(records), cause)
+        state.adopt(json.loads(path.read_bytes()), path)
+        return Result("emitted", key, (*records, path))

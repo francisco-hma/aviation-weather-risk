@@ -1,0 +1,517 @@
+"""Live emission without network (T12a): synthetic reports, a fake artefact, a clock under the test's control."""
+import hashlib
+import importlib.util
+import json
+import threading
+from datetime import datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from awr.custody import PHASE7_AIRPORTS
+from awr.nowcast import features, live
+from awr.nowcast.asof import AsofReader, SatellitePair, SlotCalendar
+from awr.nowcast.live_daily import CANDIDATE, WIND_LEADS, current_run
+from awr.nowcast.tramo import utc
+
+LAT = {"lat_metar": pd.Timedelta(minutes=10), "lat_sat": pd.Timedelta(minutes=20)}
+CALENDAR = SlotCalendar(pd.Timestamp("2027-01-01 00:12Z"), pd.Timedelta(minutes=30))
+SITES = ("LEBL", "LEMD", "LEZL")  # the other nine have no report: no candidate key
+HALF = pd.Timedelta(minutes=30)
+T0 = utc("2027-01-12 09:20")
+
+
+def at(t0, minutes=-8):
+    return t0 + pd.Timedelta(minutes=minutes)
+
+
+def metar_rows(until, extra=()):
+    """Every report received by ``until``: one every 30 min per site, received 4 min after its observation."""
+    rows = []
+    for t in pd.date_range(until.floor("30min") - pd.Timedelta(hours=8), until, freq="30min"):
+        received = t + pd.Timedelta(minutes=4)
+        if received > until:
+            continue
+        step = int(t.timestamp() // 1800)
+        for site in SITES:
+            raw = (f"METAR {site} {t:%d%H%M}Z {('27003KT', '34028G35KT', '09012KT')[step % 3]} "
+                   f"{('9999 FEW012', '0500 FG VV002')[step % 2]} 1{step % 7}/07 Q10{10 + step % 9}")
+            rows.append({"icaoId": site, "obsTime": int(t.timestamp()), "rawOb": raw,
+                         "receiptTime": received.isoformat()})
+    return rows + list(extra)
+
+
+class Satellite:
+    def __init__(self, extra=0.0, after=None):
+        self.extra, self.after = extra, after
+
+    def pairs(self, station, ends):
+        out = []
+        for end in ends:
+            value = float(end.timestamp() // 1800 % 5)
+            if self.after is not None and end > self.after:
+                value += self.extra
+            out.append(SatellitePair(end, value, value, end + pd.Timedelta(minutes=12),
+                                     end + pd.Timedelta(minutes=13), end + pd.Timedelta(minutes=14)))
+        # a slot that is later than anything the emission may read
+        late = max(ends) + HALF
+        return [*out, SatellitePair(late, self.extra, self.extra, late, late, late)]
+
+    def features(self, station, current, minus30, minus60):
+        return {name: float(current.clm) for name in features.SATELLITE_COLUMNS} | {"sat_missing": 0.0}
+
+
+class Sources:
+    def __init__(self, clock, extra=(), satellite=None, daily=None, taf=None):
+        self.clock, self.extra, self._satellite, self._daily, self._taf = clock, extra, satellite, daily, taf
+
+    def metar(self):
+        now = self.clock()
+        return json.dumps(metar_rows(now, self.extra)).encode(), now
+
+    def taf(self):
+        return None if self._taf is None else (self._taf(self.clock()), self.clock())
+
+    def satellite(self):
+        return self._satellite
+
+    def daily(self, risk, cutoff):
+        return None if self._daily is None else self._daily(risk, cutoff)
+
+
+class Artifact:
+    """Fake: each probability is a hash of everything the batch gives for its airport, so one bit changes it."""
+
+    sha256 = "a" * 64
+
+    def __init__(self):
+        self.batches = []
+
+    def predict(self, batch):
+        self.batches.append(batch)
+        rows = []
+        for icao in batch.features.index:
+            seen = batch.features.loc[icao].to_numpy(float).tobytes()
+            seen += "".join(r.raw for r in batch.metar[icao]).encode()
+            daily = batch.daily[batch.daily["icao"] == icao]
+            seen += daily["logit"].to_numpy(float).tobytes()
+            for risk, event in (("wind", "wind"), ("fog", "v800"), ("fog", "v1500")):
+                for lead in range(1, 7):
+                    for series in ("N", "N_noL2", "C", "P", "D_B", "D_A0"):
+                        digest = hashlib.sha256(seen + f"{event}{lead}{series}".encode()).digest()
+                        p = int.from_bytes(digest[:6], "big") / 2**48
+                        if series == "D_B" and icao == "LEMD":
+                            p = np.nan
+                        rows.append((icao, lead, risk, event, series, p))
+        return pd.DataFrame(rows, columns=["icao", "lead", "risk", "event", "series", "p"])
+
+
+class Clock:
+    def __init__(self, now):
+        self.now = utc(now)
+
+    def __call__(self):
+        return self.now
+
+
+def emitter(tmp_path, clock=None, *, sources=None, artifact=None, ram=8.0, disk=50.0):
+    clock = clock or Clock(at(T0))
+    sources = sources or Sources(clock, satellite=Satellite())
+    artifact = artifact or Artifact()
+    return live.Emitter(
+        paths=live.Paths(tmp_path / "live", tmp_path / "repo"),
+        reader=AsofReader(live=True, slot_calendar=CALENDAR, **LAT),
+        artifact=lambda: artifact, sources=lambda: sources,
+        elevations=lambda: dict.fromkeys(PHASE7_AIRPORTS, 10.0),
+        now=clock, resources=lambda path: (ram, disk),
+    ), clock
+
+
+def read(path):
+    return json.loads(Path(path).read_bytes())
+
+
+def manifest(tmp_path, t0):
+    return read(tmp_path / "repo" / f"manifest/{t0:%Y%m%d}/{t0:%H%M}.json")
+
+
+def missed_log(tmp_path):
+    path = tmp_path / "live/missed.jsonl"
+    return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+
+
+def snapshot(root):
+    return {str(p.relative_to(root)): p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
+
+
+# --------------------------------------------------------------------------- slot keys
+@pytest.mark.parametrize(("now", "key"), [
+    ("2027-01-12 09:12:00", "20270112T0920"), ("2027-01-12 09:11:59", "20270112T0850"),
+    ("2027-01-12 09:41:59", "20270112T0920"), ("2027-01-12 09:42:00", "20270112T0950"),
+    ("2027-01-01 00:00:00", "20261231T2350"), ("2027-01-12 10:12:00+01:00", "20270112T0920"),
+])
+def test_the_current_slot_is_the_last_one_whose_cut_has_passed_in_utc(now, key):
+    assert live.slot_key(live.current_slot(utc(now))) == key
+
+
+# --------------------------------------------------------------------------- a synthetic day
+def test_a_synthetic_day_emits_48_chained_manifests_with_the_candidate_keys(tmp_path):
+    start = utc("2027-01-12 00:20")
+    emit, clock = emitter(tmp_path, Clock(at(start)))
+    for i in range(48):
+        clock.now = at(start + i * HALF)
+        result = live.run_once(emit)
+        assert (result.status, result.slot) == ("emitted", live.slot_key(start + i * HALF))
+
+    chain = live.walk_chain(tmp_path / "repo")
+    assert [r["slot"] for r in chain] == [live.slot_key(start + i * HALF) for i in range(48)]
+    assert missed_log(tmp_path) == [] and chain[0]["previous"] is None
+
+    doc = manifest(tmp_path, T0)
+    assert doc["t_cut"] == "2027-01-12T09:12:00Z" and doc["t0"] == "2027-01-12T09:20:00Z" and not doc["late"]
+    assert doc["generated_at"] <= doc["t0"]
+    assert {k[0] for k in doc["keys"]["fog"]} == set(SITES)
+    assert [k[1] for k in doc["keys"]["fog"] if k[0] == "LEBL"] == [1, 2, 3, 4, 5, 6]
+    for icao, cert in doc["certificate"].items():
+        assert cert["avail_assumed"] <= doc["t_cut"], icao
+    inputs = (tmp_path / "repo/inputs/20270112/0920.json").read_bytes()
+    assert doc["hashes"]["inputs"] == hashlib.sha256(inputs).hexdigest()
+    assert doc["hashes"]["artefact"] == "a" * 64 and len(doc["hashes"]["code"]) == 64
+    assert doc["sat_missing"] == []
+    row = next(r for r in doc["predictions"] if (r["icao"], r["lead"], r["event"]) == ("LEMD", 1, "v800"))
+    assert set(row["p"]) == {"N", "N_noL2", "C", "P", "D_B", "D_A0"} and row["p"]["D_B"] is None
+    state = read(tmp_path / "live/state.json")
+    assert state["last_closed"] == "20270112T2350"
+
+
+def test_lebl_wind_keys_only_for_valid_times_in_the_local_window(tmp_path):
+    t0 = utc("2027-01-12 19:20")  # local 20:20 in winter: t_k 21:20, 22:20 inside, from 23:20 outside
+    emit, _ = emitter(tmp_path, Clock(at(t0)))
+    live.run_once(emit)
+    doc = manifest(tmp_path, t0)
+    assert [k[1] for k in doc["keys"]["wind"] if k[0] == "LEBL"] == [1, 2]
+    assert len([k for k in doc["keys"]["wind"] if k[0] == "LEZL"]) == 6
+    assert len([k for k in doc["keys"]["fog"] if k[0] == "LEBL"]) == 6
+    assert {(r["icao"], r["lead"]) for r in doc["predictions"] if r["risk"] == "wind"} == {
+        tuple(k) for k in doc["keys"]["wind"]}
+
+
+def test_the_batch_of_the_audit_is_rebuilt_from_the_inputs_alone(tmp_path):
+    artifact = Artifact()
+    emit, _ = emitter(tmp_path, artifact=artifact)
+    live.run_once(emit)
+    again = Artifact().predict(live.load_batch(read(tmp_path / "repo/inputs/20270112/0920.json")))
+    pd.testing.assert_frame_equal(again, artifact.predict(artifact.batches[0]))
+
+
+# --------------------------------------------------------------------------- idempotence and lost slots
+def test_a_second_run_of_the_same_slot_changes_nothing(tmp_path):
+    emit, clock = emitter(tmp_path)
+    live.run_once(emit)
+    before = snapshot(tmp_path)
+    clock.now = at(T0, -5)
+    assert live.run_once(emit).status == "already_closed"
+    clock.now = at(T0, 15)  # after t0, still the same current slot
+    assert live.run_once(emit).status == "already_closed"
+    assert snapshot(tmp_path) == before
+
+
+def test_a_slot_whose_t0_has_passed_is_lost_and_never_redone(tmp_path):
+    emit, clock = emitter(tmp_path, Clock(T0))  # exactly t0: too late
+    result = live.run_once(emit)
+    assert result.status == "missed" and not (tmp_path / "repo/manifest").exists()
+    assert [(m["slot"], m["cause"]) for m in missed_log(tmp_path)] == [("20270112T0920", "no_run")]
+    assert read(tmp_path / "repo/missed/20270112/0920.json") == missed_log(tmp_path)[0]
+    clock.now = at(T0)  # the clock goes back: the slot stays lost
+    assert live.run_once(emit).status == "already_closed"
+    assert not (tmp_path / "repo/manifest").exists()
+
+
+def test_sleep_and_restart_record_every_skipped_slot_in_the_chain(tmp_path):
+    emit, clock = emitter(tmp_path)
+    live.run_once(emit)
+    # restart: a new process, nothing in memory; the machine slept three hours and wakes at 12:30 (RunAtLoad)
+    emit, clock = emitter(tmp_path, Clock("2027-01-12 12:30"))
+    assert live.run_once(emit).status == "missed"
+    lost = [live.slot_key(T0 + i * HALF) for i in range(1, 7)]  # 09:50 ... 12:20
+    assert [m["slot"] for m in missed_log(tmp_path)] == lost
+    clock.now = utc("2027-01-12 12:42")
+    assert live.run_once(emit).status == "emitted"
+    chain = live.walk_chain(tmp_path / "repo")
+    assert [(r["kind"], r["slot"]) for r in chain] == [
+        ("manifest", "20270112T0920"), *(("missed", key) for key in lost), ("manifest", "20270112T1250")]
+    last = tmp_path / "repo/missed/20270112/1220.json"
+    assert chain[-1]["previous"] == {"path": "missed/20270112/1220.json",
+                                     "sha256": hashlib.sha256(last.read_bytes()).hexdigest()}
+
+
+@pytest.mark.parametrize(("first", "last"), [("2027-03-28", "2027-03-28"), ("2027-10-31", "2027-10-31")])
+def test_clock_change_launchd_in_local_time_keys_in_utc(tmp_path, first, last):
+    """launchd fires at local :12 and :42; a wall time that does not exist, or the repeated hour, fires once or
+    never.  Every UTC half hour still gets exactly one record."""
+    zone = ZoneInfo("Europe/Madrid")
+    fires = []
+    wall = datetime.fromisoformat(f"{first} 00:12")
+    while wall <= datetime.fromisoformat(f"{last} 05:12"):
+        moment = wall.replace(tzinfo=zone).astimezone(ZoneInfo("UTC"))
+        if moment.astimezone(zone).replace(tzinfo=None) == wall:
+            fires.append(pd.Timestamp(moment))
+        wall += timedelta(minutes=30)
+    emit, clock = emitter(tmp_path, Clock(fires[0]))
+    for moment in fires:
+        clock.now = moment
+        assert live.run_once(emit).status == "emitted"
+    keys = [r["slot"] for r in live.walk_chain(tmp_path / "repo")]
+    expected = pd.date_range(live.current_slot(fires[0]), live.current_slot(fires[-1]), freq="30min")
+    assert keys == [live.slot_key(t) for t in expected]
+    assert len(keys) == len(set(keys))
+    if first == "2027-10-31":  # the second 02:xx local is two UTC slots nobody ran
+        assert [m["slot"] for m in missed_log(tmp_path)] == ["20271031T0120", "20271031T0150"]
+
+
+# --------------------------------------------------------------------------- concurrency, atomicity, recovery
+def test_two_runs_at_once_the_second_one_does_nothing(tmp_path):
+    inside, release, results = threading.Event(), threading.Event(), []
+    clock = Clock(at(T0))
+
+    class Slow(Sources):
+        def metar(self):
+            inside.set()
+            assert release.wait(30)
+            return super().metar()
+
+    emit, _ = emitter(tmp_path, clock, sources=Slow(clock))
+    thread = threading.Thread(target=lambda: results.append(live.run_once(emit)))
+    thread.start()
+    try:
+        assert inside.wait(30)
+        other, _ = emitter(tmp_path, clock)
+        assert live.run_once(other).status == "locked"
+        assert not (tmp_path / "repo/manifest").exists()
+    finally:
+        release.set()
+        thread.join(30)
+    assert results[0].status == "emitted" and len(live.walk_chain(tmp_path / "repo")) == 1
+
+
+def test_a_half_written_manifest_is_never_visible(tmp_path, monkeypatch):
+    import os
+
+    target = tmp_path / "repo/manifest/20270112/0920.json"
+    link = os.link
+
+    def crash(source, destination):
+        if Path(destination) == target:
+            assert not target.exists()  # until the last instruction only the temporary file exists
+            assert json.loads(Path(source).read_bytes())["slot"] == "20270112T0920"  # and it is already whole
+            raise KeyboardInterrupt  # the process dies here
+        return link(source, destination)
+
+    monkeypatch.setattr(os, "link", crash)
+    emit, _ = emitter(tmp_path)
+    with pytest.raises(KeyboardInterrupt):
+        live.run_once(emit)
+    assert list((tmp_path / "repo").rglob("manifest/**/*.json")) == []
+    assert not list((tmp_path / "repo").rglob("*.tmp"))
+    monkeypatch.setattr(os, "link", link)
+    assert live.run_once(emit).status == "emitted"  # still before t0: the orphan inputs file is replaced
+    doc = manifest(tmp_path, T0)
+    inputs = (tmp_path / "repo/inputs/20270112/0920.json").read_bytes()
+    assert doc["hashes"]["inputs"] == hashlib.sha256(inputs).hexdigest()
+
+
+def test_a_crash_after_the_manifest_and_a_lost_state_do_not_break_the_chain(tmp_path):
+    emit, clock = emitter(tmp_path)
+    live.run_once(emit)
+    state = (tmp_path / "live/state.json").read_bytes()
+    clock.now = at(T0 + HALF)
+    live.run_once(emit)
+    (tmp_path / "live/state.json").write_bytes(state)  # as if it died before writing the state
+    clock.now = at(T0 + 2 * HALF)
+    assert live.run_once(emit).status == "emitted"
+    (tmp_path / "live/state.json").unlink()
+    clock.now = at(T0 + 3 * HALF)
+    assert live.run_once(emit).status == "emitted"
+    assert [r["kind"] for r in live.walk_chain(tmp_path / "repo")] == ["manifest"] * 4
+    assert missed_log(tmp_path) == []
+
+
+def test_a_changed_record_breaks_the_chain_and_stops_the_run(tmp_path):
+    emit, clock = emitter(tmp_path)
+    live.run_once(emit)
+    path = tmp_path / "repo/manifest/20270112/0920.json"
+    path.write_bytes(path.read_bytes() + b" ")
+    clock.now = at(T0 + HALF)
+    with pytest.raises(live.LiveError):
+        live.run_once(emit)
+
+
+# --------------------------------------------------------------------------- inputs frozen at t_cut
+def test_inputs_after_the_cut_never_change_a_prediction(tmp_path):
+    cutoff = at(T0)
+    run_time = at(T0, -2)
+
+    def daily_runs(root, p):
+        for risk, event in (("wind", "main"), ("fog", "V800")):
+            for run, value in ((utc("2027-01-12"), 0.2), (utc("2027-01-13"), p)):
+                hours = [run + pd.Timedelta(hours=h) for h in WIND_LEADS] if risk == "wind" else [
+                    run + pd.Timedelta(days=1)]
+                cases = [{"site": "LEBL", "event": event, "valid_time": v.isoformat(), "p": {"A0": value, "B": value}}
+                         for v in hours]
+                path = root / f"manifest/{risk}/{run:%Y%m%d}.json"
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(json.dumps({"risk": risk, "init_time": run.isoformat(), "cases": cases,
+                                            "coverage": {"arm_hashes_by_group": {"new_airports": CANDIDATE[risk]}}}))
+        return lambda risk, cut: current_run(risk, cut, root, lambda *_: utc("2027-01-12 07:00"))
+
+    def emit(name, extra=(), shift=0.0, later_run=0.2):
+        clock = Clock(run_time)
+        sources = Sources(clock, extra, Satellite(shift, after=cutoff - LAT["lat_sat"]),
+                          daily_runs(tmp_path / name / "phase7_like", later_run))
+        built, _ = emitter(tmp_path / name, clock, sources=sources)
+        assert live.run_once(built).status == "emitted"
+        return manifest(tmp_path / name, T0), read(tmp_path / name / "repo/inputs/20270112/0920.json")
+
+    base, base_inputs = emit("a")
+    assert any(row[4] is not None for row in base_inputs["daily"])  # the daily input is really there
+    late = [
+        # observed after the cut
+        {"icaoId": "LEBL", "obsTime": int((cutoff + pd.Timedelta("1min")).timestamp()),
+         "rawOb": "SPECI LEBL 120913Z 34040G55KT 0050 FG VV001 12/12 Q0990",
+         "receiptTime": (cutoff + pd.Timedelta("2min")).isoformat()},
+        # observed in time but received after the cut
+        {"icaoId": "LEBL", "obsTime": int((cutoff - pd.Timedelta("11min")).timestamp()),
+         "rawOb": "SPECI LEBL 120901Z 34040G55KT 0050 FG VV001 12/12 Q0990",
+         "receiptTime": (cutoff + pd.Timedelta("1min")).isoformat()},
+    ]
+    changed, changed_inputs = emit("b", extra=late, shift=100.0, later_run=0.9)
+    assert changed_inputs["metar"]["sha256"] != base_inputs["metar"]["sha256"]  # the raw copy does keep them
+    for key in ("keys", "predictions", "certificate", "sat_missing"):
+        assert changed[key] == base[key], key
+    assert changed_inputs["airports"] == base_inputs["airports"] and changed_inputs["daily"] == base_inputs["daily"]
+
+
+def test_the_taf_used_is_the_previous_capture_and_only_within_35_minutes(tmp_path):
+    artifact = Artifact()
+    clock = Clock(at(T0))
+    sources = Sources(clock, taf=lambda now: f"TAF at {now:%H%M}".encode())
+    emit, _ = emitter(tmp_path, clock, sources=sources, artifact=artifact)
+    live.run_once(emit)
+    assert manifest(tmp_path, T0)["hashes"]["taf"] is None and artifact.batches[-1].taf is None
+    clock.now = at(T0 + HALF)
+    live.run_once(emit)
+    assert artifact.batches[-1].taf == "TAF at 0912"
+    doc = manifest(tmp_path, T0 + HALF)
+    assert doc["taf_used"] == {"slot": "20270112T0920", "retrieved_at": "2027-01-12T09:12:00Z",
+                               "sha256": hashlib.sha256(b"TAF at 0912").hexdigest()}
+    assert doc["hashes"]["taf"] == doc["taf_used"]["sha256"]
+    clock.now = at(T0 + 3 * HALF)  # one slot lost: the 09:42 capture is 60 min old
+    live.run_once(emit)
+    assert artifact.batches[-1].taf is None
+
+
+def test_the_emission_refuses_an_archive_reader(tmp_path):
+    with pytest.raises(ValueError, match="live reader"):
+        live.Emitter(live.Paths(tmp_path / "live", tmp_path / "repo"), AsofReader(live=False, **LAT), Artifact, Sources)
+
+
+# --------------------------------------------------------------------------- failures
+@pytest.mark.parametrize(("limits", "cause"), [({"ram": 1.4}, "low_ram"), ({"disk": 1.9}, "low_disk")])
+def test_the_guards_hold_the_slot_and_the_next_run_records_the_cause(tmp_path, limits, cause):
+    emit, clock = emitter(tmp_path, **limits)
+    result = live.run_once(emit)
+    assert result.status == "failed" and result.cause.startswith(cause)
+    assert not (tmp_path / "repo").exists()
+    emit, _ = emitter(tmp_path, Clock(at(T0 + HALF)))
+    assert live.run_once(emit).status == "emitted"
+    (lost,) = missed_log(tmp_path)
+    assert lost["slot"] == "20270112T0920" and lost["cause"].startswith(cause)
+
+
+def test_a_failed_capture_can_be_retried_before_t0(tmp_path):
+    clock = Clock(at(T0))
+
+    class Down(Sources):
+        def metar(self):
+            raise ConnectionError("AWC down")
+
+    emit, _ = emitter(tmp_path, clock, sources=Down(clock))
+    result = live.run_once(emit)
+    assert result.status == "failed" and "AWC down" in result.cause
+    emit, _ = emitter(tmp_path, Clock(at(T0, -3)))
+    assert live.run_once(emit).status == "emitted" and missed_log(tmp_path) == []
+
+
+def test_an_artefact_without_a_required_probability_emits_nothing(tmp_path):
+    class Holes(Artifact):
+        def predict(self, batch):
+            out = super().predict(batch)
+            return out[~((out["series"] == "P") & (out["lead"] == 3))]
+
+    emit, _ = emitter(tmp_path, artifact=Holes())
+    result = live.run_once(emit)
+    assert result.status == "failed" and "P" in result.cause
+    assert not (tmp_path / "repo/manifest").exists()
+
+
+def test_a_manifest_finished_after_t0_is_marked_late(tmp_path):
+    clock = Clock(at(T0))
+
+    class Slow(Artifact):
+        def predict(self, batch):
+            clock.now = at(T0, 1)
+            return super().predict(batch)
+
+    emit, _ = emitter(tmp_path, clock, artifact=Slow())
+    assert live.run_once(emit).status == "emitted"
+    assert manifest(tmp_path, T0)["late"] is True
+
+
+def test_nothing_is_ever_written_under_phase7(tmp_path):
+    with pytest.raises(ValueError, match="phase7"):
+        live.Paths(tmp_path / "live", tmp_path / "phase7/prospective/receipts_repo")
+    with pytest.raises(ValueError, match="phase7"):
+        live.Paths(tmp_path / "phase7/live", tmp_path / "repo")
+    default = live.Paths.default(tmp_path)
+    assert (default.live, default.repo) == (tmp_path / "phase8/live", tmp_path / "phase8/receipts_repo")
+
+
+# --------------------------------------------------------------------------- script
+def test_the_script_loads_the_factories_and_runs_the_hook(tmp_path, monkeypatch, capsys):
+    spec = importlib.util.spec_from_file_location("phase8_emit", Path(__file__).parents[1] / "scripts/phase8_emit.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    done = []
+    monkeypatch.setattr(script, "load", {"art:f": Artifact, "src:f": lambda: Sources(Clock(utc("2027-01-12 09:12"))),
+                                         "hook:f": done.append}.__getitem__)
+    monkeypatch.setattr(live, "free_resources", lambda path: (8.0, 50.0))
+    monkeypatch.setattr(features, "airport_elevations", lambda: dict.fromkeys(PHASE7_AIRPORTS, 10.0))
+    argv = ["--live-root", str(tmp_path / "live"), "--repo-root", str(tmp_path / "repo"), "--artifact", "art:f",
+            "--sources", "src:f", "--after", "hook:f", "--lat-metar-min", "10", "--lat-sat-min", "20"]
+    assert script.main(argv, now=Clock(at(T0))) == 0
+    assert done[0].status == "emitted" and done[0].records == (tmp_path / "repo/manifest/20270112/0920.json",)
+    assert json.loads(capsys.readouterr().out)["slot"] == "20270112T0920"
+
+
+def test_free_resources_reads_this_machine(tmp_path):
+    ram, disk = live.free_resources(tmp_path / "not" / "yet")
+    assert ram > 0 and disk > 0
+
+
+@pytest.mark.parametrize(("offset_min", "used"), [(-35, True), (-36, False), (0, True), (1, False)])
+def test_a_taf_capture_counts_only_if_retrieved_in_the_35_minutes_up_to_the_cut(tmp_path, offset_min, used):
+    retrieved = at(T0 + HALF) + pd.Timedelta(minutes=offset_min)
+
+    class Stamped(Sources):
+        def taf(self):
+            return b"TAF", retrieved
+
+    clock, artifact = Clock(at(T0)), Artifact()
+    emit, _ = emitter(tmp_path, clock, sources=Stamped(clock), artifact=artifact)
+    live.run_once(emit)
+    clock.now = at(T0 + HALF)
+    assert live.run_once(emit).status == "emitted"
+    assert (artifact.batches[-1].taf == "TAF") is used
