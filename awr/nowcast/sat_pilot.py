@@ -3,6 +3,7 @@ and cancellable batch with two flows, sustained throughput and its projection, t
 the archive-against-live comparison (§2.2, C1)."""
 from __future__ import annotations
 
+import fcntl
 import math
 import signal
 import threading
@@ -10,6 +11,7 @@ import time
 from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import FIRST_COMPLETED, wait
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -22,7 +24,6 @@ TOTAL_SLOTS = 107424  # 2238 days at 2 slots an hour (plan §2.2)
 MARGIN = 1.2
 BLOCK = 48  # slots of one archive day: the stretch over which "sustained" throughput is measured
 MAC_LIMIT_H = 72
-LIVE_P95_LIMIT_S = 90
 LIVE_TARGET = 48
 FLOWS = 2
 WEEK_START = datetime(2023, 11, 6, 0, 15, tzinfo=UTC)  # a Monday of the training years
@@ -42,6 +43,19 @@ def week_slots() -> list[datetime]:
 def pending(slots: list[datetime], rows: list[dict]) -> list[datetime]:
     done = {r["slot"] for r in rows if r["status"] in ("ok", "missing")}
     return [t for t in slots if iso(t) not in done]
+
+
+@contextmanager
+def exclusive(root: Path):
+    """True when this process holds the only lock of the pilot: two runs would delete each other's work files."""
+    root.mkdir(parents=True, exist_ok=True)
+    with open(root / ".lock", "a") as fh:
+        try:
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            yield False
+            return
+        yield True  # the lock goes when the file is closed
 
 
 def with_retries(fn: Callable, attempts: int = 3, sleep: Callable[[float], None] = time.sleep):
@@ -148,15 +162,15 @@ def projection_hours(worst_slots_per_s: float, listing_s_per_slot: float) -> flo
     return TOTAL_SLOTS * (1 / worst_slots_per_s + listing_s_per_slot) * MARGIN / 3600
 
 
-def branch(hours: float, live_p95_s: float | None, live_n: int) -> dict:
+def branch(hours: float, meets_90s: bool | None, live_n: int) -> dict:
     """Table of §9.3 with amendment E8-1: past 72 h the branch is mixed and is not decided here."""
     if hours > MAC_LIMIT_H:
         name = "mixta (E8-1): el Mac supera 72 h; pendiente de decisión, no se elige aquí"
-    elif live_p95_s is not None and live_p95_s > LIVE_P95_LIMIT_S:
+    elif meets_90s is False:
         name = "L2 en el Mac no cumple el p95 en vivo; Kaggle (solo P1 = B) o sin satélite"
     else:
         name = "L2 en el Mac"
-    final = live_p95_s is not None and live_n >= LIVE_TARGET
+    final = meets_90s is not None and live_n >= LIVE_TARGET
     return {"branch": name, "status": "cumple la regla" if final else "provisional"}
 
 

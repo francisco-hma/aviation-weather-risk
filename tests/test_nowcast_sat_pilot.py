@@ -1,8 +1,10 @@
 """Satellite pilot of plan 9.3: fixed sample, resume, retries, cancellation, throughput, projection, branch, comparison
 (synthetic)."""
+import importlib.util
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -86,11 +88,11 @@ def test_worst_sustained_rate_ignores_the_gap_between_sessions():
 def test_projection_applies_the_margin_and_the_branch_rule():
     hours = sp.projection_hours(1.0, listing_s_per_slot=0.0)
     assert hours == pytest.approx(107424 / 3600 * 1.2)
-    assert sp.branch(70, live_p95_s=30, live_n=48)["branch"] == "L2 en el Mac"
-    assert sp.branch(70, live_p95_s=30, live_n=10)["status"] == "provisional"
-    assert sp.branch(73, live_p95_s=30, live_n=48)["branch"].startswith("mixta")
-    assert sp.branch(10, live_p95_s=91, live_n=48)["branch"] != "L2 en el Mac"
-    assert sp.branch(10, live_p95_s=None, live_n=0)["status"] == "provisional"
+    assert sp.branch(70, meets_90s=True, live_n=48) == {"branch": "L2 en el Mac", "status": "cumple la regla"}
+    assert sp.branch(70, meets_90s=True, live_n=10)["status"] == "provisional"
+    assert sp.branch(73, meets_90s=True, live_n=48)["branch"].startswith("mixta")
+    assert sp.branch(10, meets_90s=False, live_n=48)["branch"] != "L2 en el Mac"
+    assert sp.branch(10, meets_90s=None, live_n=0)["status"] == "provisional"
 
 
 def test_geolocation_needs_clear_land_and_coastal_water_at_every_airport():
@@ -128,3 +130,22 @@ def test_server_stalls_are_reported_apart():
     got = sp.stalls([{"total_s": 4.0}] * 9 + [{"total_s": 64.0}], listing_s_per_slot=0.0)
     assert got["stalled"] == 1 and got["share_of_slot_seconds"] == 0.64
     assert got["hours_mean_without_stalls"] == pytest.approx(107424 * 2 * 1.2 / 3600, abs=0.1)
+
+
+def test_a_second_pilot_run_is_refused_before_it_touches_the_work_directory(tmp_path, monkeypatch):
+    path = Path(__file__).resolve().parent.parent / "scripts" / "phase8_sat_pilot.py"
+    monkeypatch.syspath_prepend(str(path.parent))
+    spec = importlib.util.spec_from_file_location("phase8_sat_pilot", path)
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    monkeypatch.setattr(script, "listing", lambda root: pytest.fail("the second run went on"))
+    root = script.pilot_root(tmp_path)
+    (root / "work").mkdir(parents=True)
+    in_transit = root / "work" / "CLM.zip"
+    in_transit.write_bytes(b"the first run is using this")
+    with sp.exclusive(root) as first:
+        assert first
+        assert script.run(tmp_path) == 2
+    assert in_transit.exists()
+    with sp.exclusive(root) as again:
+        assert again  # released when the first run ends

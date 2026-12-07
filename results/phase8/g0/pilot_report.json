@@ -827,29 +827,49 @@
       "provisional_rule_minutes": 10
     },
     "sat_minutes": {
-      "n": 15,
-      "p50": 1.4,
+      "n": 3,
+      "p50": 2.05,
       "p95": 2.28,
       "p99": 2.28,
       "max": 2.28
     },
-    "sat_polling_days": 1,
+    "sat_polling_days": 0,
     "sat_logger": {
       "schema": "awr-sat-latency-v1",
-      "days_polled": 1,
-      "first_day": "2026-12-07",
-      "last_day": "2026-12-07",
-      "enough_days": false,
-      "pairs": 15,
-      "not_seen": 0,
-      "pair_latency_min": {
-        "n": 15,
-        "p50": 1.4,
+      "started_at": "2026-12-07T13:43:03Z",
+      "coverage": {
+        "days_required": 7,
+        "day_min_fraction": 0.5,
+        "days_counted": 0,
+        "determined_slots_per_day": {
+          "2026-12-07": 3
+        }
+      },
+      "pairs": {
+        "observed": 3,
+        "censored": 0,
+        "censored_without_lower_bound": 0,
+        "unavailable": 0,
+        "unavailable_with_one_product": 0,
+        "incomplete": 0,
+        "never_polled": 0,
+        "pending": 0,
+        "backlog_before_start": 12
+      },
+      "pair_latency_observed_min": {
+        "n": 3,
+        "p50": 2.05,
         "p95": 2.28,
         "p99": 2.28,
         "max": 2.28
       },
-      "published_minus_scan_end_min": {
+      "censored_lower_bound_min": {
+        "n": 0
+      },
+      "unavailable_looked_until_min": {
+        "n": 0
+      },
+      "catalogue_published_minus_scan_end_min": {
         "CLM": {
           "n": 15,
           "p50": 1.07,
@@ -865,39 +885,44 @@
           "max": 1.45
         }
       },
-      "first_seen_bracketed_minus_scan_end_min": {
-        "CLM": {
-          "n": 4,
-          "p50": 1.25,
-          "p95": 2.05,
-          "p99": 2.05,
-          "max": 2.05
-        },
-        "CTH": {
-          "n": 4,
-          "p50": 1.62,
-          "p95": 2.28,
-          "p99": 2.28,
-          "max": 2.28
-        }
+      "holes": {
+        "over_min": 20,
+        "n": 0,
+        "hours": 0.0,
+        "failed_runs": 0
       },
       "downloads": {
-        "n": 1,
+        "attempts": 1,
+        "ok": 1,
+        "failed": 0,
+        "unfinished": 0,
+        "slots_attempted": 1,
+        "slots_recovered": 0,
+        "slots_lost": 0,
+        "skipped_stale": 0,
+        "skipped_low_disk": 0,
+        "pairs": 1,
         "target": 48,
         "day_07_19_utc": 1,
         "night": 0,
-        "total_s": {
+        "total_s_ok": {
           "n": 1,
           "p50": 3.86,
           "p95": 3.86,
           "p99": 3.86,
           "max": 3.86
         },
+        "share_within_90s": 1.0,
+        "p95_s": 3.858,
+        "meets_90s": true,
         "max_rss_mb": 306.4
       },
       "runs_ok": 10,
-      "runs_failed": 0,
-      "lat_sat_rule_min": 20
+      "lat_sat_rule_min": 20,
+      "lat_sat_status": "insuficiente, no congelable",
+      "lat_sat_reasons": [
+        "0 de 7 días con al menos el 50% de sus slots determinados"
+      ]
     }
   },
   "archive_vs_live": {
@@ -999,8 +1024,10 @@
   "branch_proposal": {
     "branch": "mixta (E8-1): el Mac supera 72 h; pendiente de decisión, no se elige aquí",
     "status": "provisional",
-    "live_p95_s": 3.86,
-    "live_n": 1
+    "live_p95_s": 3.858,
+    "live_meets_90s": true,
+    "live_attempts": 1,
+    "live_pairs": 1
   },
   "products_check": {
     "grid_shapes": {
@@ -1036,8 +1063,9 @@
   },
   "lat_sat_provisional_min": 20,
   "pending_by_clock": [
-    "latencia en vivo: 1 de 7 días",
+    "latencia en vivo: 0 de 7 días cubiertos",
     "pares en vivo cronometrados: 1 de 48",
     "comparación archivo ↔ vivo (a los 3 días): 1 de 48"
-  ]
+  ],
+  "lat_sat_status": "insuficiente, no congelable"
 }

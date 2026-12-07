@@ -23,7 +23,6 @@ from awr.config import DATA_DIR  # noqa: E402
 from awr.nowcast import sat_latency as sl  # noqa: E402
 from awr.nowcast.sat_store import Store  # noqa: E402
 
-WATCHDOG_S = 300
 TIMEOUT_S = 20  # an answer that has not started by then rarely comes; eumdac retries three times
 
 
@@ -53,6 +52,18 @@ def warm(root: Path) -> dict:
     return fetcher(root)(store, {p: items[p][slot] for p in sl.PRODUCTS})[1]
 
 
+def watchdog(seconds: int = sl.WATCHDOG_S) -> None:
+    """A hung connection must not block the next minute for ever.  The first alarm raises, so that the attempt or the
+    run is recorded as failed; if that does not end the process, the second one kills it."""
+    def expire(*_):
+        signal.signal(signal.SIGALRM, signal.SIG_DFL)
+        signal.alarm(60)
+        raise sl.Watchdog(f"run exceeded {seconds} s")
+
+    signal.signal(signal.SIGALRM, expire)
+    signal.alarm(seconds)
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--data-dir", type=Path, default=DATA_DIR)
@@ -68,7 +79,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.warm:
         print(json.dumps(warm(root)))
         return 0
-    signal.alarm(WATCHDOG_S)  # a hung connection must not block the next minute for ever
+    watchdog()
     out = sl.poll_once(root, functools.partial(Store, TIMEOUT_S), fetch_pair=fetcher(root))
     if out["status"] != "idle":
         print(json.dumps(out))

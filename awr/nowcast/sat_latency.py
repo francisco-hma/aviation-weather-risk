@@ -2,7 +2,12 @@
 
 One run per minute.  A slot (every 15 min: all four quarters, because which quarter the §2.5 rule picks depends on the
 LAT_SAT being measured) is looked for from 12 min after its nominal time; after the 10-minute window a missing one is
-asked again every 10 minutes and closed as ``not_seen`` after 3 h.
+asked again every 10 minutes and closed as ``not_seen`` by a search made more than 3 h after it.
+
+The report keeps apart what was OBSERVED (a poll missed it and one at most 150 s later saw it), what is CENSORED (seen
+late because the Mac slept or had no network: the latency is only known to be at least up to the last miss), what was
+UNAVAILABLE (not there when last asked, counted as infinite) and the catalogue publication times, which never stand in
+for an observation.  Without 7 covered days the rule is «insuficiente, no congelable».
 
 Files under ``$AWR_DATA_DIR/phase8/latency/sat/``:
 
@@ -12,6 +17,8 @@ Files under ``$AWR_DATA_DIR/phase8/latency/sat/``:
 * ``downloads.jsonl`` and ``live/YYYYMMDDTHHMM.npz``: for one slot in seven (rotates over day and night) the pair is
   downloaded while fresh, timed, and the CLM/CTH windows of the 12 airports are kept for the archive comparison.
   Features are computed only to time them and are never written;
+* ``attempts.jsonl``: every download attempt (a ``started`` line before it and its result after, so one killed half way
+  still shows) and the selected pairs skipped for being stale or for lack of disk;
 * ``runs.jsonl``: one line per run that asked the catalogue or failed.
 """
 from __future__ import annotations
@@ -20,6 +27,7 @@ import fcntl
 import json
 import math
 import shutil
+import time
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -44,6 +52,15 @@ MIN_FREE_BYTES = 2 * 1024**3
 DEFAULT_LAT_MIN = 20
 MIN_DAYS = 7
 PAIRS_TARGET = 48
+LIVE_LIMIT_S = 90  # plan 9.3: p95 of download and features
+WATCHDOG_S = 300
+DAY_MIN_FRACTION = 0.5  # (†) a day counts towards the 7 when at least half of its 96 slots were determined
+HOLE = timedelta(minutes=20)  # an awake logger asks at least every 15 minutes
+NOT_FREEZABLE = "insuficiente, no congelable"
+
+
+class Watchdog(Exception):
+    """A run took too long.  Not an OSError, so that urllib3 does not take it for a socket timeout and retry."""
 
 
 def latency_root(data_dir: Path = DATA_DIR) -> Path:
@@ -119,18 +136,20 @@ def _poll(root: Path, store, now: datetime, rows: list[dict], state: dict, clock
         seen.add((slot, product))
         new += 1
 
+    overdue = []  # missed before and older than GIVE_UP: asked once more, so that sleep is not read as absence
     for key in list(misses):
         slot_s, product = key.split("|")
         slot = parse(slot_s)
         if (slot, product) in seen:
             del misses[key]
         elif now - slot > GIVE_UP:
-            record(slot, product, status="not_seen", first_seen=None, published=None, prior_miss_at=misses.pop(key))
+            overdue.append((slot, product))
     pending = pending_slots(now, seen)
     last = state.get("last_query")
     in_window = any(now - slot <= POLL_TO for slot, _ in pending)
-    if not (in_window or (pending and (last is None or now - parse(last) >= LATE_EVERY))):
-        return new or None
+    if not (overdue or in_window or (pending and (last is None or now - parse(last) >= LATE_EVERY))):
+        return None
+    pending += overdue
     found = {}
     client = store()
     for product in PRODUCTS:
@@ -142,7 +161,10 @@ def _poll(root: Path, store, now: datetime, rows: list[dict], state: dict, clock
     for slot, product in pending:
         key = f"{iso(slot)}|{product}"
         item = found.get((slot, product))
-        if item is None:
+        if item is None and now - slot > GIVE_UP:
+            record(slot, product, status="not_seen", first_seen=None, published=None,
+                   prior_miss_at=misses.pop(key), looked_until=iso(now))
+        elif item is None:
             misses[key] = iso(now)
         else:
             record(slot, product, status="ok", first_seen=iso(seen_at), prior_miss_at=misses.pop(key, None),
@@ -150,29 +172,59 @@ def _poll(root: Path, store, now: datetime, rows: list[dict], state: dict, clock
     return new
 
 
-def _download(root: Path, store, now: datetime, rows: list[dict], fetch_pair) -> int:
+def attempts(root: Path) -> list[dict]:
+    return read_jsonl(root / "attempts.jsonl")
+
+
+def _download(root: Path, store, now: datetime, rows: list[dict], fetch_pair) -> tuple[int, int]:
+    """``(downloaded, failed)``.  A failed pair is tried again the next minute while it is still fresh."""
     done = {d["slot"] for d in downloads(root)}
+    logged = attempts(root)
+    tried = {a["slot"] for a in logged if a["status"] != "skipped"}
+    skipped = {(a["slot"], a["reason"]) for a in logged if a["status"] == "skipped"}
     pairs: dict[str, dict[str, dict]] = {}
     for r in rows:
         if r.get("status") == "ok" and r.get("published") and r.get("product_id"):
             pairs.setdefault(r["slot"], {})[r["product"]] = r
-    count = 0
+    count = failures = 0
+
+    def skip(slot_s: str, reason: str) -> None:
+        if (slot_s, reason) not in skipped:
+            append_jsonl(root / "attempts.jsonl", {"slot": slot_s, "status": "skipped", "reason": reason,
+                                                   "at": iso(now)})
+
     for slot_s, pair in sorted(pairs.items()):
         slot = parse(slot_s)
         if len(done) >= MAX_PAIRS or slot_s in done or len(pair) < len(PRODUCTS) or not selected(slot):
             continue
         published = max(parse(r["published"]) for r in pair.values())
-        if now - published > FRESH or shutil.disk_usage(root).free < MIN_FREE_BYTES:
+        if now - published > FRESH:
+            if slot_s not in tried:
+                skip(slot_s, "stale")
             continue
-        windows, timing = fetch_pair(store(), {p: r["product_id"] for p, r in pair.items()})
-        path = root / "live" / f"{slot:%Y%m%dT%H%M}.npz"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(path, **windows)
+        if shutil.disk_usage(root).free < MIN_FREE_BYTES:
+            skip(slot_s, "low_disk")
+            continue
+        attempt = {"slot": slot_s, "attempt": f"{slot_s}#{time.time_ns()}", "at": iso(now)}
+        append_jsonl(root / "attempts.jsonl", {**attempt, "status": "started"})
+        started = time.monotonic()
+        try:
+            windows, timing = fetch_pair(store(), {p: r["product_id"] for p, r in pair.items()})
+            path = root / "live" / f"{slot:%Y%m%dT%H%M}.npz"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            np.savez_compressed(path, **windows)
+        except Exception as e:  # noqa: BLE001 - a failed attempt is a result of the measurement
+            append_jsonl(root / "attempts.jsonl", {**attempt, "status": "failed",
+                                                   "total_s": round(time.monotonic() - started, 3),
+                                                   "cause": f"{type(e).__name__}: {e}"[:300]})
+            failures += 1
+            continue
         append_jsonl(root / "downloads.jsonl", {"slot": slot_s, "downloaded_at": iso(now),
                                                 "published": iso(published), **timing})
+        append_jsonl(root / "attempts.jsonl", {**attempt, "status": "ok", "total_s": timing["total_s"]})
         done.add(slot_s)
         count += 1
-    return count
+    return count, failures
 
 
 def poll_once(root: Path, store: Callable, now: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -200,7 +252,7 @@ def poll_once(root: Path, store: Callable, now: Callable[[], datetime] = lambda:
         try:
             rows = slot_rows(root, since=t - GIVE_UP - timedelta(days=1))
             new = _poll(root, lazy, t, rows, state, now)
-            got = _download(root, lazy, t, rows, fetch_pair) if fetch_pair else 0
+            got, lost = _download(root, lazy, t, rows, fetch_pair) if fetch_pair else (0, 0)
         except Exception as e:  # noqa: BLE001 - logged with its cause; the next minute retries
             out = {"schema": SCHEMA, "at": iso(t), "status": "failed", "cause": f"{type(e).__name__}: {e}"[:300]}
             append_jsonl(root / "runs.jsonl", out)
@@ -209,9 +261,10 @@ def poll_once(root: Path, store: Callable, now: Callable[[], datetime] = lambda:
             tmp = state_path.with_suffix(".tmp")
             tmp.write_text(json.dumps(state))
             tmp.replace(state_path)
-        if new is None and not got:
+        if new is None and not got and not lost:
             return {"status": "idle"}
-        out = {"schema": SCHEMA, "at": iso(t), "status": "ok", "new": new or 0, "pairs_downloaded": got}
+        out = {"schema": SCHEMA, "at": iso(t), "status": "ok", "new": new or 0, "pairs_downloaded": got,
+               "pairs_failed": lost}
         append_jsonl(root / "runs.jsonl", out)
         return out
 
@@ -232,52 +285,134 @@ def lat_rule(p99_min: float) -> int:
     return max(DEFAULT_LAT_MIN, 5 * math.ceil(p99_min / 5))
 
 
-def latency_min(row: dict) -> float | None:
-    """Minutes from the scan end to availability: the first sighting when a poll just before missed it, else the
-    publication time of the catalogue (the Mac was asleep, offline or the logger had not started)."""
+def _after_scan(row: dict, field: str) -> float:
+    return (parse(row[field]) - parse(row["scan_end_est"])).total_seconds() / 60
+
+
+def _bracketed(row: dict) -> bool:
     seen, miss = row.get("first_seen"), row.get("prior_miss_at")
-    when = seen if seen and miss and parse(seen) - parse(miss) <= MAX_BRACKET else row.get("published")
-    if not when:
-        return None
-    return (parse(when) - parse(row["scan_end_est"])).total_seconds() / 60
+    return bool(seen and miss) and parse(seen) - parse(miss) <= MAX_BRACKET
 
 
-def report(root: Path) -> dict:
-    rows = slot_rows(root)
-    ok = [r for r in rows if r["status"] == "ok" and "scan_end_est" in r]
-    pairs: dict[str, dict[str, float]] = {}
-    for r in ok:
-        lat = latency_min(r)
-        if lat is not None:
-            pairs.setdefault(r["slot"], {})[r["product"]] = lat
-    both = [max(v.values()) for v in pairs.values() if len(v) == len(PRODUCTS)]
-
-    def of(product, field):
-        return _stats([(parse(r[field]) - parse(r["scan_end_est"])).total_seconds() / 60
-                       for r in ok if r["product"] == product and r.get(field)])
-
-    def bracketed(product):
-        return _stats([latency_min(r) for r in ok if r["product"] == product and r.get("prior_miss_at")
-                       and parse(r["first_seen"]) - parse(r["prior_miss_at"]) <= MAX_BRACKET])
-
-    got = downloads(root)
-    day = sum(1 for d in got if 7 <= parse(d["slot"]).hour < 19)
+def _started_at(root: Path) -> datetime | None:
     runs = read_jsonl(root / "runs.jsonl")
-    live_days = sorted({r["slot"][:10] for r in ok if r.get("prior_miss_at")})
-    out = {
-        "schema": SCHEMA,
-        "days_polled": len(live_days), "first_day": live_days[0] if live_days else None,
-        "last_day": live_days[-1] if live_days else None, "enough_days": len(live_days) >= MIN_DAYS,
-        "pairs": len(both), "not_seen": sum(1 for r in rows if r["status"] == "not_seen"),
-        "pair_latency_min": _stats(both),
-        "published_minus_scan_end_min": {p: of(p, "published") for p in PRODUCTS},
-        "first_seen_bracketed_minus_scan_end_min": {p: bracketed(p) for p in PRODUCTS},
-        "downloads": {"n": len(got), "target": PAIRS_TARGET, "day_07_19_utc": day, "night": len(got) - day,
-                      "total_s": _stats([d["total_s"] for d in got]),
-                      "max_rss_mb": max((d.get("rss_mb", 0) for d in got), default=None)},
-        "runs_ok": sum(1 for r in runs if r["status"] == "ok"),
-        "runs_failed": sum(1 for r in runs if r["status"] == "failed"),
-    }
-    if both:
-        out["lat_sat_rule_min"] = lat_rule(_pct(both, 0.99))
+    return min(parse(r["at"]) for r in runs) if runs else None
+
+
+def classify(rows: list[dict], started: datetime, now: datetime) -> dict:
+    """One class per slot whose scan ended after the logger started."""
+    by_slot: dict[datetime, dict[str, dict]] = {}
+    for r in rows:
+        by_slot.setdefault(parse(r["slot"]), {})[r["product"]] = r
+    out = {"observed": {}, "censored": {}, "unavailable": {}, "incomplete": [], "never_polled": [], "pending": [],
+           "backlog": [s for s in by_slot if scan_end(s) < started], "one_product": 0}
+    slot = floor_slot(started - SCAN) + SLOT
+    last = max([floor_slot(now - GIVE_UP), *by_slot])
+    while slot <= last:
+        pair = by_slot.get(slot, {})
+        gone = [r for r in pair.values() if r["status"] == "not_seen"]
+        if gone:
+            out["unavailable"][slot] = max(_after_scan(r, "looked_until" if r.get("looked_until")
+                                                       else "prior_miss_at") for r in gone)
+            out["one_product"] += len(gone) < len(PRODUCTS) and len(pair) == len(PRODUCTS)
+        elif len(pair) < len(PRODUCTS):
+            kind = "pending" if now - slot <= GIVE_UP else "incomplete" if pair else "never_polled"
+            out[kind].append(slot)
+        elif all(_bracketed(r) for r in pair.values()):
+            out["observed"][slot] = max(_after_scan(r, "first_seen") for r in pair.values())
+        else:  # at least up to the last poll that missed it; None when no poll did
+            bounds = [_after_scan(r, "prior_miss_at") for r in pair.values() if r.get("prior_miss_at")]
+            out["censored"][slot] = max(bounds) if bounds else None
+        slot += SLOT
     return out
+
+
+def download_report(root: Path, now: datetime) -> dict:
+    """Plan 9.3: p95 of download and features at most 90 s.  A failed or unfinished attempt never meets it."""
+    logged = attempts(root)
+    started = {a["attempt"]: a for a in logged if a["status"] == "started"}
+    ended = {a["attempt"]: a for a in logged if a["status"] in ("ok", "failed")}
+    good = {d["slot"]: d for d in downloads(root)}
+    # successes written before attempts were logged
+    legacy = [d for s, d in good.items() if s not in {a["slot"] for a in ended.values() if a["status"] == "ok"}]
+    unfinished = [a for k, a in started.items()
+                  if k not in ended and now - parse(a["at"]) > timedelta(seconds=2 * WATCHDOG_S)]
+    ok = [a["total_s"] for a in ended.values() if a["status"] == "ok"] + [d["total_s"] for d in legacy]
+    failed = sum(a["status"] == "failed" for a in ended.values())
+    samples = ok + [math.inf] * (failed + len(unfinished))
+    p95 = _pct(samples, 0.95) if samples else None
+    tried = {a["slot"] for a in [*unfinished, *ended.values(), *legacy]}
+    broke = {a["slot"] for a in [*unfinished, *(e for e in ended.values() if e["status"] == "failed")]}
+    since = _started_at(root)
+    skips = [a for a in logged if a["status"] == "skipped" and a["slot"] not in tried
+             and (since is None or scan_end(parse(a["slot"])) >= since)]
+    day = sum(1 for s in good if 7 <= parse(s).hour < 19)
+    return {
+        "attempts": len(samples), "ok": len(ok), "failed": failed, "unfinished": len(unfinished),
+        "slots_attempted": len(tried), "slots_recovered": len(broke & set(good)),
+        "slots_lost": len(broke - set(good)),
+        "skipped_stale": len({a["slot"] for a in skips if a["reason"] == "stale"}),
+        "skipped_low_disk": len({a["slot"] for a in skips if a["reason"] == "low_disk"}),
+        "pairs": len(good), "target": PAIRS_TARGET, "day_07_19_utc": day, "night": len(good) - day,
+        "total_s_ok": _stats(ok),
+        "share_within_90s": round(sum(x <= LIVE_LIMIT_S for x in samples) / len(samples), 4) if samples else None,
+        "p95_s": round(p95, 3) if p95 is not None and math.isfinite(p95) else None,
+        "meets_90s": None if p95 is None else p95 <= LIVE_LIMIT_S,
+        "max_rss_mb": max((d.get("rss_mb", 0) for d in good.values()), default=None),
+    }
+
+
+def _holes(runs: list[dict], now: datetime) -> dict:
+    times = sorted(parse(r["at"]) for r in runs if r["status"] == "ok")
+    gaps = [b - a for a, b in zip(times, [*times[1:], now] if times else [], strict=False) if b - a > HOLE]
+    return {"over_min": int(HOLE.total_seconds() // 60), "n": len(gaps),
+            "hours": round(sum(g.total_seconds() for g in gaps) / 3600, 2),
+            "failed_runs": sum(r["status"] == "failed" for r in runs)}
+
+
+def report(root: Path, now: datetime | None = None) -> dict:
+    now = now or datetime.now(UTC)
+    rows = slot_rows(root)
+    runs = read_jsonl(root / "runs.jsonl")
+    started = _started_at(root) or now
+    got = classify(rows, started, now)
+    observed = list(got["observed"].values())
+    unavailable = [math.inf] * len(got["unavailable"])
+    bounds = [b for b in got["censored"].values() if b is not None]
+    per_day: dict[str, int] = {}
+    for slot in [*got["observed"], *got["unavailable"]]:
+        per_day[f"{slot:%Y-%m-%d}"] = per_day.get(f"{slot:%Y-%m-%d}", 0) + 1
+    days = sum(n >= DAY_MIN_FRACTION * 96 for n in per_day.values())
+    # censored pairs can only raise the percentile: their lower bounds are tried on top of the observed ones
+    candidates = [_pct(xs, 0.99) for xs in (observed + unavailable, observed + unavailable + bounds) if xs]
+    p99 = max(candidates) if candidates else None
+    reasons = []
+    if days < MIN_DAYS:
+        reasons.append(f"{days} de {MIN_DAYS} días con al menos el {DAY_MIN_FRACTION:.0%} de sus slots determinados")
+    if p99 is None:
+        reasons.append("ninguna latencia observada")
+    elif not math.isfinite(p99):
+        reasons.append("el p99 cae en slots no disponibles")
+    rule = lat_rule(p99) if p99 is not None and math.isfinite(p99) else None
+    return {
+        "schema": SCHEMA, "started_at": iso(started),
+        "coverage": {"days_required": MIN_DAYS, "day_min_fraction": DAY_MIN_FRACTION, "days_counted": days,
+                     "determined_slots_per_day": dict(sorted(per_day.items()))},
+        "pairs": {"observed": len(observed), "censored": len(got["censored"]),
+                  "censored_without_lower_bound": len(got["censored"]) - len(bounds),
+                  "unavailable": len(unavailable), "unavailable_with_one_product": got["one_product"],
+                  "incomplete": len(got["incomplete"]), "never_polled": len(got["never_polled"]),
+                  "pending": len(got["pending"]), "backlog_before_start": len(got["backlog"])},
+        "pair_latency_observed_min": _stats(observed),
+        "censored_lower_bound_min": _stats(bounds),
+        "unavailable_looked_until_min": _stats(list(got["unavailable"].values())),
+        "catalogue_published_minus_scan_end_min": {
+            p: _stats([_after_scan(r, "published") for r in rows if r["product"] == p and r.get("published")])
+            for p in PRODUCTS},
+        "holes": _holes(runs, now),
+        "downloads": download_report(root, now),
+        "runs_ok": sum(r["status"] == "ok" for r in runs),
+        "lat_sat_rule_min": rule,
+        "lat_sat_status": "congelable" if not reasons else NOT_FREEZABLE,
+        "lat_sat_reasons": reasons,
+    }

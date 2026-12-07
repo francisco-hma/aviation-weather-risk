@@ -1,8 +1,13 @@
 """Live satellite latency logger: expected slots, polling windows, dedupe, downloads and the LAT_SAT rule (synthetic)."""
+import importlib.util
 import json
+import signal
+import time
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import numpy as np
+import pytest
 
 from awr.nowcast import sat_latency as sl
 from awr.nowcast.sat_store import Item
@@ -111,23 +116,169 @@ def test_selected_pairs_spread_over_day_and_night():
     assert hours == set(range(24))
 
 
-def test_report_rule_uses_the_bracketed_poll_or_the_catalogue_time(tmp_path):
-    def row(slot, product, seen_min, miss_min, published_min):
-        t = lambda m: None if m is None else sl.iso(slot + timedelta(minutes=m))  # noqa: E731
-        sl.append_row(tmp_path, {"slot": sl.iso(slot), "product": product, "status": "ok", "first_seen": t(seen_min),
-                                 "prior_miss_at": t(miss_min), "published": t(published_min),
-                                 "scan_end_est": sl.iso(sl.scan_end(slot))})
+def seed(root, slot, product, seen_min=None, miss_min=None, published_min=13.5, status="ok"):
+    """One row, with times in minutes after the nominal slot time."""
+    def t(m):
+        return None if m is None else sl.iso(slot + timedelta(minutes=m))
 
-    row(at("12:00"), "CLM", 15, 14, 13.5)  # bracketed: 15 - 12.5 = 2.5 min
-    row(at("12:00"), "CTH", 200, None, 38.5)  # found late after sleep: the catalogue time, 26 min
-    rep = sl.report(tmp_path)
-    assert rep["pairs"] == 1 and rep["pair_latency_min"]["p99"] == 26.0
-    assert rep["lat_sat_rule_min"] == 30
-    assert rep["enough_days"] is False
+    sl.append_row(root, {"slot": sl.iso(slot), "product": product, "status": status, "first_seen": t(seen_min),
+                         "prior_miss_at": t(miss_min), "published": t(published_min) if status == "ok" else None,
+                         "scan_end_est": sl.iso(sl.scan_end(slot)),
+                         **({"looked_until": t(seen_min or miss_min)} if status == "not_seen" else {})})
 
 
-def test_lat_sat_floor_is_20_minutes():
-    assert sl.lat_rule(1.3) == 20 and sl.lat_rule(20.1) == 25
+def started(root, when):
+    sl.append_jsonl(root / "runs.jsonl", {"at": sl.iso(when), "status": "ok"})
+
+
+def observed_pair(root, slot, minutes_after_end=1.5):
+    for product in sl.PRODUCTS:
+        seed(root, slot, product, seen_min=12.5 + minutes_after_end, miss_min=11.5 + minutes_after_end)
+
+
+def test_a_late_sighting_is_censored_and_the_catalogue_time_is_kept_apart(tmp_path):
+    started(tmp_path, at("12:00"))
+    observed_pair(tmp_path, at("12:00"))
+    seed(tmp_path, at("12:15"), "CLM", seen_min=200, published_min=13.5)  # the Mac slept: no bracketing poll
+    seed(tmp_path, at("12:15"), "CTH", seen_min=200, published_min=13.5)
+    rep = sl.report(tmp_path, now=at("18:00"))
+    assert rep["pairs"]["observed"] == 1 and rep["pairs"]["censored"] == 1
+    assert rep["pair_latency_observed_min"] == {"n": 1, "p50": 1.5, "p95": 1.5, "p99": 1.5, "max": 1.5}
+    assert rep["catalogue_published_minus_scan_end_min"]["CLM"]["n"] == 2
+
+
+def test_a_censored_pair_counts_at_least_up_to_the_last_miss(tmp_path):
+    started(tmp_path, at("12:00"))
+    observed_pair(tmp_path, at("12:00"))
+    seed(tmp_path, at("12:15"), "CLM", seen_min=200, miss_min=45)  # not there 32.5 min after the scan end
+    seed(tmp_path, at("12:15"), "CTH", seen_min=14, miss_min=13)
+    rep = sl.report(tmp_path, now=at("18:00"))
+    assert rep["lat_sat_rule_min"] == 35
+
+
+def test_a_slot_never_seen_is_unavailable_and_blocks_the_rule_when_it_reaches_p99(tmp_path):
+    started(tmp_path, at("12:00"))
+    observed_pair(tmp_path, at("12:00"))
+    seed(tmp_path, at("12:15"), "CLM", seen_min=14, miss_min=13)
+    seed(tmp_path, at("12:15"), "CTH", miss_min=190, status="not_seen")
+    rep = sl.report(tmp_path, now=at("18:00"))
+    assert rep["pairs"]["unavailable"] == 1 and rep["pairs"]["unavailable_with_one_product"] == 1
+    assert rep["unavailable_looked_until_min"]["max"] == 177.5
+    assert rep["lat_sat_rule_min"] is None and rep["lat_sat_status"] == "insuficiente, no congelable"
+
+
+def test_incomplete_never_polled_pending_and_backlog_are_counted_apart(tmp_path):
+    started(tmp_path, at("12:00"))
+    seed(tmp_path, at("09:00"), "CLM", seen_min=180)  # scanned before the logger started
+    observed_pair(tmp_path, at("12:00"))
+    seed(tmp_path, at("12:15"), "CLM", seen_min=14, miss_min=13)  # the other product was never recorded
+    observed_pair(tmp_path, at("12:45"))  # 12:30 has no row at all
+    rep = sl.report(tmp_path, now=at("16:00"))
+    got = rep["pairs"]
+    assert (got["observed"], got["incomplete"], got["never_polled"], got["backlog_before_start"]) == (2, 1, 1, 1)
+    assert got["pending"] == 1  # 13:00 is exactly 3 h old: still being looked for
+
+
+def test_holes_from_sleep_and_failed_runs_are_published_apart(tmp_path):
+    for hhmm, status in (("12:00", "ok"), ("12:10", "ok"), ("14:10", "ok"), ("14:11", "failed")):
+        sl.append_jsonl(tmp_path / "runs.jsonl", {"at": sl.iso(at(hhmm)), "status": status})
+    rep = sl.report(tmp_path, now=at("14:20"))
+    assert rep["holes"] == {"over_min": 20, "n": 1, "hours": 2.0, "failed_runs": 1}
+
+
+def test_lat_sat_is_freezable_only_after_seven_covered_days(tmp_path):
+    started(tmp_path, at("00:00", 1))
+
+    def fill(day):
+        for i in range(48):
+            observed_pair(tmp_path, at("00:00", day) + i * sl.SLOT)
+
+    for day in range(1, 7):
+        fill(day)
+    rep = sl.report(tmp_path, now=at("23:00", 7))
+    assert rep["coverage"]["days_counted"] == 6 and rep["lat_sat_status"] == "insuficiente, no congelable"
+    fill(7)
+    rep = sl.report(tmp_path, now=at("23:00", 7))
+    assert rep["coverage"]["days_counted"] == 7 and rep["lat_sat_status"] == "congelable"
+    assert rep["lat_sat_rule_min"] == 20
+
+
+def test_a_miss_is_confirmed_again_before_a_slot_is_given_up_after_sleep(tmp_path):
+    store = FakeStore()
+    run(tmp_path, store, "12:13:00")  # 12:00 not published yet, then the Mac sleeps
+    run(tmp_path, store, "17:00:00")
+    mine = [r for r in rows(tmp_path) if r["slot"] == "2026-12-07T12:00:00Z"]
+    assert {r["status"] for r in mine} == {"ok"}  # published while asleep: not "not_seen"
+    assert {r["prior_miss_at"] for r in mine} == {"2026-12-07T12:13:00Z"}
+
+
+def first_selected():
+    return next(s for s in (at("12:00") + i * sl.SLOT for i in range(7)) if sl.selected(s))
+
+
+def good_pair(store, ids):
+    return {"airports": np.array(["X"])}, {"total_s": 3.0}
+
+
+def drive(root, slot, minutes, fetch_pair):
+    store = FakeStore()
+    for m in minutes:
+        store.now = slot + timedelta(minutes=m)
+        sl.poll_once(root, lambda: store, now=lambda: store.now, fetch_pair=fetch_pair)
+
+
+def test_a_failed_download_is_recorded_retried_and_counts_against_90_seconds(tmp_path):
+    slot, calls = first_selected(), []
+
+    def flaky(store, ids):
+        calls.append(1)
+        if len(calls) == 1:
+            raise ConnectionError("read timed out")
+        return good_pair(store, ids)
+
+    drive(tmp_path, slot, (14, 15, 16), flaky)
+    got = sl.download_report(tmp_path, now=slot + timedelta(hours=1))
+    assert (got["attempts"], got["ok"], got["failed"], got["unfinished"]) == (2, 1, 1, 0)
+    assert got["share_within_90s"] == 0.5 and got["p95_s"] is None and got["meets_90s"] is False
+    assert got["slots_recovered"] == 1 and got["slots_lost"] == 0
+
+
+def test_a_watchdog_timeout_inside_a_download_is_a_failed_attempt(tmp_path):
+    slot = first_selected()
+
+    def hung(store, ids):
+        raise sl.Watchdog("run exceeded 300 s")
+
+    drive(tmp_path, slot, (14,), hung)
+    got = sl.download_report(tmp_path, now=slot + timedelta(hours=1))
+    assert got["failed"] == 1 and got["slots_lost"] == 1 and got["meets_90s"] is False
+
+
+def test_an_attempt_killed_half_way_is_unfinished_and_counts_as_failed(tmp_path):
+    slot = first_selected()
+
+    def killed(store, ids):
+        raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        drive(tmp_path, slot, (14,), killed)
+    got = sl.download_report(tmp_path, now=slot + timedelta(hours=1))
+    assert (got["attempts"], got["unfinished"], got["meets_90s"]) == (1, 1, False)
+    assert sl.download_report(tmp_path, now=slot + timedelta(minutes=15))["attempts"] == 0  # still running
+
+
+def test_a_selected_pair_that_was_already_stale_is_recorded_as_skipped(tmp_path):
+    slot = first_selected()
+    started(tmp_path, slot)
+    drive(tmp_path, slot, (60, 61), good_pair)
+    got = sl.download_report(tmp_path, now=slot + timedelta(hours=2))
+    assert got["attempts"] == 0 and got["skipped_stale"] == 1
+
+
+def test_downloads_recorded_before_attempts_existed_still_count(tmp_path):
+    sl.append_jsonl(tmp_path / "downloads.jsonl", {"slot": "2026-12-07T14:15:00Z", "total_s": 3.9, "rss_mb": 300})
+    got = sl.download_report(tmp_path, now=at("23:00"))
+    assert (got["attempts"], got["ok"], got["p95_s"], got["meets_90s"]) == (1, 1, 3.9, True)
 
 
 def test_a_slow_search_is_timed_at_its_answer_not_at_the_start_of_the_run(tmp_path):
@@ -144,3 +295,18 @@ def test_a_slow_search_is_timed_at_its_answer_not_at_the_start_of_the_run(tmp_pa
     sl.poll_once(tmp_path, lambda: store, now=lambda: clock[0])
     row = next(r for r in rows(tmp_path) if r["slot"] == "2026-12-07T12:00:00Z")
     assert row["first_seen"] == "2026-12-07T12:15:30Z"  # after both searches
+
+
+def test_the_watchdog_raises_inside_the_run_instead_of_killing_it(monkeypatch):
+    path = Path(__file__).resolve().parent.parent / "scripts" / "phase8_sat_latency.py"
+    spec = importlib.util.spec_from_file_location("phase8_sat_latency_script", path)
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    before = signal.getsignal(signal.SIGALRM)
+    try:
+        script.watchdog(1)
+        with pytest.raises(sl.Watchdog):
+            time.sleep(3)
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, before)

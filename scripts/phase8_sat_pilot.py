@@ -67,6 +67,14 @@ def listing(root: Path) -> dict:
 
 def run(data_dir: Path) -> int:
     root = pilot_root(data_dir)
+    with sp.exclusive(root) as alone:
+        if not alone:
+            print("another pilot run holds the lock: not started", file=sys.stderr)
+            return 2
+        return _run(data_dir, root)
+
+
+def _run(data_dir: Path, root: Path) -> int:
     rows_path, work_dir = root / "rows.jsonl", root / "work"
     shutil.rmtree(work_dir, ignore_errors=True)  # leftovers of a killed run
     work_dir.mkdir(parents=True)
@@ -164,7 +172,7 @@ def build_report(data_dir: Path, previous: dict) -> dict:
         "min_ram_available_gb": min((s["min_ram_available_gb"] for s in sessions), default=None),
     }
     out["batch"] = batch
-    live_p95 = live["downloads"]["total_s"].get("p95")
+    got = live["downloads"]
     if rate["worst_slots_per_s"]:
         listing_per_slot = catalogue["week_listing_s"] / len(sp.week_slots())
         hours = sp.projection_hours(rate["worst_slots_per_s"], listing_per_slot)
@@ -172,8 +180,9 @@ def build_report(data_dir: Path, previous: dict) -> dict:
         out["projection"] = {"slots": sp.TOTAL_SLOTS, "margin": sp.MARGIN, "hours_worst": round(hours, 1),
                              "hours_mean": round(mean_hours, 1), "limit_h": sp.MAC_LIMIT_H}
         out["projection"]["server_stalls"] = sp.stalls([r for r in ok if r["set"] == "week"], listing_per_slot)
-        proposal = sp.branch(hours, live_p95, live["downloads"]["n"])
-        out["branch_proposal"] = {**proposal, "live_p95_s": live_p95, "live_n": live["downloads"]["n"]}
+        out["branch_proposal"] = {**sp.branch(hours, got["meets_90s"], got["pairs"]), "live_p95_s": got["p95_s"],
+                                  "live_meets_90s": got["meets_90s"], "live_attempts": got["attempts"],
+                                  "live_pairs": got["pairs"]}
         out["branch"] = None  # fixed in frozen_choices.json, not here
     shapes = {n: sorted({tuple(r["shapes"][n]) for r in ok}) for n in sl.PRODUCTS}
     out["products_check"] = {
@@ -183,15 +192,17 @@ def build_report(data_dir: Path, previous: dict) -> dict:
     }
     out["geolocation"] = {**previous.get("geolocation", {}), "batch": sp.geolocation(ok),
                           "independent_test": "tests/test_nowcast_satellite.py: navegación CGMS y recorte real de CLM"}
-    out["latency"] = {**previous.get("latency", {}), "sat_minutes": live.get("pair_latency_min"),
-                      "sat_polling_days": live["days_polled"], "sat_logger": live}
-    out["lat_sat_provisional_min"] = live.get("lat_sat_rule_min")
+    out["latency"] = {**previous.get("latency", {}), "sat_minutes": live["pair_latency_observed_min"],
+                      "sat_polling_days": live["coverage"]["days_counted"], "sat_logger": live}
+    out["lat_sat_provisional_min"] = live["lat_sat_rule_min"]
+    out["lat_sat_status"] = live["lat_sat_status"]
     out["archive_vs_live"] = {**sp.compare_summary(compared), "slots": [r["slot"] for r in compared]}
     pending = []
-    if not live["enough_days"]:
-        pending.append(f"latencia en vivo: {live['days_polled']} de {sl.MIN_DAYS} días")
-    if live["downloads"]["n"] < sp.LIVE_TARGET:
-        pending.append(f"pares en vivo cronometrados: {live['downloads']['n']} de {sp.LIVE_TARGET}")
+    days = live["coverage"]["days_counted"]
+    if days < sl.MIN_DAYS:
+        pending.append(f"latencia en vivo: {days} de {sl.MIN_DAYS} días cubiertos")
+    if got["pairs"] < sp.LIVE_TARGET:
+        pending.append(f"pares en vivo cronometrados: {got['pairs']} de {sp.LIVE_TARGET}")
     if len(compared) < sp.LIVE_TARGET:
         pending.append(f"comparación archivo ↔ vivo (a los 3 días): {len(compared)} de {sp.LIVE_TARGET}")
     out["pending_by_clock"] = pending
