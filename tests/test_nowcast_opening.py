@@ -193,7 +193,7 @@ class World:
         models = {h: {name: [_weights(h, name)] for name in ids} for h, ids in opening.MODEL_IDS.items()}
         keys = [*references.values(), opening.REFS_MANIFEST_KEY, opening.ANNEX_KEY, opening.INVENTORY_KEY,
                 opening.ARTEFACTS_KEY, opening.FOG_A0_KEY,
-                opening.AIP_KEY, opening.ETOPO_KEY, *(k for by_model in models.values() for ks in by_model.values() for k in ks)]
+                opening.AIP_KEY, opening.ETOPO_KEY, opening.E4_KEY, *(k for by_model in models.values() for ks in by_model.values() for k in ks)]
         files = {key: _digest(self.paths.file(key)) for key in keys}
         self.freeze(**opening.pins(self.paths, (ENTRY,)), mode="synthetic", files=files,
                     n_star_rung={"wind": "c", "fog": "b"}, rival={"wind": "D_B", "fog": "D_B"}, models=models,
@@ -243,6 +243,8 @@ def template(tmp_path_factory):
     (repo / opening.ARTEFACTS_KEY).write_text(json.dumps(_artefacts(repo)))
     (repo / opening.ANNEX_KEY).write_text(json.dumps(_annex()))
     (repo / opening.FOG_A0_KEY).write_text(json.dumps({"output_sha256": "0" * 64}))
+    (repo / opening.E4_KEY).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(ROOT / opening.E4_KEY, repo / opening.E4_KEY)
     etopo = data / opening.ETOPO_KEY.removeprefix("$AWR_DATA_DIR/")
     for path, content in ((repo / opening.AIP_KEY, b"synthetic runways"), (etopo, b"synthetic relief")):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -1190,3 +1192,63 @@ def test_the_freeze_needs_the_airport_inputs(w, key):
     w.freeze(files={k: v for k, v in files.items() if k != key})
     w.gates()
     _refused(w, "not pinned")
+
+
+# --------------------------------------------------------------------------- wind events and development crops (T10)
+def test_the_wind_events_are_frozen_and_read_from_the_checked_bytes(w):
+    frozen = opening.check_frozen(w.paths)[0]
+    opening.check_wind_events(w.paths, frozen)
+    path = w.paths.file(opening.E4_KEY)
+    other = path.read_text().replace("comun_20_10", "comun_15_10", 1)
+    path.write_text(other)
+    with pytest.raises(opening.OpeningRefused, match="event_assignment"):
+        opening.check_frozen(w.paths)
+    with pytest.raises(opening.OpeningRefused, match="event_assignment"):
+        ot.prepare(w.paths, frozen, TEST, w.hooks)  # changed after the check
+    w.repin(opening.E4_KEY, other)  # frozen as it is now, but not what the code of the airport events reads
+    with pytest.raises(opening.OpeningRefused, match="wind event"):
+        ot.prepare(w.paths, opening.check_frozen(w.paths)[0], TEST, w.hooks)
+
+
+def _dev_part(data, month="2024-12"):
+    record = {"meta": {"slot": f"{month}-31T00:00:00Z", "present": ["CLM", "CTH"]},
+              "clm": np.zeros((12, 15, 15), np.uint8), "cth": np.zeros((12, 7, 7)), "pixel_rc": np.zeros((12, 2))}
+    folder = sat_extract.output_root(data, "dev") / month
+    row = sat_extract.write_part(folder, [record], list(PHASE7_AIRPORTS), closed=False)
+    manifest = sat_extract.manifest_root(data, "dev") / f"{month}.jsonl"
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    manifest.write_text(json.dumps(row) + "\n")
+    return folder / Path(row["part"]).name, manifest
+
+
+def test_the_development_crops_are_frozen_and_read_from_the_checked_bytes(w):
+    part, manifest = _dev_part(w.paths.data_dir)
+    w.repin(opening.ANNEX_KEY, json.dumps(_annex(satellite_branch="mac")))
+    w.freeze(satellite={"branch": "mac", "factory": ENTRY, "slot_anchor": ANCHOR_SLOT})
+    with pytest.raises(opening.OpeningRefused, match="manifest/dev/2024-12.jsonl not pinned"):
+        opening.check_frozen(w.paths)
+    files = json.loads(w.paths.frozen.read_text())["files"]
+    w.freeze(files=files | {key: _digest(w.paths.file(key)) for key in opening.sat_dev_manifests(w.paths)})
+    with pytest.raises(opening.OpeningRefused, match="sat_dev_parts"):
+        opening.check_frozen(w.paths)
+    # a row whose part did not count at the freeze (renamed to .bad and extracted again) is not read
+    stale = {**json.loads(manifest.read_text()), "part": "2024-12/part-20241231T000000Z-1.npz"}
+    manifest.write_text(json.dumps(stale) + "\n" + manifest.read_text())
+    key = opening.sat_dev_manifests(w.paths)[0]
+    w.repin(key, manifest.read_text())
+    w.freeze(sat_dev_parts=[f"2024-12/{part.name}"])
+    frozen = opening.check_frozen(w.paths)[0]
+    assert list(ot._sat_dev(w.paths, TEST, frozen)) == ["2024-12-31T00:00:00Z"]
+    kept_part, kept_manifest = part.read_bytes(), manifest.read_text()
+    part.write_bytes(kept_part + b" ")  # a substituted crop
+    with pytest.raises(opening.OpeningRefused, match="development crop"):
+        ot._sat_dev(w.paths, TEST, frozen)
+    part.unlink()
+    with pytest.raises(opening.OpeningRefused, match="development crop"):
+        ot._sat_dev(w.paths, TEST, frozen)
+    part.write_bytes(kept_part)
+    manifest.write_text(kept_manifest.replace('"size"', '"size_"') + "\n")  # changed with the freeze written
+    with pytest.raises(opening.OpeningRefused, match="2024-12.jsonl"):
+        opening.check_frozen(w.paths)
+    with pytest.raises(opening.OpeningRefused, match="2024-12.jsonl"):
+        ot._sat_dev(w.paths, TEST, frozen)

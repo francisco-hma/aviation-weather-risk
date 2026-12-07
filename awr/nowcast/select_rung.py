@@ -30,6 +30,7 @@ SCHEMA = "awr-phase8-selection-v1"
 KEY = ["icao", "t0", "lead"]
 SELECTION_KEY = "results/phase8/selection/selection.json"
 POWER_KEY = "results/phase8/selection/power.csv"
+POWER_INPUTS_KEY = "results/phase8/selection/power_inputs.json"  # what power.csv was computed from
 POWER_COLUMNS = ("contrast_id", "hazard", "comparator", "n_cases", "n_blocks_validation", "gain_validation",
                  "se_validation", "family_size", "n_blocks", "mde", "label", "mde_test_blocks")
 NOTE_IFS, NOTE_WEIGHTING = "selection sensitive to the IFS gap", "sensitive to the weighting"
@@ -43,12 +44,13 @@ def ladder_dir(paths: opening.Paths) -> Path:
     return paths.data_dir / "phase8/dev/ladder"
 
 
-def refuse_test_dates(frame: pd.DataFrame, what: str) -> None:
-    """No case with t0 or t_k from 2025 on."""
+def refuse_outside_validation(frame: pd.DataFrame, what: str) -> None:
+    """Every case has its t0 and t_k, and both are inside the validation of 2024."""
     t0 = pd.to_datetime(frame["t0"], utc=True)
-    valid = t0 + pd.to_timedelta(frame["lead"].astype(int), unit="h")
-    if (t0 >= TEST_START).any() or (valid >= TEST_START).any():
-        raise Refused(f"{what}: holds a case with t0 or t_k from 2025 on")
+    valid = t0 + pd.to_timedelta(frame["lead"], unit="h")
+    if t0.isna().any() or valid.isna().any() or (t0 < ANCHOR).any() or (valid >= TEST_START).any():
+        raise Refused(f"{what}: holds a case without a date, or with t0 or t_k outside the validation of 2024 "
+                      "(before it, or from 2025 on)")
 
 
 def read_unit(unit: Path) -> dict:
@@ -66,9 +68,10 @@ def predictions(unit: Path, record: dict, hazard: str, rung: str) -> pd.DataFram
     data = (unit / "predictions.parquet").read_bytes()
     if opening.sha_bytes(data) != record["files"]["predictions.parquet"]:
         raise Refused(f"{name}: differs from the SHA-256 of its manifest")
+    # the dates of these same bytes first: no label is materialised for a file that holds another period
+    refuse_outside_validation(pd.read_parquet(io.BytesIO(data), columns=["t0", "lead"]), name)
     columns = [*KEY, "hazard", "variant", "event", "rung", "label", "p", "daily_present"]
     frame = pd.read_parquet(io.BytesIO(data), columns=columns)
-    refuse_test_dates(frame, name)
     expected = {"hazard": hazard, "variant": "main", "event": evaluate.HEADLINE[hazard], "rung": rung}
     if not len(frame) or any(not frame[column].eq(value).all() for column, value in expected.items()):
         raise Refused(f"{name}: not the predictions of {unit.name}")
@@ -122,6 +125,8 @@ def read_candidates(paths: opening.Paths, hazard: str) -> tuple[pd.DataFrame, di
                 raise Refused(f"{hazard}: ({rung}) has another {column} than (a) for the same case")
         cases[rung] = frame["p"].to_numpy(float)
     manifests = {rung: sha256_file(folder / ladder.MANIFEST) for rung, folder in folders.items()}
+    if records["e"].get("component_manifest_sha256") != {r: manifests[r] for r in ensemble.COMPONENTS}:
+        raise Refused(f"{hazard}: (e) is not the mean of the (b), (c) and (d) of this selection; publish it again")
     return cases, records, manifests
 
 
@@ -279,8 +284,43 @@ def power(paths: opening.Paths, daily: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=list(POWER_COLUMNS))
 
 
+def power_inputs(paths: opening.Paths) -> dict:
+    """SHA-256 of the selection, the G0 annex and the references of the validation cut."""
+    folder = paths.results / "refs" / f"cut_{ladder.VALIDATION_CUT:%Y-%m-%d}"
+    names = ["manifest.json", *(key.rsplit("/", 1)[1] for key in opening.REFERENCE_KEYS.values())]
+    return {
+        "selection_sha256": sha256_file(paths.file(SELECTION_KEY)),
+        "g0_annex_sha256": sha256_file(paths.file(opening.ANNEX_KEY)),
+        "references_sha256": {name: sha256_file(folder / name) for name in names},
+    }
+
+
+def record_power(paths: opening.Paths, inputs: dict) -> None:
+    opening.write_json(paths.file(POWER_INPUTS_KEY), {**inputs, "power_sha256": sha256_file(paths.file(POWER_KEY))})
+
+
 def write_power(paths: opening.Paths, load_daily: Callable[[], pd.DataFrame]) -> pd.DataFrame:
     opening.check_paths(paths)
+    inputs = power_inputs(paths)  # before they are read
     table = power(paths, load_daily())
     _write_csv(paths.file(POWER_KEY), table)
+    record_power(paths, inputs)
     return table
+
+
+def check_power(paths: opening.Paths) -> None:
+    """``power.csv`` is that of this selection, annex and references, with the six principal contrasts."""
+    for key in (POWER_KEY, POWER_INPUTS_KEY):
+        if not paths.file(key).is_file():
+            raise Refused(f"missing input of the freeze: {key}; run --power")
+    found = opening.read_json(paths.file(POWER_INPUTS_KEY), "power_inputs.json")
+    if found != {**power_inputs(paths), "power_sha256": sha256_file(paths.file(POWER_KEY))}:
+        raise Refused("power: computed from another selection, G0 annex or references, or changed since; "
+                      "run --power again")
+    table = pd.read_csv(paths.file(POWER_KEY))
+    rival = opening.read_json(paths.file(opening.ANNEX_KEY), "G0 annex")["rival"]
+    principal = [(c["id"], c["hazard"], c["comparator"]) for c in evaluate.contrasts(rival)
+                 if c["family"] == "principal"]
+    if (tuple(table.columns) != POWER_COLUMNS
+            or list(zip(table["contrast_id"], table["hazard"], table["comparator"])) != principal):
+        raise Refused("power: not the six rows of the principal inventory")

@@ -35,11 +35,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from awr import crosswind, crosswind_spain
 from awr import significance as sg
 from awr.config import DATA_DIR
 from awr.custody import PHASE7_AIRPORTS, PROSPECTIVE_ONLY, TEST_END, TEST_START
 from awr.nowcast import evaluate, sat_extract
 from awr.nowcast.custody import ALLOWLIST, REPO, RESULTS
+from awr.nowcast.labels import wind_event
 from awr.nowcast.tramo import utc
 
 SCHEMA = "awr-phase8-frozen-v1"
@@ -76,6 +78,7 @@ FOG_A0_KEY = "results/phase8/g0/fog_a0.json"  # the record that identifies the c
 # Data behind the airport points of the solar calculation and the elevations of the satellite features
 AIP_KEY = "awr/data/runways_spain.json"
 ETOPO_KEY = "$AWR_DATA_DIR/static/etopo/etopo2022_60s_panel_domain.npz"
+E4_KEY = "results/phase7/g0/event_assignment.csv"  # the wind event of each airport: features and labels
 COMPONENTS = {"a": (), "b": ("b",), "c": ("c",), "d": ("d",), "e": ("b", "c", "d")}  # rungs fitted for N*
 REFERENCE_KEYS = {name: f"{REFS_DIR}/{name}.{'json' if name == 'maps' else 'csv'}" for name in REFERENCES}
 # model id -> variant of the fit inventory (protocol 8.4)
@@ -85,7 +88,8 @@ _CODE_KEY = re.compile(rf"requirements-lock\.txt|(awr|scripts)(/{_SEGMENT})+\.py
 _MODEL_KEY = re.compile(rf"(results/phase8/models|\$AWR_DATA_DIR/phase8/(models|dev))(/{_SEGMENT})+")
 _SAT_KEY = re.compile(r"\$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/\d{4}-\d{2}\.jsonl")
 _FIXED_KEYS = frozenset({ANNEX_KEY, INVENTORY_KEY, ARTEFACTS_KEY, REFS_MANIFEST_KEY, FOG_A0_KEY,
-                         AIP_KEY, ETOPO_KEY, *REFERENCE_KEYS.values()})
+                         AIP_KEY, ETOPO_KEY, E4_KEY, *REFERENCE_KEYS.values()})
+_SAT_DEV_KEY = re.compile(r"\$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/\d{4}-\d{2}\.jsonl")
 _ENTRY = re.compile(r"(awr|scripts)(\.[A-Za-z_]\w*)+:[A-Za-z_]\w*")
 
 
@@ -217,6 +221,47 @@ def sat_manifests(paths: Paths) -> list[str]:
     return [f"$AWR_DATA_DIR/{p.relative_to(paths.data_dir).as_posix()}" for p in sorted(root.glob("*.jsonl"))]
 
 
+def sat_dev_manifests(paths: Paths) -> list[str]:
+    root = sat_extract.manifest_root(paths.data_dir, "dev")
+    return [f"$AWR_DATA_DIR/{p.relative_to(paths.data_dir).as_posix()}" for p in sorted(root.glob("*.jsonl"))]
+
+
+def pinned_bytes(paths: Paths, frozen: dict, key: str) -> bytes:
+    """One read of a pinned file: what is checked is what the caller consumes."""
+    path = paths.file(key)
+    data = path.read_bytes() if path.is_file() else None
+    if data is None or sha_bytes(data) != frozen["files"].get(key):
+        raise OpeningRefused(f"{key}: not the file the freeze pins")
+    return data
+
+
+def sat_dev_entries(paths: Paths, frozen: dict) -> dict[str, dict]:
+    """The rows of the pinned manifests of the development crops, from the bytes that match their pin."""
+    out = {}
+    for key in sorted(k for k in frozen["files"] if _SAT_DEV_KEY.fullmatch(k)):
+        for line in pinned_bytes(paths, frozen, key).decode().splitlines():
+            with suppress(ValueError):  # a line torn by a power cut, as ``sat_extract`` reads them
+                row = json.loads(line)
+                if isinstance(row, dict) and "part" in row:
+                    out[row["part"]] = row
+    return out
+
+
+def check_wind_events(paths: Paths, frozen: dict) -> None:
+    """The wind events the code resolves are those of the checked bytes of E4.  ``wind_event`` keeps each one for
+    the rest of the process, so a later change of the file is not read."""
+    data = pinned_bytes(paths, frozen, E4_KEY)
+    for site in PHASE7_AIRPORTS:
+        if site in crosswind.PREFERENTIAL:
+            continue
+        try:
+            pinned = crosswind_spain.effective_event(site, io.BytesIO(data))
+        except (KeyError, ValueError) as error:
+            raise OpeningRefused(f"{E4_KEY}: no wind event for {site}: {error!r}") from None
+        if pinned != wind_event(site):
+            raise OpeningRefused(f"{site}: the wind event in use is not that of the pinned {E4_KEY}")
+
+
 def pins(paths: Paths, entries: tuple[str, ...] = ()) -> dict:
     """The pins computed from what is on disk now; the freeze (T10) adds them to its choices."""
     code = (*REQUIRED_CODE, *(entry_file(e) for e in entries))
@@ -240,7 +285,7 @@ def allowed_key(key) -> bool:
     their manifest, or a manifest (never a part) of the satellite custody."""
     if not isinstance(key, str):
         return False
-    if key in _FIXED_KEYS or _SAT_KEY.fullmatch(key):
+    if key in _FIXED_KEYS or _SAT_KEY.fullmatch(key) or _SAT_DEV_KEY.fullmatch(key):
         return True
     return bool(_MODEL_KEY.fullmatch(key)) and "custody" not in key.lower().split("/")
 
@@ -274,7 +319,9 @@ def check_frozen(paths: Paths) -> tuple[dict, bytes]:
     Keys beyond those of :func:`pins`: ``mode`` ("final" in the real layout, "synthetic" elsewhere); ``files``
     (key -> SHA-256), which must hold the G0 annex, ``fit_inventory.csv``, ``artefacts.json`` (see
     :func:`_check_artefacts`), the manifest of the references, the record of the causal A0 fog and the AIP runway
-    file and ETOPO subset (:data:`AIP_KEY`, :data:`ETOPO_KEY`);
+    file and ETOPO subset (:data:`AIP_KEY`, :data:`ETOPO_KEY`), the wind event of each airport (:data:`E4_KEY`) and,
+    with satellite, the manifests of the custody and of the development crops, with ``sat_dev_parts``, the development
+    parts that counted at the freeze;
     ``n_star_rung`` and ``rival`` per hazard; ``models`` {hazard: {model id: [file keys]}}; ``references``
     {climatology, persistence, maps: file key}; ``predictor`` "module:factory"; ``satellite``
     {"branch": "none"} or {"branch", "factory": "module:factory", "slot_anchor"}.
@@ -301,6 +348,8 @@ def check_frozen(paths: Paths) -> tuple[dict, bytes]:
         entries = [frozen["predictor"], *([satellite["factory"]] if with_satellite else [])]
         if with_satellite and not satellite.get("slot_anchor"):
             bad.append("satellite slot_anchor")
+        if with_satellite and sat_dev_manifests(paths) and not isinstance(frozen.get("sat_dev_parts"), list):
+            bad.append("sat_dev_parts: the development crops that count are not listed")
         current = pins(paths)
         for key in ("schema", "protocol_sha256", "amendment_sha256", "custody_manifest_sha256", "allowlist_sha256",
                     "contrast_inventory_sha256", "bootstrap", "environment", "LAT_METAR_min", "LAT_SAT_min"):
@@ -314,7 +363,7 @@ def check_frozen(paths: Paths) -> tuple[dict, bytes]:
         files = frozen["files"]
         bad += [f"file {key}" for key, digest in files.items()
                 if not paths.file(key).is_file() or sha(paths.file(key)) != digest]
-        used = [ANNEX_KEY, INVENTORY_KEY, ARTEFACTS_KEY, REFS_MANIFEST_KEY, FOG_A0_KEY, AIP_KEY, ETOPO_KEY]
+        used = [ANNEX_KEY, INVENTORY_KEY, ARTEFACTS_KEY, REFS_MANIFEST_KEY, FOG_A0_KEY, AIP_KEY, ETOPO_KEY, E4_KEY]
         for hazard, ids in MODEL_IDS.items():
             models = frozen["models"].get(hazard, {})
             if frozen["n_star_rung"].get(hazard) not in tuple("abcde"):
@@ -333,7 +382,7 @@ def check_frozen(paths: Paths) -> tuple[dict, bytes]:
                 if key != REFERENCE_KEYS[name]]
         used += references.values()
         if with_satellite:
-            used += sat_manifests(paths)
+            used += sat_manifests(paths) + sat_dev_manifests(paths)
         bad += [f"file {key} not pinned" for key in sorted(set(used) - set(files))]
         if not bad:
             bad = [*_check_annex(paths, frozen), *_check_inventory(paths, frozen), *_check_artefacts(paths, frozen),

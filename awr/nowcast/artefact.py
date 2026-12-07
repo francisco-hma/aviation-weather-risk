@@ -49,6 +49,23 @@ def load_joblib(data: bytes, digest: str, what: str):
     return joblib.load(io.BytesIO(data))
 
 
+def check_live_pins(paths: opening.Paths, frozen: dict) -> None:
+    """Before anything is inferred: the code, and the static inputs the live path uses, are the frozen ones.  Neither
+    the version of the environment nor anything of the custody is looked at."""
+    files = frozen["files"]
+    static = {opening.E4_KEY, opening.AIP_KEY, opening.ETOPO_KEY} | {
+        key for key in files if "/sat_extract/" not in key and key != opening.FOG_A0_KEY}
+    pinned = [(name, paths.repo / name, digest) for name, digest in frozen["code_sha256"].items()]
+    pinned += [(key, paths.file(key), files.get(key)) for key in sorted(static)]
+    changed = [name for name, path, digest in pinned if not path.is_file() or opening.sha(path) != digest]
+    if changed:
+        raise ArtefactError(f"not what the freeze pinned, nothing is emitted: {changed}")
+    try:
+        opening.check_wind_events(paths, frozen)
+    except opening.OpeningRefused as error:
+        raise ArtefactError(str(error)) from None
+
+
 def load_models(frozen: dict, file: Callable[[str], Path]) -> dict:
     """``{hazard: {model id: {rung: model}}}`` of every pinned file; each id holds the components of N*."""
     out: dict = {}
@@ -135,6 +152,7 @@ class LiveArtifact:
         frozen = json.loads(raw)
         self.rungs = frozen["n_star_rung"]
         self.satellite = frozen["satellite"]["branch"] != "none"
+        check_live_pins(paths, frozen)
         self.models = load_models(frozen, paths.file)
         keys = frozen["references"]
         for key in (*keys.values(), opening.REFS_MANIFEST_KEY):

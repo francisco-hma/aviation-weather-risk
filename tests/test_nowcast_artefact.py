@@ -201,3 +201,27 @@ def test_a3_a_changed_model_is_refused_before_it_is_unpickled(tmp_path):
     maps.write_text(json.dumps({}))
     with pytest.raises(artefact.ArtefactError, match="maps.json"):
         artefact.live_artifact(world.paths)
+
+
+# --------------------------------------------------------------------------- the live path is the frozen one
+def test_the_live_artefact_refuses_changed_code_or_static_inputs(tmp_path, monkeypatch):
+    world = worlds.World(tmp_path, branch="mixed", power=False)
+    frozen = freeze.write(world.paths)
+    artefact.live_artifact(world.paths)
+    changed = [world.paths.repo / name for name in ("awr/nowcast/ladder.py", "awr/nowcast/refs.py",
+                                                    "awr/nowcast/artefact.py")]
+    changed += [world.paths.file(key) for key in (opening.E4_KEY, opening.AIP_KEY, opening.ETOPO_KEY,
+                                                  opening.ANNEX_KEY, opening.REFERENCE_KEYS["persistence"])]
+    for path in changed:
+        kept = path.read_bytes()
+        path.write_bytes(kept + b"\n# changed\n")
+        with pytest.raises(artefact.ArtefactError, match=f"pinned.*{path.name}"):
+            artefact.live_artifact(world.paths)
+        path.write_bytes(kept)
+    # neither the version of the environment nor the custody is of the live path
+    monkeypatch.setattr(opening, "environment", lambda: {"python": "0"})
+    world.paths.custody_manifest.write_text('{"metar": {"LEBL": {}}}')
+    custody = world.paths.file(opening.sat_manifests(world.paths)[0])
+    custody.write_text("changed\n")
+    assert artefact.live_artifact(world.paths).sha256 == opening.sha(world.paths.frozen)
+    assert opening.sat_manifests(world.paths)[0] in frozen["files"]

@@ -10,7 +10,7 @@ import pandas as pd
 import pytest
 
 from awr import significance as sg
-from awr.custody import PHASE7_AIRPORTS
+from awr.custody import PHASE7_AIRPORTS, sha256_file
 from awr.nowcast import evaluate, ladder, opening, refs
 from awr.nowcast import select_rung as sr
 from awr.nowcast.labels import wind_event
@@ -68,6 +68,10 @@ def write_units(paths, hazard, frame, p, records=None):
         record = dict(INPUTS)
         if rung in CONFIGS:
             record |= {"config": CONFIGS[rung], "scores": scores(rung, CONFIGS[rung]), "hit_cap": rung == "c"}
+        if rung == "e":  # the mean of these (b), (c) and (d), as ``ensemble.publish_e`` records them
+            record["component_manifest_sha256"] = {
+                r: sha256_file(sr.ladder_dir(paths) / "ladder" / f"main_{hazard}_{r}" / ladder.MANIFEST)
+                for r in ("b", "c", "d")}
         record |= (records or {}).get(rung, {})
         ladder.publish(sr.ladder_dir(paths) / "ladder" / f"main_{hazard}_{rung}", record, predictions=predictions)
 
@@ -482,3 +486,56 @@ def test_the_command_is_refused_before_anything_is_read(tmp_path):
         with pytest.raises(cli.seal.Refused, match="canonical"):
             cli.main([mode, "--protocol", str(tmp_path / "other.md")], paths=paths)
     assert not (paths.results / "selection").exists()
+
+
+# --------------------------------------------------------------------------- (e) belongs to these (b), (c) and (d)
+@pytest.mark.parametrize("component", ["b", "c", "d"])
+def test_a_component_published_again_under_an_old_mean_is_refused(tmp_path, component):
+    paths = layout(tmp_path)
+    frame = cases()
+    write_units(paths, "wind", frame, {r: np.full(len(frame), 0.1) for r in RUNGS})
+    sr.select_hazard(paths, "wind")
+    unit = sr.ladder_dir(paths) / "ladder" / f"main_wind_{component}"
+    record = json.loads((unit / ladder.MANIFEST).read_bytes())
+    again = pd.read_parquet(unit / "predictions.parquet").assign(p=0.2)  # same cases, labels and inputs
+    ladder.publish(unit, {k: v for k, v in record.items() if k != "files"}, predictions=again)
+    with pytest.raises(sr.Refused, match=r"\(e\) is not the mean"):
+        sr.select_hazard(paths, "wind")
+
+
+# --------------------------------------------------------------------------- dates are checked before any label
+@pytest.mark.parametrize("t0", ["2025-01-01 00:20", "2024-12-31 23:50", "2023-12-31 23:50", None])
+def test_no_label_is_asked_for_when_a_date_is_outside_the_validation(tmp_path, monkeypatch, t0):
+    paths = layout(tmp_path)
+    frame = cases()
+    write_units(paths, "wind", frame, {r: np.full(len(frame), 0.1) for r in RUNGS})
+    unit = sr.ladder_dir(paths) / "ladder" / "main_wind_a"
+    record = json.loads((unit / ladder.MANIFEST).read_bytes())
+    bad = pd.read_parquet(unit / "predictions.parquet")
+    bad.loc[bad.index[0], "t0"] = pd.NaT if t0 is None else pd.Timestamp(t0, tz="UTC")
+    ladder.publish(unit, {k: v for k, v in record.items() if k != "files"}, predictions=bad)
+    asked, real = [], pd.read_parquet
+
+    def spy(source, *args, **kwargs):
+        asked.append(kwargs.get("columns"))
+        return real(source, *args, **kwargs)
+
+    monkeypatch.setattr(sr.pd, "read_parquet", spy)
+    with pytest.raises(sr.Refused, match="2024"):
+        sr.predictions(unit, ladder.read_unit(unit), "wind", "a")
+    assert asked and all(columns is not None and "label" not in columns for columns in asked)
+
+
+# --------------------------------------------------------------------------- the power says what it came from
+def test_the_power_records_what_it_was_computed_from(tmp_path):
+    paths, daily = _power_world(tmp_path)
+    sr.write_power(paths, lambda: daily)
+    record = json.loads(paths.file(sr.POWER_INPUTS_KEY).read_bytes())
+    refs_dir = paths.results / "refs/cut_2024-01-01"
+    assert record["selection_sha256"] == sha256_file(paths.file(sr.SELECTION_KEY))
+    assert record["g0_annex_sha256"] == sha256_file(paths.file(opening.ANNEX_KEY))
+    assert record["references_sha256"] == {
+        name: sha256_file(refs_dir / name)
+        for name in ("manifest.json", "climatology.csv", "persistence.csv", "maps.json")}
+    assert record["power_sha256"] == sha256_file(paths.file(sr.POWER_KEY))
+    sr.check_power(paths)

@@ -174,8 +174,25 @@ def historical_day(day: pd.Timestamp, inputs) -> pd.DataFrame:
 
 
 # --------------------------------------------------------------------------- comparison
-def compare(emitted: pd.DataFrame, historical: pd.DataFrame) -> dict:
-    """Keys equal, and per series the same NaN pattern and |difference| ≤ 1e-9."""
+def required_series(rungs: dict, models: dict, maps: dict) -> set[tuple[str, str]]:
+    """``(event, series)`` that must be reproduced with at least one pair of numbers over the dates.  Every other one
+    is NaN by declaration: D and N without L2 of V1500 and of 3 h, C and P of 3 h, D of a hazard without its map,
+    and N of 3 h or of V1500 without its model."""
+    out = set()
+    for hazard, event in evaluate.HEADLINE.items():
+        out |= {(event, name) for name in ("N", "N_noL2", "C", "P")}
+        out |= {(event, f"D_{name}") for name in ("B", "A0") if maps.get(f"D_{name}_{hazard}") is not None}
+    out |= {("v1500", "C"), ("v1500", "P")}
+    if rungs["fog"] == "a" or "N_V1500" in models["fog"]:
+        out.add(("v1500", "N"))
+    if rungs["wind"] != "a" and "N_3h" in models["wind"]:
+        out.add(("wind3h", "N"))
+    return out
+
+
+def compare(emitted: pd.DataFrame, historical: pd.DataFrame, required: set | None = None) -> dict:
+    """Keys equal, no infinity, per series the same NaN pattern and |difference| ≤ 1e-9, and at least one pair of
+    numbers in every ``required`` (event, series); by default, every series of every event."""
     frames = [f.assign(t0=pd.to_datetime(f["t0"], utc=True).dt.as_unit("ns"), lead=f["lead"].astype(int),
                        icao=f["icao"].astype(str), event=f["event"].astype(str)).set_index(KEY).sort_index()
               for f in (emitted, historical)]
@@ -184,7 +201,10 @@ def compare(emitted: pd.DataFrame, historical: pd.DataFrame) -> dict:
         raise Refused("a key twice on one side of the reproduction")
     common = mine.index.intersection(theirs.index)
     only = {"only_live": mine.index.difference(theirs.index), "only_historical": theirs.index.difference(mine.index)}
-    out = {"keys": {}, "max_abs_diff": {}, "nan_mismatches": {},
+    events = common.get_level_values("event")
+    if required is None:
+        required = {(event, series) for event in events.unique() for series in SERIES}
+    out = {"keys": {}, "max_abs_diff": {}, "nan_mismatches": {}, "infinite": {}, "coverage": {},
            "key_mismatches": {side: len(found) for side, found in only.items()},
            "key_examples": {side: [str(k) for k in found[:5]] for side, found in only.items() if len(found)}}
     for series in SERIES:
@@ -192,9 +212,14 @@ def compare(emitted: pd.DataFrame, historical: pd.DataFrame) -> dict:
         both = np.isfinite(a) & np.isfinite(b)
         out["keys"][series] = int(both.sum())
         out["nan_mismatches"][series] = int((np.isnan(a) != np.isnan(b)).sum())
+        out["infinite"][series] = int((np.isinf(a) | np.isinf(b)).sum())
+        for event in sorted(event for event, name in required if name == series):
+            out["coverage"][f"{event}/{series}"] = int((both & (events == event)).sum())
         out["max_abs_diff"][series] = float(np.abs(a[both] - b[both]).max()) if both.any() else 0.0
+    out["uncovered"] = sorted(name for name, pairs in out["coverage"].items() if not pairs)
     out["pass"] = bool(
         len(common) and not any(out["key_mismatches"].values()) and not any(out["nan_mismatches"].values())
+        and not any(out["infinite"].values()) and not out["uncovered"]
         and all(value <= TOLERANCE for value in out["max_abs_diff"].values()))
     return out
 
@@ -222,13 +247,14 @@ def reproduce(paths: opening.Paths, hooks=None, artifact=None) -> dict:
             # ``prepare`` loads the crops of the months before that of ``stop``: right for a period that ends on the
             # first of a month, and none of these 2 days otherwise.  Ask for them up to the end of that month.
             whole = replace(period, stop=(period.stop + pd.offsets.MonthBegin(1)).normalize())
-            inputs.sat_dev = ot._sat_dev(paths, whole)
+            inputs.sat_dev = ot._sat_dev(paths, whole, frozen)
         _refuse_test_inputs(inputs)
         with tempfile.TemporaryDirectory(prefix="awr-replay-") as folder:
             emitted, parity = emit_day(day, inputs, artifact, Path(folder))
         parities[name] = {key: parity[key] for key in ("cases", "differing", "share", "columns")}
         found.append((emitted, historical_day(day, inputs)))
-    result = compare(*(pd.concat(side, ignore_index=True) for side in zip(*found)))
+    required = required_series(frozen["n_star_rung"], frozen["models"], inputs.references[2])
+    result = compare(*(pd.concat(side, ignore_index=True) for side in zip(*found)), required)
     result["pass"] = bool(result["pass"] and not any(p["differing"] for p in parities.values()))
     result |= {
         "label": select_rung.LABEL, "days": {name: f"{day:%Y-%m-%d}" for name, day in days.items()}, "rule": RULE,

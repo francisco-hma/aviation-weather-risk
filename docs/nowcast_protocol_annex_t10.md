@@ -26,4 +26,15 @@ code of this annex had run on synthetic data only; no rung had been chosen, no p
 - Power: `significance.mde_for_contrast` on the paired cases of each contrast, 10 000 resamples, 46 blocks, m = 6.
   `gain_validation` is the Brier difference N* - comparator (negative favours N*), as in phase 7.
 - Reproduction: same keys, same NaN pattern and |difference| ≤ 1e-9 for N, N_noL2, C, P, D_B and D_A0, and the METAR
-  features of the live inputs identical to those from the archive.
+  features of the live inputs identical to those from the archive.  An infinity fails.  Every (event, series) the
+  frozen inputs can produce needs at least one pair of numbers over the three dates (so the gap of one date is
+  expected); NaN by declaration: D and N_noL2 of V1500 and of 3 h, C and P of 3 h, D without its map, N of 3 h or of
+  V1500 without its model.
+- Selection reads the dates of a unit before any label and refuses a case outside 2024; (e) must record the manifests
+  of the (b), (c) and (d) being compared.
+- `power_inputs.json` records the SHA-256 of the selection, the G0 annex, the references of the cut 2024-01-01 and
+  `power.csv`; the freeze refuses any other power, or other than the six principal contrasts.
+- A freeze is written once: `frozen_choices.json` is created last and never overwritten.  The live artefact checks the
+  pinned code and static inputs before it infers.
+- Development satellite crops: the freeze pins their manifests and lists in `sat_dev_parts` the parts that count then;
+  the opening reads exactly those and refuses one that is missing or differs.

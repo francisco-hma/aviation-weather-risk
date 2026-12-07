@@ -134,21 +134,67 @@ def test_q1_without_satellite_and_with_persistence(tmp_path, monkeypatch):
     assert result["keys"]["N_noL2"] > 0 and result["keys"]["N"] > result["keys"]["N_noL2"]  # N also of V1500
 
 
-@pytest.mark.parametrize("wrong", [None, 0, 1, 2], ids=["none", "D1", "D2", "D3"])
+def _full(day=None):
+    """One airport with the NaN that are declared: of V1500 only N, C and P, of 3 h only N."""
+    carried = {"wind": replay.SERIES, "v800": replay.SERIES, "v1500": ("N", "C", "P"), "wind3h": ("N",)}
+    return pd.DataFrame([{"icao": "LEBL", "t0": day or DAYS[0], "lead": 3, "event": event,
+                          **{s: 0.5 if s in mine else np.nan for s in replay.SERIES}}
+                         for event, mine in carried.items()])
+
+
+def _no_daily(frame):
+    return frame.assign(D_B=np.nan, D_A0=np.nan)
+
+
+@pytest.mark.parametrize("wrong", [None, 0, 1, 2, "daily gap", "no daily at all"],
+                         ids=["none", "D1", "D2", "D3", "gap", "nodaily"])
 def test_q1_the_three_days_make_one_verdict(mixed, monkeypatch, wrong):
-    """The emissions and the historical side are stand-ins here: what is tested is that no date is left out."""
+    """The emissions and the historical side are stand-ins here: what is tested is that no date is left out, that the
+    gap of one date is expected, and that series both sides lack on every date are not reproduced."""
     seen = []
+
+    def side(day):
+        gone = wrong == "no daily at all" or (wrong == "daily gap" and day == DAYS[2])
+        return _no_daily(_full(day)) if gone else _full(day)
 
     def emitted(day, inputs, artifact, folder):
         seen.append(day)
-        return _frame().assign(t0=day), {"cases": 1, "differing": 0, "share": 0.0, "columns": {}}
+        return side(day), {"cases": 1, "differing": 0, "share": 0.0, "columns": {}}
+
+    def historical(day, inputs):
+        out = side(day)
+        if wrong == DAYS.index(day):
+            out.loc[out["event"] == "wind", "C"] = 0.6
+        return out
 
     monkeypatch.setattr(replay, "emit_day", emitted)
-    monkeypatch.setattr(replay, "historical_day",
-                        lambda day, inputs: _frame(**({"C": 0.6} if wrong == DAYS.index(day) else {})).assign(t0=day))
+    monkeypatch.setattr(replay, "historical_day", historical)
     result = replay.reproduce(mixed.paths, _hooks())
     assert seen == DAYS and result["days"] == {"D1": "2024-06-10", "D2": "2024-06-14", "D3": "2024-06-18"}
-    assert result["keys"]["C"] == 6 and result["pass"] is (wrong is None)
+    assert result["keys"]["C"] == 9 and result["pass"] is (wrong in (None, "daily gap")), result
+    if wrong == "no daily at all":
+        assert result["uncovered"] == ["v800/D_A0", "v800/D_B", "wind/D_A0", "wind/D_B"]
+
+
+def test_q2_infinities_and_series_without_a_pair_are_not_reproduced():
+    required = replay.required_series({"wind": "c", "fog": "b"}, {"wind": ["N", "N_3h"], "fog": ["N", "N_V1500"]},
+                                      {f"D_{s}_{h}": {} for s in ("B", "A0") for h in ("wind", "fog")})
+    assert replay.compare(_full(), _full(), required)["pass"]
+    two_days = pd.concat([_full(), _full(DAYS[1])], ignore_index=True)  # the other date still covers every series
+    for value in (np.inf, -np.inf):
+        side = two_days.copy()
+        side.loc[0, "C"] = value
+        for other in (two_days, side):  # against a number and against the same infinity
+            result = replay.compare(side, other, required)
+            assert not result["pass"] and result["infinite"]["C"] == 1 and not result["uncovered"]
+    lost = replay.compare(_no_daily(_full()), _no_daily(_full()), required)
+    assert not lost["pass"] and "wind/D_B" in lost["uncovered"] and not any(lost["nan_mismatches"].values())
+    fewer = replay.compare(_full().iloc[:2], _full().iloc[:2], required)  # no V1500 and no 3 h at all
+    assert not fewer["pass"] and {"v1500/N", "wind3h/N"} <= set(fewer["uncovered"])
+    persistence = replay.required_series({"wind": "a", "fog": "a"}, {"wind": ["N"], "fog": ["N"]},
+                                         {"D_B_wind": {}})
+    assert ("wind3h", "N") not in persistence and ("v1500", "N") in persistence
+    assert ("wind", "D_B") in persistence and ("v800", "D_B") not in persistence
 
 
 # --------------------------------------------------------------------------- Q2

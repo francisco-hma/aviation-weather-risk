@@ -5,6 +5,7 @@ import importlib.util
 import json
 import shutil
 import sys
+import threading
 import zlib
 from pathlib import Path
 
@@ -12,7 +13,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from awr.nowcast import freeze, gru, ladder, opening, sat_extract
+from awr.custody import PHASE7_AIRPORTS
+from awr.nowcast import evaluate, freeze, gru, ladder, opening, sat_extract
 from awr.nowcast import select_rung as sr
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -66,7 +68,9 @@ def small_model(variant: ladder.Variant, rung: str, config_text: str):
 
 # what the opening of the integration branch requires in ``files`` besides what this branch already does
 DATA_KEYS = ("results/phase8/g0/fog_a0.json", "awr/data/runways_spain.json",
-             "$AWR_DATA_DIR/static/etopo/etopo2022_60s_panel_domain.npz")
+             "$AWR_DATA_DIR/static/etopo/etopo2022_60s_panel_domain.npz",
+             "results/phase7/g0/event_assignment.csv")
+DATA_NAMES = ("fog_a0", "aip_runways", "etopo", "event_assignment")
 
 
 class World:
@@ -89,6 +93,7 @@ class World:
         for key in DATA_KEYS:  # the real elevations are never read: any bytes stand for them
             paths.file(key).parent.mkdir(parents=True, exist_ok=True)
             paths.file(key).write_text('{"synthetic": true}\n')
+        shutil.copy(ROOT / opening.E4_KEY, paths.file(opening.E4_KEY))  # the events the code itself resolves
         for name in ("base_table/manifest.json", "ladder/gru_dataset.json"):
             (paths.data_dir / "phase8/dev" / name).parent.mkdir(parents=True, exist_ok=True)
             (paths.data_dir / "phase8/dev" / name).write_text("{}\n")
@@ -96,6 +101,9 @@ class World:
             manifest = sat_extract.manifest_root(paths.data_dir, "custody") / "2025-01.jsonl"
             manifest.parent.mkdir(parents=True)
             manifest.write_text('{"synthetic": true}\n')
+            dev = sat_extract.manifest_root(paths.data_dir, "dev") / "2024-12.jsonl"
+            dev.parent.mkdir(parents=True)
+            dev.write_text('{"synthetic": true}\n')
         self.inputs = {**units.INPUTS, "satellite_branch": branch}
         self.cases = units.cases() if cases is None else cases
         for hazard, wanted in self.rungs.items():
@@ -108,8 +116,12 @@ class World:
                 self.refit(variant, rung)
         if power:
             sr.write_power(paths, lambda: units.daily_rows("2024-01-01", "2024-01-03"))
-        else:
-            paths.file(sr.POWER_KEY).write_text("synthetic\n")
+        else:  # six rows of the principal inventory, tied to this world
+            rows = [{**dict.fromkeys(sr.POWER_COLUMNS, 0), "contrast_id": c["id"], "hazard": c["hazard"],
+                     "comparator": c["comparator"]}
+                    for c in evaluate.contrasts({"wind": "D_B", "fog": "D_B"}) if c["family"] == "principal"]
+            pd.DataFrame(rows, columns=list(sr.POWER_COLUMNS)).to_csv(paths.file(sr.POWER_KEY), index=False)
+            sr.record_power(paths, sr.power_inputs(paths))
 
     def unit(self, name: str) -> Path:
         return sr.ladder_dir(self.paths) / "refit" / name
@@ -165,6 +177,7 @@ def test_f1_what_is_written_passes_the_check_of_the_opening(tmp_path, rungs, bra
         assert frozen["satellite"] == {"branch": "mixed", "factory": "awr.nowcast.sat_features:CropSource",
                                        "slot_anchor": "2024-01-01T00:12:30+00:00"}
         assert set(opening.sat_manifests(world.paths)) <= set(frozen["files"])
+        assert "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2024-12.jsonl" in frozen["files"]
     else:
         assert frozen["satellite"] == {"branch": "none"}
 
@@ -178,7 +191,7 @@ def test_f5_the_code_of_the_ladder_the_live_path_and_the_freeze_is_pinned(tmp_pa
     assert all(frozen["code_sha256"][name] == opening.sha(ROOT / name) for name in extra)
     assert set(frozen["input_manifests"]) == {"base_table", "references", "g0_annex", "daily_series", "fit_inventory",
                                               "gru_dataset", "fog_a0", "aip_runways",
-                                              "etopo"}
+                                              "etopo", "event_assignment"}
     assert set(frozen["input_manifests"]["references"]) == {"2023-01-01", "2024-01-01", "2025-01-01"}
 
 
@@ -273,9 +286,10 @@ def test_a_freeze_the_opening_would_refuse_leaves_no_frozen_choices(tmp_path):
     content = json.loads(world.paths.file(opening.ANNEX_KEY).read_text())
     content["rival_coverage"]["wind"]["LEMD"]["test"] = True  # D_B does not exist there
     world.paths.file(opening.ANNEX_KEY).write_text(json.dumps(content))
+    sr.record_power(world.paths, sr.power_inputs(world.paths))
     with pytest.raises(opening.OpeningRefused, match="does not exist"):
         freeze.write(world.paths)
-    assert not world.paths.frozen.exists()
+    assert _nothing_published(world) and _no_leftover(world)
 
 
 def test_the_command_is_refused_before_anything_is_written(tmp_path):
@@ -287,19 +301,16 @@ def test_the_command_is_refused_before_anything_is_written(tmp_path):
     assert world.written() == [] and not (world.paths.results / "reproduction.json").exists()
 
 
-def test_the_data_the_opening_requires_is_frozen(tmp_path, monkeypatch):
-    """The opening of the integration branch refuses a freeze whose ``files`` lack any of these."""
-    assert (freeze.FOG_A0_KEY, freeze.AIP_KEY, freeze.ETOPO_KEY) == DATA_KEYS
-    assert all(getattr(opening, n, getattr(freeze, n)) == getattr(freeze, n)
-               for n in ("FOG_A0_KEY", "AIP_KEY", "ETOPO_KEY"))
-    monkeypatch.setattr(opening, "_FIXED_KEYS", opening._FIXED_KEYS | set(DATA_KEYS))
-    world = World(tmp_path)
+def test_the_data_the_opening_requires_is_frozen(tmp_path):
+    """The opening refuses a freeze whose ``files`` lack any of these, and any of them changed afterwards."""
+    assert (freeze.FOG_A0_KEY, freeze.AIP_KEY, freeze.ETOPO_KEY, opening.E4_KEY) == DATA_KEYS
+    world = World(tmp_path, branch="mixed")
     frozen = freeze.write(world.paths)
-    for name, key in zip(("fog_a0", "aip_runways", "etopo"), DATA_KEYS):
+    for name, key in zip(DATA_NAMES, DATA_KEYS):
         digest = opening.sha(world.paths.file(key))
         assert frozen["files"][key] == digest and frozen["input_manifests"][name] == {"path": key, "sha256": digest}
     opening.check_frozen(world.paths)
-    for key in DATA_KEYS:
+    for key in (*DATA_KEYS, *opening.sat_dev_manifests(world.paths)):
         kept = world.paths.file(key).read_bytes()
         world.paths.file(key).write_text("{}\n")
         with pytest.raises(SystemExit, match=key.rsplit("/", 1)[1]):
@@ -307,10 +318,158 @@ def test_the_data_the_opening_requires_is_frozen(tmp_path, monkeypatch):
         world.paths.file(key).write_bytes(kept)
 
 
-@pytest.mark.parametrize("key", DATA_KEYS, ids=["fog_a0", "aip", "etopo"])
+@pytest.mark.parametrize("key", DATA_KEYS, ids=DATA_NAMES)
 def test_without_the_data_the_opening_requires_nothing_is_frozen(tmp_path, key):
     world = World(tmp_path)
     world.paths.file(key).unlink()
     with pytest.raises(sr.Refused, match=key.rsplit("/", 1)[1]):
         freeze.write(world.paths)
-    assert not world.paths.frozen.exists() and not world.paths.file(opening.ARTEFACTS_KEY).exists()
+    assert _nothing_published(world)
+
+
+def test_the_development_crops_that_count_at_the_freeze_are_listed(tmp_path):
+    world = World(tmp_path, branch="mixed", power=False)
+    record = {"meta": {"slot": "2024-12-31T00:00:00Z", "present": ["CLM", "CTH"]}, "clm": np.zeros((12, 15, 15)),
+              "cth": np.zeros((12, 7, 7)), "pixel_rc": np.zeros((12, 2))}
+    folder = sat_extract.output_root(world.paths.data_dir, "dev") / "2024-12"
+    row = sat_extract.write_part(folder, [record], list(PHASE7_AIRPORTS), closed=False)
+    manifest = sat_extract.manifest_root(world.paths.data_dir, "dev") / "2024-12.jsonl"
+    gone = {**row, "part": "2024-12/part-gone-1.npz"}  # damaged before the freeze: extracted again
+    manifest.write_text(json.dumps(gone) + "\n" + json.dumps(row) + "\n")
+    assert freeze.write(world.paths)["sat_dev_parts"] == [row["part"]]
+
+
+# --------------------------------------------------------------------------- one commit point
+def _outputs(world):
+    return [world.paths.frozen, *(world.paths.file(key) for key in (
+        opening.ARTEFACTS_KEY, freeze.artefact_key("wind"), freeze.artefact_key("fog")))]
+
+
+def _nothing_published(world):
+    return not any(path.exists() for path in _outputs(world))
+
+
+def _no_leftover(world):
+    return not [p for p in world.paths.results.glob(".freeze-*")]
+
+
+def test_a_second_freeze_never_changes_the_first(tmp_path):
+    world = World(tmp_path, power=False)
+    freeze.write(world.paths)
+    kept = [path.read_bytes() for path in _outputs(world)]
+    for _ in range(2):
+        with pytest.raises(sr.Refused, match="already exists"):
+            freeze.write(world.paths)
+    assert [path.read_bytes() for path in _outputs(world)] == kept and _no_leftover(world)
+
+
+@pytest.mark.parametrize("step", ["artefacts", "commit"])
+def test_a_failure_in_the_middle_of_the_writing_leaves_no_freeze_and_can_be_repeated(tmp_path, monkeypatch, step):
+    world = World(tmp_path, power=False)
+    target = str(world.paths.file(opening.ARTEFACTS_KEY))
+    real_replace, real_link = freeze.os.replace, freeze.os.link
+
+    def replace(source, destination, *args, **kwargs):
+        if step == "artefacts" and str(destination) == target:
+            raise OSError("disk full")
+        return real_replace(source, destination, *args, **kwargs)
+
+    def link(source, destination, *args, **kwargs):
+        if step == "commit" and str(destination) == str(world.paths.frozen):
+            raise OSError("disk full")
+        return real_link(source, destination, *args, **kwargs)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(freeze.os, "replace", replace)
+        patched.setattr(freeze.os, "link", link)
+        with pytest.raises(OSError, match="disk full"):
+            freeze.write(world.paths)
+    assert not world.paths.frozen.exists() and _no_leftover(world)
+    with pytest.raises(SystemExit):
+        opening.check_frozen(world.paths)
+    freeze.write(world.paths)
+    opening.check_frozen(world.paths)
+
+
+def test_two_writers_cannot_cross(tmp_path, monkeypatch):
+    world = World(tmp_path, power=False)
+    inside, go, errors = threading.Event(), threading.Event(), []
+    real = freeze._publish
+
+    def slow(*args):
+        inside.set()
+        assert go.wait(60)
+        real(*args)
+
+    def first():
+        try:
+            freeze.write(world.paths)
+        except BaseException as error:  # noqa: BLE001 - reported by the test
+            errors.append(error)
+
+    monkeypatch.setattr(freeze, "_publish", slow)
+    thread = threading.Thread(target=first)
+    thread.start()
+    assert inside.wait(60)
+    try:
+        with pytest.raises(sr.Refused, match="another process is writing"):
+            freeze.write(world.paths)
+    finally:
+        go.set()
+        thread.join()
+    assert not errors
+    opening.check_frozen(world.paths)
+
+
+def test_g3_recorded_while_the_generation_was_prepared_stops_it(tmp_path, monkeypatch):
+    world = World(tmp_path, power=False)
+    real = opening.check_frozen
+
+    def and_then_g3(paths):
+        out = real(paths)
+        world.paths.g3.write_text("{}")
+        return out
+
+    monkeypatch.setattr(opening, "check_frozen", and_then_g3)
+    with pytest.raises(sr.Refused, match="g3.json"):
+        freeze.write(world.paths)
+    assert _nothing_published(world) and _no_leftover(world)
+
+
+def test_the_generation_is_checked_as_the_layout_it_will_be_published_in(tmp_path, monkeypatch):
+    world = World(tmp_path, power=False)
+    monkeypatch.setattr(opening, "REAL", world.paths)  # the staged view must count as the real layout too
+    assert freeze.write(world.paths)["mode"] == "final"
+    opening.check_frozen(world.paths)
+
+
+# --------------------------------------------------------------------------- the power is that of this freeze
+@pytest.mark.parametrize("changed", [sr.SELECTION_KEY, opening.ANNEX_KEY,
+                                     "results/phase8/refs/cut_2024-01-01/maps.json", sr.POWER_KEY])
+def test_a_stale_power_is_refused(tmp_path, changed):
+    world = World(tmp_path, power=False)
+    path = world.paths.file(changed)
+    path.write_bytes(path.read_bytes() + b"\n")
+    with pytest.raises(sr.Refused, match="power"):
+        freeze.write(world.paths)
+    assert _nothing_published(world)
+
+
+@pytest.mark.parametrize("spoil", ["a row less", "another comparator", "not a table", "no record"])
+def test_the_power_needs_its_record_and_the_six_principal_rows(tmp_path, spoil):
+    world = World(tmp_path, power=False)
+    path = world.paths.file(sr.POWER_KEY)
+    table = pd.read_csv(path)
+    if spoil == "a row less":
+        table.iloc[1:].to_csv(path, index=False)
+    elif spoil == "another comparator":
+        table.assign(comparator="C").to_csv(path, index=False)
+    elif spoil == "not a table":
+        path.write_text("synthetic\n")
+    if spoil == "no record":
+        world.paths.file(sr.POWER_INPUTS_KEY).unlink()
+    else:
+        sr.record_power(world.paths, sr.power_inputs(world.paths))
+    with pytest.raises(sr.Refused, match="power"):
+        freeze.write(world.paths)
+    assert _nothing_published(world)

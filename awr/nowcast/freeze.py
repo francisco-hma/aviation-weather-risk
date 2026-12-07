@@ -1,18 +1,32 @@
 """The freeze (protocol 11; task T10): one artefact per hazard, ``artefacts.json`` and ``frozen_choices.json``.
 
-Everything is checked before anything is written; ``frozen_choices.json`` keeps its name only if
-``opening.check_frozen`` passes it.  Nothing is fitted or chosen: N* is that of ``selection.json`` and the models are
-the refit units, read with ``ladder.read_unit``.
+A generation is prepared and passed through ``opening.check_frozen`` aside; then one writer publishes it, with
+``frozen_choices.json`` last, as the single commit point.  A freeze is never overwritten.  Nothing is fitted or
+chosen: N* is that of ``selection.json`` and the models are the refit units, read with ``ladder.read_unit``.
 """
 from __future__ import annotations
 
+import fcntl
 import json
+import os
+import tempfile
+from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 
 import pandas as pd
 
-from awr.nowcast import artefact, ensemble, evaluate, ladder, opening
-from awr.nowcast.select_rung import POWER_KEY, SELECTION_KEY, Refused, ladder_dir, read_selection, read_unit
+from awr.nowcast import artefact, ensemble, evaluate, ladder, opening, sat_extract
+from awr.nowcast.select_rung import (
+    POWER_INPUTS_KEY,
+    POWER_KEY,
+    SELECTION_KEY,
+    Refused,
+    check_power,
+    ladder_dir,
+    read_selection,
+    read_unit,
+)
 
 ARTEFACT_SCHEMA = "awr-phase8-artefact-v1"
 AMENDMENTS = (opening.AMENDMENT, "docs/nowcast_protocol_amendment_02.md")
@@ -26,12 +40,67 @@ EXTRA_CODE = (
 ARTEFACT_CODE = ("metar_text.py", "asof.py", "features.py", "satellite.py")
 CUT = f"{opening.ARTEFACT_CUT:%Y-%m-%d}"
 REFIT_PREFIX = "$AWR_DATA_DIR/phase8/dev/ladder/refit"
-# Data behind the freeze (the record of the causal A0 fog of development, the AIP runway points and the ETOPO
-# elevations): always required and recorded; in ``files`` for the opening that admits them, which requires them.
-FOG_A0_KEY = "results/phase8/g0/fog_a0.json"
-AIP_KEY = "awr/data/runways_spain.json"
-ETOPO_KEY = "$AWR_DATA_DIR/static/etopo/etopo2022_60s_panel_domain.npz"
-DATA_KEYS = {"fog_a0": FOG_A0_KEY, "aip_runways": AIP_KEY, "etopo": ETOPO_KEY}
+# data behind the freeze that the opening requires in ``files``
+FOG_A0_KEY, AIP_KEY, ETOPO_KEY = opening.FOG_A0_KEY, opening.AIP_KEY, opening.ETOPO_KEY
+DATA_KEYS = {"fog_a0": FOG_A0_KEY, "aip_runways": AIP_KEY, "etopo": ETOPO_KEY, "event_assignment": opening.E4_KEY}
+LOCK_NAME = ".freeze.lock"  # one writer at a time
+FROZEN = "frozen_choices.json"
+
+
+@dataclass(frozen=True, eq=False)
+class _Staged(opening.Paths):
+    """The layout ``final`` with the files of a new generation read from ``staged``, so that the check of the opening
+    runs on the whole generation before any of it is in place."""
+
+    final: opening.Paths = None
+    staged: dict = None
+
+    @property
+    def frozen(self) -> Path:
+        return self.staged[FROZEN]
+
+    def file(self, key: str) -> Path:
+        return self.staged.get(key) or self.final.file(key)
+
+    def __eq__(self, other) -> bool:  # ``check_paths`` and the mode see the layout itself
+        return self.final == other
+
+
+@contextmanager
+def _writer_lock(paths: opening.Paths):
+    paths.results.mkdir(parents=True, exist_ok=True)
+    with open(paths.results / LOCK_NAME, "w") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise Refused("another process is writing the freeze") from None
+        yield
+
+
+def _refuse_if_closed(paths: opening.Paths) -> None:
+    if paths.g3.exists():
+        raise Refused("g3.json exists: the choices that passed G3 are not frozen again")
+    if paths.frozen.exists() or paths.frozen.is_symlink():
+        raise Refused(f"{paths.frozen} already exists and is never overwritten; to freeze again (before G3 only), "
+                      "the author removes it by hand")
+
+
+def _publish(paths: opening.Paths, staged: dict) -> None:
+    """The artefacts first, which mean nothing without ``frozen_choices.json``; that one last, all at once and never
+    over another: the single commit point."""
+    _refuse_if_closed(paths)  # again: G3 may have been recorded while the generation was prepared
+    for key, source in staged.items():
+        if key == FROZEN:
+            continue
+        target = paths.file(key)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        os.replace(source, target)
+        sat_extract._fsync_dir(target.parent)
+    try:
+        os.link(staged[FROZEN], paths.frozen)
+    except FileExistsError:
+        raise Refused(f"{paths.frozen} already exists and is never overwritten") from None
+    sat_extract._fsync_dir(paths.results)
 
 
 def artefact_key(hazard: str) -> str:
@@ -126,10 +195,22 @@ def _input_manifests(paths: opening.Paths, rungs: dict) -> dict:
 
 
 def write(paths: opening.Paths) -> dict:
-    """Writes the freeze and returns ``frozen_choices.json``."""
+    """Writes the freeze and returns ``frozen_choices.json``.  The whole generation is prepared and checked aside;
+    a failure leaves any freeze there was untouched."""
     opening.check_paths(paths)
-    if paths.g3.exists():
-        raise Refused("g3.json exists: the choices that passed G3 are not frozen again")
+    with _writer_lock(paths):
+        _refuse_if_closed(paths)
+        with tempfile.TemporaryDirectory(dir=paths.results, prefix=".freeze-") as folder:
+            names = (*(artefact_key(h) for h in evaluate.HAZARDS), opening.ARTEFACTS_KEY, FROZEN)
+            staged = {key: Path(folder) / key.rsplit("/", 1)[-1] for key in names}
+            frozen = _prepare(paths, staged)
+            _publish(paths, staged)
+    return frozen
+
+
+def _prepare(paths: opening.Paths, staged: dict) -> dict:
+    """Writes the generation in ``staged`` and passes it through the check of the opening."""
+    view = _Staged(paths.results, paths.repo, paths.data_dir, paths.custody_manifest, paths.allowlist, paths, staged)
     annex = opening.read_json(paths.file(opening.ANNEX_KEY), "G0 annex")
     rival, branch = annex["rival"], annex["satellite_branch"]
     satellite = branch != "none"
@@ -157,40 +238,38 @@ def write(paths: opening.Paths) -> dict:
          "config": e["config"], "cut": CUT}
         for h in evaluate.HAZARDS for found in entries[h].values() for e in found]}
     input_manifests = _input_manifests(paths, rungs)
-    chosen = {"selection": _pinned(paths, SELECTION_KEY), "power": _pinned(paths, POWER_KEY)}
+    check_power(paths)
+    chosen = {"selection": _pinned(paths, SELECTION_KEY), "power": _pinned(paths, POWER_KEY),
+              "power_inputs": _pinned(paths, POWER_INPUTS_KEY)}
     _pinned(paths, opening.REFS_MANIFEST_KEY)
 
-    # nothing was written up to here
     for hazard, content in artefacts.items():
-        opening.write_json(paths.file(artefact_key(hazard)), content)
-    opening.write_json(paths.file(opening.ARTEFACTS_KEY), manifest)
+        opening.write_json(view.file(artefact_key(hazard)), content)
+    opening.write_json(view.file(opening.ARTEFACTS_KEY), manifest)
 
     live_entries = (artefact.PREDICTOR, artefact.LIVE, *([SATELLITE_FACTORY] if satellite else []))
     pins = opening.pins(paths, live_entries)
     pins["code_sha256"] |= {name: opening.sha(paths.repo / name) for name in EXTRA_CODE}
     keys = [opening.ANNEX_KEY, opening.INVENTORY_KEY, opening.ARTEFACTS_KEY, opening.REFS_MANIFEST_KEY,
             *opening.REFERENCE_KEYS.values(), *(k for h in models.values() for ks in h.values() for k in ks),
-            *(artefact_key(h) for h in evaluate.HAZARDS), *(opening.sat_manifests(paths) if satellite else []),
-            *(key for key in DATA_KEYS.values() if opening.allowed_key(key))]
+            *(artefact_key(h) for h in evaluate.HAZARDS), *DATA_KEYS.values(),
+            *([*opening.sat_manifests(paths), *opening.sat_dev_manifests(paths)] if satellite else [])]
     frozen = {
         **pins, "mode": "final" if paths == opening.REAL else "synthetic", "n_star_rung": rungs, "rival": rival,
         "satellite": {"branch": branch, "factory": SATELLITE_FACTORY,
                       "slot_anchor": annex["slot_grid"]["scan_end_anchor"]} if satellite else {"branch": "none"},
         "predictor": artefact.PREDICTOR, "references": dict(opening.REFERENCE_KEYS), "models": models,
-        "files": {key: opening.sha(paths.file(key)) for key in keys},
+        "files": {key: opening.sha(view.file(key)) for key in keys},
+        "sat_dev_parts": sorted(sat_extract.valid_parts(paths.data_dir, "dev")) if satellite else [],
         "amendments_sha256": {name: opening.sha(paths.repo / name) for name in AMENDMENTS}, **chosen,
         "contrast_inventory": evaluate.contrasts(rival),
         "not_applicable": evaluate.not_applicable(rungs, models, satellite),
         "seeds": {"fit": ladder.SEED, "gru": list(ladder.GRU_SEEDS), "bootstrap": evaluate.sg.SEED},
         "input_manifests": input_manifests,
-        "artefacts": {h: opening.sha(paths.file(artefact_key(h))) for h in evaluate.HAZARDS},
+        "artefacts": {h: opening.sha(view.file(artefact_key(h))) for h in evaluate.HAZARDS},
         "live_artifact": artefact.LIVE,
         "gru_live_history": "pending" if any(r in ("d", "e") for r in rungs.values()) else "not_needed",
     }
-    opening.write_json(paths.frozen, frozen)
-    try:
-        opening.check_frozen(paths)
-    except BaseException:
-        paths.frozen.unlink(missing_ok=True)
-        raise
+    opening.write_json(view.frozen, frozen)
+    opening.check_frozen(view)
     return frozen
