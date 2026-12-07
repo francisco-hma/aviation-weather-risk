@@ -1,4 +1,15 @@
 {
+  "daily": {
+    "phase1/verif_LEMD.parquet": {
+      "sha256": "37c56e605815a49ad45790ceee0248433a1283ca06b41afea2884f288cdc91e8"
+    },
+    "phase1/verif_LEMG.parquet": {
+      "sha256": "14f05b39dc0d5450149e35db6643575f08be11cb9f8579aaf548dae3a366c298"
+    },
+    "results/phase7/test/test_predictions.parquet": {
+      "sha256": "6a62b2672e326c927e62f2132ece8cad0e24cf7fb12e4207d9aeca4682b17fe2"
+    }
+  },
   "data_dir": "AWR_DATA_DIR",
   "files": {
     "phase7/dev/metar/GCLP.parquet": {

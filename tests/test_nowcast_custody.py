@@ -1,6 +1,10 @@
+import builtins
+import io
 import json
+from pathlib import Path
 
 import pandas as pd
+import pyarrow.parquet as pq
 import pytest
 
 from awr.custody import NEW_AIRPORTS, PROSPECTIVE_ONLY, CustodyError, sha256_file
@@ -38,15 +42,24 @@ def test_custody_is_unreadable_and_development_is_pinned(tmp_path, monkeypatch):
         closed = tmp_path / f"phase8/custody/metar/{site}.parquet"
         assert not closed.stat().st_mode & 0o777
 
-    # Refuse even a request on a machine that can read mode-000 files (e.g. root).
-    real_open = type(tmp_path).open
+    # The real protection is mode 000 (asserted above). On top of it, fail if the second run asks
+    # Python or pyarrow for a closed path, which would still work on a machine that ignores modes.
+    def guard(real):
+        def guarded(source, *args, **kwargs):
+            if isinstance(source, (str, Path)):
+                assert Path(source) not in closed_paths, f"closed partition opened: {source}"
+            return real(source, *args, **kwargs)
 
-    def guarded_open(path, *args, **kwargs):
-        assert path not in closed_paths
-        return real_open(path, *args, **kwargs)
+        return guarded
 
-    monkeypatch.setattr(type(tmp_path), "open", guarded_open)
-    prepare_metar(tmp_path, results, phase7)
+    with monkeypatch.context() as patch:
+        for module, name in ((builtins, "open"), (io, "open"), (pq, "ParquetFile"), (pq, "read_table")):
+            patch.setattr(module, name, guard(getattr(module, name)))
+        locked = tmp_path / "phase8/custody/metar/LEMD.parquet"
+        for attempt in (lambda: sha256_file(locked), locked.read_bytes, lambda: pq.ParquetFile(locked)):
+            with pytest.raises(AssertionError, match="closed partition"):
+                attempt()
+        prepare_metar(tmp_path, results, phase7)
     reader = DevelopmentMetar(tmp_path, results / "dev_inputs_allowlist.json")
     for site in (*PROSPECTIVE_ONLY, *NEW_AIRPORTS):
         assert reader.metar(site)["metar"].tolist() == ["before"]

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Prepare the phase 8 METAR development copies and custody manifests."""
-from awr.nowcast.custody import prepare_metar
+"""Prepare the phase 8 METAR development copies, custody manifests and daily source digests."""
+from awr.nowcast.custody import pin_daily_sources, prepare_metar
 
 if __name__ == "__main__":
     prepare_metar()
+    pin_daily_sources()

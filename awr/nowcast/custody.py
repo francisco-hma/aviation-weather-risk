@@ -1,11 +1,13 @@
-"""Physical METAR partition and positive development allow-list for phase 8."""
+"""Physical METAR partition and positive development allow-lists for phase 8."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import pandas as pd
 import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
@@ -23,8 +25,47 @@ from awr.custody import (
     DevReader,
     sha256_file,
 )
+from awr.nowcast.labels import wind_event
 
 RESULTS = PHASE7_MANIFEST.parents[1] / "phase8"
+REPO = RESULTS.parents[1]
+ALLOWLIST = RESULTS / "dev_inputs_allowlist.json"
+TEST_PREDICTIONS = "results/phase7/test/test_predictions.parquet"  # in the repository, not in the data
+
+
+def daily_columns() -> dict[str, frozenset[str]]:
+    """Daily sources that hold 2025+ observations, with the only columns (keys and probabilities) to read."""
+    columns = {
+        TEST_PREDICTIONS: frozenset(
+            ("hazard", "icao", "event", "init_time", "valid_time", "lead_h", "night", "p_A0", "p_B")
+        )
+    }
+    for site in PROSPECTIVE_ONLY:
+        probability = f"p_pool_cor_{wind_event(site).event_id}"
+        columns[f"phase1/verif_{site}.parquet"] = frozenset(("init_time", "valid_time", "lead_h", probability))
+    return columns
+
+
+class DailySources:
+    """Pinned files with observations: no column outside :func:`daily_columns` is ever parsed."""
+
+    def __init__(self, data_dir: Path = DATA_DIR, allowlist: Path = ALLOWLIST, repo: Path = REPO):
+        self.data_dir, self.repo = Path(data_dir), Path(repo)
+        self.files: dict[str, dict] = json.loads(Path(allowlist).read_text()).get("daily", {})
+
+    def path(self, rel: str) -> Path:
+        return (self.repo if rel == TEST_PREDICTIONS else self.data_dir) / rel
+
+    def read(self, rel: str, columns: list[str]) -> pd.DataFrame:
+        permitted = daily_columns().get(rel)
+        if permitted is None or rel not in self.files:
+            raise CustodyError(f"{rel}: not a daily source of the development allow-list")
+        if not columns or not set(columns) <= permitted:
+            raise CustodyError(f"{rel}: only these columns may be read: {sorted(permitted)}")
+        data = self.path(rel).read_bytes()
+        if hashlib.sha256(data).hexdigest() != self.files[rel]["sha256"]:
+            raise CustodyError(f"{rel}: does not match the SHA-256 of the allow-list")
+        return pq.read_table(pa.BufferReader(data), columns=list(columns)).to_pandas()
 
 
 def _metar_path(site: str, side: str) -> str:
@@ -77,6 +118,18 @@ def _write_json(path: Path, content: dict) -> None:
         temp.replace(path)
 
 
+def pin_daily_sources(data_dir: Path = DATA_DIR, allowlist: Path = ALLOWLIST, repo: Path = REPO) -> None:
+    """Add the digest of each daily source to the allow-list. A digest already pinned never changes."""
+    content = json.loads(allowlist.read_text())
+    sources = DailySources(data_dir, allowlist, repo)
+    for rel in daily_columns():
+        digest = sha256_file(sources.path(rel))
+        if sources.files.get(rel, {}).get("sha256", digest) != digest:
+            raise CustodyError(f"{rel}: does not match the SHA-256 of the allow-list")
+        sources.files[rel] = {"sha256": digest}
+    _write_json(allowlist, {**content, "daily": sources.files})
+
+
 def prepare_metar(
     data_dir: Path = DATA_DIR, results: Path = RESULTS, phase7_manifest: Path = PHASE7_MANIFEST
 ) -> None:
@@ -116,4 +169,6 @@ def prepare_metar(
 
     results.mkdir(parents=True, exist_ok=True)
     _write_json(manifest_path, {"data_dir": "AWR_DATA_DIR", "test_start": TEST_START.isoformat(), "metar": closed_files})
-    _write_json(results / "dev_inputs_allowlist.json", {"data_dir": "AWR_DATA_DIR", "files": allowed})
+    allowlist = results / "dev_inputs_allowlist.json"
+    previous_list = json.loads(allowlist.read_text()) if allowlist.exists() else {}
+    _write_json(allowlist, {**previous_list, "data_dir": "AWR_DATA_DIR", "files": allowed})

@@ -11,7 +11,7 @@ from scipy.special import logit
 from awr.config import DATA_DIR
 from awr.custody import NEW_AIRPORTS, PHASE7_AIRPORTS, PROSPECTIVE_ONLY, TEST_END, TEST_START, sha256_file
 from awr.nowcast.asof import DailyBracket
-from awr.nowcast.custody import RESULTS
+from awr.nowcast.custody import ALLOWLIST, TEST_PREDICTIONS, DailySources
 from awr.nowcast.labels import wind_event
 from awr.nowcast.tramo import utc
 
@@ -54,7 +54,7 @@ def _with_provenance(
     )
 
 
-def wind_a0(site: str, data_dir: Path = DATA_DIR) -> pd.DataFrame:
+def wind_a0(site: str, data_dir: Path = DATA_DIR, allowlist: Path = ALLOWLIST) -> pd.DataFrame:
     """Wind A0 probabilities and case keys only, even when the file contains verification columns."""
     spec = wind_event(site)
     legacy = site in PROSPECTIVE_ONLY
@@ -62,7 +62,8 @@ def wind_a0(site: str, data_dir: Path = DATA_DIR) -> pd.DataFrame:
     path = data_dir / rel
     probability = f"p_pool_cor_{spec.event_id}"
     cols = ["init_time", "valid_time", "lead_h", probability]
-    data = pd.read_parquet(path, columns=cols).rename(columns={probability: "p"}).assign(icao=site)
+    data = DailySources(data_dir, allowlist).read(rel, cols) if legacy else pd.read_parquet(path, columns=cols)
+    data = data.rename(columns={probability: "p"}).assign(icao=site)
     upper = TEST_END if legacy else TEST_START
     data = data.loc[(data["init_time"] >= DAILY_START) & (data["init_time"] < upper)]
     return _with_provenance(data, path, data_dir, "wind", "A0", data["init_time"], projection=True)
@@ -83,17 +84,22 @@ def rolling_b(risk: str, data_dir: Path = DATA_DIR) -> pd.DataFrame:
     joined = pred.join(keys, on="rid", validate="one_to_one")
     if joined["init_time"].isna().any() or not joined["init_time"].dt.year.eq(joined["year"]).all():
         raise ValueError(f"{candidate}: rolling origin does not match the case keys")
-    before = joined.loc[joined["icao"].isin(NEW_AIRPORTS)]
+    keep = joined["icao"].isin(NEW_AIRPORTS) & joined["init_time"].lt(TEST_START)
+    if risk == "fog":
+        keep &= joined["icao"].ne("LEZL")  # descriptive only, never sealed live
+    before = joined.loc[keep]
     cut = pd.to_datetime(before["year"].astype(str), format="%Y", utc=True)
     return _with_provenance(before, path, data_dir, risk, "B", cut).assign(keys_sha256=_projection_sha256(keys))
 
 
-def published_test(risk: str, path: Path = RESULTS.parent / "phase7/test/test_predictions.parquet") -> pd.DataFrame:
+def published_test(risk: str, sources: DailySources | None = None) -> pd.DataFrame:
     """Read the already published phase 7 probability columns. No closed observation source is used."""
     if risk not in ("wind", "fog"):
         raise ValueError(f"unknown risk {risk!r}")
     names = ["hazard", "icao", "event", "init_time", "valid_time", "lead_h", "night", "p_A0", "p_B"]
-    data = pd.read_parquet(path, columns=names)
+    sources = sources or DailySources()
+    data = sources.read(TEST_PREDICTIONS, names)
+    path = sources.path(TEST_PREDICTIONS)
     event = "main" if risk == "wind" else "V800"
     keep = data["hazard"].eq(risk) & data["event"].eq(event) & data["icao"].isin(PHASE7_AIRPORTS)
     if risk == "fog":
@@ -106,5 +112,5 @@ def published_test(risk: str, path: Path = RESULTS.parent / "phase7/test/test_pr
         cut = pd.Timestamp("2024-07-01", tz="UTC") if risk == "fog" and series == "A0" else TEST_START
         if risk == "wind" and series == "A0":
             cut = series_data["init_time"]
-        inputs.append(_with_provenance(series_data, path, path.parents[3], risk, series, cut))
+        inputs.append(_with_provenance(series_data, path, sources.repo, risk, series, cut))
     return pd.concat(inputs, ignore_index=True)
