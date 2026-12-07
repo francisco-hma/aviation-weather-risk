@@ -41,6 +41,7 @@ DAY_PEAK_SCOPES = ("worst_event_end", "best_end")
 DAY_PEAK_BASES = ("members_raw",)  # uncorrected IFS+GEFS members; the only basis the data allow (A0 and B give no knots)
 LABEL_KEYS = ("demonstrated", "not_demonstrated", "nr", "worse", "sensitivity", "no_evidence", "procedure_verified")
 CONTRAIL_LEADS = (24, 36)  # the contrail model only distinguishes these two leads (plan 2.4)
+UPPER_REFRESH_CYCLES = (6, 12, 18)  # the GEFS runs that only refresh the display (phase 8, plan 8.4)
 MIN_EVENTS = 20  # the scoreboard shows a BSS only with this many hours with and without the event (plan 3.6)
 
 # Phase 8, 0-6 h (docs/nowcast_panel_data.md)
@@ -462,7 +463,7 @@ def _validate_upper(o: dict, w: str) -> None:
     seen = set()
     for i, ly in enumerate(o["layers"]):
         ww = f"{w}.layers[{i}]"
-        _closed(ly, ("risk", "level", "unit", "lead_h", "verified", "grid"), (), ww)
+        _closed(ly, ("risk", "level", "unit", "lead_h", "verified", "grid"), ("refresh",), ww)
         _enum(ly["risk"], UPPER_RISKS, f"{ww}.risk")
         _int(ly["level"], f"{ww}.level", 1)
         _enum(ly["unit"], ("FL", "hPa"), f"{ww}.unit")
@@ -470,7 +471,11 @@ def _validate_upper(o: dict, w: str) -> None:
             _fail(ww, "contrails are given in hPa, icing and turbulence in flight levels")
         _int(ly["lead_h"], f"{ww}.lead_h", 0)
         _bool(ly["verified"], f"{ww}.verified")
-        if ly["risk"] == "contrails" and ly["lead_h"] not in CONTRAIL_LEADS:
+        if "refresh" in ly:
+            _enum(ly["refresh"], UPPER_REFRESH_CYCLES, f"{ww}.refresh")
+            if ly["verified"]:
+                _fail(ww, "a refresh is for display only: verification refers to the 00 UTC run")
+        if ly["risk"] == "contrails" and ly["lead_h"] - ly.get("refresh", 0) not in CONTRAIL_LEADS:
             _fail(ww, f"contrails are not drawn outside {CONTRAIL_LEADS} h (plan 2.4)")
         key = (ly["risk"], ly["level"], ly["lead_h"])
         if key in seen:
@@ -481,7 +486,9 @@ def _validate_upper(o: dict, w: str) -> None:
         _fail(f"{w}.winds", "a list")
     for i, wd in enumerate(o["winds"]):
         ww = f"{w}.winds[{i}]"
-        _closed(wd, ("level", "lead_h", "u", "v"), (), ww)
+        _closed(wd, ("level", "lead_h", "u", "v"), ("refresh",), ww)
+        if "refresh" in wd:
+            _enum(wd["refresh"], UPPER_REFRESH_CYCLES, f"{ww}.refresh")
         _int(wd["level"], f"{ww}.level", 1)
         _int(wd["lead_h"], f"{ww}.lead_h", 0)
         _check_grid(wd["u"], nlat, nlon, True, f"{ww}.u")

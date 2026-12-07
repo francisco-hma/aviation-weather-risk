@@ -55,6 +55,7 @@
       'up.no_wind': 'No upper wind below FL240',
       'up.no_field': 'No field for this hour',
       'up.no_upper': 'The upper-air file of this day is not written yet.',
+      'up.refresh': 'refresh {hh} UTC: display only; verification refers to the 00 UTC run',
       'up.lines': 'Lines at 10 % and 40 %',
       'up.table': 'Table of values',
       'enroute.probe': '{risk}, {level}, +{lead} h: {value} %',
@@ -89,6 +90,7 @@
       'up.no_wind': 'Sin viento en altura por debajo de FL240',
       'up.no_field': 'Sin campo para esta hora',
       'up.no_upper': 'El fichero de altura de este día aún no está escrito.',
+      'up.refresh': 'actualización de las {hh} UTC: solo para mostrar; la verificación se refiere a la pasada de las 00 UTC',
       'up.lines': 'Líneas al 10 % y al 40 %',
       'up.table': 'Tabla de valores',
       'enroute.probe': '{risk}, {level}, +{lead} h: {value} %',
@@ -161,6 +163,12 @@
   const pressureLevel = (risk) => risk === 'contrails';
   /** The flight level of a level of the file (a contrail pressure level is turned into its pressure altitude). */
   const flOf = (risk, level) => (pressureLevel(risk) ? HPA_TO_FL[level] || 300 : level);
+
+  /** The label of a file that holds layers of a refresh run (the latest one), or ``null``. */
+  function refreshNote(upper) {
+    const hour = Math.max(0, ...[...((upper && upper.layers) || []), ...((upper && upper.winds) || [])].map((x) => x.refresh || 0));
+    return hour ? tx('up.refresh', { hh: String(hour).padStart(2, '0') }) : null;
+  }
 
   /** The levels a risk has in the file, from the lowest altitude up (flight levels ascending; hPa descending). */
   function levelsOf(upper, risk) {
@@ -415,7 +423,7 @@
   Object.assign(UP, {
     probeLead, RISKS, DEFAULT_LEVEL, LEAST_SUPPORTED, LEAD_TOL, BLEND_GAP, HPA_TO_FL, BANDS, FALLBACK_STOPS, EXTRA_DEFAULTS, CRUISE_LEVELS, LABELS, AIRPORTS,
     parseExtra, formatExtra, labelIds, levelsOf, levelText, pickLevel, layerFor, fieldAt, isHatched, gridOf, flOf, cellIndex, hexRgb, colorAt, zoneAlpha,
-    imageCoordinates, bilinear, renderSoft, isoSegments, isoGeo, windDirFrom, barbPoints, windFieldFor, merc, unmerc, tx,
+    imageCoordinates, bilinear, renderSoft, isoSegments, isoGeo, windDirFrom, barbPoints, windFieldFor, merc, unmerc, tx, refreshNote,
   });
 
   if (typeof document === 'undefined') {
@@ -528,6 +536,8 @@
       op.addEventListener('input', () => { ex.op = Number(op.value); UP.writeHash(); on('opacity'); });
       kids.push(h('label', { class: 'fld', for: 'up-opacity' }, t('enroute.opacity'), op));
     }
+    const note = refreshNote(upper);
+    if (note) kids.push(h('span', { class: 'up-refresh up-nowind muted', text: note }));
     syncLegendBadge(risk);
     return kids;
   };

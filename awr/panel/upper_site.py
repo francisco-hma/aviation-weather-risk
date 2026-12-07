@@ -15,6 +15,9 @@ Decisions of this module (D, not requirements of the plan):
   shown, verified or not (the strip does not hide a lead outside the verified range: the layer is hatched on the map);
 * the wind is converted from m/s to knots and rounded to whole knots (the grid codec).
 
+Refresh runs (phase 8, plan 8.4): for each valid hour the file serves the last complete run of the day.  The hours of the
+file stay counted from 00 UTC; a layer of a refresh carries ``refresh`` (6, 12, 18) and is never ``verified``.
+
 Nothing is read but the products file; nothing is written.
 """
 from __future__ import annotations
@@ -92,25 +95,48 @@ def zone_rows(df: pd.DataFrame, domain: dict) -> dict:
     return out
 
 
-def build_upper(df: pd.DataFrame, meta: dict, pass_date) -> dict:
-    """The ``upper`` site file of ``pass_date`` from the products frame and its metadata (``upper_display.read_products``)."""
+def _merge(df: pd.DataFrame, meta: dict, init: pd.Timestamp, refreshes) -> pd.DataFrame:
+    """One row per (risk, level, hour from 00 UTC), from the latest run that has it."""
+    frames = [df.assign(refresh=0)]
+    for rdf, rm in sorted(refreshes, key=lambda r: utc(r[1]["init_time"])):
+        hour = (utc(rm["init_time"]) - init) / pd.Timedelta(hours=1)
+        if hour not in sch.UPPER_REFRESH_CYCLES:
+            raise UpperSiteError(f"the run {rm['init_time']} is not a refresh of {init:%Y-%m-%d}")
+        for key in ("domain", "thresholds", "contrails_model"):
+            if rm.get(key) != meta.get(key):
+                raise UpperSiteError(f"the run {rm['init_time']} has another {key} than the 00 UTC run")
+        frames.append(rdf.assign(lead_h=rdf["lead_h"].astype(int) + int(hour), verified=False, refresh=int(hour)))
+    return pd.concat(frames, ignore_index=True).drop_duplicates(["risk", "level", "lead_h"], keep="last")
+
+
+def _mark(row) -> dict:
+    hour = int(getattr(row, "refresh", 0))
+    return {"refresh": hour} if hour else {}
+
+
+def build_upper(df: pd.DataFrame, meta: dict, pass_date, refreshes=()) -> dict:
+    """The ``upper`` site file of ``pass_date`` from the products frame and its metadata (``upper_display.read_products``) of the
+    00 UTC run, and of its completed ``refreshes`` (``upper_display.read_refreshes``)."""
     d = meta["domain"]
     nlat, nlon = d["nlat"], d["nlon"]
     init = utc(pass_date)
     if utc(meta["init_time"]) != init:
         raise UpperSiteError(f"the products are of the run {meta['init_time']}, not of {init:%Y-%m-%d}")
+    if refreshes:
+        df = _merge(df, meta, init, refreshes)
     order = {r: i for i, r in enumerate(PRODUCT_RISKS)}
     layers = []
     for r in df[df["risk"].isin(PRODUCT_RISKS)].itertuples(index=False):
         layers.append({"risk": r.risk, "level": int(r.level), "unit": r.unit, "lead_h": int(r.lead_h), "verified": bool(r.verified),
-                       "grid": sch.encode_pct(_grid(r.values, nlat, nlon))})
+                       "grid": sch.encode_pct(_grid(r.values, nlat, nlon)), **_mark(r)})
     layers.sort(key=lambda x: (order[x["risk"]], x["level"], x["lead_h"]))
+    marks = {(int(r.level), int(r.lead_h)): _mark(r) for r in df[df["risk"] == "wind_u"].itertuples(index=False)}
     wu = {(int(r.level), int(r.lead_h)): r.values for r in df[df["risk"] == "wind_u"].itertuples(index=False)}
     wv = {(int(r.level), int(r.lead_h)): r.values for r in df[df["risk"] == "wind_v"].itertuples(index=False)}
     if set(wu) != set(wv):
         raise UpperSiteError("the wind has u and v for different levels or leads")
     winds = [{"level": lv, "lead_h": lead, "u": sch.encode_signed(_grid(wu[lv, lead], nlat, nlon) * MS_TO_KT),
-              "v": sch.encode_signed(_grid(wv[lv, lead], nlat, nlon) * MS_TO_KT)} for lv, lead in sorted(wu)]
+              "v": sch.encode_signed(_grid(wv[lv, lead], nlat, nlon) * MS_TO_KT), **marks[lv, lead]} for lv, lead in sorted(wu)]
     th = meta.get("thresholds") or {}
     out = {"schema": sch.SCHEMA_VERSION, "kind": "upper", "pass_date": init.strftime("%Y%m%d"), "init_time": iso(init),
            "domain": {k: d[k] for k in ("lat_min", "lat_max", "lon_min", "lon_max", "step", "nlat", "nlon")},

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TEMPLATE of the upper-air refresh at 06, 12 and 18 UTC (phase 8, T15, plan 8.4). The coordinator installs it after the
+     rehearsal; nothing here is loaded.
+       sed -e "s|__PYTHON__|$HOME/.venvs/awr/bin/python|g" -e "s|__REPO__|$HOME/portfolio/aviation-weather-risk|g" \
+           -e "s|__DATA_DIR__|$HOME/data/aviation-weather-risk|g" \
+           scripts/launchd/com.francisco.awr-upper-refresh.plist > ~/Library/LaunchAgents/com.francisco.awr-upper-refresh.plist
+       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.francisco.awr-upper-refresh.plist
+     Every hour at minute 20 (independent of the time zone). The runs reach the server about 4 h 10 min after their hour
+     (10:10, 16:10 and 22:10 UTC). `refresh` is idempotent: it exits at once while the 00 UTC panel of the day is missing,
+     while another panel job holds the lock, or when the latest run is already published or was over its 40 min.
+     Duration and memory of every attempt: <DATA_DIR>/panel/log/upper_refresh.jsonl. To measure without publishing, add the measure
+     option of `refresh` (see its help) as one more string after "refresh".
+     Stop: launchctl bootout gui/$(id -u)/com.francisco.awr-upper-refresh -->
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.francisco.awr-upper-refresh</string>
+  <key>ProgramArguments</key><array>
+    <string>/usr/bin/caffeinate</string>
+    <string>-i</string>
+    <string>__PYTHON__</string>
+    <string>__REPO__/scripts/phase7_panel.py</string>
+    <string>refresh</string>
+  </array>
+  <key>WorkingDirectory</key><string>__REPO__</string>
+  <key>EnvironmentVariables</key><dict>
+    <key>PATH</key><string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>AWR_DATA_DIR</key><string>__DATA_DIR__</string>
+  </dict>
+  <key>StartCalendarInterval</key><dict><key>Minute</key><integer>20</integer></dict>
+  <key>StandardOutPath</key><string>__DATA_DIR__/logs/upper_refresh.out</string>
+  <key>StandardErrorPath</key><string>__DATA_DIR__/logs/upper_refresh.err</string>
+  <key>LowPriorityIO</key><true/><key>Nice</key><integer>10</integer>
+</dict></plist>

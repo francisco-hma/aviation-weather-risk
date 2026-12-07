@@ -2,6 +2,7 @@
 
     phase7_panel.py daily            # the pass of today, in two stages (surface, then upper air); idempotent
     phase7_panel.py build --date D   # the files of one pass (stage 1 and, if its products exist, stage 2)
+    phase7_panel.py refresh          # the upper air again with the 06, 12 or 18 UTC run (display only; phase 8, plan 8.4)
     phase7_panel.py rebuild-static   # the page, scripts, texts, seals and Verification again; no day is touched
     phase7_panel.py check            # everything the panel promises, checked on the written site
     phase7_panel.py zip              # today and the last 30 days, one file (answer P6 = A)
@@ -348,7 +349,11 @@ def run_upper(ctx: Ctx, day: str, mode: str, timings: dict, result: dict) -> tup
             result["upper"] = {"status": "existing products"}
         with timed(timings, "upper_file"):
             df, meta = ud.read_products(prod)
-            up = upper_site.build_upper(df, meta, day)
+            try:
+                up = upper_site.build_upper(df, meta, day, ud.read_refreshes(Path(ctx.root), day))
+            except Exception as e:  # noqa: BLE001 - a bad refresh never costs the 00 UTC layers
+                ctx.log(f"{day}: the refresh runs are left out ({type(e).__name__}: {str(e)[:200]})")
+                up = upper_site.build_upper(df, meta, day)
         return up, meta
     except Exception as e:  # noqa: BLE001 - the extraction touches the network; whatever fails, the surface panel stays
         result["upper"] = {"status": "failed", "error": f"{type(e).__name__}: {str(e)[:200]}"}
@@ -501,6 +506,91 @@ def cmd_rebuild_static(ctx: Ctx, a) -> int:
         log_run(ctx, {"cmd": "rebuild-static", "timings": timings, "notes": notes, "total_seconds": round(time.monotonic() - t0, 2)})
     ctx.log(f"{len(manifest)} files; the days are untouched")
     return 0
+
+
+# --------------------------------------------------------------------------- refresh (phase 8, plan 8.4)
+REFRESH_LOG = "upper_refresh.jsonl"
+REFRESH_RSS_MB = 500.0  # plan 9.1
+
+
+def _refresh_rows(ctx: Ctx) -> list[dict]:
+    p = Path(ctx.root) / "log" / REFRESH_LOG
+    return [json.loads(line) for line in p.read_text().splitlines()] if p.is_file() else []
+
+
+def publish_upper(ctx: Ctx, day: str) -> None:
+    """The upper file of ``day`` again, with its completed refresh runs; the surface file is not touched."""
+    from awr.panel import upper_display as ud
+
+    root = Path(ctx.root)
+    df, meta = ud.read_products(root / "upper" / day / "products.parquet")
+    up = upper_site.build_upper(df, meta, day, ud.read_refreshes(root, day))
+    metas = existing_days(ctx)
+    old, ukey = metas[day], f"days/{day}/upper"
+    risks = [r for r in old["risks"] if r not in upper_site.PRODUCT_RISKS] + upper_site.risks_present(up)
+    new = {**old, "risks": risks, "files": {**old["files"], "upper": js_sha256(ukey, up)}}
+    others = {f"days/{d}/meta": m for d, m in metas.items() if d != day}
+    site.write_site(ctx.site, {ukey: up, f"days/{day}/meta": new, **others}, paths=ctx.paths, lost=lost_rows(ctx.paths))
+
+
+def _next_cycle(ctx: Ctx, day: str, wanted: int | None) -> int | None:
+    """``wanted``, or the latest refresh run of ``day`` that is on the server; ``None`` while there is none."""
+    from awr.panel import upper_display as ud
+
+    for hour in [wanted] if wanted else ud.CYCLES[:0:-1]:
+        init = utc(day) + pd.Timedelta(hours=hour)
+        if init <= ctx.now and ud.cycle_ready(init.tz_localize(None).to_pydatetime()):
+            return hour
+    return None
+
+
+def cmd_refresh(ctx: Ctx, a) -> int:
+    """One refresh run of today (06, 12, 18 UTC): extract and publish.  ``--measure`` extracts aside, records and publishes
+    nothing.  It takes the panel's lock, and only starts once the 00 UTC run of the day is published."""
+    from awr.panel import upper_display as ud
+
+    day, root = ctx.today, Path(ctx.root)
+    with panel_lock(root):
+        meta = existing_days(ctx).get(day)
+        if meta is None or meta["files"]["upper"] is None or not (root / "upper" / day / "products.parquet").is_file():
+            ctx.log(f"{day}: the 00 UTC upper air is not published yet; nothing to refresh")
+            return 0
+        hour = _next_cycle(ctx, day, a.cycle)
+        if hour is None:
+            ctx.log(f"{day}: no refresh run on the server yet")
+            return 0
+        served = (read_key(ctx, f"days/{day}/upper") or {}).get("layers", [])
+        done = ("measured", "over budget") if a.measure else ("over budget",)
+        if any((r["day"], r["cycle"], r["measure"]) == (day, hour, a.measure) and r["status"] in done for r in _refresh_rows(ctx)) \
+                or (not a.measure and any(ly.get("refresh") == hour for ly in served)):
+            ctx.log(f"{day} {hour:02d} UTC: already done")
+            return 0
+        out = root / "measure" if a.measure else root
+        rec = {"at": iso(ctx.now), "day": day, "cycle": hour, "measure": a.measure, "synthetic": ctx.synthetic}
+        t0 = time.monotonic()
+        try:
+            init = (utc(day) + pd.Timedelta(hours=hour)).tz_localize(None).to_pydatetime()
+            rep = ud.run_day(init, out, workers=ud.REFRESH_WORKERS)
+            seconds, rss = rep["total_seconds_this_run"], rep["peak_rss_mb"]
+            rec.update(download_gb=rep["download_gb"], within_budget=seconds <= ud.REFRESH_BUDGET_MIN * 60)
+            if not a.measure:
+                publish_upper(ctx, day)
+            rec["status"] = "measured" if a.measure else "published"
+        except Exception as e:  # noqa: BLE001 - whatever fails, the site keeps what it had
+            names = {ud.OverBudget: "over budget", ud.IncompleteCycle: "incomplete", ud.ResourceError: "refused"}
+            seconds, rss = round(time.monotonic() - t0, 1), round(_rss_mb(), 1)
+            rec.update(status=names.get(type(e), "failed"), error=f"{type(e).__name__}: {str(e)[:200]}",
+                       within_budget=not isinstance(e, ud.OverBudget))
+        finally:
+            if a.measure:
+                shutil.rmtree(root / "measure", ignore_errors=True)
+        rec.update(seconds=seconds, peak_rss_mb=rss, within_ram=rss <= REFRESH_RSS_MB)
+        log = root / "log" / REFRESH_LOG
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with open(log, "a") as fh:
+            fh.write(json.dumps(rec, sort_keys=True) + "\n")
+    ctx.log(f"{day} {hour:02d} UTC: {rec['status']} ({seconds:.0f} s, {rss:.0f} MB)" + (f" {rec['error']}" if "error" in rec else ""))
+    return 1 if rec["status"] == "failed" else 0
 
 
 # --------------------------------------------------------------------------- check
@@ -859,6 +949,9 @@ def parser() -> argparse.ArgumentParser:
     b.add_argument("--date", required=True)
     b.add_argument("--upper", choices=("extract", "existing", "skip"), default="existing")
     b.add_argument("--force", action="store_true")
+    f = sub.add_parser("refresh", help="the upper air again with today's 06, 12 or 18 UTC run (display only)")
+    f.add_argument("--cycle", type=int, choices=(6, 12, 18), help="default: the latest run on the server")
+    f.add_argument("--measure", action="store_true", help="record duration and memory, publish nothing")
     sub.add_parser("rebuild-static", help="the page, texts, seals and Verification again; no day is touched")
     sub.add_parser("check", help="schemas, hashes, seals, Verification, frozen files and privacy of the written site")
     z = sub.add_parser("zip", help="today and the last 30 days in one zip")
@@ -871,7 +964,7 @@ def parser() -> argparse.ArgumentParser:
     return ap
 
 
-COMMANDS = {"daily": cmd_daily, "build": cmd_build, "rebuild-static": cmd_rebuild_static, "check": cmd_check, "zip": cmd_zip, "report": cmd_report}
+COMMANDS = {"daily": cmd_daily, "build": cmd_build, "rebuild-static": cmd_rebuild_static, "refresh": cmd_refresh, "check": cmd_check, "zip": cmd_zip, "report": cmd_report}
 
 
 def main(argv=None) -> int:
@@ -881,7 +974,7 @@ def main(argv=None) -> int:
         return COMMANDS[a.cmd](ctx, a)
     except PanelBusy as e:
         print(f"{e}; nothing to do", file=sys.stderr)
-        return 0 if a.cmd == "daily" else 2
+        return 0 if a.cmd in ("daily", "refresh") else 2
     except (PanelRefusal, pin.PanelInputError, ProspectiveError, site.SiteError, sch.PanelSchemaError) as e:
         print(f"refused: {e}", file=sys.stderr)
         return 2
