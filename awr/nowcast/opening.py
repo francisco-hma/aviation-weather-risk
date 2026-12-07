@@ -58,6 +58,7 @@ REQUIRED_CODE = (
     "awr/nowcast/verification.py", "awr/nowcast/sat_latency.py", "awr/nowcast/sat_pilot.py",
     "awr/nowcast/ladder.py", "awr/nowcast/gru.py", "awr/nowcast/gru_data.py", "awr/nowcast/ensemble.py",
     "awr/panel/inputs.py", "awr/panel/terrain.py",  # the elevations of the satellite features
+    "awr/nowcast/fog_a0.py", "awr/nowcast/gentime.py",  # which A0 fog is read; imported with the daily runs
     "scripts/phase8_features.py", "scripts/phase8_refs.py", "scripts/phase8_open_test.py",
     "requirements-lock.txt",
 )
@@ -71,6 +72,7 @@ REFS_DIR = "results/phase8/refs/cut_2025-01-01"
 REFS_MANIFEST_KEY = f"{REFS_DIR}/manifest.json"
 ARTEFACTS_KEY = "results/phase8/artefacts.json"
 ARTEFACTS_SCHEMA = "awr-phase8-artefacts-v1"
+FOG_A0_KEY = "results/phase8/g0/fog_a0.json"  # the record that identifies the causal A0 fog of development
 COMPONENTS = {"a": (), "b": ("b",), "c": ("c",), "d": ("d",), "e": ("b", "c", "d")}  # rungs fitted for N*
 REFERENCE_KEYS = {name: f"{REFS_DIR}/{name}.{'json' if name == 'maps' else 'csv'}" for name in REFERENCES}
 # model id -> variant of the fit inventory (protocol 8.4)
@@ -79,7 +81,8 @@ _SEGMENT = r"(?!\.)[A-Za-z0-9_.=-]+"
 _CODE_KEY = re.compile(rf"requirements-lock\.txt|(awr|scripts)(/{_SEGMENT})+\.py")
 _MODEL_KEY = re.compile(rf"(results/phase8/models|\$AWR_DATA_DIR/phase8/(models|dev))(/{_SEGMENT})+")
 _SAT_KEY = re.compile(r"\$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/\d{4}-\d{2}\.jsonl")
-_FIXED_KEYS = frozenset({ANNEX_KEY, INVENTORY_KEY, ARTEFACTS_KEY, REFS_MANIFEST_KEY, *REFERENCE_KEYS.values()})
+_FIXED_KEYS = frozenset({ANNEX_KEY, INVENTORY_KEY, ARTEFACTS_KEY, REFS_MANIFEST_KEY, FOG_A0_KEY,
+                         *REFERENCE_KEYS.values()})
 _ENTRY = re.compile(r"(awr|scripts)(\.[A-Za-z_]\w*)+:[A-Za-z_]\w*")
 
 
@@ -267,7 +270,7 @@ def check_frozen(paths: Paths) -> tuple[dict, bytes]:
 
     Keys beyond those of :func:`pins`: ``mode`` ("final" in the real layout, "synthetic" elsewhere); ``files``
     (key -> SHA-256), which must hold the G0 annex, ``fit_inventory.csv``, ``artefacts.json`` (see
-    :func:`_check_artefacts`) and the manifest of the references;
+    :func:`_check_artefacts`), the manifest of the references and the record of the causal A0 fog;
     ``n_star_rung`` and ``rival`` per hazard; ``models`` {hazard: {model id: [file keys]}}; ``references``
     {climatology, persistence, maps: file key}; ``predictor`` "module:factory"; ``satellite``
     {"branch": "none"} or {"branch", "factory": "module:factory", "slot_anchor"}.
@@ -307,7 +310,7 @@ def check_frozen(paths: Paths) -> tuple[dict, bytes]:
         files = frozen["files"]
         bad += [f"file {key}" for key, digest in files.items()
                 if not paths.file(key).is_file() or sha(paths.file(key)) != digest]
-        used = [ANNEX_KEY, INVENTORY_KEY, ARTEFACTS_KEY, REFS_MANIFEST_KEY]
+        used = [ANNEX_KEY, INVENTORY_KEY, ARTEFACTS_KEY, REFS_MANIFEST_KEY, FOG_A0_KEY]
         for hazard, ids in MODEL_IDS.items():
             models = frozen["models"].get(hazard, {})
             if frozen["n_star_rung"].get(hazard) not in tuple("abcde"):

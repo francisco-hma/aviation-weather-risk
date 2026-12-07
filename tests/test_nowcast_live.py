@@ -814,7 +814,13 @@ def test_the_script_does_not_acknowledge_a_hook_that_failed(tmp_path, monkeypatc
     assert seen[1] == seen[0] != ()
 
 
-def emission_script(tmp_path, monkeypatch, hook):
+def working_copy(repo, branch):
+    repo.mkdir(exist_ok=True)
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    subprocess.run(["git", "-C", str(repo), "symbolic-ref", "HEAD", f"refs/heads/{branch}"], check=True)
+
+
+def emission_script(tmp_path, monkeypatch, hook, branch="main"):
     spec = importlib.util.spec_from_file_location("phase8_emit", Path(__file__).parents[1] / "scripts/phase8_emit.py")
     script = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(script)
@@ -823,6 +829,8 @@ def emission_script(tmp_path, monkeypatch, hook):
     monkeypatch.setattr(live, "free_resources", lambda path: (8.0, 50.0))
     monkeypatch.setattr(features, "airport_elevations", lambda: dict.fromkeys(PHASE7_AIRPORTS, 10.0))
     monkeypatch.setattr(panel_data, "RESULTS", tmp_path / "results")
+    if branch:
+        working_copy(tmp_path / "repo", branch)
     argv = ["--live-root", str(tmp_path / "live"), "--repo-root", str(tmp_path / "repo"), "--artifact", "art:f",
             "--sources", "src:f", "--after", "hook:f", "--lat-metar-min", "10", "--lat-sat-min", "20",
             "--panel-root", str(tmp_path / "panel")]
@@ -895,13 +903,67 @@ def test_the_panel_is_published_even_when_the_stamps_fail(tmp_path, monkeypatch)
 
 
 def test_a_rehearsal_never_writes_in_the_panel(tmp_path, monkeypatch):
-    (tmp_path / "repo").mkdir()
-    subprocess.run(["git", "init", "-q", str(tmp_path / "repo")], check=True)
-    subprocess.run(["git", "-C", str(tmp_path / "repo"), "symbolic-ref", "HEAD", "refs/heads/ensayo/x"], check=True)
-    script, argv = emission_script(tmp_path, monkeypatch, lambda result: None)
+    script, argv = emission_script(tmp_path, monkeypatch, lambda result: None, branch="ensayo/x")
     assert script.main(argv, now=Clock(at(T0))) == 0
     assert not (tmp_path / "panel").exists()
     assert (tmp_path / "live/panel_ensayo/site/data/nowcast/latest.js").is_file()
+
+
+def detach(repo):
+    git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t"]
+    subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "x"], check=True)
+    subprocess.run([*git, "checkout", "-q", "--detach"], check=True)
+
+
+@pytest.mark.parametrize("case", ["detached", "other_branch", "no_working_copy", "git_error"])
+def test_only_a_verified_production_branch_writes_in_the_panel(tmp_path, monkeypatch, case):
+    branch = {"other_branch": "prueba", "no_working_copy": None}.get(case, "main")
+    script, argv = emission_script(tmp_path, monkeypatch, lambda result: None, branch=branch)
+    if case == "detached":
+        detach(tmp_path / "repo")
+    if case == "git_error":
+        (tmp_path / "repo/.git/HEAD").write_text("nonsense")
+    assert script.main(argv, now=Clock(at(T0))) == 0
+    assert not (tmp_path / "panel").exists() and not (tmp_path / "live/panel_ensayo").exists()
+    row = last_run(tmp_path)
+    assert row["after_ok"] and row["panel"] is None and row["panel_error"].startswith("ReceiptsError")
+
+
+def no_space(*args, **kwargs):
+    raise OSError(28, "No space left on device")
+
+
+@pytest.mark.parametrize("hook_fails", [False, True])
+def test_telemetry_without_space_hides_neither_the_result_nor_the_error_of_the_stamps(
+        tmp_path, monkeypatch, capsys, hook_fails):
+    def hook(result):
+        if hook_fails:
+            raise ConnectionError("TSA down")
+
+    script, argv = emission_script(tmp_path, monkeypatch, hook)
+    monkeypatch.setattr(script, "log_run", no_space)
+    if hook_fails:
+        with pytest.raises(ConnectionError):
+            script.main(argv, now=Clock(at(T0)))
+    else:
+        assert script.main(argv, now=Clock(at(T0))) == 0 and handed(tmp_path) == "20270112T0920"
+    assert "No space left" in capsys.readouterr().err
+
+
+def test_a_publication_thread_that_cannot_start_is_recorded(tmp_path, monkeypatch):
+    script, argv = emission_script(tmp_path, monkeypatch, lambda result: None)
+
+    class Thread:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def start(self):
+            raise RuntimeError("can't start new thread")
+
+    monkeypatch.setattr(script, "threading", type("fake", (), {"Thread": Thread}))
+    assert script.main(argv, now=Clock(at(T0))) == 0
+    assert last_run(tmp_path)["panel_error"] == "RuntimeError: can't start new thread"
+    assert handed(tmp_path) == "20270112T0920"
 
 
 def test_free_resources_reads_this_machine(tmp_path):

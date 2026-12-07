@@ -9,7 +9,10 @@ released (T12b: stamps, daily index, push).  It processes ``Result.handoff``; on
 acknowledged, otherwise the next run offers them again.  With ``--after`` and ``--panel-root``, the panel data are
 published next (``awr.nowcast.panel_data.publish_after``), also when the step failed: stamps always go first, and a
 failure of the publication, or one that takes more than ``PANEL_LIMIT_S``, is recorded and never raised.  An
-emission of an ``ensayo/`` branch publishes under ``<live>/panel_ensayo``, never in the panel.  The latencies are those of amendment A1.1 (any other value is
+emission of an ``ensayo/`` branch publishes under ``<live>/panel_ensayo``; only a working copy verified on the
+production branch of the receipts configuration writes under ``--panel-root``, and anything else (a detached HEAD, an
+error of git, another branch) publishes nothing and is recorded.  A run line that cannot be written never changes the
+outcome of the run.  The latencies are those of amendment A1.1 (any other value is
 refused); ``--sat-anchor`` is the scan end of one satellite slot (without it there is no satellite).
 
 Every run adds one line to ``<live>/runs.jsonl`` (seconds from start to the end of ``--after`` and of the
@@ -20,6 +23,7 @@ Exit code: 0 emitted, already closed or another run holds the lock; 1 the slot w
 from __future__ import annotations
 
 import argparse
+import contextlib
 import importlib
 import json
 import resource
@@ -68,7 +72,12 @@ def load(spec: str) -> Callable:
     return getattr(importlib.import_module(module), name)
 
 
-def publish_panel(repo: Path, live_root: Path, panel_root: Path,
+def warn(message: str) -> None:
+    with contextlib.suppress(Exception):  # stderr is a file too: nothing here may change the outcome
+        print(message, file=sys.stderr)
+
+
+def publish_panel(repo: Path, live_root: Path, panel_root: Path, config: Path | None,
                   now: Callable[[], pd.Timestamp]) -> tuple[str | None, str | None]:
     """``(status, error)`` of the publication of the panel data; never raises."""
     done: list = []
@@ -77,18 +86,29 @@ def publish_panel(repo: Path, live_root: Path, panel_root: Path,
         try:
             from awr.nowcast import panel_data  # here, so that not even its import can cost a stamp
 
-            branch = nc.git(repo, "symbolic-ref", "--short", "HEAD", check=False).stdout.decode()
-            root = live_root / "panel_ensayo" if branch.startswith("ensayo/") else panel_root
+            if not (repo / ".git").exists():  # git would answer for whatever working copy holds the folder
+                raise nc.ReceiptsError(f"{repo} is not a working copy: nothing is published")
+            branch = nc.branch_of(repo)  # raises on a detached HEAD
+            production = nc.Config.load(config or nc.CONFIG_PATH).branch
+            if branch.startswith("ensayo/"):
+                root = live_root / "panel_ensayo"
+            elif branch == production:
+                root = panel_root
+            else:
+                raise nc.ReceiptsError(f"branch {branch!r} is neither {production!r} nor ensayo/: nothing is published")
             done.append((panel_data.publish_after(repo, root, now=now()).status, None))
         except Exception as error:  # noqa: BLE001 - recorded in runs.jsonl
             done.append((None, f"{type(error).__name__}: {error}"))
 
-    worker = threading.Thread(target=work, daemon=True)  # every file is renamed whole: it can be left behind
-    worker.start()
-    worker.join(PANEL_LIMIT_S)
-    status, error = done[0] if done else (None, f"TimeoutError: not finished in {PANEL_LIMIT_S} s")
+    try:
+        worker = threading.Thread(target=work, daemon=True)  # every file is renamed whole: it can be left behind
+        worker.start()
+        worker.join(PANEL_LIMIT_S)
+        status, error = done[0] if done else (None, f"TimeoutError: not finished in {PANEL_LIMIT_S} s")
+    except Exception as failure:  # noqa: BLE001 - a thread that cannot start
+        status, error = None, f"{type(failure).__name__}: {failure}"
     if error:
-        print(f"panel publication failed: {error}", file=sys.stderr)
+        warn(f"panel publication failed: {error}")
     return status, error
 
 
@@ -132,17 +152,20 @@ def main(argv: Sequence[str] | None = None, now: Callable[[], pd.Timestamp] | No
             live.acknowledge(emitter.paths.repo, result.handoff)
         after_ok = True
     finally:
-        emitter.paths.live.mkdir(parents=True, exist_ok=True)
         panel = (None, None)
         if after and args.panel_root:
-            panel = publish_panel(emitter.paths.repo, emitter.paths.live, args.panel_root,
+            panel = publish_panel(emitter.paths.repo, emitter.paths.live, args.panel_root, args.config,
                                   now or (lambda: pd.Timestamp.now("UTC")))
-        satellite = getattr(used[-1], "last_satellite", None) if used else None
-        log_run(emitter.paths.live, result, time.monotonic() - started, after_ok, {
-            "code": live.code_sha256(), "config_sha256": nc.file_sha256(args.config or nc.CONFIG_PATH),
-            "sources": args.sources, "sat_anchor": args.sat_anchor,
-            "panel": panel[0], "panel_error": panel[1], "satellite_s": getattr(satellite, "seconds", None),
-            "sat_publication_min": getattr(satellite, "publication_min", None)})
+        try:
+            emitter.paths.live.mkdir(parents=True, exist_ok=True)
+            satellite = getattr(used[-1], "last_satellite", None) if used else None
+            log_run(emitter.paths.live, result, time.monotonic() - started, after_ok, {
+                "code": live.code_sha256(), "config_sha256": nc.file_sha256(args.config or nc.CONFIG_PATH),
+                "sources": args.sources, "sat_anchor": args.sat_anchor, "panel": panel[0], "panel_error": panel[1],
+                "satellite_s": getattr(satellite, "seconds", None),
+                "sat_publication_min": getattr(satellite, "publication_min", None)})
+        except Exception as error:  # noqa: BLE001 - e.g. no space left: the result and any error of --after stand
+            warn(f"run line not written: {type(error).__name__}: {error}")
     return 1 if result.status in ("missed", "failed") else 0
 
 

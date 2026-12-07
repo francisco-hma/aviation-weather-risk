@@ -73,13 +73,18 @@ the nowcast on purpose: the web draws it after the last nowcast point, and under
 
 `scripts/phase8_emit.py --after ... --panel-root $AWR_DATA_DIR/panel` runs the stamping hook first and then
 `panel_data.publish_after(repo, panel_root, now=now)`. A failure there, or one lasting over 60 s, is recorded in
-`<live>/runs.jsonl` (`panel_error`) and never raised. An emission of an `ensayo/` branch goes to
-`<live>/panel_ensayo`.
+`<live>/runs.jsonl` (`panel_error`) and never raised. Only a working copy on the production branch of the receipts
+configuration writes in the panel; an `ensayo/` branch goes to `<live>/panel_ensayo`; anything else publishes nothing.
 
-`publish_after` calls `publish(repo, panel_root, now=now, seals=seals, daily=runs, maps=maps)` with:
+`publish_after` calls `publish(repo, panel_root, now=now, seals=seals, daily=daily, maps=maps)` with:
 
-- `seals`: `read_served(results/phase8/test/served.csv)`; `None` while the file does not exist.
-- `maps`: the `D_B_*` of `results/phase8/refs/cut_2025-01-01/maps.json`; `daily`:
-  `{risk: live_daily.current_run(risk, t_cut)}`. Without the maps there is no line.
+- `seals`: `read_served(results/phase8)`: `None` until `test_opened.json` says `completed`; then `test/served.csv`,
+  whose SHA-256 must be the one recorded there.
+- `maps`: the `D_B_*` of `results/phase8/refs/cut_2025-01-01/maps.json`; `daily`: `live_daily.current_run`, asked with
+  the `t_cut` of the emission of `latest.js` and used only if sealed by then. Without the maps there is no line.
+
+The status is `published`, `staged`, `empty` or `skipped`: the batch would leave less than 2.1 GB free (the emission
+needs 2 GB) or does not fit in the 100 MB of the pending area. The files of the turns are written again when the seals
+or the writing code change.
 
 `images`: `panel_data.Image(zone, slot_end, png_bytes, source)`. Nothing fetches or paints them yet.
