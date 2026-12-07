@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from awr.nowcast.asof import AsofReader, DailyBracket, DailyRun, SatellitePair
+from awr.nowcast.asof import AsofReader, DailyBracket, DailyRun, SatellitePair, SlotCalendar
 from awr.nowcast.tramo import Case, assign_tramo, utc
 
 
@@ -15,10 +15,15 @@ class Report:
     station: str = "LEBL"
     is_correction: bool = False
     raw: str = "original"
+    first_seen_at: pd.Timestamp | None = None
+
+    @property
+    def observation(self):
+        return self.station, self.observed_at, "METAR"
 
     @property
     def key(self):
-        return self.station, self.observed_at, self.is_correction, self.raw
+        return (*self.observation, self.is_correction, self.raw)
 
 
 @pytest.mark.parametrize(
@@ -44,7 +49,10 @@ def test_tramos_and_purge(issue, lead, hours, period):
 
 def test_certificate_and_future_entry_invariance():
     case = Case("2024-01-03 08:20", 1)
-    reader = AsofReader(lat_metar=pd.Timedelta(minutes=10), lat_sat=pd.Timedelta(minutes=20), live=True)
+    calendar = SlotCalendar(utc("2024-01-03 00:07"), pd.Timedelta(minutes=15))
+    reader = AsofReader(
+        lat_metar=pd.Timedelta(minutes=10), lat_sat=pd.Timedelta(minutes=20), live=True, slot_calendar=calendar
+    )
     original = Report(utc("2024-01-03 08:02"), case.cutoff)
     late = replace(original, raw="late", received_at=utc("2024-01-03 08:13"))
     future = Report(utc("2024-01-03 08:13"), utc("2024-01-03 08:16"))
@@ -54,7 +62,7 @@ def test_certificate_and_future_entry_invariance():
     daily = DailyRun(
         utc("2024-01-03"), {(*base, case.valid.floor("3h")): 0.1, (*base, case.valid.ceil("3h")): 0.2}, case.cutoff
     )
-    args = {"station": "LEBL", "risk": "wind", "event": "aip_lebl_dia", "expected_scan_end": pair.scan_end}
+    args = {"station": "LEBL", "risk": "wind", "event": "aip_lebl_dia"}
     inputs = reader.select(case, versions=[original], pairs=[pair], daily_run=daily, **args)
     assert inputs == reader.select(
         case, versions=[original, replace(original, is_correction=True), late, future, original],
@@ -73,3 +81,28 @@ def test_certificate_and_future_entry_invariance():
     assert reader.select(case, pairs=[later_pair], **args).satellite is None
     gap = replace(daily, probabilities={**daily.probabilities, (*base, case.valid.floor("h")): np.nan})
     assert reader.select(case, daily_run=gap, **args).daily is None
+
+
+def test_satellite_slot_is_the_latest_the_calendar_allows():
+    case = Case("2024-01-03 08:20", 1)  # t_cut 08:12; with 20 min of latency the last slot ends at 07:52
+    settings = {"lat_metar": pd.Timedelta(minutes=10), "lat_sat": pd.Timedelta(minutes=20), "live": False}
+    calendar = SlotCalendar(utc("2024-01-03 00:07"), pd.Timedelta(minutes=15))
+    reader = AsofReader(slot_calendar=calendar, **settings)
+    old, due = (SatellitePair(utc(f"2024-01-03 {end}"), 1, 2) for end in ("07:37", "07:52"))
+    assert reader.satellite_at(case, [old, due]) == due
+    assert reader.satellite_at(case, [old]) is None
+    assert reader.satellite_at(case, []) is None
+    with pytest.raises(ValueError, match="slot calendar"):
+        AsofReader(**settings).satellite_at(case, [due])
+
+
+@pytest.mark.parametrize("live", [False, True])
+def test_predictors_keep_one_version_per_observation(live):
+    case = Case("2024-01-03 08:20", 1)
+    reader = AsofReader(lat_metar=pd.Timedelta(minutes=10), lat_sat=pd.Timedelta(minutes=20), live=live)
+    observed = utc("2024-01-03 08:00")
+    # Row order in the archive; live, the first received wins whatever the input order.
+    first = Report(observed, observed + pd.Timedelta("3min"), raw="zz first")
+    second = Report(observed, observed + pd.Timedelta("6min"), raw="aa second")
+    rows = [second, first] if live else [first, second]
+    assert reader.metar_at("LEBL", case, rows) == (first,)

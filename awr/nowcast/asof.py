@@ -17,10 +17,30 @@ class MetarVersion(Protocol):
     station: str
     observed_at: pd.Timestamp
     received_at: pd.Timestamp | None
+    first_seen_at: pd.Timestamp | None
     is_correction: bool
 
     @property
+    def observation(self) -> tuple: ...
+
+    @property
     def key(self) -> tuple: ...
+
+
+def _arrival(report: MetarVersion) -> tuple[pd.Timestamp, pd.Timestamp]:
+    return report.received_at, report.first_seen_at or pd.Timestamp.max.tz_localize("UTC")
+
+
+@dataclass(frozen=True)
+class SlotCalendar:
+    """Scheduled scan ends: ``anchor`` plus any whole number of ``step``."""
+
+    anchor: pd.Timestamp
+    step: pd.Timedelta
+
+    def latest_end(self, limit: pd.Timestamp) -> pd.Timestamp:
+        anchor = utc(self.anchor)
+        return anchor + (limit - anchor) // self.step * self.step
 
 
 @dataclass(frozen=True)
@@ -69,7 +89,8 @@ class Inputs:
 
 class AsofReader:
     def __init__(
-        self, *, lat_metar: pd.Timedelta, lat_sat: pd.Timedelta, live: bool, daily_delay: pd.Timedelta = DAILY_DELAY
+        self, *, lat_metar: pd.Timedelta, lat_sat: pd.Timedelta, live: bool, daily_delay: pd.Timedelta = DAILY_DELAY,
+        slot_calendar: SlotCalendar | None = None,
     ):
         if pd.isna(lat_metar) or pd.isna(lat_sat) or lat_metar < pd.Timedelta(minutes=10) or lat_sat < pd.Timedelta(minutes=20):
             raise ValueError("latency below the phase 8 floor")
@@ -79,28 +100,29 @@ class AsofReader:
         self.lat_sat = lat_sat
         self.live = live
         self.daily_delay = daily_delay
+        self.slot_calendar = slot_calendar
 
     def metar_at(self, station: str, case: Case, versions: Iterable[MetarVersion]) -> tuple[MetarVersion, ...]:
+        """One non-COR version per observation: the first received live, the first row in the archive."""
         available: dict[tuple, MetarVersion] = {}
         for report in versions:
             if report.station != station or report.is_correction or report.observed_at + self.lat_metar > case.cutoff:
                 continue
             if self.live and (report.received_at is None or report.received_at > case.cutoff):
                 continue
-            previous = available.get(report.key)
-            if previous is None or (self.live and report.received_at < previous.received_at):
-                available[report.key] = report
+            previous = available.get(report.observation)
+            if previous is None or (self.live and _arrival(report) < _arrival(previous)):
+                available[report.observation] = report
         return tuple(sorted(available.values(), key=lambda report: report.key))
 
-    def satellite_at(
-        self, case: Case, pairs: Iterable[SatellitePair], expected_scan_end: pd.Timestamp | None,
-    ) -> SatellitePair | None:
-        if expected_scan_end is None:
+    def satellite_at(self, case: Case, pairs: Iterable[SatellitePair]) -> SatellitePair | None:
+        pairs = tuple(pairs)
+        if not pairs:
             return None
-        # Select the most recent slot allowed by the calendar even when a product is absent.
-        end = utc(expected_scan_end)
-        if end + self.lat_sat > case.cutoff:
-            return None
+        if self.slot_calendar is None:
+            raise ValueError("satellite pairs need the slot calendar of the reader")
+        # The most recent slot allowed by the calendar; an older one never replaces an absent product.
+        end = self.slot_calendar.latest_end(case.cutoff - self.lat_sat)
         pair = next((pair for pair in pairs if utc(pair.scan_end) == end), None)
         if pair is None or pair.clm is None or pair.cth is None:
             return None
@@ -115,10 +137,10 @@ class AsofReader:
     def select(
         self, case: Case, *, station: str, risk: str, event: str, series: str = "A0",
         versions: Iterable[MetarVersion] = (), pairs: Iterable[SatellitePair] = (),
-        expected_scan_end: pd.Timestamp | None = None, daily_run: DailyRun | None = None,
+        daily_run: DailyRun | None = None,
     ) -> Inputs:
         metar = self.metar_at(station, case, versions)
-        pair = self.satellite_at(case, pairs, expected_scan_end)
+        pair = self.satellite_at(case, pairs)
         daily = None
         expected = (case.cutoff - self.daily_delay).normalize()
         if daily_run is not None and utc(daily_run.run) == expected:
