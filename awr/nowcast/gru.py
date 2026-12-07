@@ -14,6 +14,9 @@ Fixed by the specification:
   and not the patience ended it); three seeds, each with its own epochs, probabilities averaged;
 * trained in single precision, inferred in double precision on both machines.
 
+``predict`` never fills a missing half hour: without the 11 earlier ones it fails.  Live, that history is not built
+yet (only needed if N* turns out to be (d) or (e)).
+
 Reading taken here: the "fit rows" of the statistics are the issue rows of the emissions of the fit, as the rows of
 (b), not the 11 earlier steps of each sequence.
 """
@@ -23,6 +26,7 @@ import copy
 import json
 import math
 import os
+import platform
 import shutil
 import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -50,15 +54,26 @@ PATIENCE = 5
 MIN_DELTA = 1e-7
 MAX_EPOCHS, RETRY_MAX_EPOCHS = 50, 100
 TIE = 1e-12
-INFER_BATCH = 25_000  # specification 12: 50 000 unless the measured memory passes 1.5 GB (it does: T9 report)
+INFER_BLOCK = 5_000  # emissions of one inference block: the whole Mac import stays under 1.5 GB (T9 report)
 KERNELS = 3
 SESSION_S = 9 * 3600
+RESERVE_S = 1800  # kept at the end of a session to predict and write what was trained
+SAFETY = 1.2  # on the slowest epoch seen
 N_SITES = ladder.N_SITES
 CODE_FILES = ("gru.py", "gru_data.py", "ladder.py", "features.py", "refs.py")
 
 
+class MissingHistory(ValueError):
+    """An emission without its 11 earlier half hours: there is no prediction, never a sequence filled with absents."""
+
+
 class NonFiniteLoss(RuntimeError):
     """The training stops here: no retry (specification 5)."""
+
+
+def environment() -> dict:
+    return {"python": platform.python_version(), "numpy": np.__version__, "pandas": pd.__version__,
+            "torch": torch.__version__, "machine": platform.machine(), "threads": THREADS}
 
 
 def code_sha256() -> dict[str, str]:
@@ -151,27 +166,70 @@ def _assemble(sites: Iterable[tuple], variant: ladder.Variant) -> Samples:
         np.concatenate(parts["daily"]), steps, statics)
 
 
+def _case_keys(variant: ladder.Variant, period: str) -> list[str]:
+    keys = [c for lead in variant.leads for c in ladder._case_columns(variant, lead, period)]
+    return list(dict.fromkeys([*keys, *(f"a0_{variant.hazard}_missing_k{k}" for k in variant.leads)]))
+
+
+def _site_cases(frame: pd.DataFrame, variant: ladder.Variant, period: str):
+    """``(positions of the emissions with a case, y, valid, daily_present)`` of the rows of one airport."""
+    pairs = np.column_stack([ladder.case_mask(frame, variant, lead, period) for lead in variant.leads])
+    targets = np.flatnonzero(pairs.any(axis=1))
+    valid = pairs[targets]
+    y = np.column_stack([frame[f"y_{variant.event}_k{k}"].to_numpy(np.float32)[targets] for k in variant.leads])
+    daily = np.column_stack([frame[f"a0_{variant.hazard}_missing_k{k}"].to_numpy()[targets] == 0
+                             for k in variant.leads])
+    return targets, np.where(valid, y, 0).astype(np.float32), valid, daily
+
+
+def _input_names(variant: ladder.Variant) -> list[str]:
+    return [*step_names(variant.hazard, variant.satellite), *static_names(variant.hazard)]
+
+
 def samples(tables: Mapping[str, Path], variant: ladder.Variant, period: str) -> Samples:
     """The emissions of one period of ``ladder.PERIODS``: those with at least one lead that is a case."""
-    names = [*step_names(variant.hazard, variant.satellite), *static_names(variant.hazard)]
-    keys = [c for lead in variant.leads for c in ladder._case_columns(variant, lead, period)]
-    columns = list(dict.fromkeys([*keys, *names]))
+    columns = list(dict.fromkeys([*_case_keys(variant, period), *_input_names(variant)]))
 
     def sites():
         for site in (s for s in PHASE7_AIRPORTS if s in tables):
             frame = pq.read_table(tables[site], columns=columns).to_pandas()
-            pairs = np.column_stack([ladder.case_mask(frame, variant, lead, period) for lead in variant.leads])
-            targets = np.flatnonzero(pairs.any(axis=1))
-            if not len(targets):
-                continue
-            valid = pairs[targets]
-            y = np.column_stack([frame[f"y_{variant.event}_k{k}"].to_numpy(np.float32)[targets]
-                                 for k in variant.leads])
-            daily = np.column_stack([frame[f"a0_{variant.hazard}_missing_k{k}"].to_numpy()[targets] == 0
-                                     for k in variant.leads])
-            yield site, frame, targets, np.where(valid, y, 0).astype(np.float32), valid, daily
+            targets, y, valid, daily = _site_cases(frame, variant, period)
+            if len(targets):
+                yield site, frame, targets, y, valid, daily
 
     return _assemble(sites(), variant)
+
+
+def blocks(tables: Mapping[str, Path], variant: ladder.Variant, period: str,
+           size: int = INFER_BLOCK) -> Iterable[Samples]:
+    """The same emissions as :func:`samples`, ``size`` at a time and one airport at a time: each block reads only
+    its rows and the 11 before the first one."""
+    names = list(dict.fromkeys(["t0", *_input_names(variant)]))
+    for site in (s for s in PHASE7_AIRPORTS if s in tables):
+        keys = pq.read_table(tables[site], columns=_case_keys(variant, period)).to_pandas()
+        targets, y, valid, daily = _site_cases(keys, variant, period)
+        wanted = pd.DatetimeIndex(keys["t0"]).as_unit("ns")[targets]
+        del keys
+        for start in range(0, len(targets), size):
+            mine = slice(start, start + size)
+            first, last = wanted[mine].min() - HALF_HOUR * (STEPS - 1), wanted[mine].max()
+            frame = pq.read_table(tables[site], columns=names, filters=[
+                ("t0", ">=", first.to_pydatetime()), ("t0", "<=", last.to_pydatetime())]).to_pandas()
+            at = pd.DatetimeIndex(frame["t0"]).as_unit("ns").get_indexer(wanted[mine])
+            yield _assemble([(site, frame, at, y[mine], valid[mine], daily[mine])], variant)
+
+
+def cases(tables: Mapping[str, Path], variant: ladder.Variant, period: str) -> pd.DataFrame:
+    """Every case of the period as the base table has it, laid out as predictions (``p`` is 0)."""
+    parts = []
+    for site in (s for s in PHASE7_AIRPORTS if s in tables):
+        keys = pq.read_table(tables[site], columns=_case_keys(variant, period)).to_pandas()
+        targets, y, valid, daily = _site_cases(keys, variant, period)
+        t0 = pd.DatetimeIndex(keys["t0"]).as_unit("ns")[targets]
+        for j, lead in enumerate(variant.leads):
+            rows = pd.DataFrame({"icao": site, "t0": t0[valid[:, j]], "daily_present": daily[valid[:, j], j]})
+            parts.append(ladder.prediction_frame(rows, y[valid[:, j], j], np.zeros(len(rows)), variant, "d", lead))
+    return pd.concat(parts, ignore_index=True)
 
 
 # --------------------------------------------------------------------------- preparation, as (b)
@@ -262,7 +320,7 @@ def _logits(net: Net, data: Samples, scaler: Mapping, size: int) -> torch.Tensor
 
 
 def infer(weights: Mapping, config: Mapping, scaler: Mapping, data: Samples,
-          size: int = INFER_BATCH) -> np.ndarray:
+          size: int = INFER_BLOCK) -> np.ndarray:
     """``(samples, leads)`` probabilities of one seed."""
     torch.set_num_threads(THREADS)
     net = new_net(scaler, config, len(weights["head.bias"]))
@@ -271,7 +329,7 @@ def infer(weights: Mapping, config: Mapping, scaler: Mapping, data: Samples,
 
 
 def _bce(net: Net, data: Samples, scaler: Mapping) -> float:
-    logits = _logits(copy.deepcopy(net).double().eval(), data, scaler, INFER_BATCH)
+    logits = _logits(copy.deepcopy(net).double().eval(), data, scaler, INFER_BLOCK)
     valid = torch.from_numpy(data.valid)
     return float(nn.functional.binary_cross_entropy_with_logits(logits[valid], torch.from_numpy(data.y).double()[valid]))
 
@@ -290,8 +348,10 @@ def train(data: Samples, scaler: Mapping, config: Mapping, seed: int, *, interna
     """One seed.  With ``internal``: early stopping on it, and the weights of the best epoch.  With ``epochs``:
     exactly that many, no stopping set (final refit, protocol 8.3).
 
-    The state is saved after every epoch under ``checkpoint`` (``key`` says what it belongs to).  Returns None if
-    the next epoch would not end before ``deadline`` (``time.monotonic``): call again to go on.
+    The state is saved after every epoch under ``checkpoint`` (``key`` says what it belongs to).  Returns None when
+    ``deadline`` (``time.monotonic``) does not leave room: call again to go on.  No epoch starts if the slowest one
+    seen (``clock["slowest"]``, kept with the checkpoint) would pass it, except the first of a session, and an epoch
+    that reaches it is dropped half way: the checkpoint stays at the end of the previous one.
     """
     stopping = epochs is None
     if stopping == (internal is None):
@@ -312,15 +372,21 @@ def train(data: Samples, scaler: Mapping, config: Mapping, seed: int, *, interna
         torch.set_rng_state(saved["torch_rng"])
         rng.bit_generator.state = saved["numpy_rng"]
         state = {name: saved[name] for name in state}
+        clock["slowest"] = max(saved["slowest"], clock.get("slowest", 0.0))
     y, valid = torch.from_numpy(data.y), torch.from_numpy(data.valid)
     limit = RETRY_MAX_EPOCHS if stopping else int(epochs)
     while state["epoch"] < limit and not (stopping and state["bad"] >= PATIENCE):
         started = time.monotonic()
-        if deadline is not None and started + clock.get("slowest", 0.0) >= deadline:
+        estimate = SAFETY * clock.get("slowest", 0.0) if clock.get("trained") else 0.0
+        if deadline is not None and (started >= deadline or started + estimate > deadline):
             return None
         net.train()
         order = rng.permutation(len(data))
         for start in range(0, len(order), BATCH):
+            if deadline is not None and time.monotonic() >= deadline:
+                clock["slowest"] = max(time.monotonic() - started, clock.get("slowest", 0.0))
+                log(f"{key} epoch {state['epoch'] + 1} cut by the session: it will be run again")
+                return None
             rows = order[start:start + BATCH]
             seq, static = batch(data, rows, scaler, masked=True)
             logits = net(torch.from_numpy(seq), torch.from_numpy(static))
@@ -343,12 +409,13 @@ def train(data: Samples, scaler: Mapping, config: Mapping, seed: int, *, interna
                              best_weights={n: v.clone() for n, v in net.state_dict().items()})
             else:
                 state["bad"] += 1
-        if checkpoint is not None:
-            _save(Path(checkpoint), {"key": key, "model": net.state_dict(), "optimizer": optimizer.state_dict(),
-                                     "torch_rng": torch.get_rng_state(), "numpy_rng": rng.bit_generator.state,
-                                     **state})
         seconds = time.monotonic() - started
         clock["slowest"] = max(seconds, clock.get("slowest", 0.0))
+        clock["trained"] = clock.get("trained", 0) + 1
+        if checkpoint is not None:
+            _save(Path(checkpoint), {"key": key, "slowest": clock["slowest"], "model": net.state_dict(), "optimizer": optimizer.state_dict(),
+                                     "torch_rng": torch.get_rng_state(), "numpy_rng": rng.bit_generator.state,
+                                     **state})
         log(f"{key} epoch {state['epoch']} {seconds:.0f} s" + (f" 2023 {state['history'][-1]:.6f}" if stopping else ""))
     if stopping:
         net.load_state_dict(state["best_weights"])
@@ -426,22 +493,28 @@ def prediction_frame(data: Samples, p: np.ndarray, variant: ladder.Variant) -> p
 
 
 def run_job(job: Mapping, tables: Mapping[str, Path], out: Path, checkpoints: Path, record: Mapping, *,
-            deadline: float | None = None, clock: dict | None = None, cache: dict | None = None,
+            end: float | None = None, clock: dict | None = None, cache: dict | None = None,
             log: Callable[[str], None] = print) -> bool:
     """One training as one folder of ``out``: weights, 2023 and 2024 predictions (none for a refit) and a manifest
-    that pins them.  A folder already there is kept.  False if the session ran out of time."""
+    that pins them.  A folder already there is kept, if it comes from the same inputs, code and environment.  False
+    if the session, which ends at ``end`` (``time.monotonic``), ran out of time: training stops, and predictions
+    wait for the next session, when less than the reserve is left."""
     name = job_id(job)
     unit = Path(out) / name
     identity = {"job": dict(job), "inputs": dict(record), "code_sha256": code_sha256(),
-                "torch": torch.__version__.split("+")[0]}
+                "torch": torch.__version__.split("+")[0], "environment": environment()}
     key = json.dumps(identity, sort_keys=True)
     if unit.is_dir():
         done = ladder.read_unit(unit)
         if json.dumps({k: done[k] for k in identity}, sort_keys=True) != key:
-            raise ValueError(f"{name}: already there, from other inputs or code")
+            raise ValueError(f"{name}: already there, from other inputs, code or environment")
         return True
     variant = variant_of(job)
     refit = job["stage"] == "refit"
+    clock = {} if clock is None else clock
+    deadline = None if end is None else end - max(RESERVE_S, 1.5 * clock.get("publish", 0.0))
+    if deadline is not None and time.monotonic() >= deadline:
+        return False
     cache = {} if cache is None else cache
     if cache.get("variant") != (variant, refit):
         cache.clear()
@@ -455,8 +528,9 @@ def run_job(job: Mapping, tables: Mapping[str, Path], out: Path, checkpoints: Pa
     result = train(data, scaler, job["config"], job["seed"], internal=None if refit else cache["internal"],
                    epochs=job.get("epochs"), checkpoint=Path(checkpoints) / f"{name}.pt", key=key,
                    deadline=deadline, clock=clock, log=log)
-    if result is None:
-        return False
+    if result is None or (deadline is not None and time.monotonic() >= deadline):
+        return False  # the checkpoint keeps what was trained
+    publishing = time.monotonic()
     staging = unit.with_name(f".{name}.staging")
     shutil.rmtree(staging, ignore_errors=True)
     staging.mkdir(parents=True)
@@ -472,19 +546,23 @@ def run_job(job: Mapping, tables: Mapping[str, Path], out: Path, checkpoints: Pa
         "files": files}, indent=2, sort_keys=True) + "\n")
     staging.replace(unit)
     (Path(checkpoints) / f"{name}.pt").unlink(missing_ok=True)
+    clock["publish"] = max(time.monotonic() - publishing, clock.get("publish", 0.0))
     return True
 
 
-def run_kernel(data: Path, working: Path, previous: Path | None, todo: Sequence[Mapping], *,
-               session_s: float = SESSION_S, log: Callable[[str], None] = print) -> int:
-    """One Kaggle session: the jobs of one kernel, one at a time, on the checked upload ``data``.  ``previous`` is
-    searched for the output of an earlier session.  0 finished, 130 time up (run again)."""
+def run_kernel(data: Path, working: Path, previous: Path | None, todo: Sequence[Mapping], *, dataset_sha256: str,
+               started: float | None = None, session_s: float = SESSION_S, log: Callable[[str], None] = print) -> int:
+    """One Kaggle session: the jobs of one kernel, one at a time, on the checked upload ``data``, which must be the
+    dataset the kernel was built for.  ``previous`` is searched for the output of an earlier session; ``started``
+    (``time.monotonic``) is when the session began.  0 finished, 130 time up (run again)."""
     if torch.__version__.split("+")[0] != TORCH_VERSION:
         raise RuntimeError(f"torch {torch.__version__}: the fit needs {TORCH_VERSION}")
-    deadline = time.monotonic() + session_s
-    manifest = gru_data.check_export(data)  # nothing of 2025+ is ever fitted on
-    record = {key: manifest[key] for key in ("protocol_sha256", "lat_metar_min", "satellite_branch",
-                                             "base_table_sha256")}
+    end = (time.monotonic() if started is None else started) + session_s
+    dataset = gru_data.identity(data)  # nothing of 2025+ is ever fitted on
+    if dataset["dataset_sha256"] != dataset_sha256:
+        raise ValueError("the dataset attached is not the one this kernel was built for")
+    manifest = gru_data.check_export(data)
+    record = {**{key: manifest[key] for key in gru_data.RECORD_KEYS}, **dataset}
     root = Path(working) / "gru"
     if previous is not None:
         found = sorted(p for p in Path(previous).rglob("gru") if (p / "jobs").is_dir() or (p / "checkpoints").is_dir())
@@ -494,10 +572,16 @@ def run_kernel(data: Path, working: Path, previous: Path | None, todo: Sequence[
             log(f"resuming from {source}")
             shutil.copytree(source, root, dirs_exist_ok=True)
     tables = {site: Path(data) / f"{site}.parquet" for site in PHASE7_AIRPORTS}
-    clock, cache = {}, {}
+    # the slowest epoch and publication of every session so far; the epochs of this one start at none
+    stored = root / "clock.json"
+    clock, cache = (json.loads(stored.read_text()) if stored.is_file() else {}), {}
+    clock["trained"] = 0
     for job in todo:
-        if not run_job(job, tables, root / "jobs", root / "checkpoints", record, deadline=deadline, clock=clock,
-                       cache=cache, log=log):
+        done = run_job(job, tables, root / "jobs", root / "checkpoints", record, end=end, clock=clock,
+                       cache=cache, log=log)
+        root.mkdir(parents=True, exist_ok=True)
+        stored.write_text(json.dumps({k: v for k, v in clock.items() if k != "trained"}) + "\n")
+        if not done:
             return 130
     return 0
 
@@ -526,32 +610,45 @@ def measure_speed(batches: int = 40, samples_per_epoch: int = 2_500_000, n_step:
 
 
 # --------------------------------------------------------------------------- the model of one hazard
-def predict(model: Mapping, frame: pd.DataFrame, targets: pd.DataFrame, size: int = INFER_BATCH) -> pd.DataFrame:
+def predict(model: Mapping, frame: pd.DataFrame, targets: pd.DataFrame, size: int = INFER_BLOCK) -> pd.DataFrame:
     """The path of the test and of live use: the mean of the three seeds for the emissions ``targets`` (icao, t0).
 
     ``frame`` holds base-table or live rows (icao, t0 and the features) of those emissions and of the 11 half hours
-    before each; a half hour that is not there is absent.  Returns ``icao, t0, lead, p``.
+    before each; without any of them there is no prediction (:class:`MissingHistory`).  Returns ``icao, t0, lead, p``.
     """
     variant = variant_of(model)
     t0_wanted = pd.DatetimeIndex(targets["t0"]).as_unit("ns")
-    order = []
+    chosen = []
+    for site in PHASE7_AIRPORTS:
+        wanted = t0_wanted[(targets["icao"] == site).to_numpy()]
+        if not len(wanted):
+            continue
+        rows = frame.loc[frame["icao"] == site].reset_index(drop=True)
+        have = pd.DatetimeIndex(rows["t0"]).as_unit("ns")
+        lacking = (_sequences(have, wanted) < 0).sum(axis=1)
+        if lacking.any():
+            worst = int(np.argmax(lacking > 0))
+            raise MissingHistory(
+                f"{site} {wanted[worst]:%Y-%m-%d %H:%M}: {int(lacking[worst])} of the {STEPS} half hours up to t0 are "
+                "not in the frame; rung (d) needs the 11 earlier ones (live history is not built yet)")
+        chosen.append((site, rows, have.get_indexer(wanted)))
+    if sum(len(at) for *_, at in chosen) != len(targets):
+        raise ValueError("an emission to predict of an unknown airport")
+    out = []
+    for site, rows, at in chosen:
+        for start in range(0, len(at), size):
+            mine = at[start:start + size]
+            nothing = np.zeros((len(mine), len(model["leads"])), bool)
+            data = _assemble([(site, rows, mine, nothing.astype(np.float32), nothing, nothing)], variant)
+            p = sum(infer(model["seeds"][seed], model["config"], model["scaler"], data, size)
+                    for seed in ladder.GRU_SEEDS) / len(ladder.GRU_SEEDS)
+            out += [pd.DataFrame({"icao": site, "t0": data.t0, "lead": lead, "p": p[:, j]})
+                    for j, lead in enumerate(model["leads"])]
+    return pd.concat(out, ignore_index=True)
 
-    def sites():
-        for site in PHASE7_AIRPORTS:
-            wanted = t0_wanted[(targets["icao"] == site).to_numpy()]
-            if not len(wanted):
-                continue
-            rows = frame.loc[frame["icao"] == site].reset_index(drop=True)
-            at = pd.DatetimeIndex(rows["t0"]).as_unit("ns").get_indexer(wanted)
-            if (at < 0).any():
-                raise ValueError(f"{site}: no row of an emission to predict")
-            order.append((site, wanted))
-            nothing = np.zeros((len(wanted), len(model["leads"])), bool)
-            yield site, rows, at, nothing.astype(np.float32), nothing, nothing
 
-    data = _assemble(sites(), variant)
-    p = sum(infer(model["seeds"][seed], model["config"], model["scaler"], data, size)
-            for seed in ladder.GRU_SEEDS) / len(ladder.GRU_SEEDS)
-    icao = np.concatenate([[site] * len(wanted) for site, wanted in order])
-    return pd.concat([pd.DataFrame({"icao": icao, "t0": data.t0, "lead": lead, "p": p[:, j]})
-                      for j, lead in enumerate(model["leads"])], ignore_index=True)
+def predict_batch(model: Mapping, batch) -> pd.DataFrame:
+    """The way in of the emitter (``live.Batch``).  A batch holds only the current emission, so for now this always
+    raises :class:`MissingHistory`: the live history is pending, only if N* is (d) or (e)."""
+    frame = batch.features.reset_index().assign(t0=batch.t0)
+    return predict(model, frame, frame[["icao", "t0"]])

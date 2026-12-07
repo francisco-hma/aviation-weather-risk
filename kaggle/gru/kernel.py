@@ -9,8 +9,11 @@ import io
 import json
 import subprocess
 import sys
+import time
 import zipfile
 from pathlib import Path
+
+STARTED = time.monotonic()
 
 CONFIG = json.loads(r"""__CONFIG__""")
 CODE = "__CODE__"
@@ -32,7 +35,8 @@ else:
     data = [p.parent for p in INPUT.rglob("manifest.json") if (p.parent / "LEMD.parquet").is_file()]
     if len(data) != 1:
         raise SystemExit(f"{len(data)} datasets of the upload attached; exactly one is needed")
-    code = gru.run_kernel(data[0], WORKING, INPUT, CONFIG["jobs"], log=lambda message: print(message, flush=True))
+    code = gru.run_kernel(data[0], WORKING, INPUT, CONFIG["jobs"], dataset_sha256=CONFIG["dataset_sha256"],
+                          started=STARTED, log=lambda message: print(message, flush=True))
     # Always a clean exit, so that the output is kept: what matters is this line.
     print(f"part {CONFIG['part']}:", {0: "FINISHED", 130: "TIME UP, run again"}[code])
     (WORKING / f"status_part{CONFIG['part']}.txt").write_text(f"{code}\n")

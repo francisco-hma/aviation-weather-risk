@@ -67,5 +67,8 @@ def test_parity_between_mac_and_kaggle_is_1e_6_case_by_case():
         ensemble.check_parity(kaggle.assign(p=kaggle["p"] + np.array([0, 2e-6, 0])), kaggle)
     with pytest.raises(ValueError):
         ensemble.check_parity(kaggle.iloc[:2], kaggle)
+    for other in ({"label": np.array([1, 1, 0], np.int8)}, {"event": "v800"}, {"daily_present": [True, True, True]}):
+        with pytest.raises(ValueError, match="disagree"):
+            ensemble.check_parity(kaggle.assign(**other), kaggle)
     with pytest.raises(ValueError):
         ensemble.check_parity(kaggle.assign(p=[0.7, np.nan, 0.9]), kaggle)

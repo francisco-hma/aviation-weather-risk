@@ -8,7 +8,9 @@ whether the network may read that daily value as an input of its other leads is 
 from __future__ import annotations
 
 import json
+import re
 import shutil
+import tempfile
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -28,6 +30,81 @@ COLUMNS = ("icao", "t0", *(f"has_metar_{risk}" for risk in ft.RISKS), *ft.FEATUR
 MANIFEST = "manifest.json"
 METADATA = "dataset-metadata.json"  # of the Kaggle CLI
 FILES = tuple(f"{site}.parquet" for site in PHASE7_AIRPORTS)
+SCHEMA = "awr-phase8-gru-upload-v1"
+RECORD_KEYS = ("protocol_sha256", "lat_metar_min", "satellite_branch", "base_table_sha256")
+DATASET = "awr-gru-dev"
+_SHA256 = re.compile(r"[0-9a-f]{64}")
+
+
+def _canonical(content: Mapping) -> str:
+    return json.dumps(content, indent=2, sort_keys=True) + "\n"
+
+
+def write_manifest(folder: Path, manifest: Mapping) -> None:
+    (Path(folder) / MANIFEST).write_text(_canonical(manifest))
+
+
+def metadata(user: str) -> dict:
+    return {"title": DATASET, "id": f"{user}/{DATASET}", "licenses": [{"name": "other"}]}
+
+
+def _hashes(value, names) -> bool:
+    return (isinstance(value, dict) and set(value) == set(names)
+            and all(isinstance(v, str) and _SHA256.fullmatch(v) for v in value.values()))
+
+
+def _closed_json(path: Path) -> dict:
+    """A file that is uploaded as text says only what it parses to: no repeated key, padding or other layout."""
+    raw = path.read_bytes()
+    content = json.loads(raw)
+    if not isinstance(content, dict) or raw != _canonical(content).encode():
+        raise ValueError(f"{path.name}: not in the canonical layout")
+    return content
+
+
+def _check_manifest(path: Path) -> dict:
+    """The closed schema of the manifest: these keys, these kinds of value and nothing that could carry data."""
+    manifest = _closed_json(path)
+    if set(manifest) != {"schema", "files", *RECORD_KEYS}:
+        raise ValueError(f"manifest: other keys than those of the schema: {sorted(manifest)}")
+    lat = manifest["lat_metar_min"]
+    good = {
+        "schema": manifest["schema"] == SCHEMA,
+        "protocol_sha256": _hashes({"p": manifest["protocol_sha256"]}, "p"),
+        "lat_metar_min": type(lat) in (int, float) and lat == 10,  # amendment A1.1
+        "satellite_branch": manifest["satellite_branch"] in ("mac", "mixed", "kaggle", "none"),
+        "base_table_sha256": _hashes(manifest["base_table_sha256"], PHASE7_AIRPORTS),
+        "files": _hashes(manifest["files"], FILES),
+    }
+    bad = [name for name, fine in good.items() if not fine]
+    if bad:
+        raise ValueError(f"manifest: values outside the schema: {bad}")
+    return manifest
+
+
+def _is_own_export(folder: Path) -> bool:
+    if folder.is_symlink() or not folder.is_dir():
+        return False
+    names = {path.name for path in folder.iterdir()}
+    if not names:
+        return True
+    if not names <= {*FILES, MANIFEST, METADATA} or MANIFEST not in names:
+        return False
+    try:
+        return json.loads((folder / MANIFEST).read_text()).get("schema") == SCHEMA
+    except (ValueError, AttributeError):
+        return False
+
+
+def _check_destination(out: Path, tables: Mapping[str, Path]) -> None:
+    """Never over, inside or around what is read; and only ever over an export of this module."""
+    target = out.resolve()
+    for path in tables.values():
+        for source in (Path(path).resolve().parent, Path(path).parent.resolve()):
+            if target == source or source in target.parents or target in source.parents:
+                raise ValueError(f"the destination {out} overlaps the base table")
+    if (out.exists() or out.is_symlink()) and not _is_own_export(out):
+        raise ValueError(f"{out} exists and is not an earlier export: it is not replaced")
 
 
 def _beyond(frame: pd.DataFrame, lead: int) -> np.ndarray:
@@ -51,18 +128,19 @@ def _daily_beyond(frame: pd.DataFrame):
             yield _beyond(frame, lead), f"a0_{risk}_logit_k{lead}", f"a0_{risk}_missing_k{lead}"
 
 
-def export(tables: Mapping[str, Path], out: Path, record: Mapping | None = None,
-           verified: Mapping[str, str] | None = None) -> None:
-    """The upload folder, one airport at a time, built aside and renamed in one step.
+def export(tables: Mapping[str, Path], out: Path, record: Mapping,
+           verified: Mapping[str, str] | None = None, user: str | None = None) -> None:
+    """The upload folder, one airport at a time, built aside and put in place when complete and checked.
 
-    ``verified`` are the SHA-256 of the base table the caller checked; ``record`` goes into the manifest.
+    ``verified`` are the SHA-256 of the base table the caller checked; ``record`` (:data:`RECORD_KEYS`) goes into
+    the manifest; ``user`` adds the metadata file of the Kaggle CLI.
     """
     if set(tables) != set(PHASE7_AIRPORTS):
         raise ValueError(f"the base table needs the 12 airports; got {sorted(tables)}")
     out = Path(out)
-    staging = out.with_name(out.name + ".staging")
-    shutil.rmtree(staging, ignore_errors=True)
-    staging.mkdir(parents=True)
+    _check_destination(out, tables)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix=f".{out.name}.new.", dir=out.parent))
     try:
         for site in PHASE7_AIRPORTS:
             frame = pq.read_table(tables[site], columns=list(COLUMNS)).to_pandas()
@@ -74,34 +152,56 @@ def export(tables: Mapping[str, Path], out: Path, record: Mapping | None = None,
                 frame.loc[rows, missing] = 1.0
             pq.write_table(pa.Table.from_pandas(frame, preserve_index=False), staging / f"{site}.parquet",
                            compression="zstd")
-        manifest = {**(record or {}), "files": {name: sha256_file(staging / name) for name in FILES}}
-        (staging / MANIFEST).write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+        write_manifest(staging, {**record, "schema": SCHEMA,
+                                 "files": {name: sha256_file(staging / name) for name in FILES}})
+        if user is not None:
+            (staging / METADATA).write_text(_canonical(metadata(user)))
         check_export(staging)
-        shutil.rmtree(out, ignore_errors=True)
-        staging.replace(out)
+        if out.exists():  # the earlier export stays until the new one is in place
+            old = Path(tempfile.mkdtemp(prefix=f".{out.name}.old.", dir=out.parent))
+            out.replace(old)
+            staging.replace(out)
+            shutil.rmtree(old)
+        else:
+            staging.replace(out)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
 
 
 def check_export(folder: Path) -> dict:
-    """The folder as it would be uploaded: the 12 files of its manifest and no other, their exact columns, and
-    nothing of 2025+ in rows, labels or daily features.  Returns the manifest.  Run it again before uploading."""
+    """The folder as it would be uploaded: the 12 files of its manifest and no other, a manifest of the closed
+    schema, their exact columns, and nothing of 2025+ in rows, labels or daily features.  Returns the manifest.
+    Run it again before uploading."""
     folder = Path(folder)
-    found = {path.name for path in folder.iterdir()} - {METADATA}
+    entries = list(folder.iterdir())
+    if any(path.is_symlink() or not path.is_file() for path in entries):
+        raise ValueError("the upload holds something that is not a plain file")
+    found = {path.name for path in entries} - {METADATA}
     if found != {*FILES, MANIFEST}:
         raise ValueError(f"the upload holds other files than the 12 airports: {sorted(found ^ {*FILES, MANIFEST})}")
-    manifest = json.loads((folder / MANIFEST).read_text())
-    if set(manifest["files"]) != set(FILES):
-        raise ValueError("the manifest does not pin the 12 airports")
+    manifest = _check_manifest(folder / MANIFEST)
+    if (folder / METADATA).is_file():
+        content = _closed_json(folder / METADATA)
+        user = str(content.get("id", "")).split("/")[0]
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", user) or content != metadata(user):
+            raise ValueError("dataset metadata outside the schema")
+    checked = ["icao", "t0", *LABELS, *(f"a0_{risk}_{part}_k{k}" for risk in ft.RISKS for k in ft.LEADS
+                                        for part in ("logit", "missing"))]
     for site in PHASE7_AIRPORTS:
         path = folder / f"{site}.parquet"
         if sha256_file(path) != manifest["files"][path.name]:
             raise ValueError(f"{path.name}: differs from the SHA-256 of its manifest")
         if tuple(pq.read_schema(path).names) != COLUMNS:
             raise ValueError(f"{path.name}: other columns than those of the upload")
-        frame = pq.read_table(path).to_pandas()
+        frame = pq.read_table(path, columns=checked).to_pandas()
         _check_rows_and_labels(site, frame)
         for rows, logit, missing in _daily_beyond(frame):
             if frame.loc[rows, logit].notna().any() or not frame.loc[rows, missing].eq(1).all():
                 raise ValueError(f"{site}: {logit} holds a daily value valid in 2025 or later")
     return manifest
+
+
+def identity(folder: Path) -> dict:
+    """What tells one exported dataset from any other, after checking it."""
+    manifest = check_export(folder)
+    return {"dataset_sha256": sha256_file(Path(folder) / MANIFEST), "dataset_files": manifest["files"]}

@@ -25,8 +25,20 @@ import phase8_features as base_table  # noqa: E402
 import phase8_ladder as ladder_cli  # noqa: E402
 import phase8_refs as seal  # noqa: E402
 
+from awr.config import DATA_DIR  # noqa: E402
 from awr.custody import PHASE7_AIRPORTS, sha256_file  # noqa: E402
-from awr.nowcast import ensemble, gru, ladder  # noqa: E402
+from awr.nowcast import ensemble, gru, gru_data, ladder  # noqa: E402
+
+UPLOAD = DATA_DIR / "phase8/dev/gru_upload"
+
+
+def dataset_identity(upload: Path, extra: Mapping) -> dict:
+    """The exported dataset, checked, and built from the same inputs as ``extra``."""
+    manifest = gru_data.check_export(upload)
+    for key in ensemble.INPUTS:
+        if manifest[key] != extra[key]:
+            raise SystemExit(f"{upload}: exported from another {key}")
+    return gru_data.identity(upload)
 
 
 def guard(args, verify=None, amendment=None, canonical=None) -> tuple[dict, dict, bool]:
@@ -103,20 +115,24 @@ def _job_record(unit: Path, job: Mapping, extra: Mapping) -> dict:
     for key in ensemble.INPUTS:
         if record["inputs"][key] != extra[key]:
             raise SystemExit(f"{unit.name}: trained on another {key}")
+    for key in ("dataset_sha256", "dataset_files"):
+        if record["inputs"][key] != extra[key]:
+            raise SystemExit(f"{unit.name}: trained on another exported dataset ({key})")
     return record
 
 
-def _mean_of_seeds(units: Mapping[int, Path], part: str) -> tuple[pd.DataFrame, dict]:
-    """``(cases with the mean probability and one column per seed, {seed: its frame})``."""
-    frames = {seed: pd.read_parquet(unit / f"{part}.parquet").set_index(ensemble.CASE).sort_index()
-              for seed, unit in units.items()}
-    first = frames[ladder.GRU_SEEDS[0]]
-    for seed, frame in frames.items():
-        if not frame.index.equals(first.index) or not frame[ensemble.SAME].equals(first[ensemble.SAME]):
-            raise SystemExit(f"{units[seed].name}: other cases than the other seeds")
-    out = first.assign(**{f"p_s{seed}": frames[seed]["p"] for seed in ladder.GRU_SEEDS})
-    out["p"] = sum(frames[seed]["p"] for seed in ladder.GRU_SEEDS) / len(ladder.GRU_SEEDS)
-    return out, frames
+def _canonical(tables: Mapping[str, Path], variant: ladder.Variant, part: str) -> pd.DataFrame:
+    """The cases of 2023 or 2024 as the Mac reads them from the base table."""
+    return ensemble._by_case(gru.cases(tables, variant, part), part)
+
+
+def _probabilities(unit: Path, part: str, canonical: pd.DataFrame) -> np.ndarray:
+    """The Kaggle probabilities of one training, only if its cases, labels and daily inputs are those of the Mac."""
+    frame = ensemble._by_case(pd.read_parquet(unit / f"{part}.parquet"), unit.name)
+    if (not frame.index.equals(canonical.index) or not frame[ensemble.SAME].equals(canonical[ensemble.SAME])
+            or not frame["rung"].eq("d").all()):
+        raise SystemExit(f"{unit.name}: its {part} cases are not those of the base table")
+    return frame["p"].to_numpy(np.float64)
 
 
 def _model(variant: ladder.Variant, config: Mapping, units: Mapping[int, Path]) -> dict:
@@ -130,20 +146,27 @@ def _model(variant: ladder.Variant, config: Mapping, units: Mapping[int, Path]) 
             "config": dict(config), "seeds": seeds, "scaler": scaler}
 
 
-def _parity(model: Mapping, tables: Mapping[str, Path], variant: ladder.Variant, kaggle: Mapping) -> dict[str, float]:
+def _parity(model: Mapping, tables: Mapping[str, Path], variant: ladder.Variant, canonical: pd.DataFrame,
+            kaggle: Mapping[int, np.ndarray]) -> dict[str, float]:
     """Largest Mac - Kaggle difference of every seed on the 2024 cases (protocol 11); raises above 1e-6."""
-    data = gru.samples(tables, variant, "validation")
-    worst = {}
-    for seed in ladder.GRU_SEEDS:
-        p = gru.infer(model["seeds"][seed], model["config"], model["scaler"], data)
-        mac = gru.prediction_frame(data, p, variant)
-        worst[str(seed)] = ensemble.check_parity(mac, kaggle[seed].reset_index())
-    return worst
+    seeds = ladder.GRU_SEEDS
+    parts = []
+    for data in gru.blocks(tables, variant, "validation"):
+        p = {s: gru.infer(model["seeds"][s], model["config"], model["scaler"], data) for s in seeds}
+        mine = gru.prediction_frame(data, p[seeds[0]], variant)
+        for s in seeds[1:]:
+            mine[f"p_s{s}"] = gru.prediction_frame(data, p[s], variant)["p"].to_numpy()
+        parts.append(mine.rename(columns={"p": f"p_s{seeds[0]}"}))
+    mac = pd.concat(parts, ignore_index=True)
+    del parts
+    theirs = canonical.reset_index()
+    return {str(s): ensemble.check_parity(mac.assign(p=mac[f"p_s{s}"]), theirs.assign(p=kaggle[s])) for s in seeds}
 
 
 def import_stage(stage: str, todo: Sequence[Mapping], sources: Mapping, folders: Sequence[Path],
                  tables: Mapping[str, Path], out: Path, extra: Mapping) -> None:
-    """Every training of the stage must be there and match; then one unit per variant and hazard."""
+    """Every training of the stage must be there and match, with the cases of the base table; then one unit per
+    variant and hazard."""
     found = find_jobs(folders)
     missing = [gru.job_id(job) for job in todo if gru.job_id(job) not in found]
     if missing:
@@ -153,25 +176,31 @@ def import_stage(stage: str, todo: Sequence[Mapping], sources: Mapping, folders:
     groups: dict = {}
     for job in todo:
         groups.setdefault((job["variant"], job["hazard"]), []).append(job)
+    # 2023 is scored only after every training of every variant has been matched with the cases of the Mac
+    scored: dict = {}
+    for key, group in groups.items():
+        if stage == "refit":
+            continue
+        canonical = _canonical(tables, gru.variant_of(group[0]), "internal")
+        p = {gru.job_id(j): _probabilities(found[gru.job_id(j)], "internal", canonical) for j in group}
+        configs = list(dict.fromkeys(tuple(sorted(j["config"].items())) for j in group))
+        scored[key] = []
+        for config in configs:
+            mine = [p[gru.job_id(j)] for j in group if tuple(sorted(j["config"].items())) == config]
+            loss = ladder.log_loss_sum(canonical["label"].to_numpy(), sum(mine) / len(mine)) / len(canonical)
+            scored[key].append({**dict(config), "n": len(canonical), "log_loss": loss})
     for key, group in groups.items():
         variant = gru.variant_of(group[0])
-        by_config: dict = {}
-        for job in group:
-            by_config.setdefault(tuple(sorted(job["config"].items())), {})[job["seed"]] = job
-        units = {c: {seed: found[gru.job_id(job)] for seed, job in seeds.items()} for c, seeds in by_config.items()}
-        scores = []
-        if stage != "refit":
-            for config, seeds in units.items():
-                mean, _ = _mean_of_seeds(seeds, "internal")
-                loss = ladder.log_loss_sum(mean["label"].to_numpy(), mean["p"].to_numpy()) / len(mean)
-                scores.append({**dict(config), "n": len(mean), "log_loss": loss})
+        configs = list(dict.fromkeys(tuple(sorted(j["config"].items())) for j in group))
+        scores = scored.get(key, [])
         best = min((s["log_loss"] for s in scores), default=0)
-        chosen = next((i for i, s in enumerate(scores) if s["log_loss"] - best < gru.TIE), 0)
-        config = list(units)[chosen]
-        seeds = units[config]
-        mine = {seed: records[gru.job_id(job)] for seed, job in by_config[config].items()}
+        config = configs[next((i for i, s in enumerate(scores) if s["log_loss"] - best < gru.TIE), 0)]
+        chosen = {j["seed"]: j for j in group if tuple(sorted(j["config"].items())) == config}
+        seeds = {seed: found[gru.job_id(job)] for seed, job in chosen.items()}
         model = _model(variant, dict(config), seeds)
-        record = {**extra, "config": dict(config), "epochs": {str(s): r["epochs"] for s, r in mine.items()},
+        record = {**extra, "config": dict(config),
+                  "epochs": {str(s): records[gru.job_id(j)]["epochs"] for s, j in chosen.items()},
+                  "environments": [records[gru.job_id(j)]["environment"] for j in chosen.values()],
                   "hit_cap": any(records[gru.job_id(j)]["hit_cap"] for j in group), "scores": scores,
                   "job_manifest_sha256": {gru.job_id(j): sha256_file(found[gru.job_id(j)] / ladder.MANIFEST)
                                           for j in group}}
@@ -179,9 +208,13 @@ def import_stage(stage: str, todo: Sequence[Mapping], sources: Mapping, folders:
         if stage == "refit":
             record["cut_2024_manifest_sha256"] = sources[key]
         else:
-            mean, frames = _mean_of_seeds(seeds, "validation")
-            record["parity_max_abs"] = _parity(model, tables, variant, frames)
-            predictions = mean.reset_index()
+            canonical = _canonical(tables, variant, "validation")
+            p = {seed: _probabilities(unit, "validation", canonical) for seed, unit in seeds.items()}
+            record["parity_max_abs"] = _parity(model, tables, variant, canonical, p)
+            predictions = canonical.reset_index()
+            predictions["p"] = sum(p[s] for s in ladder.GRU_SEEDS) / len(ladder.GRU_SEEDS)
+            for seed in ladder.GRU_SEEDS:
+                predictions[f"p_s{seed}"] = p[seed]
         ladder_cli.check_unchanged(tables, extra["base_table_sha256"])
         unit = out / stage / f"{variant.name}_{variant.hazard}_d"
         ladder.publish(unit, record, models=model, predictions=predictions)
@@ -211,6 +244,7 @@ def add_guard_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--receipts-repo", type=Path, default=None)
     parser.add_argument("--protocol", type=Path, default=seal.PROTOCOL)
     parser.add_argument("--g0-annex", type=Path, default=seal.G0_ANNEX)
+    parser.add_argument("--upload-dir", type=Path, default=UPLOAD, help="the exported dataset")
 
 
 def main(argv: Sequence[str] | None = None, verify: Callable | None = None, amendment: Path | None = None,
@@ -232,6 +266,7 @@ def main(argv: Sequence[str] | None = None, verify: Callable | None = None, amen
     if args.combine:
         combine(args.stage, args.out, satellite, args.nstar, extra)
         return
+    extra |= dataset_identity(args.upload_dir, extra)
     todo, sources = plan(args.stage, args.out, extra, satellite, args.nstar)
     import_stage(args.stage, todo, sources, args.folders, tables, args.out, extra)
 

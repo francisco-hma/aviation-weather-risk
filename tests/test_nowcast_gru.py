@@ -1,12 +1,14 @@
 """Rung (d): sequences, preparation, training, the Kaggle session, the Mac import with parity, and (e)."""
 import ast
 import base64
+import functools
 import importlib.util
 import io
 import json
 import shutil
 import subprocess
 import sys
+import types
 import zipfile
 from pathlib import Path
 
@@ -17,7 +19,7 @@ import pytest
 
 from awr.custody import PHASE7_AIRPORTS, sha256_file
 from awr.nowcast import features as ft
-from awr.nowcast import gru, gru_data, ladder
+from awr.nowcast import gru, gru_data, ladder, live
 
 REPO = Path(__file__).parents[1]
 
@@ -245,7 +247,7 @@ def test_the_trainings_are_those_of_the_closed_inventory():
 
 # --------------------------------------------------------------------------- Kaggle session, Mac import, (e)
 def _extra(tables):
-    return {"protocol_sha256": "p", "lat_metar_min": 10.0, "satellite_branch": "mac",
+    return {"protocol_sha256": "a" * 64, "lat_metar_min": 10.0, "satellite_branch": "mac",
             "base_table_sha256": {s: sha256_file(p) for s, p in tables.items()}, "code_sha256": gru.code_sha256(),
             "versions": {"torch": "2.15.0"}}
 
@@ -255,17 +257,20 @@ def ladder_run(tables, tmp_path_factory):
     """One whole ladder stage: upload, Kaggle session (cut short once), import and (e)."""
     root = tmp_path_factory.mktemp("gru_run")
     extra = _extra(tables)
-    gru_data.export(tables, root / "upload", record={k: extra[k] for k in mac.ensemble.INPUTS})
+    gru_data.export(tables, root / "upload", {k: extra[k] for k in gru_data.RECORD_KEYS})
+    extra |= gru_data.identity(root / "upload")
     todo = gru.jobs("ladder", True)
+    run = functools.partial(gru.run_kernel, dataset_sha256=extra["dataset_sha256"])
     patch = pytest.MonkeyPatch()
     patch.setattr(gru, "RETRY_MAX_EPOCHS", 2)
+    patch.setattr(gru, "RESERVE_S", 0)
     try:
-        assert gru.run_kernel(root / "upload", root / "session1", None, todo, session_s=0, log=lambda m: None) == 130
+        assert run(root / "upload", root / "session1", None, todo, session_s=0, log=lambda m: None) == 130
         assert not list((root / "session1").rglob("manifest.json"))
-        assert gru.run_kernel(root / "upload", root / "session2", None, todo[:1], log=lambda m: None) == 0
+        assert run(root / "upload", root / "session2", None, todo[:1], log=lambda m: None) == 0
         shutil.copytree(root / "session2", root / "attached" / "earlier")
         log = []
-        assert gru.run_kernel(root / "upload", root / "session3", root / "attached", todo, log=log.append) == 0
+        assert run(root / "upload", root / "session3", root / "attached", todo, log=log.append) == 0
     finally:
         patch.undo()
     assert any(m.startswith("resuming from") for m in log)
@@ -310,7 +315,8 @@ def test_the_live_path_gives_the_predictions_of_the_unit_from_12_rows_per_emissi
     # a pickle this run published itself; Kaggle outputs are read as npz without unpickling
     model = joblib.load(unit / "models.joblib")
     stored = pd.read_parquet(unit / "predictions.parquet")
-    targets = stored.loc[stored["icao"].isin(["LEMD", "GCXO"]), ["icao", "t0"]].drop_duplicates().iloc[::7]
+    whole = stored["t0"] - stored["t0"].dt.normalize() >= pd.Timedelta(hours=6)  # the synthetic days do not touch
+    targets = stored.loc[whole & stored["icao"].isin(["LEMD", "GCXO"]), ["icao", "t0"]].drop_duplicates().iloc[::7]
     frame = pd.concat([pd.read_parquet(tables[s]) for s in ("LEMD", "GCXO")], ignore_index=True)
     keep = [(frame["icao"] == r.icao) & (frame["t0"] <= r.t0) & (frame["t0"] > r.t0 - pd.Timedelta(hours=6))
             for r in targets.itertuples()]
@@ -318,11 +324,45 @@ def test_the_live_path_gives_the_predictions_of_the_unit_from_12_rows_per_emissi
     both = stored.merge(got, on=["icao", "t0", "lead"], suffixes=("_unit", ""))
     assert len(got) == 6 * len(targets) and len(both) > 5 * len(targets)
     np.testing.assert_allclose(both["p"], both["p_unit"], atol=1e-9)
-    with pytest.raises(ValueError):
+    # block by block gives the same probabilities as everything at once
+    np.testing.assert_allclose(gru.predict(model, frame, targets, size=3).sort_values(["icao", "lead", "t0"])["p"],
+                               got.sort_values(["icao", "lead", "t0"])["p"], rtol=0, atol=1e-12)
+    last = targets.iloc[[-1]]
+    gone = (frame["icao"] == last["icao"].iloc[0]) & (frame["t0"] == last["t0"].iloc[0] - pd.Timedelta(hours=5.5))
+    with pytest.raises(gru.MissingHistory, match="1 of the 12"):
+        gru.predict(model, frame.loc[~gone], targets)
+    with pytest.raises(gru.MissingHistory):
         gru.predict(model, frame.loc[frame["icao"] == "LEMD"], targets)
 
 
-@pytest.mark.parametrize("damage", ["missing_job", "predictions", "code", "inputs"])
+def test_the_emitter_batch_has_no_history_so_rung_d_refuses_it(ladder_run, tables):
+    _, out, _, _ = ladder_run
+    model = joblib.load(out / "ladder/main_wind_d/models.joblib")  # published by this run
+    row = pd.read_parquet(tables["LEMD"]).iloc[100]
+    document = {"t0": str(row["t0"]), "daily": [], "airports": {
+        site: {"usable": {"wind": site == "LEMD", "fog": False}, "reports": [],
+               "features": {name: float(row[name]) for name in ft.FEATURE_COLUMNS}} for site in PHASE7_AIRPORTS}}
+    with pytest.raises(gru.MissingHistory, match="11 earlier"):
+        gru.predict_batch(model, live.load_batch(document))
+
+
+def test_blocks_hold_the_same_emissions_and_give_the_same_probabilities(ladder_run, tables):
+    _, out, _, _ = ladder_run
+    model = joblib.load(out / "ladder/main_wind_d/models.joblib")  # published by this run
+    two = {site: tables[site] for site in ("LEMD", "LEBL")}
+    whole = gru.samples(two, WIND, "validation")
+    parts = list(gru.blocks(two, WIND, "validation", size=25))
+    assert max(map(len, parts)) == 25 and sum(map(len, parts)) == len(whole)
+    assert max(len(p.step) for p in parts) <= 25 + 11 + 11 + 1  # the block, 11 before it, gaps and the absent row
+    seed = ladder.GRU_SEEDS[0]
+    p = gru.infer(model["seeds"][seed], model["config"], model["scaler"], whole)
+    q = np.concatenate([gru.infer(model["seeds"][seed], model["config"], model["scaler"], d) for d in parts])
+    np.testing.assert_allclose(q, p, rtol=0, atol=1e-12)
+    assert gru.INFER_BLOCK == 5_000
+
+
+@pytest.mark.parametrize("damage", ["missing_job", "predictions", "cut_2023", "labels_2024", "code", "inputs",
+                                    "dataset"])
 def test_the_import_publishes_nothing_that_does_not_match(ladder_run, tables, tmp_path, damage):
     root, _, todo, extra = ladder_run
     shutil.copytree(root / "session3", tmp_path / "down")
@@ -337,11 +377,27 @@ def test_the_import_publishes_nothing_that_does_not_match(ladder_run, tables, tm
             record = json.loads((unit / "manifest.json").read_text())
             record["files"]["validation.parquet"] = sha256_file(unit / "validation.parquet")
             (unit / "manifest.json").write_text(json.dumps(record))
+    elif damage in ("cut_2023", "labels_2024"):
+        # one configuration, the same fault in its three seeds, with manifests that match the files
+        part = "internal" if damage == "cut_2023" else "validation"
+        mine = [j for j in todo if damage == "labels_2024" or j["config"] == ladder.GRU_GRID[0]]
+        for job in mine:
+            unit = jobs / gru.job_id(job)
+            frame = pd.read_parquet(unit / f"{part}.parquet")
+            frame = frame.iloc[10:] if damage == "cut_2023" else frame.assign(label=1 - frame["label"])
+            frame.to_parquet(unit / f"{part}.parquet", index=False)
+            record = json.loads((unit / "manifest.json").read_text())
+            record["files"][f"{part}.parquet"] = sha256_file(unit / f"{part}.parquet")
+            (unit / "manifest.json").write_text(json.dumps(record))
     elif damage == "code":
         extra = extra | {"code_sha256": extra["code_sha256"] | {"ladder.py": "other"}}
+    elif damage == "dataset":
+        extra = extra | {"dataset_sha256": "0" * 64}
     else:
         extra = extra | {"lat_metar_min": 15.0}
-    with pytest.raises((SystemExit, ValueError), match="differ" if damage == "predictions" else None):
+    reason = {"predictions": "differ", "cut_2023": "internal cases", "labels_2024": "validation cases",
+              "dataset": "another exported dataset", "inputs": "another lat_metar_min"}.get(damage)
+    with pytest.raises((SystemExit, ValueError), match=reason):
         mac.import_stage("ladder", todo, {}, [tmp_path / "down"], tables, tmp_path / "units", extra)
     assert not (tmp_path / "units").exists()
 
@@ -349,12 +405,14 @@ def test_the_import_publishes_nothing_that_does_not_match(ladder_run, tables, tm
 def test_secondaries_and_refit_take_configuration_and_epochs_from_the_imported_units(ladder_run, tables, monkeypatch):
     root, out, _, extra = ladder_run
     monkeypatch.setattr(gru, "RETRY_MAX_EPOCHS", 2)
+    monkeypatch.setattr(gru, "RESERVE_S", 0)
     nstar = {"wind": "a", "fog": "d"}
     chosen = ladder.read_unit(out / "ladder/main_fog_d")["config"]
     for stage, count in (("secondary", 9), ("refit", 12)):
         todo, sources = mac.plan(stage, out, extra, True, nstar)
         assert len(todo) == count and all(j["config"] == chosen and j["hazard"] == "fog" for j in todo)
-        assert gru.run_kernel(root / "upload", root / stage, None, todo, log=lambda m: None) == 0
+        assert gru.run_kernel(root / "upload", root / stage, None, todo, dataset_sha256=extra["dataset_sha256"],
+                              log=lambda m: None) == 0
         mac.import_stage(stage, todo, sources, [root / stage], tables, out, extra)
     cut = ladder.read_unit(out / "secondary/v1500_fog_d")
     refit = ladder.read_unit(out / "refit/v1500_fog_d")
@@ -365,7 +423,7 @@ def test_secondaries_and_refit_take_configuration_and_epochs_from_the_imported_u
 
 
 def test_the_session_refuses_an_upload_with_anything_of_2025(ladder_run, tmp_path):
-    root, _, todo, _ = ladder_run
+    root, _, todo, extra = ladder_run
     shutil.copytree(root / "upload", tmp_path / "upload")
     path = tmp_path / "upload/LEMD.parquet"
     frame = pd.read_parquet(path)
@@ -373,9 +431,10 @@ def test_the_session_refuses_an_upload_with_anything_of_2025(ladder_run, tmp_pat
     frame.to_parquet(path, index=False)
     manifest = json.loads((tmp_path / "upload/manifest.json").read_text())
     manifest["files"]["LEMD.parquet"] = sha256_file(path)
-    (tmp_path / "upload/manifest.json").write_text(json.dumps(manifest))
+    gru_data.write_manifest(tmp_path / "upload", manifest)
     with pytest.raises(ValueError, match="2025"):
-        gru.run_kernel(tmp_path / "upload", tmp_path / "working", None, todo, log=lambda m: None)
+        gru.run_kernel(tmp_path / "upload", tmp_path / "working", None, todo,
+                       dataset_sha256=extra["dataset_sha256"], log=lambda m: None)
     assert not (tmp_path / "working").exists()
 
 
@@ -395,7 +454,9 @@ def _config(script):
 
 def test_the_kernels_are_private_three_at_most_and_carry_code_that_imports_alone(tmp_path):
     todo = gru.jobs("ladder", True)
-    folders = build.write_kernels(tmp_path / "k", "someone", "ladder", todo, resume=True)
+    with pytest.raises(SystemExit):
+        build.write_kernels(tmp_path / "k", "someone", "ladder", todo)
+    folders = build.write_kernels(tmp_path / "k", "someone", "ladder", todo, resume=True, dataset_sha256="d" * 64)
     assert len(folders) == 3
     dealt = []
     for part, folder in enumerate(folders, 1):
@@ -405,6 +466,7 @@ def test_the_kernels_are_private_three_at_most_and_carry_code_that_imports_alone
         assert meta["kernel_sources"] == [f"someone/awr-gru-ladder-{part}"]
         config, text = _config(folder / meta["code_file"])
         ast.parse(text)
+        assert config["dataset_sha256"] == "d" * 64 and 'dataset_sha256=CONFIG["dataset_sha256"]' in text
         assert "torch==2.15.0" in text and "Secrets" not in text and "get_secret" not in text
         dealt += config["jobs"]
     assert sorted(map(gru.job_id, dealt)) == sorted(map(gru.job_id, todo))
@@ -427,3 +489,133 @@ def test_the_kernels_are_private_three_at_most_and_carry_code_that_imports_alone
 def test_the_speed_measure_uses_random_tensors_only():
     result = gru.measure_speed(batches=1)
     assert [r["hidden"] for r in result] == [32, 64] and all(r["seconds_per_batch"] > 0 for r in result)
+
+
+# --------------------------------------------------------------------------- identity of a resumed session
+def _changed_dataset(root, tmp_path, tables):
+    """The same declared provenance over other parquets: the rows of one airport in another order."""
+    shutil.copytree(root / "upload", tmp_path / "upload2")
+    path = tmp_path / "upload2/LEMD.parquet"
+    pd.read_parquet(path).iloc[::-1].to_parquet(path, index=False)
+    manifest = json.loads((tmp_path / "upload2/manifest.json").read_text())
+    manifest["files"]["LEMD.parquet"] = sha256_file(path)
+    gru_data.write_manifest(tmp_path / "upload2", manifest)
+    return tmp_path / "upload2", gru_data.identity(tmp_path / "upload2")["dataset_sha256"]
+
+
+@pytest.mark.parametrize("left", ["finished", "checkpoint"])
+def test_a_session_does_not_go_on_over_another_dataset_or_environment(ladder_run, tables, tmp_path, monkeypatch, left):
+    root, _, todo, extra = ladder_run
+    monkeypatch.setattr(gru, "RETRY_MAX_EPOCHS", 2)
+    monkeypatch.setattr(gru, "RESERVE_S", 0)
+    first, same = todo[:1], extra["dataset_sha256"]
+    if left == "finished":
+        shutil.copytree(root / "session2/gru", tmp_path / "attached/gru")
+    else:
+        monkeypatch.setattr(gru, "infer", lambda *a, **k: (_ for _ in ()).throw(KeyboardInterrupt))
+        with pytest.raises(KeyboardInterrupt):
+            gru.run_kernel(root / "upload", tmp_path / "attached", None, first, dataset_sha256=same, log=lambda m: None)
+        monkeypatch.undo()
+        monkeypatch.setattr(gru, "RETRY_MAX_EPOCHS", 2)
+        monkeypatch.setattr(gru, "RESERVE_S", 0)
+        assert list((tmp_path / "attached/gru/checkpoints").glob("*.pt"))
+    other, fingerprint = _changed_dataset(root, tmp_path, tables)
+
+    def go(data, sha, name):
+        return gru.run_kernel(data, tmp_path / name, tmp_path / "attached", first, dataset_sha256=sha,
+                              log=lambda m: None)
+
+    with pytest.raises(ValueError, match="not the one this kernel was built for"):
+        go(other, same, "a")
+    with pytest.raises(ValueError, match="another training|already there"):
+        go(other, fingerprint, "b")
+    real = gru.environment()
+    monkeypatch.setattr(gru, "environment", lambda: real | {"numpy": "0.0"})
+    with pytest.raises(ValueError, match="another training|already there"):
+        go(root / "upload", same, "c")
+    monkeypatch.setattr(gru, "environment", lambda: real)
+    assert go(root / "upload", same, "d") == 0
+    record = json.loads(next((tmp_path / "d/gru/jobs").glob("*/manifest.json")).read_text())
+    assert record["environment"] == real and set(record["inputs"]["dataset_files"]) == set(gru_data.FILES)
+
+
+# --------------------------------------------------------------------------- the 9 h of a session (simulated clock)
+class Clock:
+    def __init__(self, monkeypatch, per_batch=0.0, per_prediction=0.0):
+        self.now, self.per_batch = 0.0, per_batch
+        monkeypatch.setattr(gru, "time", types.SimpleNamespace(monotonic=lambda: self.now,
+                                                               perf_counter=lambda: self.now))
+        real_batch, real_infer = gru.batch, gru.infer
+
+        def batch(data, rows, scaler, masked):
+            self.now += self.per_batch if masked else 0.0
+            return real_batch(data, rows, scaler, masked)
+
+        def infer(*args, **kwargs):
+            self.now += per_prediction
+            return real_infer(*args, **kwargs)
+
+        monkeypatch.setattr(gru, "batch", batch)
+        monkeypatch.setattr(gru, "infer", infer)
+
+
+def test_an_epoch_that_reaches_the_deadline_is_dropped_and_run_again(fit, tmp_path, monkeypatch):
+    data, scaler, _ = fit
+    monkeypatch.setattr(gru, "BATCH", 32)
+    batches = -(-len(data) // gru.BATCH)
+    assert batches > 2
+    whole = gru.train(data, scaler, CONFIG, 20261201, epochs=3)
+    clock = Clock(monkeypatch, per_batch=100.0)
+    saved, kept = {}, []
+
+    def slower_after_the_first(message):  # epoch 2 starts with room by the estimate and then takes longer
+        kept.append((tmp_path / "c.pt").read_bytes())
+        clock.per_batch = 300.0
+
+    deadline = 100.0 * batches * 2.5
+    got = gru.train(data, scaler, CONFIG, 20261201, epochs=3, checkpoint=tmp_path / "c.pt", key="k",
+                    deadline=deadline, clock=saved, log=slower_after_the_first)
+    assert got is None and deadline <= clock.now < deadline + 300.0  # stopped inside epoch 2
+    assert (tmp_path / "c.pt").read_bytes() == kept[0]  # the checkpoint is still that of epoch 1
+    assert gru.torch.load(tmp_path / "c.pt", weights_only=True)["epoch"] == 1
+    assert saved["slowest"] > 100.0 * batches  # what the cut epoch had already taken counts
+    # the next session knows how long an epoch takes: its first one is tried, a second one that cannot fit is not
+    clock.now, clock.per_batch = 0.0, 100.0
+    fresh = {}
+    got = gru.train(data, scaler, CONFIG, 20261201, epochs=3, checkpoint=tmp_path / "c.pt", key="k",
+                    deadline=100.0 * batches * 1.5, clock=fresh, log=lambda m: None)
+    assert got is None and clock.now == 100.0 * batches and fresh["slowest"] == 100.0 * batches
+    assert gru.torch.load(tmp_path / "c.pt", weights_only=True)["epoch"] == 2
+    resumed = gru.train(data, scaler, CONFIG, 20261201, epochs=3, checkpoint=tmp_path / "c.pt", key="k")
+    for name, value in whole["weights"].items():
+        np.testing.assert_array_equal(value, resumed["weights"][name])
+
+
+def test_predictions_wait_for_the_next_session_when_only_the_reserve_is_left(ladder_run, tmp_path, monkeypatch):
+    root, _, todo, extra = ladder_run
+    assert (gru.SESSION_S, gru.RESERVE_S) == (9 * 3600, 1800)
+    monkeypatch.setattr(gru, "RETRY_MAX_EPOCHS", 1)
+    clock = Clock(monkeypatch, per_batch=1000.0, per_prediction=500.0)
+    log = []
+
+    def go(name, previous, session_s):
+        clock.now = 0.0
+        return gru.run_kernel(root / "upload", tmp_path / name, previous, todo[:1], session_s=session_s,
+                              dataset_sha256=extra["dataset_sha256"], log=log.append)
+
+    batches = -(-len(gru.samples({s: root / "upload" / f"{s}.parquet" for s in PHASE7_AIRPORTS}, WIND, "train"))
+                // gru.BATCH)
+    # room to train, but the last batch ends inside the reserve: nothing is predicted nor published
+    assert go("s1", None, 1000.0 * batches - 1 + gru.RESERVE_S) == 130
+    assert list((tmp_path / "s1/gru/checkpoints").glob("*.pt")) and not list((tmp_path / "s1").rglob("manifest.json"))
+    assert json.loads((tmp_path / "s1/gru/clock.json").read_text())["slowest"] >= 1000.0 * batches
+    shutil.copytree(tmp_path / "s1/gru", tmp_path / "attached/gru")
+    log.clear()
+    assert go("s2", tmp_path / "attached", gru.SESSION_S + 1000.0 * batches) == 0
+    published = list((tmp_path / "s2/gru/jobs").glob("*/manifest.json"))
+    assert len(published) == 1
+    assert json.loads((tmp_path / "s2/gru/clock.json").read_text())["publish"] > 0
+    # a publication that took longer than the reserve raises it
+    record = {}
+    assert not gru.run_job(todo[1], {}, tmp_path / "j", tmp_path / "c", record, end=clock.now + 3000,
+                           clock={"publish": 2000.0}, log=log.append)

@@ -44,7 +44,7 @@ def _table(site, t0=T0):
 
 
 def _tables(folder, **damaged):
-    folder.mkdir(exist_ok=True)
+    folder.mkdir(parents=True, exist_ok=True)
     out = {}
     for site in PHASE7_AIRPORTS:
         out[site] = folder / f"{site}.parquet"
@@ -52,8 +52,12 @@ def _tables(folder, **damaged):
     return out
 
 
+RECORD = {"protocol_sha256": "a" * 64, "lat_metar_min": 10.0, "satellite_branch": "mac",
+          "base_table_sha256": dict.fromkeys(PHASE7_AIRPORTS, "b" * 64)}
+
+
 def test_the_upload_holds_only_what_the_fits_need(tmp_path):
-    gru_data.export(_tables(tmp_path / "base"), tmp_path / "up")
+    gru_data.export(_tables(tmp_path / "base"), tmp_path / "up", RECORD)
     assert sorted(p.name for p in (tmp_path / "up").iterdir()) == sorted(
         [*(f"{s}.parquet" for s in PHASE7_AIRPORTS), "manifest.json"])
     got = pd.read_parquet(tmp_path / "up/LEMD.parquet")
@@ -64,7 +68,7 @@ def test_the_upload_holds_only_what_the_fits_need(tmp_path):
 
 
 def test_no_daily_value_or_label_valid_in_2025_leaves_the_mac(tmp_path):
-    gru_data.export(_tables(tmp_path / "base"), tmp_path / "up")
+    gru_data.export(_tables(tmp_path / "base"), tmp_path / "up", RECORD)
     got = pd.read_parquet(tmp_path / "up/LEBL.parquet").set_index("t0")
     late = got.loc[T0[1]]  # 17:50: leads 1-6 end at 18:50 .. 23:50 of 2024
     assert late["a0_wind_logit_k6"] == 0.5 and late["y_wind_k6"] == 0.5
@@ -85,14 +89,14 @@ def test_the_export_refuses_anything_of_2025_and_leaves_nothing(tmp_path, damage
     else:
         frame.loc[2, "y_wind3h_k3"] = 0.0
     with pytest.raises(ValueError, match="2025"):
-        gru_data.export(_tables(tmp_path / "base", LEMD=frame), tmp_path / "up")
+        gru_data.export(_tables(tmp_path / "base", LEMD=frame), tmp_path / "up", RECORD)
     assert not (tmp_path / "up").exists()
 
 
 @pytest.mark.parametrize("damage", ["extra_file", "extra_column", "changed", "a0_of_2025", "row_of_2025"])
 def test_the_check_before_uploading_catches_a_tampered_folder(tmp_path, damage):
     up = tmp_path / "up"
-    gru_data.export(_tables(tmp_path / "base"), up)
+    gru_data.export(_tables(tmp_path / "base"), up, RECORD)
     frame = pd.read_parquet(up / "LEMD.parquet")
     if damage == "extra_file":
         (up / "notes.txt").write_text("x")
@@ -109,7 +113,7 @@ def test_the_check_before_uploading_catches_a_tampered_folder(tmp_path, damage):
     if damage in ("extra_column", "a0_of_2025", "row_of_2025"):  # even with the manifest rewritten to match
         manifest = json.loads((up / "manifest.json").read_text())
         manifest["files"]["LEMD.parquet"] = gru_data.sha256_file(up / "LEMD.parquet")
-        (up / "manifest.json").write_text(json.dumps(manifest))
+        gru_data.write_manifest(up, manifest)
     with pytest.raises(ValueError):
         gru_data.check_export(up)
 
@@ -138,3 +142,88 @@ def test_the_built_upload_is_a_checked_private_dataset(tmp_path, monkeypatch):
     metadata = json.loads((tmp_path / "up/dataset-metadata.json").read_text())
     assert metadata["id"].endswith("/awr-gru-dev")
     gru_data.check_export(tmp_path / "up")
+
+
+@pytest.mark.parametrize("damage", [
+    "extra_key", "label_in_a_value", "branch", "latency", "short_hash", "extra_airport", "repeated_key", "padding",
+    "metadata", "nested_folder",
+])
+def test_the_manifest_that_is_uploaded_has_a_closed_schema(tmp_path, damage):
+    up = tmp_path / "up"
+    gru_data.export(_tables(tmp_path / "base"), up, RECORD, user="someone")
+    gru_data.check_export(up)
+    manifest = json.loads((up / "manifest.json").read_text())
+    if damage == "extra_key":
+        manifest["test_labels"] = {"2025-01-02T00:20Z": 1}
+    elif damage == "label_in_a_value":
+        manifest["protocol_sha256"] = "2025-01-02 y=1"
+    elif damage == "branch":
+        manifest["satellite_branch"] = "2025-01-02:1"
+    elif damage == "latency":
+        manifest["lat_metar_min"] = 2025.0102
+    elif damage == "short_hash":
+        manifest["base_table_sha256"]["LEMD"] = "abc"
+    elif damage == "extra_airport":
+        manifest["base_table_sha256"]["2025"] = "c" * 64
+    gru_data.write_manifest(up, manifest)
+    raw = (up / "manifest.json").read_text()
+    if damage == "repeated_key":
+        (up / "manifest.json").write_text(raw.replace("{", '{\n  "schema": "2025-01-02 y=1",', 1))
+    elif damage == "padding":
+        (up / "manifest.json").write_text(raw + "      \n")
+    elif damage == "metadata":
+        content = json.loads((up / "dataset-metadata.json").read_text()) | {"description": "2025 labels"}
+        (up / "dataset-metadata.json").write_text(json.dumps(content, indent=2, sort_keys=True) + "\n")
+    elif damage == "nested_folder":
+        (up / "dataset-metadata.json").unlink()
+        (up / "dataset-metadata.json").mkdir()
+    with pytest.raises(ValueError):
+        gru_data.check_export(up)
+
+
+def test_publishing_validates_the_record_with_the_same_schema(tmp_path):
+    tables = _tables(tmp_path / "base")
+    with pytest.raises(ValueError, match="schema"):
+        gru_data.export(tables, tmp_path / "up", RECORD | {"note": "2025"})
+    assert not list(tmp_path.glob("*up*"))
+
+
+@pytest.mark.parametrize("where", ["the_tables", "inside", "around", "a_link", "someone_elses", "a_file"])
+def test_the_export_never_writes_over_its_inputs_or_what_is_not_its_own(tmp_path, where):
+    tables = _tables(tmp_path / "data" / "base")
+    before = {p: gru_data.sha256_file(p) for p in tables.values()}
+    out = {"the_tables": tmp_path / "data/base", "inside": tmp_path / "data/base/up", "around": tmp_path / "data",
+           "a_link": tmp_path / "link", "someone_elses": tmp_path / "mine", "a_file": tmp_path / "file"}[where]
+    if where == "a_link":
+        out.symlink_to(tmp_path / "data/base")
+    elif where == "someone_elses":
+        out.mkdir()
+        (out / "manifest.json").write_text('{"files": {}}')
+    elif where == "a_file":
+        out.write_text("keep")
+    with pytest.raises(ValueError, match="overlaps|not replaced"):
+        gru_data.export(tables, out, RECORD)
+    assert {p: gru_data.sha256_file(p) for p in tables.values()} == before
+    if where == "someone_elses":
+        assert (out / "manifest.json").read_text() == '{"files": {}}'
+
+
+def test_an_earlier_export_is_replaced_only_when_the_new_one_is_whole(tmp_path):
+    up = tmp_path / "up"
+    tables = _tables(tmp_path / "base")
+    gru_data.export(tables, up, RECORD)
+    first = gru_data.identity(up)
+    with pytest.raises(ValueError, match="2025"):
+        gru_data.export(_tables(tmp_path / "bad", LEMD=_table("LEMD").assign(y_wind3h_k3=1.0)), up, RECORD)
+    assert gru_data.identity(up) == first
+    gru_data.export(tables, up, RECORD | {"satellite_branch": "none"})
+    assert gru_data.identity(up)["dataset_sha256"] != first["dataset_sha256"]
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["bad", "base", "up"]
+
+
+def test_the_kernels_of_the_command_line_are_pinned_to_the_exported_dataset(tmp_path, monkeypatch):
+    _build(tmp_path, monkeypatch)
+    build.main(["--kernels", "--stage", "ladder", "--upload-dir", str(tmp_path / "up"),
+                "--kernel-dir", str(tmp_path / "kernels")])
+    script = (tmp_path / "kernels/ladder/part1/awr-gru-ladder-1.py").read_text()
+    assert gru_data.identity(tmp_path / "up")["dataset_sha256"] in script

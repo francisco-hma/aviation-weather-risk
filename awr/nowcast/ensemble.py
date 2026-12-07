@@ -55,10 +55,13 @@ def publish_e(units: Mapping[str, Path], out: Path) -> None:
 
 
 def check_parity(mac: pd.DataFrame, kaggle: pd.DataFrame, tol: float = PARITY_TOL) -> float:
-    """Largest absolute difference of probability over the same validation cases; raises above ``tol``."""
+    """Largest absolute difference of probability over the same validation cases (same label, event and daily
+    input); raises above ``tol``."""
     mac, kaggle = _by_case(mac, "Mac"), _by_case(kaggle, "Kaggle")
     if not mac.index.equals(kaggle.index):
         raise ValueError("the Mac and Kaggle do not predict the same cases")
+    if not mac[SAME].equals(kaggle[SAME]):
+        raise ValueError("the Mac and Kaggle disagree on the label, event or daily input of a case")
     worst = float(np.max(np.abs(mac["p"].to_numpy(float) - kaggle["p"].to_numpy(float))))
     if worst > tol:
         raise ValueError(f"Mac and Kaggle differ by {worst:.3g}, above {tol:g}")
