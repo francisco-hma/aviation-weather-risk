@@ -103,8 +103,10 @@ class Artifact:
                     for series in ("N", "N_noL2", "C", "P", "D_B", "D_A0"):
                         digest = hashlib.sha256(seen + f"{event}{lead}{series}".encode()).digest()
                         p = int.from_bytes(digest[:6], "big") / 2**48
-                        if series == "D_B" and icao == "LEMD":
-                            p = np.nan
+                        if series in ("D_B", "D_A0"):
+                            used = daily[(daily["risk"] == risk) & (daily["lead"] == lead)
+                                         & (daily["series"] == series[2:])]
+                            p = p if np.isfinite(used["logit"].to_numpy(float)).all() else np.nan
                         rows.append((icao, lead, risk, event, series, p))
         return pd.DataFrame(rows, columns=["icao", "lead", "risk", "event", "series", "p"])
 
@@ -117,12 +119,12 @@ class Clock:
         return self.now
 
 
-def emitter(tmp_path, clock=None, *, sources=None, artifact=None, ram=8.0, disk=50.0):
+def emitter(tmp_path, clock=None, *, sources=None, artifact=None, ram=8.0, disk=50.0, live_root=None):
     clock = clock or Clock(at(T0))
     sources = sources or Sources(clock, satellite=Satellite())
     artifact = artifact or Artifact()
     return live.Emitter(
-        paths=live.Paths(tmp_path / "live", tmp_path / "repo"),
+        paths=live.Paths(live_root or tmp_path / "live", tmp_path / "repo"),
         reader=AsofReader(live=True, slot_calendar=CALENDAR, **LAT),
         artifact=lambda: artifact, sources=lambda: sources,
         elevations=lambda: dict.fromkeys(PHASE7_AIRPORTS, 10.0),
@@ -141,6 +143,11 @@ def manifest(tmp_path, t0):
 def missed_log(tmp_path):
     path = tmp_path / "live/missed.jsonl"
     return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+
+
+def records(tmp_path):
+    return sorted(p.relative_to(tmp_path / "repo").as_posix()
+                  for kind in ("manifest", "missed") for p in (tmp_path / "repo").glob(f"{kind}/*/*.json"))
 
 
 def snapshot(root):
@@ -171,8 +178,8 @@ def test_a_synthetic_day_emits_48_chained_manifests_with_the_candidate_keys(tmp_
     assert missed_log(tmp_path) == [] and chain[0]["previous"] is None
 
     doc = manifest(tmp_path, T0)
-    assert doc["t_cut"] == "2027-01-12T09:12:00Z" and doc["t0"] == "2027-01-12T09:20:00Z" and not doc["late"]
-    assert doc["generated_at"] <= doc["t0"]
+    assert doc["t_cut"] == "2027-01-12T09:12:00Z" and doc["t0"] == "2027-01-12T09:20:00Z"
+    assert doc["generated_at"] < doc["t0"]
     assert {k[0] for k in doc["keys"]["fog"]} == set(SITES)
     assert [k[1] for k in doc["keys"]["fog"] if k[0] == "LEBL"] == [1, 2, 3, 4, 5, 6]
     for icao, cert in doc["certificate"].items():
@@ -290,6 +297,8 @@ def test_two_runs_at_once_the_second_one_does_nothing(tmp_path):
         assert inside.wait(30)
         other, _ = emitter(tmp_path, clock)
         assert live.run_once(other).status == "locked"
+        elsewhere, _ = emitter(tmp_path, clock, live_root=tmp_path / "live2")  # same repository, other state
+        assert live.run_once(elsewhere).status == "locked"
         assert not (tmp_path / "repo/manifest").exists()
     finally:
         release.set()
@@ -314,10 +323,10 @@ def test_a_half_written_manifest_is_never_visible(tmp_path, monkeypatch):
     emit, _ = emitter(tmp_path)
     with pytest.raises(KeyboardInterrupt):
         live.run_once(emit)
-    assert list((tmp_path / "repo").rglob("manifest/**/*.json")) == []
+    assert records(tmp_path) == [] and not list((tmp_path / "repo").glob("inputs/*/*"))
     assert not list((tmp_path / "repo").rglob("*.tmp"))
     monkeypatch.setattr(os, "link", link)
-    assert live.run_once(emit).status == "emitted"  # still before t0: the orphan inputs file is replaced
+    assert live.run_once(emit).status == "emitted"  # still before t0
     doc = manifest(tmp_path, T0)
     inputs = (tmp_path / "repo/inputs/20270112/0920.json").read_bytes()
     assert doc["hashes"]["inputs"] == hashlib.sha256(inputs).hexdigest()
@@ -339,14 +348,113 @@ def test_a_crash_after_the_manifest_and_a_lost_state_do_not_break_the_chain(tmp_
     assert missed_log(tmp_path) == []
 
 
-def test_a_changed_record_breaks_the_chain_and_stops_the_run(tmp_path):
+@pytest.mark.parametrize("with_state", [True, False])
+@pytest.mark.parametrize(("damage", "which"), [("altered", 0), ("altered", 1), ("deleted", 1), ("altered", 2),
+                                              ("deleted", 2)])
+def test_a_damaged_record_stops_the_run_before_anything_is_appended(tmp_path, with_state, damage, which):
     emit, clock = emitter(tmp_path)
-    live.run_once(emit)
-    path = tmp_path / "repo/manifest/20270112/0920.json"
-    path.write_bytes(path.read_bytes() + b" ")
-    clock.now = at(T0 + HALF)
+    for i in range(3):
+        clock.now = at(T0 + i * HALF)
+        live.run_once(emit)
+    path = tmp_path / "repo" / records(tmp_path)[which]
+    if damage == "altered":
+        path.write_bytes(path.read_bytes() + b" ")
+    else:
+        path.unlink()
+    if not with_state:
+        (tmp_path / "live/state.json").unlink()
+        if which == 2:
+            return  # without any state, nothing witnesses the last record
+    before = records(tmp_path)
+    clock.now = at(T0 + 4 * HALF)  # one lost slot to reconcile, then one to emit
     with pytest.raises(live.LiveError):
         live.run_once(emit)
+    assert records(tmp_path) == before
+
+
+def test_a_crash_between_the_manifest_and_its_inputs_is_finished_by_the_next_run(tmp_path, monkeypatch):
+    import os
+
+    target = tmp_path / "repo/inputs/20270112/0920.json"
+    link = os.link
+
+    def crash(source, destination):
+        if Path(destination) == target:
+            raise KeyboardInterrupt
+        return link(source, destination)
+
+    monkeypatch.setattr(os, "link", crash)
+    emit, clock = emitter(tmp_path)
+    with pytest.raises(KeyboardInterrupt):
+        live.run_once(emit)
+    assert records(tmp_path) == ["manifest/20270112/0920.json"] and not target.exists()
+    published = (tmp_path / "repo/manifest/20270112/0920.json").read_bytes()
+    monkeypatch.setattr(os, "link", link)
+    clock.now = at(T0, -4)
+    assert live.run_once(emit).status == "already_closed"
+    assert (tmp_path / "repo/manifest/20270112/0920.json").read_bytes() == published
+    assert hashlib.sha256(target.read_bytes()).hexdigest() == manifest(tmp_path, T0)["hashes"]["inputs"]
+    assert not list((tmp_path / "repo/.pending").iterdir())
+
+
+def test_another_live_root_never_replaces_published_inputs(tmp_path):
+    emit, clock = emitter(tmp_path)
+    live.run_once(emit)
+    before = snapshot(tmp_path / "repo")
+    clock.now = at(T0, -3)
+    other, _ = emitter(tmp_path, clock, live_root=tmp_path / "live2", sources=Sources(clock))
+    assert live.run_once(other).status == "already_closed"
+    assert snapshot(tmp_path / "repo") == before
+
+
+def test_the_first_slot_attempted_is_never_forgotten(tmp_path):
+    clock = Clock(at(T0))
+
+    class Dies(Sources):
+        def metar(self):
+            raise KeyboardInterrupt  # killed: no handler of the emission sees it
+
+    emit, _ = emitter(tmp_path, clock, sources=Dies(clock))
+    with pytest.raises(KeyboardInterrupt):
+        live.run_once(emit)
+    emit, _ = emitter(tmp_path, Clock(at(T0 + HALF)))
+    assert live.run_once(emit).status == "emitted"
+    (lost,) = missed_log(tmp_path)
+    assert lost["slot"] == "20270112T0920" and lost["cause"].startswith("interrupted")
+    assert [r["kind"] for r in live.walk_chain(tmp_path / "repo")] == ["missed", "manifest"]
+
+
+# --------------------------------------------------------------------------- the t0 deadline
+@pytest.mark.parametrize("stage", ["inference", "preparation"])
+@pytest.mark.parametrize("minutes_after_t0", [0, 3])
+def test_a_run_that_reaches_t0_publishes_nothing_and_loses_the_slot(tmp_path, monkeypatch, stage, minutes_after_t0):
+    clock = Clock(at(T0))
+
+    def cross():
+        clock.now = at(T0, minutes_after_t0)
+
+    class Slow(Artifact):
+        def predict(self, batch):
+            if stage == "inference":
+                cross()
+            return super().predict(batch)
+
+    code = live.code_sha256
+
+    def slow_code():  # while the manifest is being put together
+        if stage == "preparation":
+            cross()
+        return code()
+
+    monkeypatch.setattr(live, "code_sha256", slow_code)
+    emit, _ = emitter(tmp_path, clock, artifact=Slow())
+    result = live.run_once(emit)
+    assert result.status == "missed" and result.cause.startswith("deadline")
+    assert records(tmp_path) == ["missed/20270112/0920.json"]
+    assert not list((tmp_path / "repo").glob("inputs/*/*")) and not list((tmp_path / "repo/.pending").iterdir())
+    assert missed_log(tmp_path)[0]["recorded_at"] == clock.now.isoformat().replace("+00:00", "Z")
+    clock.now = at(T0)
+    assert live.run_once(emit).status == "already_closed"
 
 
 # --------------------------------------------------------------------------- inputs frozen at t_cut
@@ -424,7 +532,7 @@ def test_the_guards_hold_the_slot_and_the_next_run_records_the_cause(tmp_path, l
     emit, clock = emitter(tmp_path, **limits)
     result = live.run_once(emit)
     assert result.status == "failed" and result.cause.startswith(cause)
-    assert not (tmp_path / "repo").exists()
+    assert records(tmp_path) == []
     emit, _ = emitter(tmp_path, Clock(at(T0 + HALF)))
     assert live.run_once(emit).status == "emitted"
     (lost,) = missed_log(tmp_path)
@@ -457,17 +565,49 @@ def test_an_artefact_without_a_required_probability_emits_nothing(tmp_path):
     assert not (tmp_path / "repo/manifest").exists()
 
 
-def test_a_manifest_finished_after_t0_is_marked_late(tmp_path):
+def wind_passes(root, leads=WIND_LEADS, sealed="2027-01-12 07:00"):
+    run = utc("2027-01-12")
+    cases = [{"site": "LEBL", "event": "main", "valid_time": (run + pd.Timedelta(hours=h)).isoformat(),
+              "p": {"A0": 0.2, "B": 0.3}} for h in leads]
+    path = root / "manifest/wind/20270112.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"risk": "wind", "init_time": run.isoformat(), "cases": cases,
+                                "coverage": {"arm_hashes_by_group": {"new_airports": CANDIDATE["wind"]}}}))
+    return lambda risk, cut: current_run(risk, cut, root, lambda *_: utc(sealed))
+
+
+class Always(Artifact):
+    """Gives D_B and D_A0 whatever the daily input says."""
+
+    def __init__(self, series):
+        super().__init__()
+        self.series = series
+
+    def predict(self, batch):
+        out = super().predict(batch)
+        out.loc[out["series"] == self.series, "p"] = 0.5
+        return out
+
+
+@pytest.mark.parametrize("series", ["D_B", "D_A0"])
+@pytest.mark.parametrize("passes", [{"sealed": "2027-01-12 09:13"}, {"leads": (9, 15, 18)}, None])
+def test_a_daily_rival_without_its_input_is_an_error(tmp_path, series, passes):
     clock = Clock(at(T0))
+    daily = None if passes is None else wind_passes(tmp_path / "daily", **passes)
+    emit, _ = emitter(tmp_path, clock, sources=Sources(clock, daily=daily), artifact=Always(series))
+    result = live.run_once(emit)
+    assert result.status == "failed" and f"{series} without its daily input" in result.cause
+    assert records(tmp_path) == []
 
-    class Slow(Artifact):
-        def predict(self, batch):
-            clock.now = at(T0, 1)
-            return super().predict(batch)
 
-    emit, _ = emitter(tmp_path, clock, artifact=Slow())
+def test_daily_rivals_are_sealed_exactly_where_the_input_is_frozen(tmp_path):
+    clock = Clock(at(T0))
+    emit, _ = emitter(tmp_path, clock, sources=Sources(clock, daily=wind_passes(tmp_path / "daily", (9, 12, 15))))
     assert live.run_once(emit).status == "emitted"
-    assert manifest(tmp_path, T0)["late"] is True
+    doc = manifest(tmp_path, T0)
+    given = {(r["icao"], r["risk"], r["lead"]) for r in doc["predictions"] if r["p"]["D_B"] is not None}
+    # 12 and 15 UTC bracket t_k only up to +5 h (14:20)
+    assert given == {("LEBL", "wind", lead) for lead in range(1, 6)}
 
 
 def test_nothing_is_ever_written_under_phase7(tmp_path):
