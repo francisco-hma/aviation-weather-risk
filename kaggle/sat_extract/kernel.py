@@ -18,6 +18,7 @@ PART, START, END = __PART__, "__START__", "__END__"  # noqa: F821
 COORDS = __COORDS__  # noqa: F821
 PARITY = __PARITY__  # noqa: F821  None, or {slot: product ids}: only those slots, for the parity with the Mac
 CODE = "__CODE__"
+KERNEL, ECCODES = "__KERNEL__", "__ECCODES__"  # parity pins eccodes to the exact version of the Mac
 SESSION_S = 11 * 3600
 MARGIN_S = 1800  # past the session limit the parent no longer trusts the worker to end by itself
 STUCK, NOT_RESTORED = 124, 125
@@ -52,7 +53,7 @@ def session():
         scratch = Path("/tmp/awr_parity_work")
         scratch.mkdir(parents=True, exist_ok=True)
         work, _ = sx.store_workers(lambda: Store(20, credentials=credentials), coords, Path("/tmp/awr_pixels"), scratch)
-        return sx.extract_slots(working, CONFIG["parity"], coords, work)
+        return sx.extract_slots(working, CONFIG["parity"], coords, work, CONFIG["kernel"])
     start, end = parse(CONFIG["start"]), parse(CONFIG["end"])
 
     # Resume: one checkpoint (own output or a dataset made of it), only what its manifest declares, checked first.
@@ -87,7 +88,7 @@ def main():
 main()
 """
 
-subprocess.run([sys.executable, "-m", "pip", "install", "-q", "eumdac==4.0.0", "eccodes>=2.50,<3"], check=True)
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "eumdac==4.0.0", ECCODES], check=True)
 zipfile.ZipFile(io.BytesIO(base64.b64decode(CODE))).extractall(CODE_DIR)
 sys.path.insert(0, CODE_DIR)
 
@@ -105,7 +106,7 @@ def work() -> int:
                "EUMDAC_SECRET": secrets.get_secret("EUMDAC_SECRET")}
         config = {"code": CODE_DIR, "working": str(WORKING), "input": str(INPUT), "start": START, "end": END,
                   "coords": COORDS, "shard": SHARD, "session_s": SESSION_S,
-                  "restored": str(RESTORED), "parity": PARITY}
+                  "restored": str(RESTORED), "parity": PARITY, "kernel": KERNEL}
         sys.stdout.flush()
         worker = subprocess.Popen([sys.executable, "-u", "-c", WORKER, json.dumps(config)], env=env)
     except Exception as e:  # noqa: BLE001 - no traceback: it could quote the key

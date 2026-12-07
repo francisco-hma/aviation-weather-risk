@@ -5,8 +5,8 @@
 
 Cases are those of ``phase8_metar_counts.py`` (t0 at :20 / :50, k = 1..6, event V800).  Per airport and population (H2:
 all hours; H4: t_k from 00 to 12 UTC): the share of V800 = 1 cases whose t_k falls in [22, 08) local time, and the cases
-and events left with 100 % coverage, 50 % (whole nights lost at random: half of each, analytically) and daytime only
-(emissions with t0 in [08, 22) local), with ``factor`` = sqrt(events at 100 % / events of the scenario).  The minimum
+and events left with 100 % coverage, 50 % (whole nights lost at random: half of those of the night emissions, t0 in
+[22, 08) local, and all those of the day, analytically) and daytime only (emissions with t0 in [08, 22) local), with ``factor`` = sqrt(events at 100 % / events of the scenario).  The minimum
 detectable effect needs the standard error of a fitted contrast: at G3 it is that of H2 / H4 in ``power.csv`` times
 ``factor``.
 """
@@ -59,8 +59,8 @@ def tallies(site: str, cases: pd.DataFrame) -> list[dict]:
         if population == "H4":
             mine = labelled["valid"].dt.hour.isin(FOG_HOURS)
         total, events = int(mine.sum()), int((mine & event).sum())
-        left = {"100": (total, events), "50": (total / 2, events / 2),
-                "day": (int((mine & daytime).sum()), int((mine & daytime & event).sum()))}
+        day = (int((mine & daytime).sum()), int((mine & daytime & event).sum()))
+        left = {"100": (total, events), "50": ((total + day[0]) / 2, (events + day[1]) / 2), "day": day}
         for scenario in SCENARIOS:
             rows.append({"airport": site, "population": population, "scenario": scenario,
                          "cases": left[scenario][0], "events": left[scenario][1],

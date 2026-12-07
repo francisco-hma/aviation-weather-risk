@@ -85,14 +85,17 @@ def test_night_coverage_by_hand():
     h2 = out.loc["LEMD", "H2"]
     assert h2.loc["100", ["cases", "events"]].tolist() == [4, 3]
     assert h2.loc["100", "night_fraction"] == pytest.approx(2 / 3) and h2.loc["100", "factor"] == 1
-    assert h2.loc["50", ["cases", "events"]].tolist() == [2, 1.5]
-    assert h2.loc["50", "factor"] == pytest.approx(math.sqrt(2))
+    # 50 %: only the night emission (02:20) is halved; the three of the day stay.
+    assert h2.loc["50", ["cases", "events"]].tolist() == [3.5, 2.5]
+    assert h2.loc["50", "factor"] == pytest.approx(math.sqrt(3 / 2.5))
     assert h2.loc["day", ["cases", "events"]].tolist() == [3, 2]
     assert h2.loc["day", "factor"] == pytest.approx(math.sqrt(1.5))
     h4 = out.loc["LEMD", "H4"]
     assert h4.loc["100", ["cases", "events"]].tolist() == [2, 2]
     assert h4.loc["100", "night_fraction"] == pytest.approx(0.5)
     assert h4.loc["day", "factor"] == pytest.approx(math.sqrt(2))
+    assert h4.loc["50", ["cases", "events"]].tolist() == [1.5, 1.5]
+    assert h4.loc["50", "factor"] == pytest.approx(math.sqrt(2 / 1.5))
     assert out.loc["ALL", "H2", "day"]["events"] == 2
 
 

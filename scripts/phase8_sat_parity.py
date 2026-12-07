@@ -6,7 +6,9 @@
 
 The Mac side uses the slots, product ids and extraction of ``phase8_sat_extract.py --validate``, keeping the crops.
 The Kaggle side is the ``parity`` kernel (``kaggle/sat_extract/build.py --parity``).  Required: CLM classes and airport
-pixels identical, CTH within 1e-6 and the same gaps, and the features computed here from both within 1e-6.  Writes
+pixels identical, CTH within 1e-6 and the same gaps, and the features computed here from both within 1e-6.  Each side
+records who ran it, the hash of the extraction code, the product ids and the versions; the two sides must be different
+files, one from the kernel and one from the Mac, with the same code, ids, eccodes and eumdac.  Writes
 ``results/phase8/g0/sat_parity.json``; exit 1 if parity fails.  Only slots of 2023 and 2024.
 """
 from __future__ import annotations
@@ -14,6 +16,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
+import re
 import sys
 import tempfile
 from collections.abc import Mapping
@@ -34,6 +38,9 @@ from awr.nowcast import sat_latency as sl  # noqa: E402
 
 OUT = REPO / "results" / "phase8" / "g0" / "sat_parity.json"
 TOLERANCE = 1e-6
+KERNEL = re.compile(r"^[\w-]+/awr-sat-parity$")
+COUNTERS = ("clm_mismatches", "pixel_mismatches", "cth_gap_mismatches", "feature_gap_mismatches")
+WORST = ("cth_max_abs_diff", "feature_max_abs_diff")
 
 
 class Refused(SystemExit):
@@ -44,16 +51,62 @@ def fixed_keys() -> list[str]:
     return [sl.iso(t) for t in sat_pilot.fixed_slots()]
 
 
-def load_side(folder: Path) -> tuple[list[str], dict[str, dict], dict, str]:
-    """``(airports, {slot: record}, info, sha256 of the crops)`` of one side."""
+def side_files(folder: Path) -> tuple[Path, Path]:
     parts = sorted(Path(folder).glob("parity/part-*.npz"))
     if len(parts) != 1:
         raise Refused(f"{folder}: expected one file of crops under parity/, found {len(parts)}")
-    airports, metas, arrays = sx._load_part(parts[0])
+    info = parts[0].parent / "info.json"
+    if not info.is_file():
+        raise Refused(f"{folder}: no parity/info.json")
+    return parts[0], info
+
+
+def load_side(folder: Path) -> tuple[list[str], dict[str, dict], dict, str]:
+    """``(airports, {slot: record}, info, sha256 of the crops)`` of one side."""
+    part, info = side_files(folder)
+    airports, metas, arrays = sx._load_part(part)
     records = {meta["slot"]: {"airports": airports, "meta": meta, **{k: v[i] for k, v in arrays.items()}}
                for i, meta in enumerate(metas)}
-    info = json.loads((parts[0].parent / "info.json").read_text())
-    return airports, records, info, hashlib.sha256(parts[0].read_bytes()).hexdigest()
+    return airports, records, json.loads(info.read_text()), hashlib.sha256(part.read_bytes()).hexdigest()
+
+
+def check_provenance(mac: dict, kaggle: dict) -> None:
+    """Who ran each side, with what.  Raises ``ValueError``."""
+    for name, side in (("Mac", mac), ("Kaggle", kaggle)):
+        if not isinstance(side, dict) or not {"kernel", "code_sha256", "product_ids", "versions"} <= set(side):
+            raise ValueError(f"the {name} side has no complete provenance")
+        ids = side["product_ids"]
+        if sorted(ids) != fixed_keys() or any(set(ids[s]) != {"CLM", "CTH"} or not all(ids[s].values()) for s in ids):
+            raise ValueError(f"the {name} side does not name both products of the 24 slots")
+        if not re.fullmatch(r"[0-9a-f]{64}", str(side["code_sha256"])):
+            raise ValueError(f"the {name} side has no hash of its code")
+        if any(side["versions"].get(n) in (None, "", "unknown") for n in ("eccodes", "eumdac")):
+            raise ValueError(f"the {name} side does not record its versions")
+    if mac["kernel"] != "mac" or not KERNEL.match(str(kaggle["kernel"])):
+        raise ValueError("one side must come from the Mac and the other from the parity kernel of Kaggle")
+    for key in ("code_sha256", "product_ids"):
+        if mac[key] != kaggle[key]:
+            raise ValueError(f"the two sides differ in {key}")
+    for name in ("eccodes", "eumdac"):
+        if mac["versions"][name] != kaggle["versions"][name]:
+            raise ValueError(f"the two sides ran other versions of {name}")
+
+
+def check_result(result: dict) -> None:
+    """A ``sat_parity.json`` as G0 accepts it: complete, consistent with its own figures and with its provenance."""
+    if (result.get("slots"), result.get("airports"), result.get("tolerance")) != (24, 12, TOLERANCE):
+        raise ValueError("not 24 slots at 12 airports with the tolerance of the protocol")
+    if any(type(result.get(k)) is not int or result[k] < 0 for k in COUNTERS):
+        raise ValueError("a count of mismatches is missing")
+    if any(type(result.get(k)) not in (int, float) or not result[k] >= 0 for k in WORST):
+        raise ValueError("a largest difference is missing")
+    passed = not any(result[k] for k in COUNTERS) and max(result[k] for k in WORST) <= TOLERANCE
+    if result.get("pass") is not passed:
+        raise ValueError("pass does not follow from its figures")
+    crops = result.get("crops_sha256") or {}
+    if any(not re.fullmatch(r"[0-9a-f]{64}", str(crops.get(side))) for side in ("mac", "kaggle")):
+        raise ValueError("the crops compared are not identified")
+    check_provenance((result.get("provenance") or {}).get("mac"), (result.get("provenance") or {}).get("kaggle"))
 
 
 def _gap(a: np.ndarray, b: np.ndarray) -> tuple[int, float]:
@@ -64,12 +117,19 @@ def _gap(a: np.ndarray, b: np.ndarray) -> tuple[int, float]:
 
 
 def compare(mac: Path, kaggle: Path, elevations: Mapping[str, float]) -> dict:
+    for ours_file, theirs_file in zip(side_files(mac), side_files(kaggle), strict=True):
+        if os.path.samefile(ours_file, theirs_file):  # also through a link
+            raise Refused("both sides are the same file")
     airports, ours, our_info, our_sha = load_side(mac)
     their_airports, theirs, their_info, their_sha = load_side(kaggle)
     if airports != their_airports or sorted(airports) != sorted(PHASE7_AIRPORTS):
         raise Refused("the two sides do not hold the same 12 airports in the same order")
     if our_info["descriptor"] != their_info["descriptor"]:
         raise Refused("the two sides were extracted for other coordinates, grids or schema")
+    try:
+        check_provenance(our_info.get("provenance"), their_info.get("provenance"))
+    except ValueError as error:
+        raise Refused(str(error)) from None
     wanted = fixed_keys()
     for name, side in (("Mac", ours), ("Kaggle", theirs)):
         if sorted(side) != wanted:
@@ -93,7 +153,7 @@ def compare(mac: Path, kaggle: Path, elevations: Mapping[str, float]) -> dict:
     return {"pass": passed, "slots": len(wanted), "airports": len(airports), "clm_mismatches": clm,
             "pixel_mismatches": pixels, "cth_gap_mismatches": cth_gaps, "cth_max_abs_diff": cth_max,
             "feature_gap_mismatches": feature_gaps, "feature_max_abs_diff": feature_max, "tolerance": TOLERANCE,
-            "versions": {"mac": our_info["versions"], "kaggle": their_info["versions"]},
+            "provenance": {"mac": our_info["provenance"], "kaggle": their_info["provenance"]},
             "crops_sha256": {"mac": our_sha, "kaggle": their_sha}}
 
 
@@ -106,7 +166,7 @@ def extract(out: Path, data_dir: Path) -> int:
     listing = json.loads((data_dir / "phase8" / "pilot" / "sat" / "listing.json").read_text())["ids"]
     with tempfile.TemporaryDirectory() as tmp:
         work, _lister = sx.store_workers(lambda: Store(TIMEOUT_S), coords, pixel_cache(data_dir), Path(tmp))
-        return sx.extract_slots(out, {slot: listing[slot] for slot in fixed_keys()}, coords, work)
+        return sx.extract_slots(out, {slot: listing[slot] for slot in fixed_keys()}, coords, work, "mac")
 
 
 def main(argv: list[str] | None = None) -> int:

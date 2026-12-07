@@ -17,6 +17,7 @@ import subprocess
 import sys
 import zipfile
 from datetime import timedelta
+from importlib.metadata import version
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -70,7 +71,8 @@ def build(out: Path, coords: dict, user: str, resume: bool) -> list[Path]:
     code = code_zip()
     return [write_kernel(out / f"part{part}", f"awr-sat-extract-{part}", user, {
         "__PART__": str(part), "__START__": start, "__END__": end, "__COORDS__": json.dumps(coords),
-        "__PARITY__": "None", "__CODE__": code}, resume) for part, (start, end) in enumerate(periods(), 1)]
+        "__PARITY__": "None", "__KERNEL__": f"{user}/awr-sat-extract-{part}", "__ECCODES__": "eccodes>=2.50,<3",
+        "__CODE__": code}, resume) for part, (start, end) in enumerate(periods(), 1)]
 
 
 def parity_ids(data_dir: Path) -> dict[str, dict]:
@@ -82,7 +84,8 @@ def parity_ids(data_dir: Path) -> dict[str, dict]:
 def build_parity(out: Path, coords: dict, user: str, ids: dict[str, dict]) -> Path:
     return write_kernel(out / "parity", "awr-sat-parity", user, {
         "__PART__": '"parity"', "__START__": "", "__END__": "", "__COORDS__": json.dumps(coords),
-        "__PARITY__": json.dumps(ids), "__CODE__": code_zip()})
+        "__PARITY__": json.dumps(ids), "__KERNEL__": f"{user}/awr-sat-parity",
+        "__ECCODES__": f"eccodes=={version('eccodes')}", "__CODE__": code_zip()})
 
 
 def main() -> None:

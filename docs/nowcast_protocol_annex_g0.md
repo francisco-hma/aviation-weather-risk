@@ -18,18 +18,23 @@ either logger. The counts of `latency_logs` in the json are a report: they chang
 ## 2. Satellite branch and slot grid
 
 The branch is in `satellite_branch` of the json and its measurements in `results/phase8/g0/sat_branch.json`
-(`scripts/phase8_sat_branch.py`). Section 17 is applied to what was measured: the Kaggle hours are the sessions of the
-slowest of the three parts added up (≤ 27 h); the Mac 2025+ hours are the wall clock in the log of the custody extraction
-(≤ 72 h with 2 streams); the live p95 is that of the 48 emissions of the clean stretch of the rehearsal (≤ 90 s);
-Kaggle-Mac parity must pass; and the imported development extraction is verified (every slot resolved, every part
-passing its SHA-256). Two quantities have no measurement and stay projections: the whole extraction on the Mac (the
-pilot's worst throughput, which decides "Mac" against "mixed") and the whole extraction in Kaggle (measured
-development hours scaled by the number of slots), used only if the mixed branch does not fit.
+(`scripts/phase8_sat_branch.py`; at G0 the branch is decided again from the files that record cites). Section 17 is
+applied to what was measured: the Kaggle hours are the sessions of the slowest of the three parts added up (≤ 27 h);
+the Mac 2025+ hours are the wall clock of the custody extraction from its first start to the reconciliation of its last
+run (≤ 72 h with 2 streams), taken from its log only if the log gives that instant and otherwise stated with its source;
+the live p95 is that of the 48 emissions of the clean stretch of the rehearsal (≤ 90 s); Kaggle-Mac parity must pass;
+and the imported development extraction is verified (every slot resolved, every part passing its SHA-256). The only
+projection is the whole extraction on the Mac (the pilot's worst throughput), which decides "Mac" against "mixed".
+"All in Kaggle" is taken only with the measured hours of the complete extraction, 2025+ included, in the three Kaggle
+places: nothing is scaled from the development hours. Without that measurement, when the mixed branch does not fit, the
+outcome is the "otherwise without satellite" of section 17, and the record says why.
 
 **Parity (section 17).** The 24 fixed pilot slots (03:45 and 14:15) are not on the HH:00 / HH:30 grid of the bulk
-extraction, so a separate `parity` mode of the Kaggle kernel crops only those slots, with the same `sat_extract` code
-and pinned dependencies and the product ids of the pilot. `scripts/phase8_sat_parity.py` requires identical CLM classes
-and airport pixels, CTH within 1e-6, and the features computed with the Mac code from both sets of crops within 1e-6.
+extraction, so a separate `parity` mode of the Kaggle kernel crops only those slots, with the same `sat_extract` code,
+`eumdac` 4.0.0, `eccodes` pinned to the exact version of the Mac and the product ids of the pilot.
+`scripts/phase8_sat_parity.py` requires identical CLM classes and airport pixels, CTH within 1e-6, and the features
+computed with the Mac code from both sets of crops within 1e-6; the two sets must be different files, one from the
+kernel and one from the Mac, with the same code hash, product ids, `eccodes` and `eumdac`, and both are recorded.
 
 **Slot grid** (`slot_grid`): scan end anchor 2026-12-01T00:12:30Z, step 30 min, the anchor of the rehearsal. It is
 stated in every branch. The scan of the slot of nominal time T ends 12 min 30 s after T, so with `LAT_SAT` = 20 min the
@@ -125,7 +130,8 @@ LEZL) was approved by the author on 2026-12-07; `lezl_alternative` is recorded.
   LEZL. SPECI cannot be identified in the IEM archive.
 - **Night coverage (section 15.6).** `scripts/phase8_night_coverage.py`, development METAR 2012-2024: per airport, the
   share of V800 = 1 cases with t_k in [22, 08) local time (Europe/Madrid; Atlantic/Canary at GC**), and cases and events
-  with 100 % coverage, 50 % (whole nights lost at random, analytically) and daytime only (t0 in [08, 22) local), in the
+  with 100 % coverage, 50 % (whole nights lost at random, analytically: half of the night emissions, t0 in [22, 08)
+  local, and all those of the day) and daytime only (t0 in [08, 22) local), in the
   populations of H2 (all hours) and H4 (t_k 00-12 UTC), with `factor` = sqrt(events at 100 % / events of the scenario).
   A minimum detectable effect needs the standard error of a fitted contrast: at G3 it is the one of H2 / H4 in
   `power.csv` times that factor.

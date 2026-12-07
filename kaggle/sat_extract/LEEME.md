@@ -51,8 +51,8 @@ sintaxis de las órdenes con la ayuda del CLI 2.2.4.
 Solo entra lo que declara el manifiesto, comprobado por SHA-256.
 
 ## Paridad Kaggle ↔ Mac (protocolo §17)
-Un kernel aparte, `awr-sat-parity`, recorta solo los 24 slots fijos del piloto (2023-2024) con el mismo código y las
-mismas dependencias que la extracción. Necesita los mismos secretos que los otros (paso 3).
+Un kernel aparte, `awr-sat-parity`, recorta solo los 24 slots fijos del piloto (2023-2024) con el mismo código que la
+extracción, `eumdac==4.0.0` y `eccodes` fijado a la versión exacta del Mac que genera el kernel. Necesita los mismos secretos que los otros (paso 3).
 
     ~/.venvs/awr/bin/python kaggle/sat_extract/build.py --parity
     kaggle kernels push -p kaggle/sat_extract/build/parity
