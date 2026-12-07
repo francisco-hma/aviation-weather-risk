@@ -163,3 +163,48 @@ svg .hist-hit:hover, svg .hist-hit:focus-visible { fill: var(--text); fill-opaci
 .up-expslot:empty { display: none; }
 .maplegend .exp-badge { display: block; width: fit-content; max-width: 100%; margin-top: 4px; font-size: 11px; }
 .rel-head .exp-badge { margin-left: var(--sp-1); }
+
+/* ---------------------------------------------------------------- phase 8: the next 6 h (nowcast.js) */
+body.nc-open .sliderbar { display: none; }
+.nc-block { margin-top: var(--sp-5); }
+.nc-status { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin: 0 0 var(--sp-2); }
+.nc-chip { font: 500 var(--fs-sm) var(--font-mono); padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); }
+.nc-chip.age-amber { border-color: var(--sem-amber); color: var(--sem-amber); }
+.nc-chip.age-red { border-color: var(--sem-red); background: var(--sem-red); color: var(--sem-red-text); }
+.chart-legend .nc-age.age-amber { color: var(--sem-amber); }
+.chart-legend .nc-age.age-red { color: var(--sem-red); font-weight: 600; }
+.nc-note { margin: var(--sp-1) 0; font-size: var(--fs-sm); }
+.nc-chart { width: 100%; height: auto; }
+.nc-chart .nc-past { fill: var(--text); opacity: .07; }
+.nc-chart .nc-line { fill: none; stroke: var(--text); stroke-width: 2.4; }
+.nc-chart .nc-daily { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-dasharray: 6 4; }
+.nc-chart circle.nc-lone { fill: var(--accent); stroke: none; }
+.nc-chart .nc-dot.sem-green { fill: var(--sem-green); } .nc-chart .nc-dot.sem-amber { fill: var(--sem-amber); } .nc-chart .nc-dot.sem-red { fill: var(--sem-red); }
+.nc-chart .nc-dot.past { fill: var(--bg); stroke: var(--text-muted); stroke-width: 1.6; }
+.nc-chart .nc-part.dim { opacity: .4; }
+.nc-chart .nc-splice { stroke: var(--text-muted); stroke-width: 1.2; }
+.nc-swatch { display: inline-block; width: 18px; border-top: 2.4px solid var(--text); }
+.nc-swatch-daily { border-top: 2px dashed var(--accent); }
+#nc-slider { width: 100%; accent-color: var(--accent); }
+.nc-readout { min-height: 96px; }
+.nc-readout p { margin: var(--sp-1) 0; }
+.nc-value { display: flex; align-items: center; gap: var(--sp-3); }
+.nc-pasttag { margin-left: var(--sp-3); color: var(--text-muted); font-size: var(--fs-xs); }
+.nc-tables { display: flex; flex-wrap: wrap; gap: var(--sp-5); align-items: flex-start; }
+.nc-tables h3 { flex-basis: 100%; margin: 0; }
+.nc-scroll { overflow-x: auto; max-width: 100%; }
+.nc-table td, .nc-table th { padding: 3px 4px; text-align: center; }
+.nc-table td.past, .nc-table th.past { opacity: .45; }
+.nc-table tr.on th[scope=row] .nc-ap { color: var(--accent); }
+.nc-ap { background: none; border: 0; font: 600 var(--fs-sm) var(--font-mono); }
+.nc-table .tile.small { min-width: 72px; }
+.nc-x, .nc-lead { display: block; font: 400 var(--fs-xs) var(--font-mono); color: var(--text-muted); }
+.nc-seal span, .nc-seal strong { display: block; text-align: left; }
+.nc-strip td, .nc-strip th { padding: 2px 8px; font-size: var(--fs-xs); text-align: left; white-space: nowrap; }
+.nc-raw code { font-size: var(--fs-md); }
+.nc-images { display: flex; flex-wrap: wrap; gap: var(--sp-5); }
+.nc-images figure { margin: 0; flex: 1 1 360px; max-width: 620px; }
+.nc-images img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.nc-features { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 2px var(--sp-4); font: 400 var(--fs-xs) var(--font-mono); }
+.nc-features div { display: flex; justify-content: space-between; gap: var(--sp-3); border-bottom: 1px solid var(--line); }
+.nc-features dd { margin: 0; }
