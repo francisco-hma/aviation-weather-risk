@@ -63,7 +63,7 @@ MIN_RAM_GB, MIN_DISK_GB = 1.5, 2.0
 TAF_MAX_AGE = pd.Timedelta(minutes=35)
 SEEN_KEPT = pd.Timedelta(days=2)
 MANIFEST_SCHEMA = "awr-nowcast-manifest-v1"
-INPUTS_SCHEMA = "awr-nowcast-inputs-v1"
+INPUTS_SCHEMA = "awr-nowcast-inputs-v2"  # v2: per-hazard ``usable``; no other name is read
 MISSED_SCHEMA = "awr-nowcast-missed-v1"
 STATE_SCHEMA = "awr-nowcast-state-v1"
 HEADLINE = {"wind": "wind", "fog": "v800"}
@@ -516,6 +516,8 @@ def _freeze(emitter: Emitter, t0: pd.Timestamp, sources: Sources) -> tuple[dict,
 
 def load_batch(document: dict, taf: str | None = None) -> Batch:
     """The batch of an emission from its ``inputs`` (``taf``: the body of the capture named in ``taf_used``)."""
+    if document.get("schema") != INPUTS_SCHEMA:
+        raise LiveError(f"inputs schema {document.get('schema')!r}: only {INPUTS_SCHEMA!r} is read")
     airports = document["airports"]
     sites = [icao for icao in PHASE7_AIRPORTS if any(airports[icao]["usable"].values())]
     table = np.array([[airports[icao]["features"][name] for name in ft.FEATURE_COLUMNS] for icao in sites], float)

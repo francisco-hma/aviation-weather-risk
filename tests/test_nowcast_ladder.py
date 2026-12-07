@@ -389,7 +389,7 @@ def _guarded(tmp_path, monkeypatch):
 
 def test_the_fit_runs_with_both_digicert_seals_and_the_fixed_latencies(tmp_path, monkeypatch):
     go, repo, annex, seen = _guarded(tmp_path, monkeypatch)
-    (repo / "stamps/freetsa/preregistration.tsr").unlink()  # DigiCert suffices (A1.2)
+    (repo / "stamps/sectigo/preregistration.tsr").unlink()  # DigiCert suffices (A1.2)
     go()
     # 2012-2024, 48 issues a day, is what a table must hold
     assert seen == ["manifest", 227_952, (12, LAT, "mac")]

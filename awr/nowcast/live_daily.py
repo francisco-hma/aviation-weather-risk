@@ -19,6 +19,7 @@ from awr import receipts as rc
 from awr.config import DATA_DIR
 from awr.custody import PHASE7_AIRPORTS, PROSPECTIVE_ONLY
 from awr.nowcast.asof import DAILY_DELAY, LAT_METAR, LAT_SAT, AsofReader, DailyRun
+from awr.nowcast.gentime import timestamp_time
 from awr.nowcast.labels import wind_event
 from awr.nowcast.tramo import CUT_DELAY, Case, utc
 
@@ -82,7 +83,7 @@ def sealed_time(repo: Path, manifest_rel: str, digest: str | None = None) -> pd.
     response = tsr.read_bytes()
     if not rc.verify_timestamp(response, digest, ca, crt if crt.is_file() else None):
         return None
-    return rc.timestamp_time(response)
+    return timestamp_time(response)
 
 
 def _manifest_values(manifest: dict, risk: str) -> dict:

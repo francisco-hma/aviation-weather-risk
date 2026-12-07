@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TEMPLATE of the phase-8 emission (protocol 15.1): minutes 12 and 42 of every hour, plus RunAtLoad.  The
+     coordinator installs it; nothing here is loaded.  Fill the markers with
+     `scripts/phase8_rehearsal.py render` (markers: PYTHON, REPO, DATA_DIR, LIVE_ROOT, REPO_ROOT, SAT_ANCHOR,
+     ARTIFACT, CONFIG, BRANCH, each between double underscores).  The latencies are those of amendment A1.1.  The logs folder
+     DATA_DIR/logs must exist.  Install by hand:
+       cp <rendered file> ~/Library/LaunchAgents/
+       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.francisco.awr-nowcast.plist
+     A sleeping Mac loses its emissions: they are recorded as missed, never redone. -->
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.francisco.awr-nowcast</string>
+  <key>ProgramArguments</key><array>
+    <string>__PYTHON__</string>
+    <string>__REPO__/scripts/phase8_emit.py</string>
+    <string>--artifact</string><string>__ARTIFACT__</string>
+    <string>--sources</string><string>awr.nowcast.live_sources:factory</string>
+    <string>--after</string><string>awr.nowcast.receipts_nc:after</string>
+    <string>--lat-metar-min</string><string>10</string>
+    <string>--lat-sat-min</string><string>20</string>
+    <string>--sat-anchor</string><string>__SAT_ANCHOR__</string>
+    <string>--live-root</string><string>__LIVE_ROOT__</string>
+    <string>--repo-root</string><string>__REPO_ROOT__</string>
+    <string>--config</string><string>__CONFIG__</string>
+  </array>
+  <key>WorkingDirectory</key><string>__REPO__</string>
+  <key>EnvironmentVariables</key><dict>
+    <key>PATH</key><string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>AWR_DATA_DIR</key><string>__DATA_DIR__</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>StartCalendarInterval</key><array>
+    <dict><key>Minute</key><integer>12</integer></dict>
+    <dict><key>Minute</key><integer>42</integer></dict>
+  </array>
+  <key>StandardOutPath</key><string>__DATA_DIR__/logs/nowcast.out</string>
+  <key>StandardErrorPath</key><string>__DATA_DIR__/logs/nowcast.err</string>
+</dict></plist>

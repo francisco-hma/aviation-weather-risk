@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TEMPLATE of the phase-8 seal job (protocol 15.2): the retries of the stamps every 10 min for 6 h, and the daily
+     index and push, whose inventory is taken at 00:30 UTC.  Minutes 0, 10, ... 50: launchd reads local time, and with
+     any zone a whole or half hour from UTC one of them is 00:30 UTC.  None is a minute of the emission (12 and 42).  Filled and installed like com.francisco.awr-nowcast.plist (`scripts/phase8_rehearsal.py render`). -->
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.francisco.awr-nowcast-seal</string>
+  <key>ProgramArguments</key><array>
+    <string>__PYTHON__</string>
+    <string>__REPO__/scripts/phase8_seal.py</string>
+    <string>--live-root</string><string>__LIVE_ROOT__</string>
+    <string>--repo-root</string><string>__REPO_ROOT__</string>
+    <string>--config</string><string>__CONFIG__</string>
+    <string>--branch</string><string>__BRANCH__</string>
+  </array>
+  <key>WorkingDirectory</key><string>__REPO__</string>
+  <key>EnvironmentVariables</key><dict>
+    <key>PATH</key><string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>AWR_DATA_DIR</key><string>__DATA_DIR__</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>StartCalendarInterval</key><array>
+    <dict><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Minute</key><integer>10</integer></dict>
+    <dict><key>Minute</key><integer>20</integer></dict>
+    <dict><key>Minute</key><integer>30</integer></dict>
+    <dict><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Minute</key><integer>50</integer></dict>
+  </array>
+  <key>StandardOutPath</key><string>__DATA_DIR__/logs/nowcast_seal.out</string>
+  <key>StandardErrorPath</key><string>__DATA_DIR__/logs/nowcast_seal.err</string>
+</dict></plist>

@@ -36,7 +36,7 @@ RECEIPTS_CONFIG = RESULTS / "receipts_config.json"  # pins the TSA chains and bo
 G0_ANNEX = RESULTS / "g0/annex.json"  # the dated annex of G0; see lat_metar_from_annex
 SATELLITE_BRANCHES = ("mac", "mixed", "kaggle", "none")  # protocol 17
 REQUIRED_TSA = "digicert"  # amendment A1.2: one verified stamp suffices before G0
-OPTIONAL_TSA = "freetsa"  # added late when the authority answers; verified if present
+OPTIONAL_TSA = "sectigo"  # amendment A2: added late to the earlier seals; verified if present
 FOG_A0_RECORD = RESULTS / "g0/fog_a0.json"
 # The failures of the estimator that protocol 7 foresees: that mapping is absent in that cut and the fit goes on.
 ESTIMATOR_FAILURES = ("the design matrix does not have full column rank", "Firth:", "Singular matrix")
@@ -51,7 +51,7 @@ def _sha(path: Path) -> str:
 
 
 def _check_stamps(repo: Path, tsas: dict, recorded_chains: dict, stem: str, digest: str, verify: Callable) -> None:
-    """The DigiCert stamp ``stamps/digicert/<stem>.tsr`` and, if there, the freetsa one, over ``digest``."""
+    """The DigiCert stamp ``stamps/digicert/<stem>.tsr`` and, if there, the Sectigo one, over ``digest``."""
     for name in (REQUIRED_TSA, OPTIONAL_TSA):
         tsr = repo / "stamps" / name / f"{stem}.tsr"
         if not tsr.is_file():
@@ -61,13 +61,19 @@ def _check_stamps(repo: Path, tsas: dict, recorded_chains: dict, stem: str, dige
         if name not in tsas:
             raise Refused(f"receipts_config.json pins no {name} chain")
         tsa = tsas[name]
-        ca, untrusted = repo / tsa["ca_file"], repo / tsa["untrusted"]
-        for path, pin in ((ca, tsa["ca_sha256"]), (untrusted, tsa["untrusted_sha256"])):
-            recorded = recorded_chains.get(path.name)
-            if not path.is_file() or _sha(path) != pin or recorded not in (None, pin):
-                raise Refused(f"{name}: the chain file {path.name} differs from its pinned SHA-256")
-        if not verify(tsr.read_bytes(), digest, ca, untrusted):
+        chains = []  # every pinned version (A2.2), the one in force first
+        for entry in (tsa, *tsa.get("extra_chains", ())):
+            ca, untrusted = repo / entry["ca_file"], repo / entry["untrusted"]
+            for path, pin in ((ca, entry["ca_sha256"]), (untrusted, entry["untrusted_sha256"])):
+                recorded = recorded_chains.get(path.name)
+                if not path.is_file() or _sha(path) != pin or recorded not in (None, pin):
+                    raise Refused(f"{name}: the chain file {path.name} differs from its pinned SHA-256")
+            chains.append((entry.get("version", entry.get("chain_version", 1)), ca, untrusted))
+        response = tsr.read_bytes()
+        version = next((v for v, ca, untrusted in chains if verify(response, digest, ca, untrusted)), None)
+        if version is None:
             raise Refused(f"{name}: the stamp {tsr.name} does not verify over its manifest")
+        print(f"{name}: {tsr.name} verifies with chain version {version}", file=sys.stderr)
 
 
 def _pinned_manifest(path: Path, settings: dict, key: str) -> tuple[dict, str]:
@@ -88,10 +94,11 @@ def check_seal(protocol: Path = PROTOCOL, config: Path = RECEIPTS_CONFIG, repo: 
     * the protocol and the amendment on disk have the SHA-256 those manifests record, and the A1 manifest names the
       SHA-256 of the pre-registration one;
     * the DigiCert stamp of each manifest verifies with its pinned chain; a missing stamp or chain refuses;
-    * a freetsa stamp is not required, but one that is there has to verify too.
+    * a Sectigo stamp is not required, but one that is there has to verify too.
     """
     if verify is None:
-        from awr.receipts import verify_timestamp as verify
+        # OpenSSL 3, at the signed genTime (A2.2)
+        from awr.nowcast.receipts_nc import verify_at_gentime as verify
     if not Path(config).is_file():
         raise Refused(f"no receipts configuration at {config}")
     settings = json.loads(Path(config).read_text())
