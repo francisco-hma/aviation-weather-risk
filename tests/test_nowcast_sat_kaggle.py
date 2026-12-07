@@ -61,6 +61,25 @@ def test_kernels_are_private_self_contained_and_hold_no_key(tmp_path, monkeypatc
         "someone/awr-sat-extract-1"]
 
 
+def test_the_flows_of_each_kernel_fit_the_ceiling_and_change_nothing_else(tmp_path):
+    def scripts(name, **kw):
+        folders = load().build(tmp_path / name, {}, "someone", resume=True, **kw)
+        return [(f / f"awr-sat-extract-{n}.py").read_text() for n, f in enumerate(folders, 1)]
+
+    default, other = scripts("default"), scripts("other", flows=(3, 4, 4))
+    assert [int(re.search(r"^FLOWS = (\d+)", s, re.M)[1]) for s in default] == [4, 4, 3]
+    assert [int(re.search(r"^FLOWS = (\d+)", s, re.M)[1]) for s in other] == [3, 4, 4]
+
+    def without(script):  # the code zip carries the time of the files, not of the build
+        return re.sub(r"^FLOWS = \d+", "", script, flags=re.M)
+
+    assert [without(s) for s in default] == [without(s) for s in other]  # same periods, same code
+    for flows in ((4, 4, 4), (4, 4), (4, 7, 0)):
+        with pytest.raises(ValueError):
+            load().build(tmp_path / "no", {}, "someone", resume=True, flows=flows)
+    assert not (tmp_path / "no").exists()
+
+
 COORDS = {"LEMD": (40.47, -3.56)}
 
 
@@ -159,7 +178,7 @@ def test_a_session_resumes_and_keeps_the_key_and_error_messages_to_itself(tmp_pa
 
     def fake_run(set_name, data_dir, airports, work, **kw):
         with open({str(asked)!r}, "a") as fh:
-            fh.write(json.dumps([set_name, list(airports), sx.iso(kw["start"]), kw["shard"], given, sys.argv,
+            fh.write(json.dumps([set_name, list(airports), sx.iso(kw["start"]), kw["shard"], kw["flows"], kw["step_down"], given, sys.argv,
                                  sorted(k for k in os.environ if k.startswith("EUMDAC")), sx.__file__]) + "\\n")
         if len(open({str(asked)!r}).read().splitlines()) > 1:
             raise RuntimeError("Bearer value-of-token")
@@ -169,7 +188,7 @@ def test_a_session_resumes_and_keeps_the_key_and_error_messages_to_itself(tmp_pa
     """
     run_kernel(script, monkeypatch, tmp_path, fake)
     ((*call, given, argv, left_in_env, module),) = [json.loads(line) for line in asked.read_text().splitlines()]
-    assert call == ["dev", ["LEMD"], "2020-10-15T00:00:00Z", 336]
+    assert call == ["dev", ["LEMD"], "2020-10-15T00:00:00Z", 336, 4, True]
     assert given == ["value-of-EUMDAC_KEY", "value-of-EUMDAC_SECRET"]  # through the environment of the worker,
     assert "value-of" not in json.dumps(argv) and left_in_env == []  # not argv, and not kept there
     assert not any(k.startswith("EUMDAC") for k in os.environ)  # nor in the environment of the kernel

@@ -2,6 +2,7 @@
 
     ~/.venvs/awr/bin/python kaggle/sat_extract/build.py            # first session
     ~/.venvs/awr/bin/python kaggle/sat_extract/build.py --resume   # later ones: each kernel reads its own output
+    ~/.venvs/awr/bin/python kaggle/sat_extract/build.py --resume --flows 3 4 4   # 3 for the part with least left
     kaggle kernels push -p kaggle/sat_extract/build/part1          # and part2, part3
     ~/.venvs/awr/bin/python kaggle/sat_extract/build.py --parity --sessions <sessions.json>   # 24 fixed slots
 
@@ -30,6 +31,9 @@ from awr.nowcast import sat_pilot  # noqa: E402
 from awr.nowcast.sat_latency import iso  # noqa: E402
 
 PARTS = 3
+FLOWS = (4, 4, 3)  # download flows of parts 1, 2 and 3: one connection each
+# EUMETSAT allows 15 parallel connections per user; 2 are for the Mac's extraction and 2 for the live emitter/logger.
+MAX_KERNEL_FLOWS = 15 - 2 - 2
 _IMPORTS = ("import sys, awr.nowcast.sat_extract, awr.nowcast.sat_store\n"
             "print('\\n'.join(m.__file__ for n, m in sys.modules.items() if n == 'awr' or n.startswith('awr.')))")
 
@@ -66,12 +70,15 @@ def write_kernel(folder: Path, name: str, user: str, values: dict[str, str], res
     return folder
 
 
-def build(out: Path, coords: dict, user: str, resume: bool) -> list[Path]:
+def build(out: Path, coords: dict, user: str, resume: bool, flows: tuple[int, ...] = FLOWS) -> list[Path]:
+    if len(flows) != PARTS or min(flows) < 1 or sum(flows) > MAX_KERNEL_FLOWS:
+        raise ValueError(f"flows: {PARTS} numbers of at least 1 that add up to at most {MAX_KERNEL_FLOWS}")
     code = code_zip()
     return [write_kernel(out / f"part{part}", f"awr-sat-extract-{part}", user, {
-        "__PART__": str(part), "__START__": start, "__END__": end, "__COORDS__": json.dumps(coords),
-        "__PARITY__": "None", "__KERNEL__": f"{user}/awr-sat-extract-{part}", "__ECCODES__": json.dumps(["eccodes>=2.50,<3"]),
-        "__CODE__": code}, resume) for part, (start, end) in enumerate(periods(), 1)]
+        "__PART__": str(part), "__START__": start, "__END__": end, "__FLOWS__": str(flows[part - 1]),
+        "__COORDS__": json.dumps(coords), "__PARITY__": "None", "__KERNEL__": f"{user}/awr-sat-extract-{part}",
+        "__ECCODES__": json.dumps(["eccodes>=2.50,<3"]), "__CODE__": code}, resume)
+        for part, (start, end) in enumerate(periods(), 1)]
 
 
 def parity_ids(data_dir: Path) -> dict[str, dict]:
@@ -96,6 +103,7 @@ def session_pins(sessions: list[dict]) -> list[str]:
 def build_parity(out: Path, coords: dict, user: str, ids: dict[str, dict], pins: list[str]) -> Path:
     return write_kernel(out / "parity", "awr-sat-parity", user, {
         "__PART__": '"parity"', "__START__": "", "__END__": "", "__COORDS__": json.dumps(coords),
+        "__FLOWS__": "2",  # not used in parity mode, which crops 24 slots with the two flows of sat_extract
         "__PARITY__": json.dumps(ids), "__KERNEL__": f"{user}/awr-sat-parity",
         "__ECCODES__": json.dumps(pins), "__CODE__": code_zip()})
 
@@ -106,6 +114,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--user", default="franciscoheras")
     p.add_argument("--resume", action="store_true")
+    p.add_argument("--flows", type=int, nargs=PARTS, default=FLOWS, metavar="N")
     p.add_argument("--parity", action="store_true", help="only the parity kernel")
     p.add_argument("--sessions", type=Path, help="with --parity: the extraction sessions of phase8_sat_branch.py")
     p.add_argument("--data-dir", type=Path, default=DATA_DIR)
@@ -119,7 +128,7 @@ def main() -> None:
         print(build_parity(HERE / "build", coords, a.user, parity_ids(a.data_dir),
                            session_pins(read_sessions(a.sessions)[0])))
         return
-    for folder in build(HERE / "build", coords, a.user, a.resume):
+    for folder in build(HERE / "build", coords, a.user, a.resume, tuple(a.flows)):
         print(folder)
 
 

@@ -14,6 +14,14 @@ Tres kernels privados (`awr-sat-extract-1`, `-2`, `-3`), cada uno con un tercio 
     ~/.venvs/awr/bin/python kaggle/sat_extract/build.py
     kaggle kernels push -p kaggle/sat_extract/build/part1      # y part2, part3
 
+## Conexiones
+Una conexión por flujo. EUMETSAT admite 15 por usuario: 4 + 4 + 3 de los kernels, 2 del Mac y hasta 2 del
+emisor/registrador en directo. El reparto se cambia con `build.py --flows N N N` (partes 1, 2 y 3; como mucho suman 11):
+da 3 a la parte a la que menos le quede (la última línea `... slots; ... h left` de cada log). No lances una versión
+nueva de un kernel mientras otra suya siga en marcha: sumaría conexiones y partiría de la salida anterior. Ante un 429,
+el kernel quita un flujo (4→3→2→1) y no empieza ningún slot hasta que pasa el `Retry-After` (como mucho 10 min; la
+sesión siguiente vuelve a empezar con todos). El Mac baja a 1 de golpe, como antes.
+
 ## Reanudar
 Cada sesión nueva necesita como entrada la salida de la anterior, y solo esa: en el editor, *Add Input → Your Work →*
 el propio kernel, y *Save & Run All*. Por línea de órdenes: `build.py --resume` y `kaggle kernels push` otra vez.
