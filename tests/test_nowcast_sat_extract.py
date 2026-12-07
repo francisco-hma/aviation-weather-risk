@@ -1,6 +1,7 @@
 """Bulk extraction of MSG CLM/CTH crops (phase 8, T6b): resume, custody, lock, guards.  No network, no ecCodes."""
 import hashlib
 import importlib.util
+import io
 import json
 import logging
 import os
@@ -11,7 +12,7 @@ import subprocess
 import sys
 import threading
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -435,9 +436,9 @@ def test_the_first_429_surfaces_and_the_budget_bounds_requests(monkeypatch):
     calls, hits = [], []
     monkeypatch.setattr(requests.Session, "request", lambda self, m, u, **kw: calls.append(kw["timeout"]) or Reply(429))
     sat_store._guard_transport(20)
-    with sat_store.on_throttle(lambda: hits.append(1)), pytest.raises(sat_store.Throttled) as raised:
+    with sat_store.on_throttle(hits.append), pytest.raises(sat_store.Throttled) as raised:
         requests.Session().request("GET", "https://example.invalid")
-    assert hits == [1] and raised.value.retry_after == 30 and calls == [20]
+    assert hits == [30] and raised.value.retry_after == 30 and calls == [20]
     clock = [100.0]
     monkeypatch.setattr(sat_store.time, "monotonic", lambda: clock[0])
     with sat_store.budget(5):
@@ -568,6 +569,205 @@ def test_a_trickling_request_is_closed_at_the_deadline_and_nothing_stays_running
         assert threading.active_count() <= alive
         (tmp_path / "x.zip").unlink(missing_ok=True)
     server.listener.close()
+
+
+class Paced:
+    """A local server that sends ``chunks`` of a body with ``gap`` seconds between them, and falls silent after
+    ``stop_after``.  It counts the connections it accepts."""
+
+    def __init__(self, chunks=1, gap=0.0, stop_after=None):
+        self.chunks, self.gap, self.stop_after, self.accepted = chunks, gap, stop_after, 0
+        self.done = threading.Event()
+        self.listener = socket.create_server(("127.0.0.1", 0))
+        self.url = f"http://127.0.0.1:{self.listener.getsockname()[1]}/"
+        threading.Thread(target=self.serve, daemon=True).start()
+
+    def serve(self):
+        while True:
+            try:
+                client, _ = self.listener.accept()
+            except OSError:
+                return
+            self.accepted += 1
+            threading.Thread(target=self.answer, args=(client,), daemon=True).start()
+
+    def answer(self, client):
+        with client, suppress(OSError):
+            client.recv(65536)
+            client.sendall(b"HTTP/1.1 200 OK\r\nContent-Disposition: attachment; filename=\"x.zip\"\r\n"
+                           b"Content-Length: %d\r\nConnection: close\r\n\r\n" % (1000 * self.chunks))
+            for k in range(self.chunks):
+                if k == self.stop_after:
+                    self.done.wait(10)
+                    return
+                time.sleep(self.gap)
+                client.sendall(b"a" * 1000)
+
+    def close(self):
+        self.done.set()
+        self.listener.close()
+
+
+def untimed_store(url):
+    """As eumdac: the download request names no timeout, so the guard decides it."""
+    class Product:
+        @contextmanager
+        def open(self):
+            with requests.get(url, stream=True) as response:
+                response.raise_for_status()
+                yield response.raw
+
+    store = object.__new__(sat_store.Store)
+    store.datastore = type("D", (), {"get_product": lambda *a: Product()})()
+    return store
+
+
+def test_only_a_download_has_the_short_silence_limit(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(requests.Session, "request",
+                        lambda self, m, u, **kw: calls.append(kw["timeout"]) or Reply(200))
+    sat_store._guard_transport(60)
+
+    class Product:
+        @contextmanager
+        def open(self):
+            requests.Session().request("GET", "https://example.invalid")
+            requests.Session().request("POST", "https://example.invalid", timeout=30)  # a token renewal keeps its own
+            yield io.BytesIO(b"zip")
+
+    store = object.__new__(sat_store.Store)
+    store.datastore = type("D", (), {"get_product": lambda *a: Product()})()
+    monkeypatch.setattr(store, "_list_products",
+                        lambda *a: requests.Session().request("GET", "https://example.invalid"))
+    assert store.download("CLM", "id", tmp_path / "x.zip") == 3
+    store.list_products("CLM", START, END)
+    requests.Session().request("GET", "https://example.invalid")
+    assert calls == [20, 30, 60, 60]  # the listing, and what comes after a download, are as before
+    assert (sat_store.DOWNLOAD_WALL_S, sat_store.LISTING_WALL_S, sx.SLOT_BUDGET_S) == (90, 300, 180)
+
+
+def test_a_silent_download_is_cut_and_one_that_keeps_sending_is_not(tmp_path, monkeypatch):
+    monkeypatch.setattr(sat_store, "DOWNLOAD_SILENCE_S", 0.5)
+    sat_store._guard_transport(20)
+    slow = Paced(chunks=12, gap=0.15)  # 1.8 s in all, far more than the limit on silence
+    started = time.monotonic()
+    assert untimed_store(slow.url).download("CLM", "id", tmp_path / "slow.zip") == 12000
+    assert time.monotonic() - started > 1.5
+    slow.close()
+    stuck = Paced(chunks=4, stop_after=2)
+    started = time.monotonic()
+    with pytest.raises(Exception, match="timed out"):
+        untimed_store(stuck.url).download("CLM", "id", tmp_path / "stuck.zip")
+    assert time.monotonic() - started < 3
+    stuck.close()
+
+
+def test_eumdac_opens_one_connection_for_a_file(tmp_path, monkeypatch):
+    """The ceiling of 15 parallel connections is counted as one per flow: so it has to be."""
+    eumdac = pytest.importorskip("eumdac")
+    server = Paced(chunks=3)
+    sat_store._guard_transport(20)
+    datastore = object.__new__(eumdac.DataStore)
+    datastore.urls = type("U", (), {"get": lambda *a, **k: server.url})()
+    datastore.token = type("T", (), {"auth": None})()
+    store = object.__new__(sat_store.Store)
+    store.datastore = datastore
+    assert store.download("CLM", "id", tmp_path / "x.zip") == 3000
+    assert server.accepted == 1
+    server.close()
+
+
+def test_the_extraction_runs_the_flows_asked_for_and_one_after_a_429(tmp_path):
+    lock, running, peak = threading.Lock(), [0], []
+
+    def work(slot, ids):
+        with lock:
+            running[0] += 1
+            peak.append(running[0])
+        time.sleep(0.1)
+        with lock:
+            running[0] -= 1
+        return ok_work(slot, ids)
+
+    assert extract(tmp_path / "three", work=work, flows=3) == 0 and max(peak) == 3
+    peak.clear()
+    assert extract(tmp_path / "default", work=work) == 0 and max(peak) == 2
+    peak.clear()
+    state = sx.state_root(tmp_path / "throttled")
+    state.mkdir(parents=True)
+    (state / "flows").write_text("1")
+    assert extract(tmp_path / "throttled", work=work, flows=3) == 0 and max(peak) == 1
+
+
+def throttle(retry_after):
+    """What the transport guard does on a 429."""
+    for callback in list(sat_store._ON_THROTTLE):
+        callback(retry_after)
+
+
+def test_a_429_takes_one_flow_away_once_however_many_flows_receive_it(tmp_path, monkeypatch):
+    clock, messages = [1000.0], []
+    monkeypatch.setattr(sx.time, "monotonic", lambda: clock[0])
+    sx.state_root(tmp_path).mkdir(parents=True)
+    backoff = sx.StepDown(tmp_path, 4, threading.Event(), messages.append)
+    for expected in (3, 2, 1, 1):
+        for _ in range(4):  # the other flows in flight get theirs too
+            backoff.throttled(None)
+        assert sx.flows_allowed(tmp_path, 4) == expected
+        clock[0] += 59
+        backoff.throttled(None)  # still inside the pause: the same episode, which it prolongs
+        assert sx.flows_allowed(tmp_path, 4) == expected
+        clock[0] += 61
+    assert [m.split()[-2] for m in messages] == ["3", "2", "1", "1"]
+
+
+def test_with_step_down_no_slot_starts_before_the_retry_after_and_one_flow_less_runs(tmp_path, monkeypatch):
+    monkeypatch.setattr(sx, "MIN_HOLD_S", 0)
+    end = datetime(2025, 3, 1, 11, 30, tzinfo=UTC)  # 24 slots of one month
+    start = datetime(2025, 3, 1, tzinfo=UTC)
+    lock, running, begun, hit = threading.Lock(), [0], [], []
+    together = threading.Barrier(4, timeout=5)
+
+    def work(slot, ids):
+        with lock:
+            running[0] += 1
+            begun.append((time.monotonic(), running[0]))
+            number = len(begun)
+        try:
+            if number <= 4:
+                together.wait()  # four flows in flight
+            if number == 1:
+                hit.append(time.monotonic())
+                throttle(0.6)
+                return {"slot": slot, "status": "failed", "hard": False, "throttled": True, "retry_after": 0.6,
+                        "cause": "429"}
+            time.sleep(0.1)
+            return ok_work(slot, ids)
+        finally:
+            with lock:
+                running[0] -= 1
+
+    waits = []
+    assert extract(tmp_path, work=work, start=start, end=end, flows=4, step_down=True, sleep=waits.append) == 0
+    assert not waits  # the pause is the gate's: results that arrive together do not stack one each
+    assert max(n for _, n in begun[:4]) == 4
+    later = begun[4:]
+    assert min(t for t, _ in later) - hit[0] >= 0.55 and max(n for _, n in later) == 3
+    assert sx.flows_allowed(tmp_path, 4) == 3
+
+
+def test_a_stop_during_the_pause_ends_the_run_without_starting_what_waited(tmp_path):
+    stop, begun = threading.Event(), []
+
+    def work(slot, ids):
+        begun.append(slot)
+        throttle(500)
+        threading.Timer(0.3, stop.set).start()
+        return {"slot": slot, "status": "failed", "hard": False, "throttled": True, "retry_after": 500, "cause": "429"}
+
+    started = time.monotonic()
+    assert extract(tmp_path, work=work, flows=1, step_down=True, stop=stop) == 130
+    assert time.monotonic() - started < 10 and len(begun) == 1 and not parts(tmp_path)
 
 
 def test_the_lock_protects_the_closing_of_parts(tmp_path, capsys):

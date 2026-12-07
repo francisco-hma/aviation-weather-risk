@@ -22,6 +22,7 @@ catalogue said so in two passes) and exhausted (too many failures), which is not
 """
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 import os
@@ -54,6 +55,7 @@ MIN_RAM_BYTES = 1.5e9
 MAX_HARD, MAX_FAILED = 6, 30  # a slot is given up after this many bad-file failures, or failures of any kind
 BREAKER = 6  # consecutive failures before pausing
 MAX_WAIT_S = 600
+MIN_HOLD_S = 10  # step-down: the 429s of the flows already in flight belong to the same episode
 SLOT_BUDGET_S, LIST_BUDGET_S = 180, 300  # all attempts of a slot; one week of listing
 _GEOS = {"latitudeOfSubSatellitePoint": 0, "longitudeOfSubSatellitePoint": 0, "orientationOfTheGrid": 0,
          "scanningMode": 192, "Xo": 0, "Yo": 0, "Nr": 6610700}
@@ -315,7 +317,7 @@ def _versions() -> dict[str, str]:
     from importlib.metadata import PackageNotFoundError, version
 
     out = {"python": platform.python_version()}
-    for name in ("eccodes", "eumdac", "numpy"):
+    for name in ("eccodes", "eccodeslib", "eumdac", "numpy"):
         try:
             out[name] = version(name)
         except PackageNotFoundError:
@@ -340,6 +342,30 @@ def code_sha256() -> str:
     return digest.hexdigest()
 
 
+_DECODING = ("PRODUCTS", "CLM_RADIUS", "_GEOS", "GRIDS", "read_crop")  # what turns two products into a crop
+
+
+def decoding_sha256(satellite_source: str | None = None, extract_source: str | None = None) -> str:
+    """One hash of the decoding and cropping code (amendment A3.2): ``satellite.py`` and, of this module, the grids,
+    sizes and ``read_crop``.  Transport (downloads, time-outs, retries) is not in it.  The sources are those running
+    unless given, as those of the commit of a Kaggle session."""
+    satellite_source = satellite_source or (Path(__file__).parent / "satellite.py").read_text()
+    extract_source = extract_source or Path(__file__).read_text()
+    found = []
+    for node in ast.parse(extract_source).body:
+        if isinstance(node, ast.FunctionDef):
+            names = {node.name}
+        elif isinstance(node, ast.Assign):
+            names = {n.id for target in node.targets for n in ast.walk(target) if isinstance(n, ast.Name)}
+        else:
+            continue
+        if names & set(_DECODING):
+            found.append(ast.get_source_segment(extract_source, node))
+    if len(found) != len(_DECODING):
+        raise ValueError("the decoding code is not where it is looked for")
+    return hashlib.sha256("\0".join([satellite_source, *found]).encode()).hexdigest()
+
+
 def extract_slots(out: Path, ids: dict[str, dict], coords: dict, work: Callable[[str, dict], dict], kernel: str,
                   log: Callable[[str], None] = print) -> int:
     """The crops of a few chosen slots into ``out/parity``, all of them or none (0 or 1): the same code on both sides of
@@ -355,7 +381,8 @@ def extract_slots(out: Path, ids: dict[str, dict], coords: dict, work: Callable[
     for old in folder.glob("part-*.npz"):
         old.unlink()
     write_part(folder, [r["record"] for r in results], list(coords), closed=False)
-    provenance = {"kernel": kernel, "code_sha256": code_sha256(), "product_ids": ids, "versions": _versions()}
+    provenance = {"kernel": kernel, "code_sha256": code_sha256(), "decoding_sha256": decoding_sha256(),
+                  "product_ids": ids, "versions": _versions()}
     (folder / "info.json").write_text(json.dumps({"descriptor": descriptor(coords), "provenance": provenance}) + "\n")
     log(f"parity: {len(results)} slots saved")
     return 0
@@ -377,9 +404,52 @@ def manifest_root(data_dir: Path, set_name: str) -> Path:
     return state_root(data_dir) / "manifest" / set_name
 
 
-def flows_allowed(data_dir: Path) -> int:
+def flows_allowed(data_dir: Path, wanted: int = FLOWS) -> int:
+    """``wanted``, or the lower number a 429 left: 1, or one less each time with ``StepDown``."""
     path = state_root(data_dir) / "flows"
-    return 1 if path.exists() and path.read_text().strip() == "1" else FLOWS
+    left = path.read_text().strip() if path.exists() else ""
+    return max(1, min(wanted, int(left))) if left.isdigit() else wanted
+
+
+class StepDown:
+    """The 429 rule of the Kaggle kernels (the Mac drops to one flow at once): each episode takes one flow away, and no
+    slot starts before the Retry-After of the service has passed."""
+
+    def __init__(self, data_dir: Path, flows: int, stop: threading.Event, log: Callable[[str], None]) -> None:
+        self.data_dir, self.flows, self.stop, self.log = data_dir, flows, stop, log
+        self.active, self.hold_until = 0, 0.0
+        self.changed = threading.Condition()
+
+    def throttled(self, retry_after: float | None = None) -> None:
+        with self.changed:
+            now = time.monotonic()
+            if now >= self.hold_until:  # not one of the answers of an episode already counted
+                left = max(1, flows_allowed(self.data_dir, self.flows) - 1)
+                state_root(self.data_dir).joinpath("flows").write_text(str(left))
+                self.log(f"429 from the service: {left} flujos")
+            wait = min(max(retry_after or 60, MIN_HOLD_S), MAX_WAIT_S)
+            self.hold_until = max(self.hold_until, now + wait)
+
+    def call(self, work: Callable, slot: str, ids: dict) -> dict | None:
+        """``work`` when its turn comes; None if the stop comes first."""
+        while True:
+            if self.stop.is_set():
+                return None
+            with self.changed:
+                held = self.hold_until - time.monotonic()
+                if held <= 0:
+                    if self.active < flows_allowed(self.data_dir, self.flows):
+                        self.active += 1
+                        break
+                    self.changed.wait(1)
+                    continue
+            self.stop.wait(min(held, 5))
+        try:
+            return work(slot, ids)
+        finally:
+            with self.changed:
+                self.active -= 1
+                self.changed.notify_all()
 
 
 def _fsync_dir(path: Path) -> None:
@@ -748,7 +818,7 @@ def run(set_name: str, data_dir: Path, coords: dict, work: Callable[[str, dict],
         lister: Callable, start: datetime | None = None, end: datetime | None = None, flows: int = FLOWS,
         shard: int = SHARD, stop: threading.Event | None = None, sleep: Callable[[float], None] | None = None,
         resources: Callable = _resources, log: Callable[[str], None] = print,
-        beat: Callable[[], None] = lambda: None) -> int:
+        beat: Callable[[], None] = lambda: None, step_down: bool = False) -> int:
     """Extract every pending slot, month by month, in two passes.  0: the period is reconciled (every slot complete or
     confirmed absent or partial, and every part passes its SHA-256); 1: some slots are still due; 2: another extraction holds the lock; 3: nothing due but
     some slots are exhausted; 130: stopped."""
@@ -772,15 +842,17 @@ def run(set_name: str, data_dir: Path, coords: dict, work: Callable[[str, dict],
         shutil.rmtree(workdir, ignore_errors=True)
         workdir.mkdir(mode=0o700)
 
-        def one_flow():
+        def one_flow(retry_after=None):
             state_root(data_dir).joinpath("flows").write_text("1")
+
+        backoff = StepDown(data_dir, flows, stop, log) if step_down else None
 
         try:
             if unbound := bind(data_dir, set_name, coords):
                 log(f"{unbound} parts without a descriptor set aside: their slots are due again")
-            with sat_store.on_throttle(one_flow):
+            with sat_store.on_throttle(backoff.throttled if backoff else one_flow):
                 _passes(set_name, data_dir, airports, work, slots(start, end), out, closed, lister=lister, flows=flows,
-                        shard=shard, stop=stop, sleep=sleep, resources=resources, log=log, beat=beat)
+                        shard=shard, stop=stop, sleep=sleep, resources=resources, log=log, beat=beat, backoff=backoff)
         except Exception as e:  # noqa: BLE001 - no traceback: it could quote the token
             log(f"run failed: {describe('run', e)}")
             return 1
@@ -813,8 +885,8 @@ def run(set_name: str, data_dir: Path, coords: dict, work: Callable[[str, dict],
 
 
 def _passes(set_name, data_dir, airports, work, wanted, out, closed, *, lister, flows, shard, stop, sleep, resources,
-            log, beat) -> None:
-    flows = min(flows, flows_allowed(data_dir))
+            log, beat, backoff) -> None:
+    flows = flows_allowed(data_dir, flows)
     serial = threading.Lock()
     index = index_root(data_dir, set_name)
     months: dict[str, list[datetime]] = {}
@@ -827,6 +899,8 @@ def _passes(set_name, data_dir, airports, work, wanted, out, closed, *, lister, 
 
     def one(task):
         slot, ids = task
+        if backoff:
+            return backoff.call(work, slot, ids)
         if flows_allowed(data_dir) == 1:
             with serial:
                 return work(slot, ids)
@@ -898,13 +972,17 @@ def _passes(set_name, data_dir, airports, work, wanted, out, closed, *, lister, 
             def record(result, path=path, buffer=buffer, statuses=statuses, flush=flush):
                 nonlocal failures, streak
                 beat()
+                if result is None:  # a stop came while it waited its turn
+                    return
                 slot, status = result["slot"], result["status"]
                 if status == "failed":
                     failures += 1
                     streak += 1
                     append_index(path, [(slot, "failed_hard" if result.get("hard") else "failed")])
                     log(f"failed {slot}: {result.get('cause', '')}")
-                    if result.get("throttled"):
+                    if result.get("throttled") and backoff:
+                        pass  # StepDown took a flow away and holds the next slots when the 429 arrived
+                    elif result.get("throttled"):
                         if flows_allowed(data_dir) > 1:
                             state_root(data_dir).joinpath("flows").write_text("1")
                         log("429 from the service: 1 flujo")

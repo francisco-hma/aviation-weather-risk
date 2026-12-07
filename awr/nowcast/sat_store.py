@@ -23,6 +23,7 @@ import awr  # noqa: F401  (sets SSL_CERT_FILE)
 
 COLLECTIONS = {"CLM": "EO:EUM:DAT:MSG:CLM", "CTH": "EO:EUM:DAT:MSG:CTH"}
 TIMEOUT_S = 60
+DOWNLOAD_SILENCE_S = 20  # of a product download, whatever the Store's timeout for the rest
 DOWNLOAD_WALL_S, LISTING_WALL_S = 90, 300
 HANG_GRACE_S, HUNG_EXIT = 30, 75  # beyond its limit, a call that Python cannot cancel ends the process (EX_TEMPFAIL)
 # The query keys of both collections.  eumdac only uses their names, to validate a query, but fetches them from an
@@ -50,7 +51,7 @@ class DeadlineExceeded(Exception):
 
 
 _BUDGET = threading.local()
-_ON_THROTTLE: list[Callable[[], None]] = []
+_ON_THROTTLE: list[Callable[[float | None], None]] = []
 
 
 @contextmanager
@@ -206,7 +207,20 @@ def wall_clock(seconds: float):
 
 
 @contextmanager
-def on_throttle(callback: Callable[[], None]):
+def silence(seconds: float):
+    """The requests of this thread inside the block that name no timeout are cut after this long without an answer.  It
+    measures silence between bytes, not the whole answer: one that keeps arriving is not cut."""
+    previous = getattr(_BUDGET, "silence", None)
+    _BUDGET.silence = seconds
+    try:
+        yield
+    finally:
+        _BUDGET.silence = previous
+
+
+@contextmanager
+def on_throttle(callback: Callable[[float | None], None]):
+    """``callback(retry_after)`` on every 429, in the thread that received it."""
     _ON_THROTTLE.append(callback)
     try:
         yield
@@ -228,14 +242,15 @@ def _guard_transport(seconds: float) -> None:
         return
 
     def request(self, method, url, **kwargs):
-        timeout = kwargs.get("timeout") or seconds
+        timeout = kwargs.get("timeout") or getattr(_BUDGET, "silence", None) or seconds
         left = remaining()
         kwargs["timeout"] = min(timeout, max(left, 1.0)) if isinstance(timeout, int | float) else timeout
         response = original(self, method, url, **kwargs)
         if response.status_code == 429:
+            retry_after = _retry_after(response)
             for callback in list(_ON_THROTTLE):
-                callback()
-            raise Throttled(_retry_after(response))
+                callback(retry_after)
+            raise Throttled(retry_after)
         return response
 
     request._awr_guard = True
@@ -318,7 +333,7 @@ class Store:
         return out
 
     def download(self, product: str, product_id: str, dest: Path) -> int:
-        with wall_clock(DOWNLOAD_WALL_S):
+        with wall_clock(DOWNLOAD_WALL_S), silence(DOWNLOAD_SILENCE_S):
             return self._download(product, product_id, dest)
 
     def _download(self, product: str, product_id: str, dest: Path) -> int:

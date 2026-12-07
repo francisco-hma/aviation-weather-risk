@@ -18,8 +18,9 @@ PART, START, END = __PART__, "__START__", "__END__"  # noqa: F821
 COORDS = __COORDS__  # noqa: F821
 PARITY = __PARITY__  # noqa: F821  None, or {slot: product ids}: only those slots, for the parity with the Mac
 CODE = "__CODE__"
-KERNEL, ECCODES = "__KERNEL__", "__ECCODES__"  # parity pins eccodes to the exact version of the Mac
+KERNEL, ECCODES = "__KERNEL__", __ECCODES__  # noqa: F821  parity pins the decoders of the sessions
 SESSION_S = 11 * 3600
+FLOWS = __FLOWS__  # noqa: F821 - one connection each; build.py keeps the three kernels within the limit
 MARGIN_S = 1800  # past the session limit the parent no longer trusts the worker to end by itself
 STUCK, NOT_RESTORED = 124, 125
 SHARD = 336  # a week per file: a kernel output holds a limited number of files
@@ -71,7 +72,7 @@ def session():
     work, lister = sx.store_workers(lambda: Store(20, credentials=credentials), coords, Path("/tmp/awr_pixels"),
                                     sx.output_root(working, "dev") / ".work")
     return sx.run("dev", working, coords, work, lister=lister, start=start, end=end, shard=CONFIG["shard"],
-                  stop=stop, log=lambda message: print(message, flush=True))
+                  flows=CONFIG["flows"], step_down=True, stop=stop, log=lambda message: print(message, flush=True))
 
 
 def main():
@@ -88,13 +89,15 @@ def main():
 main()
 """
 
-subprocess.run([sys.executable, "-m", "pip", "install", "-q", "eumdac==4.0.0", ECCODES], check=True)
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "eumdac==4.0.0", *ECCODES], check=True)
 zipfile.ZipFile(io.BytesIO(base64.b64decode(CODE))).extractall(CODE_DIR)
 sys.path.insert(0, CODE_DIR)
 
 from kaggle_secrets import UserSecretsClient  # noqa: E402
 
 from awr.nowcast import sat_extract as sx  # noqa: E402
+
+print("versions:", json.dumps(sx._versions()), flush=True)  # amendment A3.2: each session records its decoders
 
 
 def work() -> int:
@@ -105,7 +108,7 @@ def work() -> int:
         env = {**os.environ, "EUMDAC_KEY": secrets.get_secret("EUMDAC_KEY"),
                "EUMDAC_SECRET": secrets.get_secret("EUMDAC_SECRET")}
         config = {"code": CODE_DIR, "working": str(WORKING), "input": str(INPUT), "start": START, "end": END,
-                  "coords": COORDS, "shard": SHARD, "session_s": SESSION_S,
+                  "coords": COORDS, "shard": SHARD, "flows": FLOWS, "session_s": SESSION_S,
                   "restored": str(RESTORED), "parity": PARITY, "kernel": KERNEL}
         sys.stdout.flush()
         worker = subprocess.Popen([sys.executable, "-u", "-c", WORKER, json.dumps(config)], env=env)
