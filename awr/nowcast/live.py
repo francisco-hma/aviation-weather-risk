@@ -52,6 +52,7 @@ from awr import crosswind_spain
 from awr.config import DATA_DIR
 from awr.custody import PHASE7_AIRPORTS
 from awr.nowcast import features as ft
+from awr.nowcast import taf as official_taf
 from awr.nowcast.asof import AsofReader
 from awr.nowcast.daily import interpolate_logit
 from awr.nowcast.labels import wind_event
@@ -71,7 +72,7 @@ SECONDARY = {"wind": ("wind3h",), "fog": ("v1500",)}
 REQUIRED_SERIES = ("N", "N_noL2", "C", "P")  # one row each per candidate key; P is NaN without a state
 NEVER_ABSENT = ("N", "N_noL2", "C")
 SERIES = (*REQUIRED_SERIES, "D_B", "D_A0")  # always in the manifest, null when absent
-OPTIONAL_SERIES = ("TAF",)
+OPTIONAL_SERIES = ("TAF",)  # the official TAF, added by the emission to the headline events, never by the artefact
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -115,7 +116,7 @@ class Artifact(Protocol):
 
     def predict(self, batch: Batch) -> pd.DataFrame:
         """Rows ``icao, lead, risk, event, series, p``: events :data:`HEADLINE` and :data:`SECONDARY`, series
-        :data:`SERIES` and :data:`OPTIONAL_SERIES`."""
+        :data:`SERIES`."""
 
 
 @dataclass(frozen=True)
@@ -558,7 +559,7 @@ def _predictions(output: pd.DataFrame, keys: Mapping[str, list], daily: list[lis
     for icao, lead, risk, event, series, p in output[["icao", "lead", "risk", "event", "series", "p"]].itertuples(
             index=False, name=None):
         known = risk in HEADLINE and event in (HEADLINE[risk], *SECONDARY[risk])
-        if not known or series not in (*SERIES, *OPTIONAL_SERIES):
+        if not known or series not in SERIES:
             raise LiveError(f"unknown output of the artefact: {risk} {event} {series}")
         if not (pd.isna(p) or 0 <= p <= 1):
             raise LiveError(f"{icao} +{lead} {event} {series}: {p} is not a probability")
@@ -586,6 +587,17 @@ def _predictions(output: pd.DataFrame, keys: Mapping[str, list], daily: list[lis
     return out
 
 
+def predictions(artifact: Artifact, batch: Batch, keys: Mapping[str, list], daily: list[list]) -> tuple[list, dict]:
+    """The sealed rows of an emission (the artefact's, plus the TAF of the headline events) and, per airport, what was
+    read of the TAF.  The reproduction audit calls exactly this."""
+    rows = _predictions(artifact.predict(batch), keys, daily) if len(batch.features) else []
+    values, reports = official_taf.probabilities(batch.taf, keys, batch.t0)
+    for row in rows:
+        if row["event"] == HEADLINE[row["risk"]]:
+            row["p"]["TAF"] = values[row["risk"], row["icao"], row["lead"]]
+    return rows, reports
+
+
 def _emit(emitter: Emitter, t0: pd.Timestamp, head: dict | None) -> Path:
     key, repo = slot_key(t0), emitter.paths.repo
     artifact = emitter.artifact()
@@ -594,9 +606,7 @@ def _emit(emitter: Emitter, t0: pd.Timestamp, head: dict | None) -> Path:
     # The artefact sees what was serialised and nothing else: the reproduction audit reruns exactly this.
     batch = load_batch(json.loads(data), taf_body)
     keys = candidate_keys(t0, document["airports"])
-    predictions = []
-    if len(batch.features):
-        predictions = _predictions(artifact.predict(batch), keys, document["daily"])
+    sealed, taf_reports = predictions(artifact, batch, keys, document["daily"])
     # No manifest names this slot yet (the run would have found it closed), so nothing refers to these bytes.
     _write(repo / ".pending" / f"{key}.json", data)
     generated = utc(emitter.now())
@@ -607,8 +617,9 @@ def _emit(emitter: Emitter, t0: pd.Timestamp, head: dict | None) -> Path:
         "hashes": {"artefact": artifact.sha256, "code": code_sha256(), "inputs": _sha(data), "daily": daily_hashes,
                    "taf": taf_used["sha256"] if taf_used else None},
         "taf_used": taf_used,
+        "taf_reports": taf_reports,
         "keys": keys,
-        "predictions": predictions,
+        "predictions": sealed,
         "certificate": {icao: a["certificate"] for icao, a in document["airports"].items()},
         "sat_missing": [icao for icao, a in document["airports"].items() if a["features"]["sat_missing"]],
     }

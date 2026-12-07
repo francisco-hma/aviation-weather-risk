@@ -15,6 +15,7 @@ import pandas as pd
 import pytest
 from test_nowcast_live import T0, Artifact, Clock, Satellite, Sources, at, emitter
 from test_nowcast_receipts import Env, Tsas, _authority, config, git
+from test_nowcast_taf import capture
 
 from awr.custody import PHASE7_AIRPORTS
 from awr.nowcast import live, opening, window
@@ -36,7 +37,7 @@ OPENS = utc("2027-01-12") + pd.Timedelta(days=325, hours=6)
 
 
 class Taf(Artifact):
-    """The fake artefact plus a TAF series, and an optional shift of N for the audit."""
+    """The fake artefact plus the 3 h wind, and an optional shift of N for the audit."""
 
     shift = 0.0
 
@@ -44,10 +45,8 @@ class Taf(Artifact):
         out = super().predict(batch)
         three = out[(out["event"] == "wind") & out["series"].isin(["N", "N_noL2", "C", "P"])].assign(event="wind3h")
         out = pd.concat([out, three], ignore_index=True)
-        taf = out[(out["series"] == "P") & out["event"].isin(["wind", "v800"])].assign(series="TAF")
-        taf["p"] = 0.2 if batch.taf else 0.1
         out.loc[out["series"] == "N", "p"] = (out.loc[out["series"] == "N", "p"] * 0.9 + self.shift)
-        return pd.concat([out, taf], ignore_index=True)
+        return out
 
 
 def shifted(by):
@@ -64,7 +63,7 @@ def build_world(root: Path, authorities: Path, branch: str, second_index: bool =
     with pytest.MonkeyPatch.context() as patch:
         env = Env(root, authorities, patch, branch=branch)
         env.emitter, _ = emitter(root, env.clock, artifact=Taf(), sources=Sources(
-            env.clock, satellite=Satellite(), taf=lambda now: f"TAF {now:%H%M}".encode()))
+            env.clock, satellite=Satellite(), taf=capture))
 
         def stamp(t0, when):
             env.clock.now = utc(when)

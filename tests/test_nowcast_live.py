@@ -195,7 +195,7 @@ def test_a_synthetic_day_emits_48_chained_manifests_with_the_candidate_keys(tmp_
     assert doc["hashes"]["artefact"] == "a" * 64 and len(doc["hashes"]["code"]) == 64
     assert doc["sat_missing"] == []
     row = next(r for r in doc["predictions"] if (r["icao"], r["lead"], r["event"]) == ("LEMD", 1, "v800"))
-    assert set(row["p"]) == {"N", "N_noL2", "C", "P", "D_B", "D_A0"} and row["p"]["D_B"] is None
+    assert set(row["p"]) == {"N", "N_noL2", "C", "P", "D_B", "D_A0", "TAF"} and row["p"]["D_B"] is None
     state = read(tmp_path / "live/state.json")
     assert state["last_closed"] == "20270112T2350"
 

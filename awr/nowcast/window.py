@@ -77,6 +77,7 @@ REQUIRED_CODE = (
     "awr/contrasts.py", "awr/nowcast/labels.py", "awr/nowcast/metar_text.py", "awr/nowcast/refs.py",
     "awr/nowcast/solar.py", "awr/nowcast/tramo.py", "awr/nowcast/asof.py", "awr/nowcast/live.py",
     "awr/nowcast/receipts_nc.py", "awr/nowcast/rehearsal.py", "awr/nowcast/gentime.py", "awr/sources/metar.py",
+    "awr/nowcast/taf.py",
     "awr/crosswind.py", "awr/crosswind_spain.py", "awr/fog.py", "awr/runways.py", "awr/custody.py",
 )
 
@@ -652,7 +653,7 @@ def rerun(snapshot: Snapshot, slot: str, artifact) -> str | None:
     keys = live.candidate_keys(utc(inputs["t0"]), inputs["airports"])
     if keys != manifest["keys"]:
         return "candidate keys"
-    again = live._predictions(artifact.predict(batch), keys, inputs["daily"]) if len(batch.features) else []
+    again, _ = live.predictions(artifact, batch, keys, inputs["daily"])
 
     def values(rows):
         return {(r["risk"], r["event"], r["icao"], r["lead"], series): p
