@@ -84,3 +84,27 @@ def test_parity_compares_the_text_reader_with_the_iem_columns():
     assert row["compared"] == 3 and row["iem_without_speed"] == 1
     assert row["wind_differs"] == 1 and row["indicator_differs"] == 1
     assert row["indicator_differs_same_wind"] == 0
+
+
+def test_parity_matches_each_text_with_its_own_row_and_measures_versions_apart():
+    # One instant with a gale COR first and the calm original last. Both rows are decoded alike by
+    # both readers; only the version each rule picks differs.
+    time = pd.Timestamp("2024-06-01 10:00Z")
+    frame = pd.DataFrame({
+        "valid": [time, time], "metar": ["COR LEBL 011000Z VRB45KT 9999", "LEBL 011000Z 27003KT 9999"],
+        "drct": [np.nan, 270.0], "sknt": [45.0, 3.0], "gust": [np.nan, np.nan], "is_vrb": [True, False],
+    })
+    row = _script("phase8_metar_parity").parity("LEBL", frame)
+    assert row["compared"] == 2
+    assert row["wind_differs"] == row["indicator_differs"] == 0
+    assert row["instants_with_versions"] == 1
+    assert row["version_choice_differs"] == row["version_indicator_differs"] == 1
+
+
+def test_parity_without_text_wind_is_not_a_version_difference():
+    frame = pd.DataFrame({
+        "valid": [pd.Timestamp("2024-06-01 10:00Z")], "metar": ["LEBL 011000Z /////KT 9999"],
+        "drct": [270.0], "sknt": [3.0], "gust": [np.nan], "is_vrb": [False],
+    })
+    row = _script("phase8_metar_parity").parity("LEBL", frame)
+    assert row["wind_differs"] == 1 and row["version_indicator_differs"] == 0

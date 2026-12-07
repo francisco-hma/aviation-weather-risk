@@ -5,10 +5,10 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from awr.crosswind_spain import clean_reports, report_indicator
+from awr.crosswind_spain import report_indicator
 from awr.custody import PHASE7_AIRPORTS, TEST_START
 from awr.nowcast.custody import RESULTS, DevelopmentMetar
-from awr.nowcast.labels import report_events, wind_event, wind_quantities
+from awr.nowcast.labels import wind_event, wind_quantities
 from awr.nowcast.metar_text import decode, from_iem, label_versions
 from awr.nowcast.tramo import TRAIN_START
 
@@ -16,24 +16,39 @@ _COLUMNS = ["valid", "drct", "sknt", "gust", "is_vrb", "metar"]
 
 
 def parity(site: str, frame: pd.DataFrame) -> dict:
-    """Compare instants where IEM has a speed. Equal wind quantities must give an equal indicator."""
+    """Decoder parity row by row, so both sides see the same report; version choice is measured apart.
+
+    Equal wind quantities must give an equal indicator. The version columns compare, with one decoder,
+    the row the labels keep (COR first) with the last row with an IEM speed (``clean_reports``).
+    """
     frame = frame.loc[frame["valid"].ge(TRAIN_START) & frame["valid"].lt(TEST_START)]
-    reports = list(from_iem(site, frame))
-    text = wind_quantities(decode(label_versions(reports))).set_index("valid")
-    text["event"] = report_events(site, reports)["wind"].to_numpy()
-    iem = clean_reports(frame).set_index("valid")
-    iem["event"] = report_indicator(wind_event(site), iem)
-    both = text.index.intersection(iem.index)
-    a, b = text.loc[both], iem.loc[both]
+    has_text = frame["metar"].map(lambda raw: isinstance(raw, str) and bool(raw.strip()))
+    rows = frame.loc[has_text].reset_index(drop=True)
+    reports = list(from_iem(site, rows))  # one report per row, in row order
+    spec = wind_event(site)
+    text, iem = wind_quantities(decode(reports)), wind_quantities(rows)
+    text_event, iem_event = report_indicator(spec, text), report_indicator(spec, iem)
+    comparable = rows["sknt"].notna().to_numpy()
     same_wind = np.logical_and.reduce(
-        [np.isclose(a[col], b[col], atol=0.01, equal_nan=True) for col in ("s", "g", "drct")]
-    ) & (a["vrb"].to_numpy(bool) == b["vrb"].to_numpy(bool))
-    differs = a["event"].to_numpy(float) != b["event"].to_numpy(float)
+        [np.isclose(text[col], iem[col], atol=0.01, equal_nan=True) for col in ("s", "g", "drct")]
+    ) & (text["vrb"].to_numpy(bool) == iem["vrb"].to_numpy(bool))
+    differs = comparable & ~np.isclose(text_event, iem_event, equal_nan=True)
+
+    position = {id(report): i for i, report in enumerate(reports)}
+    kept = {report.observed_at: position[id(report)] for report in label_versions(reports)}
+    last = rows.loc[comparable].drop_duplicates("valid", keep="last")
+    pairs = [(kept[time], i) for i, time in last["valid"].items()]
+    raw = rows["metar"].to_numpy()
+    compared = int(comparable.sum())
     return {
-        "airport": site, "compared": len(both), "iem_without_speed": len(text.index.difference(iem.index)),
-        "iem_without_text": len(iem.index.difference(text.index)), "wind_differs": int((~same_wind).sum()),
-        "indicator_differs": int(differs.sum()), "indicator_differs_same_wind": int((differs & same_wind).sum()),
-        "indicator_differs_pct": round(100 * differs.sum() / max(len(both), 1), 4),
+        "airport": site, "compared": compared, "iem_without_speed": int((~comparable).sum()),
+        "iem_without_text": int((~has_text & frame["sknt"].notna()).sum()),
+        "wind_differs": int((comparable & ~same_wind).sum()), "indicator_differs": int(differs.sum()),
+        "indicator_differs_same_wind": int((differs & same_wind).sum()),
+        "indicator_differs_pct": round(100 * differs.sum() / max(compared, 1), 4),
+        "instants_with_versions": int(rows.groupby("valid")["metar"].nunique().gt(1).sum()),
+        "version_choice_differs": sum(raw[i] != raw[j] for i, j in pairs),
+        "version_indicator_differs": sum(not np.isclose(text_event[i], text_event[j], equal_nan=True) for i, j in pairs),
     }
 
 
