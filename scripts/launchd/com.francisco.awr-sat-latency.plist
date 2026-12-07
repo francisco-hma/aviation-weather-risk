@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TEMPLATE of the phase-8 satellite latency logger (plan T3, awr/nowcast/sat_latency.py).
+     The paths are markers: substitute them when installing, e.g.
+       sed -e "s|__PYTHON__|$HOME/.venvs/awr/bin/python|g" -e "s|__REPO__|$HOME/portfolio/aviation-weather-risk|g" \
+           -e "s|__DATA_DIR__|$HOME/data/aviation-weather-risk|g" \
+           scripts/launchd/com.francisco.awr-sat-latency.plist > ~/Library/LaunchAgents/com.francisco.awr-sat-latency.plist
+       python scripts/phase8_sat_latency.py (with the flag "warm", once, to locate the airports)
+       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.francisco.awr-sat-latency.plist
+     StartInterval 60: one run a minute; it only asks the catalogue while a slot is due.
+     Stop it after G0 of phase 8: launchctl bootout gui/$(id -u)/com.francisco.awr-sat-latency -->
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.francisco.awr-sat-latency</string>
+  <key>ProgramArguments</key><array>
+    <string>__PYTHON__</string>
+    <string>__REPO__/scripts/phase8_sat_latency.py</string>
+    <string>--once</string>
+  </array>
+  <key>WorkingDirectory</key><string>__REPO__</string>
+  <key>EnvironmentVariables</key><dict>
+    <key>PATH</key><string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>AWR_DATA_DIR</key><string>__DATA_DIR__</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>StartInterval</key><integer>60</integer>
+  <key>StandardOutPath</key><string>__DATA_DIR__/logs/sat_latency.out</string>
+  <key>StandardErrorPath</key><string>__DATA_DIR__/logs/sat_latency.err</string>
+  <key>LowPriorityIO</key><true/><key>Nice</key><integer>10</integer>
+</dict></plist>
