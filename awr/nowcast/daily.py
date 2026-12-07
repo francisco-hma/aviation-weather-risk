@@ -136,7 +136,7 @@ def fog_a0_dev(data_dir: Path = DATA_DIR, record: Path = RESULTS / "g0/fog_a0.js
     path = data_dir / FOG_A0_OUTPUT
     if sha256_file(path) != json.loads(record.read_text())["output_sha256"]:
         raise CustodyError(f"{FOG_A0_OUTPUT}: does not match the SHA-256 recorded when it was built")
-    data = pd.read_parquet(path, columns=["icao", "init_time", "valid_time", "p", "fit_cut"])
+    data = pd.read_parquet(path, columns=["icao", "init_time", "valid_time", "p", "fit_cut", "descriptive"])
     if (data["fit_cut"] > data["init_time"] + DAILY_DELAY).any():
         raise ValueError("a fog A0 fit uses labels after its emission")
     return _with_provenance(data, path, data_dir, "fog", "A0", data["fit_cut"])
@@ -145,7 +145,15 @@ def fog_a0_dev(data_dir: Path = DATA_DIR, record: Path = RESULTS / "g0/fog_a0.js
 def _absence_reason(site: str, risk: str, series: str, year: int) -> str:
     """Why a cell of the table is empty or incomplete by construction ('' when nothing is expected to lack)."""
     if risk == "fog" and site == "LEZL":
-        return "LEZL niebla: descriptivo y no se sella en vivo; no se construye serie"
+        if series == "B":
+            return "LEZL niebla: B descriptivo, no se lee en T4"
+        if year < 2022:
+            return "descriptivo (LEZL); no hay pliegue causal antes de 2022-07"
+        if year >= 2025:
+            return "descriptivo (LEZL); no esta en test_predictions"
+        return "descriptivo (LEZL): aeropuerto fuente, no se sella en vivo" + (
+            "; ausente hasta 2022-06" if year == 2022 else ""
+        )
     if series == "B" and year < 2022:
         return "sin predicciones de origen rodante antes de 2022"
     if series == "B" and site in PROSPECTIVE_ONLY:
@@ -166,7 +174,8 @@ def _absence_reason(site: str, risk: str, series: str, year: int) -> str:
     return ""
 
 
-def _scheduled_cases(site: str, risk: str, year: int) -> pd.DataFrame:
+def scheduled_cases(site: str, risk: str, year: int) -> pd.DataFrame:
+    """The denominator of the table: every run of the year (and, in wind, lead 9-72 h inside the local window)."""
     first = max(pd.Timestamp(f"{year}-01-01", tz="UTC"), DAILY_START)
     last = min(pd.Timestamp(f"{year}-12-31", tz="UTC"), TEST_END - pd.Timedelta(days=1))
     runs = pd.date_range(first, last, freq="D")
@@ -190,7 +199,7 @@ def coverage_table(data: pd.DataFrame) -> pd.DataFrame:
         for risk in ("wind", "fog"):
             for series in ("A0", "B"):
                 for year in range(DAILY_START.year, TEST_END.year + 1):
-                    cases = _scheduled_cases(site, risk, year)
+                    cases = scheduled_cases(site, risk, year)
                     group = cells.get((site, risk, series, year))
                     present, source, digest, cut = 0, "ausente", "", ""
                     if group is not None:

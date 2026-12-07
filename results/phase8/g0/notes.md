@@ -8,8 +8,27 @@
 
 ## Series del modelo diario (T4, `daily_series.csv`)
 
-- A0 niebla causal 2022-07 a 2024-12 (`scripts/phase8_fog_a0.py`, `fog_a0.json`): un ajuste S2022, S2023 y S2024 con informes anteriores a su temporada; reproduce lo publicado en las fases 3 y 7 con diferencia < 1e-15. La elección de L1 como modelo es posterior a esos años.
-- B en LEMD y LEMG: ausente. N7 (niebla) vio sus etiquetas; V5 (viento) no, pero no hay predicciones de origen rodante suyas; E-6 dejó solo agregados para 2025+.
-- Viento 2024 (A0 y B): cobertura 0,38 (0,42 en LEBL y LEMD) por la falta de la racha de IFS en las 226 pasadas del 2024-04-01 al 11-12. Cobertura = presentes / casos programados (plazos 9-72 h dentro de la franja local del evento).
-- 2025+: solo probabilidades publicadas. LEZL niebla no se construye; LEMD y LEMG no tienen A0 de niebla 2025+ publicado en las fuentes autorizadas.
-- En vivo (`awr/nowcast/live_daily.py`): sin sello verificado la pasada es ausente. La cobertura «vivo» no aplica todavía «sello <= t_cut»; eso lo hace el lector causal caso a caso.
+- **A0 de niebla causal**, 2022-07 a 2024-12 (`scripts/phase8_fog_a0.py`, `fog_a0.json`): ajustes S2022, S2023 y S2024 con informes anteriores a su temporada, leídos solo de copias de desarrollo con hash fijado; reproduce lo publicado en las fases 3 y 7 con diferencia < 1e-15. La elección de L1 como modelo es posterior a esos años. LEZL se reconstruye como **descriptivo** (aeropuerto fuente; nunca en vivo).
+- **B en LEMD y LEMG**: ausente en el histórico. N7 (niebla) vio sus etiquetas; V5 (viento) no, pero no hay predicciones de origen rodante suyas; E-6 dejó solo agregados para 2025+. En vivo, el B de viento sellado allí son los modelos de la fase 2, no el candidato: ausente. El de niebla sí es N7.
+- **Optimismo de selección de B** (plan 2.4): G = V5/N7 se eligió mirando 2023-2024 (`selection_*.json`, nota de M3). D_B en esos años está fuera de muestra respecto al ajuste, pero **no** respecto a la elección. Afecta al mapa D_B, no al test.
+- **2025+**: solo probabilidades publicadas. LEZL no tiene niebla; LEMD y LEMG no tienen A0 de niebla en las fuentes autorizadas.
+- **Regla de 8 h y niebla**: desde `t_cut` 08:00 UTC la pasada vigente es la del día, cuya noche es la siguiente. Las emisiones desde esa hora no tienen diario para lo que queda de la noche, de 08 a 12 UTC: 12 de los 144 casos de cada noche (emisión y plazo con t_k entre 00 y 12 UTC).
+- **Cobertura en vivo** (filas `vivo`): el denominador es el calendario de emisiones desde el día 0 + 8 h, no los manifiestos encontrados; un caso cuenta solo si el lector causal le da diario en su `t_cut`.
+
+### Viento A0 de 2024: dos denominadores (`wind_a0_2024_denominators.csv`)
+
+La tabla preliminar dividía por todas las filas del fichero fuente (24 plazos por pasada, 3-72 h, también fuera de la franja local). La nueva divide por los casos programados (plazos 9-72 h dentro de la franja).
+
+| Aeropuertos | Preliminar: presentes / filas | Nueva: presentes / casos | Faltan en preliminar: solo hueco IFS / solo franja / ambos |
+|---|---|---|---|
+| LEMD | 2514 / 8784 = 0,286 | 2374 / 5592 = 0,425 | 3444 / 846 / 1980 |
+| LEBL | 2496 / 8757 = 0,285 | 2356 / 5592 = 0,421 | 3444 / 837 / 1980 |
+| LEMG | 3360 / 8784 = 0,383 | 3080 / 8052 = 0,383 | 5424 / 0 / 0 |
+| Los otros nueve | 3333 / 8757 = 0,381 | 3053 / 8052 = 0,379 | 5424 / 0 / 0 |
+
+- El **~0,29** de LEBL y LEMD lo reproduce el denominador **preliminar**: hueco de IFS y franja local a la vez.
+- El **~0,38** del resto lo reproducen los dos: solo el hueco de IFS (226 de 366 pasadas, del 2024-04-01 al 11-12).
+- La tabla nueva cuenta además como ausentes los casos que el fichero de desarrollo no tiene (pasadas de finales de diciembre de 2024 con hora válida en 2025: 27 en los aeropuertos nuevos sin franja, 18 en LEBL).
+- El **0,42** de LEBL y LEMD es del denominador **nuevo**: sin la franja, queda el hueco; sale algo más alto que 0,38 porque los días presentes son de invierno y caben más plazos en la franja.
+- El **~0,68** no es de 2024: es LEBL y LEMD en 2023 con el denominador preliminar (solo franja).
+- En las filas del fichero no hay ausencias por otra causa. El B de viento tiene el mismo hueco.

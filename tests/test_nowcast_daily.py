@@ -187,7 +187,7 @@ def test_fog_a0_reader_checks_the_recorded_digest_and_the_causal_cut(tmp_path):
     path = tmp_path / "phase8/daily/a0_fog.parquet"
     path.parent.mkdir(parents=True)
     frame = pd.DataFrame({"icao": ["LEBL"], "init_time": [utc("2022-07-01")], "valid_time": [utc("2022-07-02")],
-                          "p": [0.1], "fit_cut": [utc("2022-07-01")]})
+                          "p": [0.1], "fit_cut": [utc("2022-07-01")], "descriptive": [False]})
     frame.to_parquet(path)
     record = tmp_path / "fog_a0.json"
     record.write_text(json.dumps({"output_sha256": sha256_file(path)}))
@@ -216,4 +216,5 @@ def test_coverage_counts_scheduled_cases_and_explains_structural_absences():
     assert absent["fuente"].eq("ausente").all() and absent["hash"].eq("").all()
     assert "vio sus etiquetas" in table.loc[("LEMD", "fog", "B", "2023"), "motivo"]
     assert "E-6" in table.loc[("LEMG", "wind", "B", "2025"), "motivo"]
+    assert "descriptivo" in table.loc[("LEZL", "fog", "A0", "2023"), "motivo"]
     assert len(table) == 12 * 2 * 2 * 7
