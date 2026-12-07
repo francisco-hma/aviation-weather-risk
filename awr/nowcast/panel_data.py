@@ -10,16 +10,21 @@ writes under the panel root:
 Everything is written first to ``<root>/nowcast_pending/`` and renamed into the site while the panel lock is free.  If
 the panel job holds it, the files wait there for the next run: the emission and its stamps never wait.  The lock of
 this step is ``<root>/nowcast.lock``.
+
+The disk of the emission comes first: a batch that would leave less than :data:`DISK_RESERVE_BYTES` free, or that does
+not fit in the :data:`MAX_PENDING_BYTES` of the pending area, is skipped.  The files of the turns are written once,
+and all again when the seals or the code that writes them change (``<root>/nowcast_version``).
 """
 from __future__ import annotations
 
 import fcntl
 import hashlib
+import io
 import json
 import os
 import re
 import shutil
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -28,11 +33,15 @@ import numpy as np
 import pandas as pd
 
 from awr import crosswind_spain
+from awr.custody import PHASE7_AIRPORTS
 from awr.nowcast import features as ft
+from awr.nowcast import live_daily
 from awr.nowcast.asof import DailyBracket, DailyRun
+from awr.nowcast.custody import RESULTS
 from awr.nowcast.daily import interpolate_logit
+from awr.nowcast.evaluate import ABSENT, NA, NR
 from awr.nowcast.labels import wind_event
-from awr.nowcast.live import HEADLINE
+from awr.nowcast.live import HEADLINE, MIN_DISK_GB
 from awr.nowcast.metar_text import Report
 from awr.nowcast.refs import apply_map
 from awr.nowcast.tramo import utc
@@ -44,6 +53,13 @@ SHOWN_IMAGES = pd.Timedelta(hours=6)  # latest.js names none older than this bef
 STRIP = pd.Timedelta(hours=6)  # METAR strip, back from t_cut
 ATTRIBUTION = "EUMETSAT, CC BY 4.0"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+DISK_RESERVE_BYTES = int(MIN_DISK_GB * 1e9) + 100_000_000  # what the next emission needs free, and a margin
+MAX_PENDING_BYTES = 100_000_000  # 30 days of archive are about 40 MB (plan 8.3) and 12 h of images about 30 MB
+SERVED_FILE = "test/served.csv"  # under results/phase8, written by the opening (T11)
+OPENED_FILE = "test_opened.json"  # the record of the opening: only a completed one confirms served.csv
+MAPS_FILE = "refs/cut_2025-01-01/maps.json"  # the artefact cut, for the test and for the window (protocol 3.1)
+_VERDICTS = {"demostrado": "demonstrated", "no demostrado": "not_demonstrated", NR: "nr", "peor": "worse",
+             NA: "not_applicable"}
 IMAGE_NAME = re.compile(
     rf"({'|'.join(schema.ZONES)})-({'|'.join(schema.IMAGE_SOURCES)})-(\d{{8}}T\d{{4}})\.png")
 
@@ -115,10 +131,12 @@ def _emission(repo: Path, path: Path, seals: Mapping | None) -> dict:
     airports = {}
     for icao in schema.AIRPORTS:
         mine = inputs["airports"][icao]
-        seal = {risk: None if seals is None else dict(seals[risk][icao]) for risk in ft.RISKS}
+        seal = {risk: None if seals is None or (risk, icao) == schema.NOWCAST_ABSENT else dict(seals[risk][icao])
+                for risk in ft.RISKS}
         cells = {
             risk: [_cell(_z(t0 + pd.Timedelta(hours=lead)), headline[risk, icao, lead], seal[risk])
-                   if (risk, icao, lead) in headline else None for lead in ft.LEADS]
+                   if (risk, icao, lead) in headline and (risk, icao) != schema.NOWCAST_ABSENT else None
+                   for lead in ft.LEADS]
             for risk in ft.RISKS
         }
         airports[icao] = cells | {
@@ -174,7 +192,7 @@ def daily_line(t0: pd.Timestamp, daily: Mapping[str, DailyRun | None], maps: Map
     for icao in schema.AIRPORTS:
         for risk in ft.RISKS:
             mine = points.get((risk, icao))
-            if mine is None:
+            if mine is None or (risk, icao) == schema.NOWCAST_ABSENT:
                 series[icao][risk] = [None] * len(hours)
                 continue
             cases = pd.DataFrame({"icao": icao, "event": HEADLINE[risk], "valid": hours})
@@ -191,8 +209,11 @@ def daily_line(t0: pd.Timestamp, daily: Mapping[str, DailyRun | None], maps: Map
 def _write(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.tmp")
-    temporary.write_bytes(data)
-    os.replace(temporary, path)
+    try:
+        temporary.write_bytes(data)
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def _js(key: str, payload: dict) -> bytes:
@@ -216,10 +237,10 @@ def _image_time(name: str) -> pd.Timestamp:
     return utc(pd.to_datetime(IMAGE_NAME.fullmatch(name)[3], format="%Y%m%dT%H%M"))
 
 
-def _shown_images(folders: Iterable[Path], t0: pd.Timestamp, now: pd.Timestamp) -> list[dict]:
-    """The newest image of each zone among those on disk, recent enough for ``t0``."""
+def _shown_images(available: Iterable[str], t0: pd.Timestamp, now: pd.Timestamp) -> list[dict]:
+    """The newest image of each zone among those ``available``, recent enough for ``t0``."""
     oldest = max(t0 - SHOWN_IMAGES, now - KEEP_IMAGES)
-    names = sorted({p.name for folder in folders for p in folder.glob("*.png") if IMAGE_NAME.fullmatch(p.name)},
+    names = sorted({name for name in available if IMAGE_NAME.fullmatch(name)},
                    key=lambda name: (_image_time(name), name))
     newest = {IMAGE_NAME.fullmatch(name)[1]: name for name in names if _image_time(name) >= oldest}
     return [{"zone": zone, "slot_end": _z(_image_time(name)), "source": IMAGE_NAME.fullmatch(name)[2],
@@ -248,24 +269,116 @@ def _promote(pending: Path, target: Path) -> None:
         os.replace(path, destination)
 
 
+def _free_bytes(path: Path) -> int:
+    return shutil.disk_usage(path).free
+
+
+def _size(files: Iterable[Path]) -> int:
+    return sum(path.stat().st_size for path in files)
+
+
+def _clean(pending: Path, now: pd.Timestamp) -> None:
+    """What a run that failed left half written, and what has outlived its retention while waiting."""
+    for path in pending.rglob(".*.tmp"):
+        path.unlink()
+    _prune(pending, now)
+
+
+def _make_room(pending: Path, batch: Mapping[str, bytes]) -> bool:
+    """Drop the oldest waiting files that the batch does not rewrite until both fit; False if they cannot."""
+    size = sum(map(len, batch.values()))
+    if size > MAX_PENDING_BYTES:
+        return False
+    others = [p for p in pending.rglob("*") if p.is_file() and p.relative_to(pending).as_posix() not in batch]
+    kept = _size(others)
+    for path in sorted(others, key=lambda p: p.stat().st_mtime):
+        if kept + size <= MAX_PENDING_BYTES:
+            break
+        kept -= path.stat().st_size
+        path.unlink()
+    return True
+
+
+def _fingerprint(seals: Mapping | None) -> str:
+    """What the file of a turn depends on besides its emission: the seals and the code that writes it."""
+    digest = hashlib.sha256(Path(__file__).read_bytes() + Path(schema.__file__).read_bytes())
+    digest.update(json.dumps(seals, sort_keys=True).encode())
+    return digest.hexdigest()
+
+
 def _check_seals(seals: Mapping | None) -> None:
     if seals is None:
         return
-    absent = [f"{risk}/{icao}" for risk in ft.RISKS for icao in schema.AIRPORTS if icao not in seals.get(risk, {})]
+    absent = [f"{risk}/{icao}" for risk in ft.RISKS for icao in schema.AIRPORTS
+              if (risk, icao) != schema.NOWCAST_ABSENT and not seals.get(risk, {}).get(icao)]
     if absent:
         raise PanelDataError(f"after the opening every cell has its seal; none for {', '.join(absent)}")
 
 
+def read_served(results: Path) -> dict | None:
+    """The ``seals`` of :func:`publish` from the ``served.csv`` of the opening (``evaluate.served``), under
+    ``results`` (``results/phase8``); None until the record of the opening says it is completed.  Refused: bytes that
+    are not those of the record, a table that is not whole, or one whose ``served`` is not what its seals say."""
+    results = Path(results)
+    record_path, path = results / OPENED_FILE, results / SERVED_FILE
+    if not record_path.is_file():
+        return None
+    record = json.loads(record_path.read_bytes())
+    if record.get("status") != "completed":
+        return None
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != record.get("outputs", {}).get(path.name):
+        raise PanelDataError(f"{path.name} is not the one of the record of the opening")
+    table = pd.read_csv(io.BytesIO(data), keep_default_na=False)
+    expected = {(risk, icao) for risk in ft.RISKS for icao in PHASE7_AIRPORTS}
+    if len(table) != len(expected) or set(zip(table["hazard"], table["icao"], strict=True)) != expected:
+        raise PanelDataError(f"{path.name} does not hold its {len(expected)} cells, once each")
+    seals: dict = {risk: {} for risk in ft.RISKS}
+    for row in table.itertuples():
+        cell, seal = (row.hazard, row.icao), None
+        want = ABSENT
+        if cell != schema.NOWCAST_ABSENT:
+            seal = {"vs_p": _VERDICTS.get(row.seal_vs_P), "vs_db": _VERDICTS.get(row.seal_vs_D_B)}
+            if seal["vs_p"] not in schema.SEAL_VS_P or seal["vs_db"] not in schema.SEAL_VS_DB:
+                raise PanelDataError(f"{path.name}: unknown verdict at {row.hazard}/{row.icao}")
+            want = "P" if seal["vs_p"] == "worse" else "N*"
+        if row.served != want:
+            raise PanelDataError(f"{path.name}: {row.hazard}/{row.icao} serves {row.served!r}, which contradicts it")
+        seals[row.hazard][row.icao] = seal
+    return seals
+
+
+def _manifests(repo: Path) -> list[Path]:
+    """The manifests that can be published, oldest first.  One whose inputs have not taken their name yet is left
+    for the next run (``live._promote``)."""
+    return [p for p in sorted(repo.glob("manifest/*/*.json"))
+            if (repo / "inputs" / p.relative_to(repo / "manifest")).is_file()]
+
+
+def publish_after(
+    repo: Path, root: Path, *, now: pd.Timestamp, results: Path | None = None, daily=live_daily.current_run,
+) -> Published:
+    """:func:`publish` as the step after an emission calls it: the seals of a completed opening and the frozen D_B
+    maps, both from ``results`` (``results/phase8``), and the daily pass of ``daily(risk, t_cut)``."""
+    results = Path(results or RESULTS)
+    fitted = results / MAPS_FILE
+    maps = {}
+    if fitted.is_file():
+        maps = {m["risk"]: m for name, m in json.loads(fitted.read_text()).items() if name.startswith("D_B_")}
+    return publish(repo, root, now=now, seals=read_served(results), daily=daily, maps=maps or None)
+
+
 def publish(
     repo: Path, root: Path, *, now: pd.Timestamp, seals: Mapping | None = None,
-    daily: Mapping[str, DailyRun | None] | None = None, maps: Mapping[str, Mapping] | None = None,
+    daily: Mapping[str, DailyRun | None] | Callable | None = None, maps: Mapping[str, Mapping] | None = None,
     images: Iterable[Image] = (),
 ) -> Published:
     """Bring the nowcast files of the panel under ``root`` up to date with the receipts repository ``repo``.
 
     Safe to repeat.  ``seals``: ``{risk: {icao: {"vs_p", "vs_db"}}}`` once the test is opened, None before.
-    ``daily``: the pass in force per risk, and ``maps`` the frozen D_B maps (``refs.fit_map``); without them
-    ``latest.js`` has no line.
+    ``daily``: the pass in force per risk, or ``daily(risk, t_cut)`` to ask for it with the ``t_cut`` of the emission
+    of ``latest.js``; one not sealed by that ``t_cut`` is not used.  ``maps``: the frozen D_B maps
+    (``refs.fit_map``).  Without both ``latest.js`` has no line.
     """
     repo, root, now = Path(repo), Path(root).expanduser(), utc(now)
     if "phase7" in root.resolve().parts:
@@ -280,34 +393,59 @@ def publish(
     root.mkdir(parents=True, exist_ok=True)
     pending, target = root / "nowcast_pending", root / "site/data/nowcast"
     with _lock(root / "nowcast.lock", wait=True):
-        # A manifest whose inputs have not taken their name yet is left for the next run (``live._promote``).
-        manifests = [p for p in sorted(repo.glob("manifest/*/*.json"))
-                     if (repo / "inputs" / p.relative_to(repo / "manifest")).is_file()]
+        _clean(pending, now)
+        manifests = _manifests(repo)
         last, slot, files = (manifests[-1] if manifests else None), None, {}
+        marker, version = root / "nowcast_version", _fingerprint(seals)
+        stale = not marker.is_file() or marker.read_text() != version
         if last is not None:
             for path in manifests:
                 name = f"{path.parent.name}/{path.stem}"
                 t0 = utc(pd.to_datetime(name, format="%Y%m%d/%H%M"))
-                if t0 < now - KEEP_ARCHIVE or any((f / f"{name}.js").is_file() for f in (target, pending)):
+                written = any((f / f"{name}.js").is_file() for f in (target, pending))
+                if t0 < now - KEEP_ARCHIVE or (written and not stale):
                     continue
                 files[f"{name}.js"] = _js(f"nowcast/{name}", _emission(repo, path, seals))
+        # Turns written another way that no manifest here can write again.
+        orphans = {p.relative_to(f).as_posix() for f in (target, pending) for p in f.glob("[0-9]*/*.js")
+                   } - set(files) if stale and last is not None else set()
         for image in images:
             files[f"sat/{image.zone}-{image.source}-{utc(image.slot_end):%Y%m%dT%H%M}.png"] = image.png
         payload = None if last is None else _emission(repo, last, seals)
         if payload is not None and daily is not None and maps is not None:
-            payload["line"] = daily_line(utc(payload["t0"]), daily, maps)
+            cutoff = utc(payload["t_cut"])
+            runs = {risk: daily(risk, cutoff) if callable(daily) else daily.get(risk) for risk in ft.RISKS}
+            runs = {risk: run for risk, run in runs.items()
+                    if run is not None and run.sealed_at is not None and utc(run.sealed_at) <= cutoff}
+            line = daily_line(utc(payload["t0"]), runs, maps)
+            if line is not None:
+                payload["line"] = line
+        if payload is not None:
+            slot = payload["slot"]
+            files["latest.js"] = _js("nowcast/latest", payload)  # its size, before choosing what to drop
+        if not _make_room(pending, files):
+            return Published("skipped", slot)
+        if payload is not None:  # once nothing else is dropped: it names only images that are there
+            on_disk = [p.name for folder in (target, pending) for p in (folder / "sat").glob("*.png")]
+            payload["images"] = _shown_images(
+                [*on_disk, *(Path(name).name for name in files)], utc(payload["t0"]), now)
+            files["latest.js"] = _js("nowcast/latest", payload)
+        if _free_bytes(root) - sum(map(len, files.values())) < DISK_RESERVE_BYTES:
+            return Published("skipped", slot)
         # Everything above can refuse; from here on files are only written, ``latest.js`` after what it names.
         for name, data in files.items():
             _write(pending / name, data)
-        if payload is not None:
-            slot = payload["slot"]
-            payload["images"] = _shown_images((target / "sat", pending / "sat"), utc(payload["t0"]), now)
-            _write(pending / "latest.js", _js("nowcast/latest", payload))
+        for name in orphans:
+            (pending / name).unlink(missing_ok=True)
         if not any(p.is_file() for p in pending.rglob("*")):
             return Published("empty", slot)
         with _lock(root / "panel.lock", wait=False) as free:  # the lock of scripts/phase7_panel.py
             if not free:
                 return Published("staged", slot)
             _promote(pending, target)
+            for name in orphans:
+                (target / name).unlink(missing_ok=True)
             _prune(target, now)
+            if last is not None:
+                _write(marker, version.encode())
     return Published("published" if slot else "empty", slot)

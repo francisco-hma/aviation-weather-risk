@@ -338,6 +338,7 @@ def test_init_and_render(tmp_path, authorities, monkeypatch):
         assert value(plist, "--config") == str(config_file)
         assert nc.openssl3(plist["EnvironmentVariables"]["PATH"]).startswith("/opt/homebrew")
     assert value(seal, "--branch") == "ensayo/n"
+    assert value(emit, "--panel-root") == f"{data}/panel"
     for flag, wanted in (("--lat-metar-min", "10"), ("--lat-sat-min", "20"),
                          ("--after", "awr.nowcast.receipts_nc:after"), ("--sat-anchor", "2026-12-01T00:12:30Z"),
                          ("--artifact", "awr.nowcast.provisional:factory"),
