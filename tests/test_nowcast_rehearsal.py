@@ -168,6 +168,7 @@ class Day:
         (self.live / "parity.json").write_text(json.dumps(row))
 
     def seal_a4(self, **kw):
+        self.env.monkeypatch.setattr(rh, "A4_AUTHORITIES", ("one", "two"))  # the synthetic ones stand for the two
         a4_seal(self.receipts, self.env.cfg, self.env.tsas, self.authorities, **kw)
 
     def activity(self, url, headers, params):
@@ -330,13 +331,29 @@ def test_with_a4_a_third_refusal_or_another_cause_breaks_the_stretch(tmp_path, a
 @pytest.mark.parametrize("damage", [None, "amendment", "pre", "a1", "a2", "a3", "two", "unpushed"])
 def test_a4_counts_only_sealed_by_both_and_pushed(tmp_path, authorities, monkeypatch, damage):
     env = Env(tmp_path, authorities, monkeypatch)
-    folder = a2_receipts(tmp_path / "w", env.cfg, env.tsas, authorities)
-    a4_seal(folder, env.cfg, env.tsas, authorities, leave_out=damage, pushed=damage != "unpushed")
+    cfg = named(env.cfg, "digicert", "sectigo")
+    folder = a2_receipts(tmp_path / "w", cfg, env.tsas, authorities)
+    a4_seal(folder, cfg, env.tsas, authorities, leave_out={"two": "sectigo"}.get(damage, damage),
+            pushed=damage != "unpushed")
     if damage is None:
-        assert set(rh.amendment_sealed(folder, env.cfg, AMENDMENT4, "A4")) == {"one", "two"}
+        assert set(rh.amendment_sealed(folder, cfg, AMENDMENT4, "A4")) == {"digicert", "sectigo"}
         return
     with pytest.raises(nc.ReceiptsError):
-        rh.amendment_sealed(folder, env.cfg, AMENDMENT4, "A4")
+        rh.amendment_sealed(folder, cfg, AMENDMENT4, "A4")
+
+
+def named(cfg, *names):
+    return replace(cfg, tsas=tuple(replace(tsa, name=name) for tsa, name in zip(cfg.tsas, names, strict=True)))
+
+
+@pytest.mark.parametrize("names", [("one", "two"), ("digicert", "two")])
+def test_two_valid_stamps_of_other_authorities_do_not_activate_a4(tmp_path, authorities, monkeypatch, names):
+    env = Env(tmp_path, authorities, monkeypatch)
+    cfg = named(env.cfg, *names)
+    folder = a2_receipts(tmp_path / "w", cfg, env.tsas, authorities)
+    a4_seal(folder, cfg, env.tsas, authorities)
+    found = rh.amendment_a4(folder, cfg, AMENDMENT4)
+    assert not found["applies"] and "sectigo" in found["error"]
 
 
 def test_the_parity_command_compares_the_emitted_slots_only_with_a4(tmp_path, authorities, monkeypatch):

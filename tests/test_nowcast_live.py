@@ -1102,9 +1102,23 @@ def test_an_output_that_cannot_be_written_does_not_keep_the_emission_from_its_st
     assert last_run(tmp_path)["after_ok"] and last_run(tmp_path)["panel"] == "published"
 
 
+@pytest.mark.parametrize(("free_gb", "status"), [(50.0, "emitted"), (1.9, "failed")])
+def test_the_default_pre_flight_reads_the_disk_and_never_probes_the_ram(tmp_path, monkeypatch, free_gb, status):
+    def probe(*args, **kwargs):
+        raise OSError("the RAM probe was called")
+
+    emit, _ = emitter(tmp_path)
+    monkeypatch.setattr(subprocess, "run", probe)  # vm_stat
+    monkeypatch.setattr(os, "sysconf", probe)
+    monkeypatch.setattr(live.shutil, "disk_usage", lambda path: type("Usage", (), {"free": free_gb * 1e9}))
+    result = live.run_once(dataclasses.replace(emit, resources=None))
+    assert result.status == status, result.cause
+    assert status == "emitted" or result.cause.startswith("low_disk")
+
+
 def test_free_resources_reads_this_machine(tmp_path):
     ram, disk = live.free_resources(tmp_path / "not" / "yet")
-    assert ram > 0 and disk > 0
+    assert ram is None and disk > 0  # amendment A4.1: free RAM is not read
 
 
 @pytest.mark.parametrize(("offset_min", "used"), [(-35, True), (-36, False), (0, True), (1, False)])

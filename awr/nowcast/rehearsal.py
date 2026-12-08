@@ -42,6 +42,7 @@ TEMPLATES = ("com.francisco.awr-nowcast.plist", "com.francisco.awr-nowcast-seal.
 SOURCES = "awr.nowcast.live_sources:factory"
 AMENDMENT, AMENDMENT_AUTHORITY = "A2", "sectigo"  # the amendment a rehearsal needs, and the authority it brings
 EARLIER = {"A2": ("A1",), "A4": ("A1", "A2", "A3")}  # the manifests each amendment was sealed over
+A4_AUTHORITIES = ("digicert", "sectigo")  # the two amendment A4 names
 LOW_RAM_ACCEPTED = 2  # amendment A4.2: slots refused for low RAM that do not break the stretch
 
 
@@ -63,6 +64,10 @@ def amendment_sealed(receipts: Path | str, cfg: nc.Config, document: Path | str,
     its manifest holds the hashes the amendment says, **every** configured authority stamped it, and all of it is in
     the branch of the remote as last seen by this copy (no request is made)."""
     receipts = Path(receipts).expanduser()
+    if name == "A4":  # every configured authority is verified below, so these two must be among them
+        unknown = sorted(set(A4_AUTHORITIES) - {tsa.name for tsa in cfg.tsas})
+        if unknown:
+            raise nc.ReceiptsError(f"amendment A4 needs the stamps of {', '.join(unknown)}: not configured")
     manifest = f"amendments/{name}/manifest.json"
     if not (receipts / manifest).is_file():
         raise nc.ReceiptsError(f"amendment {name} is not sealed: {manifest} is missing")

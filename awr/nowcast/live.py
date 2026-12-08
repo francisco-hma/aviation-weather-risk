@@ -38,7 +38,6 @@ import hashlib
 import json
 import os
 import shutil
-import subprocess
 from collections.abc import Callable, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
@@ -136,19 +135,13 @@ class Paths:
         return cls(Path(data_dir) / "phase8/live", Path(data_dir) / "phase8/receipts_repo")
 
 
-def free_resources(path: Path) -> tuple[float, float]:
-    """``(free RAM, free disk)`` in GB.  RAM as macOS can give it: free, inactive, speculative and purgeable."""
+def free_resources(path: Path) -> tuple[None, float]:
+    """``(None, free disk in GB)``.  Free RAM is not read (amendment A4.1): its place stays so that injected
+    ``resources`` keep their shape."""
     path = Path(path).resolve()
     while not path.exists():
         path = path.parent
-    disk = shutil.disk_usage(path).free / 1e9
-    if os.uname().sysname != "Darwin":
-        return os.sysconf("SC_AVPHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") / 1e9, disk
-    out = subprocess.run(["/usr/bin/vm_stat"], capture_output=True, text=True, check=True, timeout=30).stdout
-    page = int(out.split("page size of")[1].split("bytes")[0])
-    kinds = ("Pages free", "Pages inactive", "Pages speculative", "Pages purgeable")
-    pages = sum(int(line.split(":")[1].strip().rstrip(".")) for line in out.splitlines() if line.startswith(kinds))
-    return pages * page / 1e9, disk
+    return None, shutil.disk_usage(path).free / 1e9
 
 
 @dataclass(frozen=True)
