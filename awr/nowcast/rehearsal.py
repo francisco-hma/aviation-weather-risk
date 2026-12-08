@@ -1,9 +1,10 @@
-"""The rehearsal of the live pipeline (protocol 15.3 and 4.7; amendments A1.3 and A2): 24 consecutive clean hours.
+"""The rehearsal of the live pipeline (protocol 15.3 and 4.7; amendments A1.3, A2 and A4.2): 24 consecutive clean hours.
 
 An **attempt** starts after the last fix, with its own working copy on an ``ensayo/`` branch and the fingerprints of the
 code, the artefact and the configuration (:func:`new_attempt`); none of them may change inside it.
 
-* :func:`amendment_sealed`: nothing starts before amendment A2 is stamped by both authorities and pushed.
+* :func:`amendment_sealed`: nothing starts before amendment A2 is stamped by both authorities and pushed; A4 applies
+  only if it is too.
 * :func:`init_repo`: the working copy of the attempt, never the one of the window.
 * :func:`render`: the launchd files with their paths filled in, written to a folder.  Nothing is installed.
 * :func:`check`: every criterion over 48 consecutive emissions of the attempt.  What counts as sealed is read from the
@@ -40,6 +41,9 @@ DRILL_SLOT = "2350"  # no stamp until an index lists it: leads 2 to 6 can still 
 TEMPLATES = ("com.francisco.awr-nowcast.plist", "com.francisco.awr-nowcast-seal.plist")
 SOURCES = "awr.nowcast.live_sources:factory"
 AMENDMENT, AMENDMENT_AUTHORITY = "A2", "sectigo"  # the amendment a rehearsal needs, and the authority it brings
+EARLIER = {"A2": ("A1",), "A4": ("A1", "A2", "A3")}  # the manifests each amendment was sealed over
+A4_AUTHORITIES = ("digicert", "sectigo")  # the two amendment A4 names
+LOW_RAM_ACCEPTED = 2  # amendment A4.2: slots refused for low RAM that do not break the stretch
 
 
 # --------------------------------------------------------------------------- before an attempt
@@ -54,31 +58,36 @@ def _strings(value):
             yield from _strings(item)
 
 
-def amendment_sealed(receipts: Path | str, cfg: nc.Config, document: Path | str) -> dict[str, pd.Timestamp]:
-    """``{authority: genTime}`` of the seal of amendment A2 in the receipts working copy of the window.  Raises unless
+def amendment_sealed(receipts: Path | str, cfg: nc.Config, document: Path | str,
+                     name: str = AMENDMENT) -> dict[str, pd.Timestamp]:
+    """``{authority: genTime}`` of the seal of amendment ``name`` in the receipts working copy of the window.  Raises unless
     its manifest holds the hashes the amendment says, **every** configured authority stamped it, and all of it is in
     the branch of the remote as last seen by this copy (no request is made)."""
     receipts = Path(receipts).expanduser()
-    manifest = f"amendments/{AMENDMENT}/manifest.json"
+    if name == "A4":  # every configured authority is verified below, so these two must be among them
+        unknown = sorted(set(A4_AUTHORITIES) - {tsa.name for tsa in cfg.tsas})
+        if unknown:
+            raise nc.ReceiptsError(f"amendment A4 needs the stamps of {', '.join(unknown)}: not configured")
+    manifest = f"amendments/{name}/manifest.json"
     if not (receipts / manifest).is_file():
-        raise nc.ReceiptsError(f"amendment {AMENDMENT} is not sealed: {manifest} is missing")
+        raise nc.ReceiptsError(f"amendment {name} is not sealed: {manifest} is missing")
     held = set(_strings(json.loads((receipts / manifest).read_bytes())))
-    wanted = {"amendment": document, "pre-registration manifest": receipts / "preregistration/manifest.json",
-              "A1 manifest": receipts / "amendments/A1/manifest.json"}
-    wanted = {name: nc.file_sha256(path) for name, path in wanted.items()}
+    wanted = {"amendment": document, "pre-registration manifest": receipts / "preregistration/manifest.json"}
+    wanted |= {f"{other} manifest": receipts / f"amendments/{other}/manifest.json" for other in EARLIER[name]}
+    wanted = {what: nc.file_sha256(path) for what, path in wanted.items()}
     for tsa in cfg.tsas:
-        if tsa.name == AMENDMENT_AUTHORITY:
+        if name == AMENDMENT and tsa.name == AMENDMENT_AUTHORITY:
             wanted |= {f"{tsa.name} CA file": tsa.ca_sha256, f"{tsa.name} chain file": tsa.untrusted_sha256}
-    absent = sorted(name for name, digest in wanted.items() if digest not in held)
+    absent = sorted(what for what, digest in wanted.items() if digest not in held)
     if absent:
-        raise nc.ReceiptsError(f"the manifest of {AMENDMENT} lacks the SHA-256 of: {', '.join(absent)}")
+        raise nc.ReceiptsError(f"the manifest of {name} lacks the SHA-256 of: {', '.join(absent)}")
     digest = nc.file_sha256(receipts / manifest)
     out, paths = {}, [manifest]
     for tsa in cfg.tsas:
-        stamp = f"stamps/{tsa.name}/amendment_{AMENDMENT}.tsr"
+        stamp = f"stamps/{tsa.name}/amendment_{name}.tsr"
         if not (receipts / stamp).is_file() or nc.verified_at_gentime(
                 receipts, tsa, (receipts / stamp).read_bytes(), digest) is None:
-            raise nc.ReceiptsError(f"amendment {AMENDMENT} has no verified {tsa.name} stamp ({stamp})")
+            raise nc.ReceiptsError(f"amendment {name} has no verified {tsa.name} stamp ({stamp})")
         out[tsa.name] = nc.timestamp_time((receipts / stamp).read_bytes(), nc.openssl3())
         paths.append(stamp)
     remote = f"refs/remotes/{cfg.remote}/{cfg.branch}"
@@ -87,6 +96,17 @@ def amendment_sealed(receipts: Path | str, cfg: nc.Config, document: Path | str)
         if pushed.returncode or pushed.stdout != (receipts / path).read_bytes():
             raise nc.ReceiptsError(f"{path} is not in the pushed branch {remote}")
     return out
+
+
+def amendment_a4(receipts: Path | str, cfg: nc.Config, document: Path | str | None) -> dict:
+    """``{"applies", ...}``: whether amendment A4 verifies, with its stamp times or why it does not."""
+    if document is None:
+        return {"applies": False, "error": "no amendment given"}
+    try:
+        sealed = amendment_sealed(receipts, cfg, document, "A4")
+    except (nc.ReceiptsError, OSError, ValueError) as error:
+        return {"applies": False, "error": str(error)}
+    return {"applies": True, "stamped": {k: nc._iso(v) for k, v in sealed.items()}}
 
 
 def new_attempt(*, name: str, started_at, artifact_spec: str, artefact_sha256: str, sat_anchor: str,
@@ -159,9 +179,21 @@ def _records(repo: Path) -> dict[str, str]:
             for p in Path(repo).glob(f"{kind}/*/*.json")}
 
 
-def window(repo: Path, start: str | None = None, since=None) -> list[str]:
+def refused_for_ram(repo: Path | str, slots: Sequence[str]) -> list[str]:
+    """The slots of a stretch recorded as ``missed`` for low RAM; none of them if they are more than amendment A4.2
+    allows.  Whether the records are sealed is for :func:`check` to see."""
+    found = []
+    for slot in slots:
+        path = Path(repo) / f"missed/{slot[:8]}/{slot[9:]}.json"
+        if path.is_file() and str(json.loads(path.read_bytes())["cause"]).startswith("low_ram"):
+            found.append(slot)
+    return found if len(found) <= LOW_RAM_ACCEPTED else []
+
+
+def window(repo: Path, start: str | None = None, since=None, *, low_ram: bool = False) -> list[str]:
     """The 48 slots judged: from ``start``; without it the latest 48 consecutive emitted ones with ``t_cut`` not
-    before ``since``, else the last 48."""
+    before ``since``, else the last 48.  ``low_ram`` (amendment A4 applies): :func:`refused_for_ram` slots count as
+    emitted ones."""
     if start:
         return _slots_from(live._t0_of(start))
     records = _records(repo)
@@ -172,7 +204,8 @@ def window(repo: Path, start: str | None = None, since=None) -> list[str]:
     last = live._t0_of(max(records))
     while last >= live._t0_of(min(records)):
         slots = _slots_from(last - (SLOTS - 1) * live.STEP)
-        if all(records.get(s) == "manifest" for s in slots):
+        refused = refused_for_ram(repo, slots) if low_ram else []
+        if all(records.get(s) == "manifest" or (s in records and s in refused) for s in slots):
             return slots
         last -= live.STEP
     return _slots_from(live._t0_of(max(records)) - (SLOTS - 1) * live.STEP)
@@ -250,11 +283,15 @@ def _stats(values: list[float]) -> dict:
 
 
 def check(repo: Path | str, live_root: Path | str, cfg: nc.Config, attempt: Mapping, *, receipts: Path | str,
-          amendment: Path | str, start: str | None = None, http_get=None) -> dict:
-    """Every criterion over one stretch of 24 h of ``attempt``.  ``passed`` only if all hold."""
+          amendment: Path | str, amendment4: Path | str | None = None, start: str | None = None,
+          http_get=None) -> dict:
+    """Every criterion over one stretch of 24 h of ``attempt``.  ``passed`` only if all hold.  With amendment A4
+    sealed, the sealed slots of :func:`refused_for_ram` are not lost ones, and what is measured over emissions is
+    measured over the others."""
     repo, live_root = Path(repo), Path(live_root)
     since = utc(attempt["started_at"])
-    slots = window(repo, start, since)
+    a4 = amendment_a4(receipts, cfg, amendment4)
+    slots = window(repo, start, since, low_ram=a4["applies"])
 
     def criterion(ok, **detail):
         return {"ok": bool(ok), **detail}
@@ -291,11 +328,15 @@ def check(repo: Path | str, live_root: Path | str, cfg: nc.Config, attempt: Mapp
     def sealed_here(path):
         return path in where and (repo / path).is_file() and nc.file_sha256(repo / path) == where[path][1]
 
+    accepted = [s for s in refused_for_ram(repo, slots)
+                if sealed_here(f"missed/{s[:8]}/{s[9:]}.json")] if a4["applies"] else []
+    judged = [s for s in slots if s not in accepted]  # the slots that have to be emissions
+
     drill = json.loads((repo / ".drill.json").read_text())["defer"] if (repo / ".drill.json").is_file() else []
     missing, unstamped, late, unsealed, after_index = [], [], [], [], []
     per_tsa = {t.name: 0 for t in cfg.tsas}
     chain_versions: dict[str, int] = {}
-    for slot in slots:
+    for slot in judged:
         relative = f"manifest/{slot[:8]}/{slot[9:]}.json"
         if not (repo / relative).is_file():
             missing.append(slot)
@@ -339,8 +380,8 @@ def check(repo: Path | str, live_root: Path | str, cfg: nc.Config, attempt: Mapp
                if e["event"] == "push_failed" and good.get(e["day"], {}).get("commit") == e["commit"]]
 
     runs = {r["slot"]: r for r in runs_all if r["status"] == "emitted"}
-    mine = [runs[s] for s in slots if s in runs]
-    complete = len(mine) == SLOTS
+    mine = [runs[s] for s in judged if s in runs]
+    complete = len(mine) == len(judged)
 
     def p95(values):
         values = sorted(values)
@@ -348,15 +389,15 @@ def check(repo: Path | str, live_root: Path | str, cfg: nc.Config, attempt: Mapp
 
     seconds = p95([r["seconds"] for r in mine])
     satellite = [r["satellite_s"] for r in mine if r.get("satellite_s") is not None]
-    metar = _metar_latencies(repo, slots)
+    metar = _metar_latencies(repo, judged)
     rss = max((r["rss_mb"] for r in mine), default=None)
     swap = [r["swap_used_gb"] for r in mine if r.get("swap_used_gb") is not None]
-    unmeasured = [s for s in slots if runs.get(s, {}).get("swap_used_gb") is None]
+    unmeasured = [s for s in judged if runs.get(s, {}).get("swap_used_gb") is None]
     growth = max(swap) - swap[0] if swap else None
     disk = min((r["free_disk_gb"] for r in mine), default=None)
     parity_path = live_root / "parity.json"
     found = json.loads(parity_path.read_text()) if parity_path.is_file() else None
-    if found and (found.get("attempt") != attempt_id(attempt) or found["slots"] != slots):
+    if found and (found.get("attempt") != attempt_id(attempt) or found["slots"] != judged):
         found = None
     used = sorted({where[p][0] for s in slots for p in where if p.endswith(f"/{s[:8]}/{s[9:]}.json")})
 
@@ -376,7 +417,7 @@ def check(repo: Path | str, live_root: Path | str, cfg: nc.Config, attempt: Mapp
         "reconciliation": criterion(reconciled, slots=reconciled),
         "failed_push_retried": criterion(retried, indexes=retried),
         "latencies": criterion(
-            complete and len(satellite) == SLOTS and p95(satellite) <= SATELLITE_P95_LIMIT_S and metar["n"],
+            complete and len(satellite) == len(judged) and p95(satellite) <= SATELLITE_P95_LIMIT_S and metar["n"],
             satellite_p95_s=p95(satellite), emissions_with_satellite_time=len(satellite), metar_min=metar,
             satellite_publication_min=_stats(
                 [r["sat_publication_min"] for r in mine if r.get("sat_publication_min") is not None])),
@@ -390,6 +431,7 @@ def check(repo: Path | str, live_root: Path | str, cfg: nc.Config, attempt: Mapp
     }
     return {"attempt": attempt["name"], "first": slots[0], "last": slots[-1],
             "passed": all(c["ok"] for c in criteria.values()), "criteria": criteria,
+            "amendment_a4": a4, "accepted_low_ram_slots": accepted,
             "emissions_stamped_by_tsa": per_tsa, "emission_stamps_by_chain_version": chain_versions,
             "index_chain_versions": {day: found["chain_versions"] for day, found in good.items()}}
 

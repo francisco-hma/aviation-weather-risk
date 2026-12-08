@@ -38,7 +38,6 @@ import hashlib
 import json
 import os
 import shutil
-import subprocess
 from collections.abc import Callable, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
@@ -60,7 +59,7 @@ from awr.nowcast.metar_text import Report, from_awc
 from awr.nowcast.tramo import CUT_DELAY, Case, utc
 
 STEP = pd.Timedelta(minutes=30)
-MIN_RAM_GB, MIN_DISK_GB = 1.5, 2.0
+MIN_DISK_GB = 2.0  # free RAM is not checked (amendment A4.1)
 TAF_MAX_AGE = pd.Timedelta(minutes=35)
 SEEN_KEPT = pd.Timedelta(days=2)
 MANIFEST_SCHEMA = "awr-nowcast-manifest-v1"
@@ -136,19 +135,13 @@ class Paths:
         return cls(Path(data_dir) / "phase8/live", Path(data_dir) / "phase8/receipts_repo")
 
 
-def free_resources(path: Path) -> tuple[float, float]:
-    """``(free RAM, free disk)`` in GB.  RAM as macOS can give it: free, inactive, speculative and purgeable."""
+def free_resources(path: Path) -> tuple[None, float]:
+    """``(None, free disk in GB)``.  Free RAM is not read (amendment A4.1): its place stays so that injected
+    ``resources`` keep their shape."""
     path = Path(path).resolve()
     while not path.exists():
         path = path.parent
-    disk = shutil.disk_usage(path).free / 1e9
-    if os.uname().sysname != "Darwin":
-        return os.sysconf("SC_AVPHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") / 1e9, disk
-    out = subprocess.run(["/usr/bin/vm_stat"], capture_output=True, text=True, check=True, timeout=30).stdout
-    page = int(out.split("page size of")[1].split("bytes")[0])
-    kinds = ("Pages free", "Pages inactive", "Pages speculative", "Pages purgeable")
-    pages = sum(int(line.split(":")[1].strip().rstrip(".")) for line in out.splitlines() if line.startswith(kinds))
-    return pages * page / 1e9, disk
+    return None, shutil.disk_usage(path).free / 1e9
 
 
 @dataclass(frozen=True)
@@ -662,11 +655,9 @@ def _close_slots(emitter: Emitter, state: _State, now: pd.Timestamp, t0: pd.Time
         records.append(state.miss(t0))
         return Result("missed", key, tuple(records), json.loads(records[-1].read_bytes())["cause"])
     state.hold(key, "interrupted: the run did not finish")  # on disk before anything can kill it
-    ram, disk = (emitter.resources or free_resources)(repo)
+    _, disk = (emitter.resources or free_resources)(repo)
     cause = None
-    if ram < MIN_RAM_GB:
-        cause = f"low_ram: {ram:.2f} GB < {MIN_RAM_GB} GB"
-    elif disk < MIN_DISK_GB:
+    if disk < MIN_DISK_GB:
         cause = f"low_disk: {disk:.2f} GB < {MIN_DISK_GB} GB"
     else:
         try:

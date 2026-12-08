@@ -440,7 +440,7 @@ def resolved_dev(tmp_path, monkeypatch):
     _given_up(tmp_path, monkeypatch, "2020-10-15T00:00:00Z", ["absent", "absent"])
 
 
-def _evidence(tmp_path, g0=None, p95=60.0, emissions=48, hours=(1.0, 3.0, 0.5)):
+def _evidence(tmp_path, g0=None, p95=60.0, emissions=48, hours=(1.0, 3.0, 0.5), accepted=None, report=None):
     """The files the branch reads; a pilot report or a parity already in ``g0`` is kept."""
     g0 = g0 or tmp_path / "g0"
     g0.mkdir(parents=True, exist_ok=True)
@@ -448,8 +448,11 @@ def _evidence(tmp_path, g0=None, p95=60.0, emissions=48, hours=(1.0, 3.0, 0.5)):
                           ("sat_parity.json", _parity())):
         if not (g0 / name).exists():
             (g0 / name).write_text(json.dumps(content))
+    listed = {} if accepted is None else {"accepted_low_ram_slots": accepted, "passed": True,
+                                          "first": "20261208T0920", "last": "20261209T0850"}
+    listed |= report or {}
     (tmp_path / "check.json").write_text(json.dumps({"criteria": {"latencies": {
-        "satellite_p95_s": p95, "emissions_with_satellite_time": emissions}}}))
+        "satellite_p95_s": p95, "emissions_with_satellite_time": emissions}}, **listed}))
     argv = ["--rehearsal-check", str(tmp_path / "check.json"), "--g0", str(g0), "--data-dir", str(tmp_path),
             "--custody-log", str(_custody_log(tmp_path / "log")),
             "--sessions", str(_sessions(tmp_path, *_three(tmp_path, hours)))]
@@ -467,6 +470,57 @@ def test_the_command_records_what_was_measured(tmp_path, resolved_dev):
     assert "kaggle_all_h" not in values and "sat_parity" in result["inputs_sha256"]
     assert [s["commit"] for s in result["sessions"]] == [HEAD] * 3
     br.verify_record(result, g0, tmp_path)
+
+
+SLOT_A, SLOT_B, SLOT_C = "20261208T1220", "20261208T1250", "20261208T1320"
+
+
+@pytest.mark.parametrize(("emissions", "accepted"), [(48, []), (47, [SLOT_A]), (46, [SLOT_A, SLOT_B])])
+def test_the_stretch_may_lack_the_slots_the_check_accepted(tmp_path, monkeypatch, resolved_dev, emissions, accepted):
+    asked = []
+    monkeypatch.setattr(br.rh, "amendment_sealed", lambda receipts, cfg, document, name: asked.append((document, name)))
+    g0, argv = _evidence(tmp_path, emissions=emissions, accepted=accepted)
+    assert br.main(argv, verify=lambda d, logs: None) == 0
+    br.verify_record(json.loads((g0 / "sat_branch.json").read_text()), g0, tmp_path)
+    wanted = (br.REPO / "docs/nowcast_protocol_amendment_04.md", "A4")
+    assert asked == ([wanted] * 2 if accepted else [])  # at the decision and again at G0
+
+
+@pytest.mark.parametrize(("emissions", "accepted"), [
+    (47, None), (47, []), (46, [SLOT_A]), (48, [SLOT_A]), (45, [SLOT_A, SLOT_B, SLOT_C]), (46, [SLOT_A, SLOT_A]),
+    (47, SLOT_A), (47, [None]), (47, [{}]), (47, ["20261210T1220"]),
+])
+def test_a_stretch_short_of_emissions_the_check_does_not_list_is_refused(tmp_path, monkeypatch, emissions, accepted):
+    monkeypatch.setattr(br.rh, "amendment_sealed", lambda *a: {})
+    _evidence(tmp_path, emissions=emissions, accepted=accepted)
+    with pytest.raises(br.Refused):
+        br.live_p95(tmp_path / "check.json")
+
+
+@pytest.mark.parametrize("report", [
+    {"passed": False},  # e.g. a timed emission left out of the verified index
+    {"passed": None}, {"passed": "yes"}, {"first": None}, {"first": "no slot"}, {"last": "20261209T0920"},
+])
+def test_a_reduced_stretch_needs_a_passed_check_of_its_48_slots(tmp_path, monkeypatch, report):
+    monkeypatch.setattr(br.rh, "amendment_sealed", lambda *a: {})
+    _evidence(tmp_path, emissions=47, accepted=[SLOT_A], report=report)
+    with pytest.raises(br.Refused):
+        br.live_p95(tmp_path / "check.json")
+
+
+def test_accepted_slots_need_the_stamps_of_a4_at_g0(tmp_path, monkeypatch, resolved_dev):
+    def sealed(receipts, cfg, document, name):
+        raise br.nc.ReceiptsError("amendment A4 is not sealed")
+
+    monkeypatch.setattr(br.rh, "amendment_sealed", lambda *a: {})
+    g0, argv = _evidence(tmp_path, emissions=47, accepted=[SLOT_A])
+    br.main(argv, verify=lambda d, logs: None)
+    record = json.loads((g0 / "sat_branch.json").read_text())
+    monkeypatch.setattr(br.rh, "amendment_sealed", sealed)
+    with pytest.raises(br.Refused, match="A4"):
+        br.live_p95(tmp_path / "check.json")
+    with pytest.raises(ValueError, match="A4"):
+        br.verify_record(record, g0, tmp_path)
 
 
 def test_all_in_kaggle_needs_a_measured_complete_extraction(tmp_path, resolved_dev):

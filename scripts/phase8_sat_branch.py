@@ -67,6 +67,7 @@ START_SLACK = timedelta(minutes=10)
 DECODERS = ("eccodes", "eccodeslib", "eccodes_c_library")
 MAC_LIMIT_H = sp.MAC_LIMIT_H
 P95_LIMIT_S = rh.SATELLITE_P95_LIMIT_S
+A4_DOCUMENT = "docs/nowcast_protocol_amendment_04.md"
 _LOG_LINE = re.compile(r"^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ) custody(: start$| pass )")
 _RECONCILED = "custody: every part passes its SHA-256: reconciled"
 _TIMED = re.compile(r"^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ) ")
@@ -311,10 +312,30 @@ def custody_log_hours(path: Path) -> float:
 
 
 def live_p95(path: Path) -> float:
-    """``satellite_p95_s`` of a ``phase8_rehearsal.py check`` over its 48 emissions."""
-    found = json.loads(Path(path).read_text())["criteria"]["latencies"]
-    if found.get("emissions_with_satellite_time") != rh.SLOTS or found.get("satellite_p95_s") is None:
-        raise Refused(f"{path}: not a stretch of {rh.SLOTS} emissions with a satellite time")
+    """``satellite_p95_s`` of a ``phase8_rehearsal.py check`` over its 48 emissions, less the slots it lists as refused
+    for low RAM (amendment A4.2: at most 2 of them, and then the check has to be passed and both stamps of A4 have to
+    verify)."""
+    check = json.loads(Path(path).read_text())
+    found, accepted = check["criteria"]["latencies"], check.get("accepted_low_ram_slots", [])
+    if (not isinstance(accepted, list) or not all(isinstance(s, str) for s in accepted)
+            or len(accepted) > rh.LOW_RAM_ACCEPTED or len(set(accepted)) != len(accepted)):
+        raise Refused(f"{path}: at most {rh.LOW_RAM_ACCEPTED} different slots refused for low RAM")
+    emissions = rh.SLOTS - len(accepted)
+    if found.get("emissions_with_satellite_time") != emissions or found.get("satellite_p95_s") is None:
+        raise Refused(f"{path}: not a stretch of {emissions} emissions with a satellite time")
+    if accepted:
+        if check.get("passed") is not True:
+            raise Refused(f"{path}: a stretch reduced under amendment A4 needs a passed check")
+        try:
+            stretch = rh._slots_from(rh.live._t0_of(str(check["first"])))
+        except (KeyError, ValueError):
+            raise Refused(f"{path}: no first slot of the stretch") from None
+        if check.get("last") != stretch[-1] or not set(accepted) <= set(stretch):
+            raise Refused(f"{path}: the accepted slots are not of the {rh.SLOTS} of its stretch")
+        try:
+            rh.amendment_sealed(receipts_repo(), nc.Config.load(nc.CONFIG_PATH), REPO / A4_DOCUMENT, "A4")
+        except (nc.ReceiptsError, OSError, ValueError, KeyError) as error:
+            raise Refused(f"{path}: it accepts slots under amendment A4, which does not verify: {error}") from None
     return float(found["satellite_p95_s"])
 
 

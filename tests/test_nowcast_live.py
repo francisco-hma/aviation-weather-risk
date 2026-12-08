@@ -645,7 +645,12 @@ def test_the_emission_refuses_an_archive_reader(tmp_path):
 
 
 # --------------------------------------------------------------------------- failures
-@pytest.mark.parametrize(("limits", "cause"), [({"ram": 1.4}, "low_ram"), ({"disk": 1.9}, "low_disk")])
+def test_little_free_ram_does_not_cost_the_slot(tmp_path):  # amendment A4.1
+    emit, _ = emitter(tmp_path, ram=0.1)
+    assert live.run_once(emit).status == "emitted"
+
+
+@pytest.mark.parametrize(("limits", "cause"), [({"disk": 1.9}, "low_disk")])
 def test_the_guards_hold_the_slot_and_the_next_run_records_the_cause(tmp_path, limits, cause):
     emit, clock = emitter(tmp_path, **limits)
     result = live.run_once(emit)
@@ -1097,9 +1102,23 @@ def test_an_output_that_cannot_be_written_does_not_keep_the_emission_from_its_st
     assert last_run(tmp_path)["after_ok"] and last_run(tmp_path)["panel"] == "published"
 
 
+@pytest.mark.parametrize(("free_gb", "status"), [(50.0, "emitted"), (1.9, "failed")])
+def test_the_default_pre_flight_reads_the_disk_and_never_probes_the_ram(tmp_path, monkeypatch, free_gb, status):
+    def probe(*args, **kwargs):
+        raise OSError("the RAM probe was called")
+
+    emit, _ = emitter(tmp_path)
+    monkeypatch.setattr(subprocess, "run", probe)  # vm_stat
+    monkeypatch.setattr(os, "sysconf", probe)
+    monkeypatch.setattr(live.shutil, "disk_usage", lambda path: type("Usage", (), {"free": free_gb * 1e9}))
+    result = live.run_once(dataclasses.replace(emit, resources=None))
+    assert result.status == status, result.cause
+    assert status == "emitted" or result.cause.startswith("low_disk")
+
+
 def test_free_resources_reads_this_machine(tmp_path):
     ram, disk = live.free_resources(tmp_path / "not" / "yet")
-    assert ram > 0 and disk > 0
+    assert ram is None and disk > 0  # amendment A4.1: free RAM is not read
 
 
 @pytest.mark.parametrize(("offset_min", "used"), [(-35, True), (-36, False), (0, True), (1, False)])

@@ -74,12 +74,42 @@ def a2_receipts(folder, cfg, tsas, authorities, *, leave_out=None, pushed=True):
     return folder
 
 
+AMENDMENT4 = ROOT / "docs/nowcast_protocol_amendment_04.md"
+LOW_RAM = "low_ram: 1.34 GB < 1.5 GB"
+
+
+def a4_seal(folder, cfg, tsas, authorities, *, leave_out=None, pushed=True):
+    """Amendment A4 sealed on top of the receipts copy of :func:`a2_receipts`."""
+    clock, tsas.clock = tsas.clock, Clock(utc("2027-01-14 00:00Z"))
+    other = folder / "amendments/A3/manifest.json"
+    other.parent.mkdir(parents=True, exist_ok=True)
+    other.write_text("a3")
+    held = {"amendment": nc.file_sha256(AMENDMENT4),
+            "pre": nc.file_sha256(folder / "preregistration/manifest.json")}
+    held |= {name.lower(): nc.file_sha256(folder / f"amendments/{name}/manifest.json") for name in ("A1", "A2", "A3")}
+    held.pop(leave_out, None)
+    manifest = folder / "amendments/A4/manifest.json"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text(json.dumps({"files": held}))
+    for tsa in cfg.tsas:
+        if tsa.name == leave_out:
+            continue
+        response = nc.request_timestamp(nc.file_sha256(manifest), tsa.url, tsas.post, nc.openssl3())
+        (folder / f"stamps/{tsa.name}/amendment_A4.tsr").write_bytes(response)
+    nc.git(folder, "add", "-A")
+    nc.git(folder, "commit", "-q", "-m", "seal A4")
+    if pushed:
+        nc.git(folder, "update-ref", "refs/remotes/origin/main", "HEAD")
+    tsas.clock = clock
+
+
 class Day:
     """An attempt: a reconciliation drill (one slot nobody runs), then 48 emissions, the seal job at 00:35 and 00:45
     of both nights, and the lines the two jobs log."""
 
     def __init__(self, tmp_path, authorities, monkeypatch, *, drill=True):
         env = self.env = Env(tmp_path, authorities, monkeypatch, "ensayo/x")
+        env.monkeypatch, self.authorities = monkeypatch, authorities
         self.receipts = a2_receipts(tmp_path / "window", env.cfg, env.tsas, authorities)
         if drill:
             (env.repo / ".drill.json").write_text(json.dumps({"defer": ["2350"], "fail_push": True}))
@@ -92,7 +122,11 @@ class Day:
             name="x", started_at=at(self.first) - pd.Timedelta(minutes=1), artifact_spec="a", artefact_sha256="a" * 64,
             sat_anchor="anchor", config_path=config_file, seal_script=SEAL_SCRIPT, commit="c")
 
-    def run(self, *, slots=48, skip=(), reconcile=True):
+    def run(self, *, slots=48, skip=(), reconcile=True, refused=None):
+        """``refused``: ``{index: cause}`` of slots an emitter refused, recorded as such by the next run."""
+        refused = {live.slot_key(T0 + i * HALF): cause for i, cause in (refused or {}).items()}
+        skip = {*skip, *(i for i in range(slots) if live.slot_key(T0 + i * HALF) in refused)}
+        self.env.monkeypatch.setattr(live._State, "cause", lambda state, key: refused.get(key, "no_run"))
         env, attempt = self.env, self.attempt
         nights = self.first.floor("D")
         jobs = [nights + pd.Timedelta(days=d, minutes=m) for d in (1, 2) for m in (35, 45)]
@@ -133,6 +167,10 @@ class Day:
         row = {"attempt": rh.attempt_id(self.attempt), "slots": self.slots, "share": 0.0} | kw
         (self.live / "parity.json").write_text(json.dumps(row))
 
+    def seal_a4(self, **kw):
+        self.env.monkeypatch.setattr(rh, "A4_AUTHORITIES", ("one", "two"))  # the synthetic ones stand for the two
+        a4_seal(self.receipts, self.env.cfg, self.env.tsas, self.authorities, **kw)
+
     def activity(self, url, headers, params):
         """The server's record: one entry per commit that is in the remote branch."""
         branch = params["ref"]
@@ -141,7 +179,8 @@ class Day:
 
     def check(self, cfg=None, start=None, http_get=None, **kw):
         result = rh.check(self.env.repo, self.live, cfg or self.env.cfg, self.attempt, receipts=self.receipts,
-                          amendment=AMENDMENT, start=start, http_get=http_get or self.activity)
+                          amendment=AMENDMENT, amendment4=AMENDMENT4, start=start,
+                          http_get=http_get or self.activity)
         return result | {"bad": [n for n, c in result["criteria"].items() if not c["ok"]]}
 
 
@@ -234,6 +273,107 @@ def test_a_lost_emission_fails_and_the_stretch_starts_again(tmp_path, authoritie
     assert rh.window(day.env.repo, since=since)[-1] == "20270113T1450"  # the latest 48 consecutive emitted ones
     assert rh.window(day.env.repo, since=since)[0] == "20270112T1520"
     assert rh.window(day.env.repo, since="2027-01-13T00:00:00Z")[0] < "20270113T0000"  # nothing older than the attempt qualifies
+
+
+# --------------------------------------------------------------------------- amendment A4.2
+@pytest.mark.parametrize("indices", [(5,), (5, 20)])
+def test_with_a4_up_to_two_slots_refused_for_ram_do_not_break_the_stretch(tmp_path, authorities, monkeypatch, indices):
+    day = Day(tmp_path, authorities, monkeypatch).run(refused=dict.fromkeys(indices, LOW_RAM))
+    accepted = [day.slots[i] for i in indices]
+    emitted = [s for s in day.slots if s not in accepted]
+    day.parity(slots=emitted)
+    # without A4 the rule is the one of before
+    before = day.check(start="20270112T0920")
+    assert before["criteria"]["no_lost_emission"] == {"ok": False, "missed": accepted}
+    assert before["accepted_low_ram_slots"] == [] and not before["amendment_a4"]["applies"]
+    assert {"all_in_a_verified_index", "latencies", "p95_seconds", "rss_mb", "swap_growth_gb", "parity"} <= set(
+        before["bad"])
+
+    day.seal_a4()
+    # the code of the checker is not the one of the attempt: only what the attempt recorded is compared
+    monkeypatch.setattr(live, "code_sha256", lambda *a: "code of the checker")
+    result = day.check()  # the stretch is found without being named
+    assert result["passed"], result
+    assert result["accepted_low_ram_slots"] == accepted and result["amendment_a4"]["applies"]
+    assert result["first"] == "20270112T0920" and result["last"] == "20270113T0850"
+    criteria, n = result["criteria"], 48 - len(indices)
+    assert criteria["latencies"]["emissions_with_satellite_time"] == n and criteria["p95_seconds"]["runs"] == n
+    assert result["emissions_stamped_by_tsa"] == {"one": n, "two": n}
+
+    # parity over the slots that were not emitted is not the one of this stretch
+    day.parity()
+    assert day.check()["bad"] == ["parity"]
+    day.parity(slots=emitted)
+    # the refusal is evidence like any other: without a verified index it does not count
+    unproven = day.check(start="20270112T0920", http_get=no_activity)
+    assert unproven["accepted_low_ram_slots"] == []
+    assert unproven["criteria"]["no_lost_emission"]["missed"] == accepted
+    # a stamp of A4 gone: back to the rule of before
+    (day.receipts / "stamps/two/amendment_A4.tsr").unlink()
+    unsealed = day.check(start="20270112T0920")
+    assert unsealed["criteria"]["no_lost_emission"]["missed"] == accepted and not unsealed["passed"]
+
+
+@pytest.mark.parametrize(("refused", "lost"), [
+    ({5: LOW_RAM, 20: LOW_RAM, 30: LOW_RAM}, (5, 20, 30)),
+    ({5: LOW_RAM, 20: "low_disk: 1.90 GB < 2.0 GB"}, (20,)),
+    ({20: "no_run"}, (20,)),
+])
+def test_with_a4_a_third_refusal_or_another_cause_breaks_the_stretch(tmp_path, authorities, monkeypatch, refused, lost):
+    day = Day(tmp_path, authorities, monkeypatch).run(refused=refused)
+    day.seal_a4()
+    result = day.check(start="20270112T0920")
+    assert not result["passed"]
+    assert result["criteria"]["no_lost_emission"]["missed"] == [day.slots[i] for i in lost]
+    assert result["accepted_low_ram_slots"] == [day.slots[i] for i in sorted(set(refused) - set(lost))]
+
+
+@pytest.mark.parametrize("damage", [None, "amendment", "pre", "a1", "a2", "a3", "two", "unpushed"])
+def test_a4_counts_only_sealed_by_both_and_pushed(tmp_path, authorities, monkeypatch, damage):
+    env = Env(tmp_path, authorities, monkeypatch)
+    cfg = named(env.cfg, "digicert", "sectigo")
+    folder = a2_receipts(tmp_path / "w", cfg, env.tsas, authorities)
+    a4_seal(folder, cfg, env.tsas, authorities, leave_out={"two": "sectigo"}.get(damage, damage),
+            pushed=damage != "unpushed")
+    if damage is None:
+        assert set(rh.amendment_sealed(folder, cfg, AMENDMENT4, "A4")) == {"digicert", "sectigo"}
+        return
+    with pytest.raises(nc.ReceiptsError):
+        rh.amendment_sealed(folder, cfg, AMENDMENT4, "A4")
+
+
+def named(cfg, *names):
+    return replace(cfg, tsas=tuple(replace(tsa, name=name) for tsa, name in zip(cfg.tsas, names, strict=True)))
+
+
+@pytest.mark.parametrize("names", [("one", "two"), ("digicert", "two")])
+def test_two_valid_stamps_of_other_authorities_do_not_activate_a4(tmp_path, authorities, monkeypatch, names):
+    env = Env(tmp_path, authorities, monkeypatch)
+    cfg = named(env.cfg, *names)
+    folder = a2_receipts(tmp_path / "w", cfg, env.tsas, authorities)
+    a4_seal(folder, cfg, env.tsas, authorities)
+    found = rh.amendment_a4(folder, cfg, AMENDMENT4)
+    assert not found["applies"] and "sectigo" in found["error"]
+
+
+def test_the_parity_command_compares_the_emitted_slots_only_with_a4(tmp_path, authorities, monkeypatch):
+    day = Day(tmp_path, authorities, monkeypatch).run(refused={5: LOW_RAM})
+    data = tmp_path / "data"
+    root = data / "phase8/ensayo/x"
+    root.mkdir(parents=True)
+    (root / "receipts_repo").symlink_to(day.env.repo)
+    (root / "live").symlink_to(day.live)
+    (data / "phase8/receipts_repo").symlink_to(day.receipts)
+    (root / "attempt.json").write_text(json.dumps(day.attempt))
+    command = script("phase8_rehearsal")
+    monkeypatch.setattr(command.nc.Config, "load", lambda path: day.env.cfg)
+    monkeypatch.setattr(command, "download_iem", lambda slots: {})
+    seen = []
+    monkeypatch.setattr(command.rh, "parity", lambda repo, slots, iem, attempt: seen.append(slots) or {"share": 0.0})
+    argv = ["parity", "--name", "x", "--data-dir", str(data), "--start", "20270112T0920"]
+    assert command.main(argv) == 0 and seen[-1] == day.slots
+    day.seal_a4()
+    assert command.main(argv) == 0 and seen[-1] == [s for s in day.slots if s != day.slots[5]]
 
 
 def test_a_stamp_that_made_the_first_index_is_not_the_late_case(tmp_path, authorities, monkeypatch):

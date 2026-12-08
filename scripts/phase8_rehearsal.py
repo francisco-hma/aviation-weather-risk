@@ -8,7 +8,7 @@
 
 ``init`` needs amendment A2 sealed by both authorities and pushed, a clean checkout and OpenSSL 3.  Everything of an
 attempt lives under ``$AWR_DATA_DIR/phase8/ensayo/<name>/``; after a fix, a new ``--name``.  ``SLOT`` is the first t0,
-``YYYYMMDDTHHMM``.
+``YYYYMMDDTHHMM``.  With amendment A4 sealed, ``parity`` and ``check`` leave out up to 2 slots refused for low RAM.
 """
 from __future__ import annotations
 
@@ -74,6 +74,7 @@ def main(argv: Sequence[str] | None = None, *, commit=head_commit, now=lambda: p
     repo, live_root, record = root / "receipts_repo", root / "live", root / "attempt.json"
     receipts = args.data_dir / "phase8/receipts_repo"
     amendment = ROOT / "docs/nowcast_protocol_amendment_02.md"
+    amendment4 = ROOT / "docs/nowcast_protocol_amendment_04.md"
     if args.command == "init":
         cfg = nc.Config.load(args.config)
         nc.openssl3()
@@ -103,13 +104,18 @@ def main(argv: Sequence[str] | None = None, *, commit=head_commit, now=lambda: p
             print(path)
         return 0
     if args.command == "parity":
-        slots = rh.window(repo, args.start, attempt["started_at"])
+        a4 = rh.amendment_a4(receipts, cfg, amendment4)["applies"]
+        slots = rh.window(repo, args.start, attempt["started_at"], low_ram=a4)
+        if a4:  # amendment A4.2: only the emitted ones have something to compare
+            refused = rh.refused_for_ram(repo, slots)
+            slots = [s for s in slots if s not in refused]
         result = rh.parity(repo, slots, download_iem(slots), attempt=rh.attempt_id(attempt))
         (live_root / "parity.json").write_text(json.dumps(result, indent=1))
         print(json.dumps({k: v for k, v in result.items() if k != "slots"}, indent=1))
         return 0 if result["share"] <= rh.PARITY_LIMIT else 1
     nc.load_token(cfg.token_env)
-    result = rh.check(repo, live_root, cfg, attempt, receipts=receipts, amendment=amendment, start=args.start)
+    result = rh.check(repo, live_root, cfg, attempt, receipts=receipts, amendment=amendment, amendment4=amendment4,
+                      start=args.start)
     print(json.dumps(result, indent=1))
     return 0 if result["passed"] else 1
 
