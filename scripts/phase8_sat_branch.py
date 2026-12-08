@@ -350,27 +350,29 @@ def _check_names(entries: dict) -> None:
             raise Refused("the development manifest names a part outside the development period or folder")
 
 
-def dev_coverage(data_dir: Path, logs: list[Path]) -> tuple[dict, dict]:
-    """``(coverage of the development slots, {slot of MIXED_SLOTS accepted as resolved: its ids})``.  Reads the
-    development manifest and index and the session ``logs``; of the parts, only their size."""
+def check_resolved(data_dir: Path, logs: list[Path]) -> dict:
+    """Every development slot resolved, or ``Refused``.  An exhausted slot of ``MIXED_SLOTS`` counts as resolved if only
+    bad-pair failures gave it up and one of the session ``logs`` names the platform mismatch; those accepted are
+    returned with their two ids.  Reads the development manifest and index and the logs; of the parts, only their
+    size."""
     _check_names(sx.manifest_entries(data_dir, "dev"))
     parts = sx.valid_parts(data_dir, "dev")
     found = sx.coverage(data_dir, "dev", sx.slots(*sx.window("dev")), parts)
-    mixed = {}
-    for slot in sorted(set(found.get("exhausted", [])) & set(MIXED_SLOTS)):
+    exhausted, mixed = found.get("exhausted", []), {}
+    for slot in sorted(set(exhausted) & set(MIXED_SLOTS)):
         seen = sx.read_index(sx.index_root(data_dir, "dev") / f"{slot[:7]}.jsonl", parts)[slot]
         if not seen["failed"] and seen["failed_hard"] >= sx.MAX_HARD and mismatch_logged(slot, logs):
             mixed[slot] = MIXED_SLOTS[slot]
-    return found, mixed
+    if found.get("pending") or len(exhausted) > len(mixed):
+        raise Refused(f"development import incomplete: {len(found.get('pending', []))} slots pending, "
+                      f"{len(exhausted) - len(mixed)} exhausted")
+    return mixed
 
 
 def verify_dev(data_dir: Path, logs: list[Path] = ()) -> dict:
     """The imported development extraction: every slot resolved and every part passing its SHA-256.  Names, periods and
     links of all the parts are checked before any of them is touched.  Reads the development side only and writes
-    nothing, so the custody extraction may keep running.
-
-    An exhausted slot of ``MIXED_SLOTS`` counts as resolved if only bad-pair failures gave it up and one of the session
-    ``logs`` names the platform mismatch; those accepted are returned with their two ids."""
+    nothing, so the custody extraction may keep running.  Returns what :func:`check_resolved` accepted."""
     entries = sx.manifest_entries(data_dir, "dev")
     _check_names(entries)
     present = []
@@ -384,11 +386,7 @@ def verify_dev(data_dir: Path, logs: list[Path] = ()) -> dict:
         except OSError:
             raise Refused(f"development part {name}: a link or not a file inside dev/sat") from None
         present.append(name)
-    found, mixed = dev_coverage(data_dir, logs)
-    exhausted = found.get("exhausted", [])
-    if found.get("pending") or len(exhausted) > len(mixed):
-        raise Refused(f"development import incomplete: {len(found.get('pending', []))} slots pending, "
-                      f"{len(exhausted) - len(mixed)} exhausted")
+    mixed = check_resolved(data_dir, logs)
     bad = 0
     for name in present:
         with os.fdopen(_open_dev(data_dir, name), "rb") as fh:
@@ -443,8 +441,8 @@ def measure(args: argparse.Namespace) -> dict:
 
 def verify_record(record: dict, g0: Path, data_dir: Path) -> None:
     """A ``sat_branch.json`` as G0 accepts it: everything is measured again from the files it cites (A3 included), the
-    mixed-platform slots are derived again from the development index of ``data_dir`` and the session logs, and the
-    branch follows from that by section 17.  Raises ``ValueError``."""
+    development index of ``data_dir`` is still complete and gives, with the session logs, the same mixed-platform slots,
+    and the branch follows from that by section 17.  Raises ``ValueError``."""
     try:
         sources, values = record["sources"], record["values"]
         stated = "custody_log" not in sources
@@ -467,7 +465,7 @@ def verify_record(record: dict, g0: Path, data_dir: Path) -> None:
             raise ValueError("the sessions or amendment A3 are not as recorded")
         mixed = {}
         if "dev_import" in again["sources"]:  # the session logs are those whose SHA-256 was just compared
-            mixed = dev_coverage(Path(data_dir), session_logs(sources["sessions"]))[1]
+            mixed = check_resolved(Path(data_dir), session_logs(sources["sessions"]))
         if record.get("mixed_platform_slots", {}) != mixed:
             raise ValueError("the mixed-platform slots of the record are not those of the index and the session logs")
         if decide(**figures) != record["branch"]:

@@ -44,8 +44,8 @@ slot as resolved only if all three hold: it is one of these two (the list, with 
 `scripts/phase8_sat_branch.py`); its index counts no failure of the network or the service (`failed` = 0) and at least
 `MAX_HARD` hard ones; and the log of at least one extraction session has its line
 `failed <slot>: stage=pair type=PlatformMismatch`. Any other unresolved slot is refused, and so is one of these two
-while still pending. The record of the branch lists each slot accepted this way with its two ids, and at G0 that list is derived again from
-the index and the session logs and has to be the same. State of the evidence
+while still pending. The record of the branch lists each slot accepted this way with its two ids, and at G0 the same rule is applied again to
+the index and the session logs: no slot may be unresolved and the list has to be the same. State of the evidence
 when this was written: only the catalogue ids and the extraction logs had been seen; no model or mapping had been
 fitted, nothing had been scored and no label of 2025 or later had been read.
 

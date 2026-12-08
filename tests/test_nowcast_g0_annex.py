@@ -14,6 +14,7 @@ import pytest
 from awr import metar_latency as ml
 from awr.custody import PHASE7_AIRPORTS
 from awr.nowcast import opening
+from awr.nowcast import sat_extract as sx
 from awr.nowcast import sat_latency as sl
 
 REPO = Path(__file__).resolve().parent.parent
@@ -39,6 +40,13 @@ def _load_test(name):
 
 sat = _load_test("test_nowcast_g0_satellite")
 mc, nc = _script("phase8_metar_counts"), _script("phase8_night_coverage")
+
+
+@pytest.fixture(autouse=True)
+def one_dev_slot(monkeypatch):
+    """The development period of ``_tree``: one slot."""
+    start = sx.window("dev")[0]
+    monkeypatch.setattr(sx, "SETS", {**sx.SETS, "dev": (start, start)})
 
 
 def _counts_csv():
@@ -91,6 +99,9 @@ def _tree(tmp_path, *branch_arguments):
         shutil.copy(REPO / name, repo / name)
     _, argv = sat._evidence(tmp_path, g0=repo / "results/phase8/g0")
     sat.br.main([*argv, *branch_arguments], verify=lambda d, logs: None)
+    index = sx.index_root(data, "dev")
+    index.mkdir(parents=True)
+    sx.append_index(index / "2020-10.jsonl", [(sl.iso(sx.window("dev")[0]), "absent")] * 2)
     metar = ml.latency_root(data)
     metar.mkdir(parents=True)
     (metar / "runs.jsonl").write_text(json.dumps({"at": sl.iso(CUT - timedelta(hours=1)), "status": "ok"}) + "\n")

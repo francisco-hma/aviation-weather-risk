@@ -391,7 +391,7 @@ def test_a3_raises_the_ceiling_only_when_it_is_shown_in_time(tmp_path, monkeypat
     assert "not the sealed one" in refused()
 
 
-def test_the_branch_follows_the_ceiling_that_a3_gives(tmp_path, monkeypatch):
+def test_the_branch_follows_the_ceiling_that_a3_gives(tmp_path, monkeypatch, resolved_dev):
     _, activity, _, _ = _receipts(tmp_path, monkeypatch)
     g0, argv = _evidence(tmp_path, hours=(10.0, 30.0, 10.0))  # between 27 and 72 h
     br.main(argv, verify=lambda d, logs: None)
@@ -434,6 +434,12 @@ def test_custody_hours_need_the_instant_the_last_run_reconciled(tmp_path, tail, 
         br.custody_log_hours(_custody_log(tmp_path / "log", tail))
 
 
+@pytest.fixture
+def resolved_dev(tmp_path, monkeypatch):
+    """A development period of one slot, resolved, in ``tmp_path``."""
+    _given_up(tmp_path, monkeypatch, "2020-10-15T00:00:00Z", ["absent", "absent"])
+
+
 def _evidence(tmp_path, g0=None, p95=60.0, emissions=48, hours=(1.0, 3.0, 0.5)):
     """The files the branch reads; a pilot report or a parity already in ``g0`` is kept."""
     g0 = g0 or tmp_path / "g0"
@@ -450,7 +456,7 @@ def _evidence(tmp_path, g0=None, p95=60.0, emissions=48, hours=(1.0, 3.0, 0.5)):
     return g0, argv
 
 
-def test_the_command_records_what_was_measured(tmp_path):
+def test_the_command_records_what_was_measured(tmp_path, resolved_dev):
     g0, argv = _evidence(tmp_path)
     verified = []
     assert br.main(argv, verify=lambda d, logs: verified.append(d)) == 0
@@ -463,7 +469,7 @@ def test_the_command_records_what_was_measured(tmp_path):
     br.verify_record(result, g0, tmp_path)
 
 
-def test_all_in_kaggle_needs_a_measured_complete_extraction(tmp_path):
+def test_all_in_kaggle_needs_a_measured_complete_extraction(tmp_path, resolved_dev):
     g0, argv = _evidence(tmp_path)
     slow = [*argv, "--mac-hours", "80", "--mac-source", "synthetic"]  # the mixed branch does not fit
     br.main(slow, verify=lambda d, logs: None)
@@ -484,10 +490,11 @@ def test_all_in_kaggle_needs_a_measured_complete_extraction(tmp_path):
     lambda r: r["sources"].pop("dev_import"),
     lambda r: r["sources"].update(rehearsal_check="/nowhere"),
 ])
-def test_a_record_that_its_files_do_not_give_is_refused(tmp_path, change):
+def test_a_record_that_its_files_do_not_give_is_refused(tmp_path, change, resolved_dev):
     g0, argv = _evidence(tmp_path)
     br.main(argv, verify=lambda d, logs: None)
     result = json.loads((g0 / "sat_branch.json").read_text())
+    br.verify_record(result, g0, tmp_path)  # as written it passes: what refuses it below is the change
     change(result)
     with pytest.raises(ValueError):
         br.verify_record(result, g0, tmp_path)
@@ -641,24 +648,46 @@ def test_the_record_lists_the_accepted_slots_and_is_checked_again(tmp_path, monk
         br.verify_record(removed, g0, tmp_path)
 
 
-def test_an_added_slot_needs_the_counts_in_the_index_and_not_only_its_log_line(tmp_path, monkeypatch):
+@pytest.mark.parametrize(("states", "refusal"), [
+    (HARD[1:], "incomplete"),  # still pending
+    ([], "incomplete"),  # never tried
+    (["failed"] * sx.MAX_FAILED, "incomplete"),  # exhausted and not accepted
+    (["absent", "absent"], "mixed-platform"),  # resolved, but without the counts of an exception
+])
+def test_a_slot_added_to_the_record_is_refused(tmp_path, monkeypatch, states, refusal):
     other = "2024-08-20T09:30:00Z"
     _given_up(tmp_path, monkeypatch, MIXED, HARD)
     g0, argv = _evidence(tmp_path)
     _say(tmp_path, _mismatch(MIXED) + _mismatch(other))
     assert br.main(argv) == 0
     result = json.loads((g0 / "sat_branch.json").read_text())
-    _given_up(tmp_path, monkeypatch, other, HARD[1:])  # one hard failure short
-    monkeypatch.setattr(sx, "SETS", {**sx.SETS, "dev": tuple(pd.Timestamp(t).to_pydatetime() for t in (MIXED, other))})
-    br.verify_record(result, g0, tmp_path)
+    _given_up(tmp_path, monkeypatch, other, states)
+    both = [pd.Timestamp(t).to_pydatetime() for t in (MIXED, other)]
+    monkeypatch.setattr(sx, "slots", lambda start, end: both)
+    if refusal == "incomplete":  # the record as written, too
+        with pytest.raises(ValueError, match=refusal):
+            br.verify_record(result, g0, tmp_path)
+    else:
+        br.verify_record(result, g0, tmp_path)
     added = {**result, "mixed_platform_slots": {**result["mixed_platform_slots"], other: br.MIXED_SLOTS[other]}}
-    with pytest.raises(ValueError, match="mixed-platform"):
+    with pytest.raises(ValueError, match=refusal):
         br.verify_record(added, g0, tmp_path)
-    sx.append_index(sx.index_root(tmp_path, "dev") / "2024-08.jsonl", [(other, "failed_hard")])  # now it has them
-    br.verify_record(added, g0, tmp_path)
 
 
-def test_a_record_must_cite_every_session_log_it_was_decided_with(tmp_path):
+def test_an_index_lost_after_the_import_is_refused(tmp_path, monkeypatch):
+    _given_up(tmp_path, monkeypatch, MIXED, HARD)
+    g0, argv = _evidence(tmp_path)
+    _say(tmp_path, _mismatch(MIXED))
+    assert br.main(argv) == 0
+    result = json.loads((g0 / "sat_branch.json").read_text())
+    br.verify_record(result, g0, tmp_path)
+    (sx.index_root(tmp_path, "dev") / "2021-02.jsonl").unlink()
+    for record in (result, {k: v for k, v in result.items() if k != "mixed_platform_slots"}):
+        with pytest.raises(ValueError, match="incomplete"):
+            br.verify_record(record, g0, tmp_path)
+
+
+def test_a_record_must_cite_every_session_log_it_was_decided_with(tmp_path, resolved_dev):
     g0, argv = _evidence(tmp_path)
     br.main(argv, verify=lambda d, logs: None)
     result = json.loads((g0 / "sat_branch.json").read_text())
