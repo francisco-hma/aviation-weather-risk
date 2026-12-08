@@ -1,0 +1,116 @@
+{
+  "climatology": {
+    "v1500": {
+      "first": "2012-01-01T00:20:00+00:00",
+      "last": "2023-12-31T23:50:00+00:00",
+      "rows": 2437798,
+      "window_start": "2012-01-01T00:00:00+00:00"
+    },
+    "v800": {
+      "first": "2012-01-01T00:20:00+00:00",
+      "last": "2023-12-31T23:50:00+00:00",
+      "rows": 2437798,
+      "window_start": "2012-01-01T00:00:00+00:00"
+    },
+    "wind": {
+      "first": "2019-01-01T00:20:00+00:00",
+      "last": "2023-12-31T23:50:00+00:00",
+      "rows": 989569,
+      "window_start": "2019-01-01T00:00:00+00:00"
+    }
+  },
+  "code_sha256": {
+    "asof.py": "84a7b3780ba312a21a9215d9a5fa863bcfc1057f2dee710829625dbb142fc9ff",
+    "daily.py": "ab500ebb2815cc1b4e87852b0e58653ee870b1b1bce6d388805cf4d277288b26",
+    "labels.py": "2ef03d7948b51b2a631c3dc59ac26cfb14ae7e96c4e6598f3d17f15364b32446",
+    "metar_text.py": "958b8d8adafafa33a41f16c99d1db650985d2f3f4de196412bdc630422c7465e",
+    "refs.py": "38bfe09486b5bfa767e4427365065b730c4855de61475b0e31ddd297ef156825",
+    "solar.py": "502cd14ff9fc3b000c1f29047cb5820f014197d528893547e4479ba70c274a35"
+  },
+  "cut": "2024-01-01T00:00:00+00:00",
+  "daily_sha256": [
+    "phase1/verif_LEMD.parquet@343936392b7897023c8cdc6f15ee6049aa8bb29a5e63154d1453823738ab7aed",
+    "phase1/verif_LEMG.parquet@a34fbee3979a0758c38260c7cf6ca6563668a643e2debd06ac596766e4f3daf6",
+    "phase7/a0/predictions_wind_GCLP.parquet@417855948575465016e222dc10c5755519e78a997afaf2e3a702fd726ba0fef9",
+    "phase7/a0/predictions_wind_GCTS.parquet@90b5d354e5e96afa56029d747237ebb3865ae4322e592ffbcca911aef959efa1",
+    "phase7/a0/predictions_wind_GCXO.parquet@310e153bc48550b5049436c85954b0d66647beadfdd0b288708490e157f46603",
+    "phase7/a0/predictions_wind_LEAL.parquet@5e3a484797bb327311932638d945c382ec6a40fccefe4b9c3b96730eb4b1bc62",
+    "phase7/a0/predictions_wind_LEBB.parquet@66b3d7584365e2591a2e43f829dce875454b2b534ffa3450b36ae61a5f39abfa",
+    "phase7/a0/predictions_wind_LEBL.parquet@171644efb15f0633f64e88fec183539875643e485cf90335b7f326caaf7aba85",
+    "phase7/a0/predictions_wind_LEIB.parquet@5643e6af42fa91e4cdce1ee90ac3274041379e59b8fab30d240da31ef53ab4e8",
+    "phase7/a0/predictions_wind_LEPA.parquet@795af949d48be7de6f45fd98d069e9c18d106db6c1f8d05b05628f761315dc35",
+    "phase7/a0/predictions_wind_LEVC.parquet@56d98454aeb1b9949bf554a34ffe588d97e1c1b404bfb2611b2eec71a16afb91",
+    "phase7/a0/predictions_wind_LEZL.parquet@6d38fe0bf1711b6640afe91c7ae697bc520f5f42279dbd60c9956966b9e24ab6",
+    "phase7/m3/pred_fog_N7.parquet@e9cf8431054c30d8ed52acd71ebf2e14ffb0a6aa0735344765b9cbd70a41e793",
+    "phase7/m3/pred_wind_V5.parquet@ab6f7ae5937bf353bd488428d0c6459b534b2660c6cf0dd04d3b370e44b6dae2",
+    "phase8/daily/a0_fog.parquet@3beb7de250cca7de5f5ddd6db9a4277d53c5d22c2468686e61bd7198d2f34f34"
+  ],
+  "files": {
+    "climatology.csv": "c296625c037ee38b6874af5eed12f58230a011d50c2b887d101131954997f810",
+    "maps.json": "8953d6bb9b6ed8be8868a4281364cfd4e20ab0f401030c32c1684fdec5eb761a",
+    "p_levels.csv": "c88adb93eb8054ac539a452302ca76c82abdae3e35487dbf519cc921bd88e4cd",
+    "persistence.csv": "58aac017b9681ea2b84a07fb7b1f5658449780a5d6d4d01e65ffbc88d5702fbe"
+  },
+  "lat_metar_min": 10.0,
+  "map_failures": {},
+  "maps": {
+    "D_A0_fog": {
+      "first": "2022-07-02T00:20:00+00:00",
+      "last": "2023-12-31T11:50:00+00:00",
+      "rows": 794129
+    },
+    "D_A0_wind": {
+      "first": "2020-10-15T09:20:00+00:00",
+      "last": "2023-12-31T23:50:00+00:00",
+      "rows": 3739231
+    },
+    "D_B_fog": {
+      "first": "2022-01-02T00:20:00+00:00",
+      "last": "2023-12-31T11:50:00+00:00",
+      "rows": 862382
+    },
+    "D_B_wind": {
+      "first": "2022-01-01T09:20:00+00:00",
+      "last": "2023-12-31T20:50:00+00:00",
+      "rows": 2000030
+    }
+  },
+  "metar_sha256": {
+    "phase7/dev/metar/GCLP.parquet": "5c72f42c53d34a1a6b37f4f0683f1e3ce0b638eab579bb9e6394309440ae0584",
+    "phase7/dev/metar/GCTS.parquet": "8750fef8165baeb10b0a49847cd0a315a66c114f741006801c55266cfd415a25",
+    "phase7/dev/metar/GCXO.parquet": "5b8f2521190216b38bee2eb9009d561df1cf9cfae628a90733d529dd04a23f00",
+    "phase7/dev/metar/LEAL.parquet": "ca2e41bcf08f1d2983389a8d7d258a59f1690d5b0883a47f3ed1fcf9ad853916",
+    "phase7/dev/metar/LEBB.parquet": "36dbaa9292cb04e7490e7f5852563b59570a757e4fe67d03284ff69e9c41aa16",
+    "phase7/dev/metar/LEBL.parquet": "448380b7c0660b27709429ff2150b18c9ce6ae7ce858eb06fcb8a2059d354e41",
+    "phase7/dev/metar/LEIB.parquet": "5905d4b9556bd6e150fdb4047065c1392a2a7758b9c81ae73b38fafa39e0ee5d",
+    "phase7/dev/metar/LEPA.parquet": "0f1b49b8fdd0782487747dd4dc5041f84c8dd5098bbb5cae944c21cfe9a723ea",
+    "phase7/dev/metar/LEVC.parquet": "eb6944b6d366570c5a27e9ee4423564523e3b18071f93b1e25d37d51d4ee3629",
+    "phase7/dev/metar_ext/LEZL.parquet": "5f18cf7db9e87976123175ec4050bea308fa36e2b83453d5a0ab173b9469de5d",
+    "phase8/dev/metar/LEMD.parquet": "52c65330b2be17611c302a9ae1748faac19ba5c79252b2d9cec9a8bfeb5d6983",
+    "phase8/dev/metar/LEMG.parquet": "80bcc927dbd3fca964c9f8c225ef3dacdb064ae31bad5614ce843f4232696572"
+  },
+  "persistence": {
+    "v1500": {
+      "cutoff_first": "2012-01-01T00:12:00+00:00",
+      "first": "2012-01-01T01:20:00+00:00",
+      "last": "2023-12-31T23:50:00+00:00",
+      "rows": 14467534,
+      "window_start": "2012-01-01T00:00:00+00:00"
+    },
+    "v800": {
+      "cutoff_first": "2012-01-01T00:12:00+00:00",
+      "first": "2012-01-01T01:20:00+00:00",
+      "last": "2023-12-31T23:50:00+00:00",
+      "rows": 14467534,
+      "window_start": "2012-01-01T00:00:00+00:00"
+    },
+    "wind": {
+      "cutoff_first": "2019-01-01T00:12:00+00:00",
+      "first": "2019-01-01T01:20:00+00:00",
+      "last": "2023-12-31T23:50:00+00:00",
+      "rows": 5935778,
+      "window_start": "2019-01-01T00:00:00+00:00"
+    }
+  },
+  "protocol_sha256": "d3c2253137a7a274e1d92b454f573211c4707e7834475db734799440131ad4e8"
+}
