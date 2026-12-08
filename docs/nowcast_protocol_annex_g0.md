@@ -190,3 +190,13 @@ Filled when G0 closes, never before, from the files named.
 | Memory at scale | `results/phase8/g0/memory.json` | PENDING |
 | Daily series and feature matrix | `results/phase8/g0/daily_series.csv`, `feature_matrix.csv` | the files |
 | P levels | `results/phase8/refs/<cut>/p_levels.csv` | after the annex (section 8, point 2) |
+
+## 11. Procedure note (2026-12-08, by the author)
+
+Applies from this date, before the first fit. A change that can alter a number of the result (which data or cases
+enter, metrics, training or test periods, event thresholds, models compared, references, exclusion rules) is a formal
+dated amendment, as before. A change that cannot (RAM, retries, download times and speed, Kaggle limits, logs, child
+processes, things only shown in the panel) takes no amendment and no review round: one dated line in
+`docs/CHANGELOG-ops.md`. When in doubt it is operational unless it touches data, metrics or models. This narrows what
+section 19 and the header of `docs/nowcast_protocol.md` call a change; neither that file nor amendments A1 to A4 are
+edited.
