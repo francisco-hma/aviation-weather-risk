@@ -206,3 +206,5 @@ before G0 closes, with a provisional stand-in of `annex.json` (latencies of A1.1
 rehearsal), kept outside `results/`. This departs from "before the first fit" and from point 2 of section 8. Sections 1
 to 6 of this annex and the code are as committed before that start; branch, latencies and slot grid follow from rules
 already written. If G0 closes with another branch or grid, those fits are discarded and repeated.
+A first run of the references stopped before writing anything (a date type error at airports without a series); the
+fix, which changes no row of any other airport, is in `docs/CHANGELOG-ops.md` and precedes the run that is used.

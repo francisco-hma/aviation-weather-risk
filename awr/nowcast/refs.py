@@ -511,8 +511,8 @@ def daily_at_cases(cases: pd.DataFrame, daily: pd.DataFrame, risk: str, series: 
         p = np.where(found, points["p"].to_numpy(float)[pick], np.nan)
         values[side] = np.where(np.isfinite(p) & (p >= 0) & (p <= 1), p, np.nan)
         out[f"{side}_valid"] = pd.Series(times, index=cases.index).where(found)
-        out[f"{side}_fit_cut"] = pd.to_datetime(points["fit_cut"], utc=True).to_numpy()[pick]
-        out.loc[~found, f"{side}_fit_cut"] = pd.NaT
+        cuts = pd.to_datetime(points["fit_cut"], utc=True).array[pick]  # keeps UTC also when there is no point
+        out[f"{side}_fit_cut"] = pd.Series(cuts, index=cases.index).where(found)
         for col in ("source", "source_sha256"):
             codes, names = pd.factorize(points[col])
             out[f"{side}_{col}"] = pd.Categorical.from_codes(np.where(found, codes[pick], -1), names)

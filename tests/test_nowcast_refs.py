@@ -325,6 +325,20 @@ def test_fog_daily_value_is_the_night_probability_up_to_noon(world):
     assert np.isfinite(x["x"].to_numpy()[inside]).all() and np.isnan(x["x"].to_numpy()[~inside]).all()
 
 
+@pytest.mark.parametrize("risk,event", [("wind", "wind"), ("fog", "v800")])
+def test_an_airport_without_the_series_gives_no_rows_and_no_error(world, risk, event):
+    """LEMD and LEMG have no B at all: their daily columns must keep the time zone, not fail the whole mapping."""
+    _, cases, daily = world
+    sub = cases[cases["event"].eq(event) & cases["t0"].between(T("2023-03-01"), T("2023-03-05"))]
+    sub = sub[sub["icao"].eq(sub["icao"].iloc[0])]
+    none = daily[daily["risk"].eq(risk) & daily["icao"].eq("none")]
+    x = refs.daily_at_cases(sub, none, risk, "B")
+    assert x["x"].isna().all()
+    for column in ("left_fit_cut", "right_fit_cut"):
+        assert str(x[column].dt.tz) == "UTC" and x[column].isna().all()
+    assert len(refs.map_rows(sub, x, risk, "B", "2024-01-01")) == 0
+
+
 def test_absent_d_is_never_filled(world):
     labels, cases, daily = world
     built = _all_refs(labels, cases, daily, "2024-01-01")
