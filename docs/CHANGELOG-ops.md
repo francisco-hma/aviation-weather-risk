@@ -3,3 +3,6 @@
 Changes that cannot alter any number of the result (rule in `AGENTS.md`). One dated line each: what and why.
 
 - 2026-12-08: until 21:12Z the custody download is paused around each rehearsal emission if free RAM is under 2.0 GB; why: two slots were already refused for low RAM and the rehearsal tolerates no third.
+- 2026-12-08 20:17Z: rehearsal restarted as attempt 20261208 on commit 47a4b11 (no RAM check); why: a third slot refused for low RAM broke the stretch of attempt 20261207.
+- 2026-12-08: last retry of the two mixed-platform development slots run with the free-RAM wait of the extraction set to 0; why: the run waited for RAM instead of asking.
+- 2026-12-08, by the author's decision: references, base table and ladder fits start before G0 closes, with a provisional stand-in of the annex (branch mixed); why: not to wait for the rehearsal check. If G0 closes with another branch or slot grid, those fits are discarded and repeated.

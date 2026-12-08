@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-07",
+  "date": "2026-12-08",
   "status": "provisional",
   "slots": [
     {
@@ -827,26 +827,26 @@
       "provisional_rule_minutes": 10
     },
     "sat_minutes": {
-      "n": 5,
-      "p50": 1.92,
-      "p95": 2.28,
-      "p99": 2.28,
-      "max": 2.28
+      "n": 116,
+      "p50": 1.9,
+      "p95": 2.38,
+      "p99": 2.55,
+      "max": 2.75
     },
-    "sat_polling_days": 0,
+    "sat_polling_days": 1,
     "sat_logger": {
       "schema": "awr-sat-latency-v1",
       "started_at": "2026-12-07T13:43:03Z",
       "coverage": {
-        "days_required": 7,
         "day_min_fraction": 0.5,
-        "days_counted": 0,
+        "days_counted": 1,
         "determined_slots_per_day": {
-          "2026-12-07": 5
+          "2026-12-07": 42,
+          "2026-12-08": 74
         }
       },
       "pairs": {
-        "observed": 5,
+        "observed": 116,
         "present_at_first_poll": 0,
         "censored": 0,
         "unavailable": 0,
@@ -859,11 +859,11 @@
         "backlog_before_start": 11
       },
       "pair_latency_observed_min": {
-        "n": 5,
-        "p50": 1.92,
-        "p95": 2.28,
-        "p99": 2.28,
-        "max": 2.28
+        "n": 116,
+        "p50": 1.9,
+        "p95": 2.38,
+        "p99": 2.55,
+        "max": 2.75
       },
       "censored_lower_bound_min": {
         "n": 0
@@ -873,18 +873,18 @@
       },
       "catalogue_published_minus_scan_end_min": {
         "CLM": {
-          "n": 16,
-          "p50": 1.07,
+          "n": 127,
+          "p50": 1.03,
           "p95": 1.17,
-          "p99": 1.17,
-          "max": 1.17
+          "p99": 1.27,
+          "max": 1.45
         },
         "CTH": {
-          "n": 16,
-          "p50": 1.35,
+          "n": 127,
+          "p50": 1.33,
           "p95": 1.45,
-          "p99": 1.45,
-          "max": 1.45
+          "p99": 1.6,
+          "max": 1.62
         }
       },
       "holes": {
@@ -894,39 +894,37 @@
         "failed_runs": 0
       },
       "downloads": {
-        "attempts": 1,
-        "ok": 1,
+        "attempts": 17,
+        "ok": 17,
         "failed": 0,
         "unfinished": 0,
-        "slots_attempted": 1,
+        "slots_attempted": 17,
         "slots_recovered": 0,
         "slots_lost": 0,
         "skipped_stale": 0,
         "skipped_low_disk": 0,
-        "pairs": 1,
+        "pairs": 17,
         "target": 48,
-        "day_07_19_utc": 1,
-        "night": 0,
+        "day_07_19_utc": 10,
+        "night": 7,
         "total_s_ok": {
-          "n": 1,
-          "p50": 3.86,
-          "p95": 3.86,
-          "p99": 3.86,
-          "max": 3.86
+          "n": 17,
+          "p50": 3.63,
+          "p95": 13.81,
+          "p99": 13.81,
+          "max": 13.81
         },
         "share_within_90s": 1.0,
-        "p95_s": 3.858,
+        "p95_s": 13.808,
         "meets_90s": true,
         "max_rss_mb": 306.4
       },
-      "runs_ok": 12,
-      "lat_sat_rule_low_min": 20,
-      "lat_sat_rule_high_min": 20,
-      "lat_sat_rule_min": 20,
-      "lat_sat_status": "insuficiente, no congelable",
-      "lat_sat_reasons": [
-        "0 de 7 días con al menos el 50% de sus slots determinados"
-      ]
+      "runs_ok": 304,
+      "pair_latency_p99_min": {
+        "lower_bounds": 1.32,
+        "upper_bounds": 2.55
+      },
+      "lat_sat_min": 20
     }
   },
   "archive_vs_live": {
@@ -1028,10 +1026,10 @@
   "branch_proposal": {
     "branch": "mixta (E8-1): el Mac supera 72 h; pendiente de decisión, no se elige aquí",
     "status": "provisional",
-    "live_p95_s": 3.858,
+    "live_p95_s": 13.808,
     "live_meets_90s": true,
-    "live_attempts": 1,
-    "live_pairs": 1
+    "live_attempts": 17,
+    "live_pairs": 17
   },
   "products_check": {
     "grid_shapes": {
@@ -1065,11 +1063,9 @@
     "eccodes_c_library": "2.48.0",
     "eccodes_python": "2.48.0"
   },
-  "lat_sat_provisional_min": 20,
   "pending_by_clock": [
-    "latencia en vivo: 0 de 7 días cubiertos",
-    "pares en vivo cronometrados: 1 de 48",
+    "pares en vivo cronometrados: 17 de 48",
     "comparación archivo ↔ vivo (a los 3 días): 1 de 48"
   ],
-  "lat_sat_status": "insuficiente, no congelable"
+  "lat_sat_min": 20
 }

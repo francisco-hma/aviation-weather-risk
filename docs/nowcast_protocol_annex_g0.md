@@ -200,3 +200,9 @@ processes, things only shown in the panel) takes no amendment and no review roun
 `docs/CHANGELOG-ops.md`. When in doubt it is operational unless it touches data, metrics or models. This narrows what
 section 19 and the header of `docs/nowcast_protocol.md` call a change; neither that file nor amendments A1 to A4 are
 edited.
+
+**Order of the first fits (2026-12-08, by the author).** The reference mappings, the base table and the ladder start
+before G0 closes, with a provisional stand-in of `annex.json` (latencies of A1.1, branch mixed, the slot grid of the
+rehearsal), kept outside `results/`. This departs from "before the first fit" and from point 2 of section 8. Sections 1
+to 6 of this annex and the code are as committed before that start; branch, latencies and slot grid follow from rules
+already written. If G0 closes with another branch or grid, those fits are discarded and repeated.
