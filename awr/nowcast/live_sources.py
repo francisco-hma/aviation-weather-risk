@@ -16,6 +16,7 @@ import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -31,7 +32,7 @@ from awr.nowcast import sat_extract as se
 from awr.nowcast import sat_features as sf
 from awr.nowcast.asof import SatellitePair
 from awr.nowcast.sat_latency import SCAN, iso, parse
-from awr.nowcast.tramo import utc
+from awr.nowcast.tramo import CUT_DELAY, utc
 
 METAR_HOURS = 10  # the features need at least 8 h back
 TIMEOUT_S = 30
@@ -69,16 +70,19 @@ class LiveSatellite:
             return {"airports": saved["airports"].tolist(), "meta": json.loads(str(saved["meta"])),
                     **{key: saved[key] for key in ("clm", "cth", "pixel_rc")}}
 
-    def _fetch(self, slot: str) -> dict | None:
+    def _fetch(self, slot: str, t_cut: pd.Timestamp) -> dict | None:
         if self._client is None:
             self._client = self._store()
         nominal = parse(slot)
-        items = {}
-        for product in se.PRODUCTS:
-            found = [i for i in self._client.search(product, nominal, nominal) if i.nominal == nominal]
-            if not found or found[0].published is None:
-                return None  # a pair with one product missing is absent
-            items[product] = found[0]
+        found = {product: {i.id: i for i in self._client.search(product, nominal, nominal)
+                           if i.nominal == nominal and i.published is not None and i.published <= t_cut}
+                 for product in se.PRODUCTS}
+        # the pair is chosen as in the archive, over the candidates published by t_cut
+        listing = SimpleNamespace(list_products=lambda product, start, end: dict.fromkeys(found[product]))
+        chosen = se.list_slots(listing, [nominal]).get(slot, {})
+        if len(chosen) < len(se.PRODUCTS):
+            return None  # a pair with one product missing is absent
+        items = {product: found[product][chosen[product]] for product in se.PRODUCTS}
         self.root.mkdir(parents=True, exist_ok=True)
 
         def fetch(product, product_id, dest):
@@ -106,12 +110,12 @@ class LiveSatellite:
         with open(self.root / "errors.jsonl", "a") as handle:
             handle.write(json.dumps({"slot": slot, "at": iso(self.now().to_pydatetime()), "cause": cause}) + "\n")
 
-    def _gather(self, slots: Sequence[str], found: dict, stop: threading.Event) -> None:
+    def _gather(self, slots: Sequence[str], t_cut: pd.Timestamp, found: dict, stop: threading.Event) -> None:
         for slot in slots:  # the expected slot first
             try:
                 record = self._cached(slot)
                 if record is None and not stop.is_set():
-                    record = self._fetch(slot)
+                    record = self._fetch(slot, t_cut)
             except Exception as error:  # noqa: BLE001 - the slot is missing; the emission goes on
                 self._log(slot, str(error) if str(error).startswith("stage=") else se.describe("live", error))
                 continue
@@ -121,14 +125,15 @@ class LiveSatellite:
     def _records(self, slots: Sequence[str]) -> dict[str, dict]:
         """What there is of ``slots`` by ``t0 - RESERVE``.  The work runs in a thread that is abandoned at that limit,
         so that a catalogue or a download that hangs cannot take the emission past t0."""
-        limit = (live.current_slot(self.now()) - RESERVE - self.now()).total_seconds()
+        t0 = live.current_slot(self.now())
+        limit = (t0 - RESERVE - self.now()).total_seconds()
         for stale in self.root.glob("tmp*"):  # left by a run that was abandoned
             if time.time() - stale.stat().st_mtime > 3600:
                 shutil.rmtree(stale, ignore_errors=True)
         found: dict[str, dict] = {}
         stop = threading.Event()
         started = time.monotonic()
-        thread = threading.Thread(target=self._gather, args=(slots, found, stop), daemon=True)
+        thread = threading.Thread(target=self._gather, args=(slots, t0 - CUT_DELAY, found, stop), daemon=True)
         thread.start()
         thread.join(max(limit, 0.0))
         stop.set()

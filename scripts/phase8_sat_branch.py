@@ -49,6 +49,13 @@ from awr.nowcast import sat_pilot as sp  # noqa: E402
 G0 = REPO / "results" / "phase8" / "g0"
 KAGGLE_LIMIT_H = 27
 KAGGLE_LIMIT_A3_H = 72
+# The two development slots whose CLM and CTH come, in the catalogue, from two Meteosats: not a pair (annex G0,
+# 2026-12-08).  This list, and no number, is what the import may leave exhausted.
+MIXED_SLOTS = {
+    "2021-02-11T09:30:00Z": {"CLM": "MSG2-SEVI-MSGCLMK-0100-0100-20210211093000.000000000Z-NA",
+                             "CTH": "MSG4-SEVI-MSGCLTH-0100-0100-20210211093000.000000000Z-NA"},
+    "2024-08-20T09:30:00Z": {"CLM": "MSG3-SEVI-MSGCLMK-0100-0100-20240820093000.000000000Z-NA",
+                             "CTH": "MSG4-SEVI-MSGCLTH-0100-0100-20240820093000.000000000Z-NA"}}
 # The seal of amendment A3, as pushed to the receipts repository.
 A3 = {"document": "docs/nowcast_protocol_amendment_03.md",
       "manifest_sha256": "7ec84a5360d81d1a8c1542caea8051f058eaaae483cac553c603779da5af08ce",
@@ -138,6 +145,16 @@ def log_versions(path: Path) -> dict:
         return said[0]
     installed = re.findall(r"Successfully installed [^\n]*?\beccodes-(\d[\w.]*)", text)
     return {"eccodes": installed[-1]} if installed else {}
+
+
+def session_logs(path: Path) -> list[Path]:
+    return [Path(s["log"]) for s in json.loads(Path(path).read_text())["sessions"] if s.get("log")]
+
+
+def mismatch_logged(slot: str, logs: list[Path]) -> bool:
+    """Some session says it refused the pair of ``slot`` for its platforms."""
+    line = re.compile(rf"^failed {re.escape(slot)}: stage=pair type=PlatformMismatch\b", re.MULTILINE)
+    return any(line.search("".join(str(r.get("data", "")) for r in _log_rows(log))) for log in logs)
 
 
 def read_sessions(path: Path) -> tuple[list[dict], dict[str, str]]:
@@ -333,10 +350,29 @@ def _check_names(entries: dict) -> None:
             raise Refused("the development manifest names a part outside the development period or folder")
 
 
-def verify_dev(data_dir: Path) -> None:
+def check_resolved(data_dir: Path, logs: list[Path]) -> dict:
+    """Every development slot resolved, or ``Refused``.  An exhausted slot of ``MIXED_SLOTS`` counts as resolved if only
+    bad-pair failures gave it up and one of the session ``logs`` names the platform mismatch; those accepted are
+    returned with their two ids.  Reads the development manifest and index and the logs; of the parts, only their
+    size."""
+    _check_names(sx.manifest_entries(data_dir, "dev"))
+    parts = sx.valid_parts(data_dir, "dev")
+    found = sx.coverage(data_dir, "dev", sx.slots(*sx.window("dev")), parts)
+    exhausted, mixed = found.get("exhausted", []), {}
+    for slot in sorted(set(exhausted) & set(MIXED_SLOTS)):
+        seen = sx.read_index(sx.index_root(data_dir, "dev") / f"{slot[:7]}.jsonl", parts)[slot]
+        if not seen["failed"] and seen["failed_hard"] >= sx.MAX_HARD and mismatch_logged(slot, logs):
+            mixed[slot] = MIXED_SLOTS[slot]
+    if found.get("pending") or len(exhausted) > len(mixed):
+        raise Refused(f"development import incomplete: {len(found.get('pending', []))} slots pending, "
+                      f"{len(exhausted) - len(mixed)} exhausted")
+    return mixed
+
+
+def verify_dev(data_dir: Path, logs: list[Path] = ()) -> dict:
     """The imported development extraction: every slot resolved and every part passing its SHA-256.  Names, periods and
     links of all the parts are checked before any of them is touched.  Reads the development side only and writes
-    nothing, so the custody extraction may keep running."""
+    nothing, so the custody extraction may keep running.  Returns what :func:`check_resolved` accepted."""
     entries = sx.manifest_entries(data_dir, "dev")
     _check_names(entries)
     present = []
@@ -350,16 +386,14 @@ def verify_dev(data_dir: Path) -> None:
         except OSError:
             raise Refused(f"development part {name}: a link or not a file inside dev/sat") from None
         present.append(name)
-    found = sx.coverage(data_dir, "dev", sx.slots(*sx.window("dev")))
-    if found.get("pending") or found.get("exhausted"):
-        raise Refused(f"development import incomplete: {len(found.get('pending', []))} slots pending, "
-                      f"{len(found.get('exhausted', []))} exhausted")
+    mixed = check_resolved(data_dir, logs)
     bad = 0
     for name in present:
         with os.fdopen(_open_dev(data_dir, name), "rb") as fh:
             bad += hashlib.sha256(fh.read()).hexdigest() != entries[name]["sha256"]
     if bad:
         raise Refused(f"development import: {bad} parts fail their SHA-256")
+    return mixed
 
 
 def measure(args: argparse.Namespace) -> dict:
@@ -398,14 +432,17 @@ def measure(args: argparse.Namespace) -> dict:
             values["mac_custody_h"], sources["mac_custody_h"] = args.mac_hours, args.mac_source
         else:
             values["mac_custody_h"] = custody_log_hours(read("custody_log", args.custody_log))
-        args.verify(args.data_dir)
+        mixed = args.verify(args.data_dir, session_logs(args.sessions))
+        if mixed:
+            extra["mixed_platform_slots"] = mixed
         sources["dev_import"] = "verified: every slot resolved, every part passes its SHA-256"
     return {"values": values, "sources": sources, "inputs_sha256": inputs, **extra}
 
 
-def verify_record(record: dict, g0: Path) -> None:
-    """A ``sat_branch.json`` as G0 accepts it: everything is measured again from the files it cites (A3 included), and
-    the branch follows from that by section 17.  Raises ``ValueError``."""
+def verify_record(record: dict, g0: Path, data_dir: Path) -> None:
+    """A ``sat_branch.json`` as G0 accepts it: everything is measured again from the files it cites (A3 included), the
+    development index of ``data_dir`` is still complete and gives, with the session logs, the same mixed-platform slots,
+    and the branch follows from that by section 17.  Raises ``ValueError``."""
     try:
         sources, values = record["sources"], record["values"]
         stated = "custody_log" not in sources
@@ -414,10 +451,11 @@ def verify_record(record: dict, g0: Path) -> None:
             activity=sources.get("activity"), custody_log=sources.get("custody_log"),
             mac_hours=values.get("mac_custody_h") if stated else None, mac_source=sources.get("mac_custody_h"),
             kaggle_all_hours=values.get("kaggle_all_h") if sources.get("kaggle_all_h") else None,
-            kaggle_all_source=sources.get("kaggle_all_h"), data_dir=None, verify=lambda data_dir: None))
+            kaggle_all_source=sources.get("kaggle_all_h"), data_dir=None, verify=lambda data_dir, logs: None))
         if "dev_import" in again["sources"] and not sources.get("dev_import"):
             raise ValueError("the development import is not verified")
-        for name, digest in record["inputs_sha256"].items():
+        for name in sorted(set(record["inputs_sha256"]) | set(again["inputs_sha256"])):
+            digest = record["inputs_sha256"].get(name)
             if name != "custody_log" and again["inputs_sha256"].get(name) != digest:  # that log may have grown
                 raise ValueError(f"{name} differs from what the branch was decided with")
         figures = again["values"]
@@ -425,6 +463,11 @@ def verify_record(record: dict, g0: Path) -> None:
             raise ValueError("the figures of the branch are not those of the files it cites")
         if (again.get("sessions"), again.get("a3")) != (record.get("sessions"), record.get("a3")):
             raise ValueError("the sessions or amendment A3 are not as recorded")
+        mixed = {}
+        if "dev_import" in again["sources"]:  # the session logs are those whose SHA-256 was just compared
+            mixed = check_resolved(Path(data_dir), session_logs(sources["sessions"]))
+        if record.get("mixed_platform_slots", {}) != mixed:
+            raise ValueError("the mixed-platform slots of the record are not those of the index and the session logs")
         if decide(**figures) != record["branch"]:
             raise ValueError(f"section 17 does not give the branch {record['branch']!r} from those figures")
     except (KeyError, TypeError, OSError, Refused) as error:

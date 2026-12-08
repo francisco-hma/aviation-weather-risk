@@ -28,11 +28,26 @@ and all must have the decoding and cropping code and the decoder versions of the
 the Mac 2025+ hours are the wall clock of the custody extraction from its first start to the reconciliation of its last
 run (≤ 72 h with 2 streams), taken from its log only if the log gives that instant and otherwise stated with its source;
 the live p95 is that of the 48 emissions of the clean stretch of the rehearsal (≤ 90 s); Kaggle-Mac parity must pass;
-and the imported development extraction is verified (every slot resolved, every part passing its SHA-256). The only
+and the imported development extraction is verified (every slot resolved, the two slots below included only on their
+conditions, and every part passing its SHA-256). The only
 projection is the whole extraction on the Mac (the pilot's worst throughput), which decides "Mac" against "mixed".
 "All in Kaggle" is taken only with the measured hours of the complete extraction, 2025+ included, in the three Kaggle
 places: nothing is scaled from the development hours. Without that measurement, when the mixed branch does not fit, the
 outcome is the "otherwise without satellite" of section 17, and the record says why.
+
+**Two slots with products of two platforms (added 2026-12-08).** For two development slots the EUMETSAT catalogue
+holds a CLM of one Meteosat and a CTH of another: 2021-02-11T09:30:00Z (CLM of MSG2, CTH of MSG4) and
+2024-08-20T09:30:00Z (CLM of MSG3, CTH of MSG4). They are not valid pairs, so under section 4.4 of the protocol they
+are `sat_missing` like any missing slot, live included. The extraction records each attempt as a hard failure
+(`PlatformMismatch`) until it gives the slot up as exhausted. The verification of the development import counts such a
+slot as resolved only if all three hold: it is one of these two (the list, with their catalogue ids, in
+`scripts/phase8_sat_branch.py`); its index counts no failure of the network or the service (`failed` = 0) and at least
+`MAX_HARD` hard ones; and the log of at least one extraction session has its line
+`failed <slot>: stage=pair type=PlatformMismatch`. Any other unresolved slot is refused, and so is one of these two
+while still pending. The record of the branch lists each slot accepted this way with its two ids, and at G0 the same rule is applied again to
+the index and the session logs: no slot may be unresolved and the list has to be the same. State of the evidence
+when this was written: only the catalogue ids and the extraction logs had been seen; no model or mapping had been
+fitted, nothing had been scored and no label of 2025 or later had been read.
 
 **Parity (section 17).** The 24 fixed pilot slots (03:45 and 14:15) are not on the HH:00 / HH:30 grid of the bulk
 extraction, so a separate `parity` mode of the Kaggle kernel crops only those slots, with the same `sat_extract` code,

@@ -22,6 +22,8 @@ from awr.custody import PHASE7_AIRPORTS
 from awr.nowcast import features, live, panel_data
 from awr.nowcast.asof import AsofReader, SatellitePair, SlotCalendar
 from awr.nowcast.live_daily import CANDIDATE, WIND_LEADS, current_run
+from awr.nowcast.live_sources import LiveSatellite
+from awr.nowcast.sat_store import Item
 from awr.nowcast.tramo import utc
 
 LAT = {"lat_metar": pd.Timedelta(minutes=10), "lat_sat": pd.Timedelta(minutes=20)}
@@ -1155,3 +1157,76 @@ def test_inputs_under_any_other_schema_name_are_rejected(tmp_path, name):
     live.load_batch(document)
     with pytest.raises(live.LiveError, match="only 'awr-nowcast-inputs-v2' is read"):
         live.load_batch(document | {"schema": name})
+
+
+# --------------------------------------------------------------------------- the pair of the live satellite
+class _Catalogue:
+    """Candidates per product as ``(platform, published)``, in the order the search gives them."""
+
+    def __init__(self, nominal, **candidates):  # published: True (14 min after), False (not yet) or its minutes
+        self.items = {product: [Item(f"{name}-SEVI-{product}-0100-0100-{nominal:%Y%m%d%H%M%S}.000000000Z-NA", nominal,
+                                     None if published is False else
+                                     nominal + timedelta(minutes=14 if published is True else published))
+                                for name, published in found]
+                      for product, found in candidates.items()}
+        self.downloads = []
+
+    def search(self, product, start, end):
+        return self.items[product]
+
+    def download(self, product, product_id, dest):
+        self.downloads.append(product_id.split("-")[0] + " " + product)
+        Path(dest).write_bytes(b"zip")
+
+
+def _live_satellite(tmp_path, clm, cth, now=None):
+    slot = "2027-01-12T08:30:00Z"
+    store = _Catalogue(datetime.fromisoformat(slot), CLM=clm, CTH=cth)
+
+    def crop(paths, coords, cache_dir, slot=None):
+        return {"clm": np.zeros((1, 15, 15), np.uint8), "cth": np.zeros((1, 7, 7), np.float32),
+                "pixel_rc": np.zeros((1, 2), np.int32), "products": {}}
+
+    source = LiveSatellite(tmp_path, coords={"LEMD": (40.0, -3.0)}, elevations={"LEMD": 600.0},
+                           store=lambda: store, read_crop=crop, **({"now": lambda: now} if now is not None else {}))
+    return source, slot, store.downloads
+
+
+def _fetch_pair(tmp_path, clm, cth):
+    source, slot, downloads = _live_satellite(tmp_path, clm, cth)
+    return source._fetch(slot, utc("2027-01-12 09:12")), downloads
+
+
+@pytest.mark.parametrize(("clm", "cth", "taken"), [
+    (["MSG3", "MSG2"], ["MSG2"], "MSG2"),  # the first CLM is not of the platform of the only CTH
+    (["MSG4", "MSG3"], ["MSG3", "MSG2"], "MSG3"),
+    (["MSG3", "MSG2"], ["MSG2", "MSG3"], "MSG3"),  # two common platforms: the tie-break of list_slots
+    (["MSG3"], ["MSG3"], "MSG3"),
+])
+def test_the_live_pair_is_of_one_platform_when_there_is_one(tmp_path, clm, cth, taken):
+    record, downloads = _fetch_pair(tmp_path, [(p, True) for p in clm], [(p, True) for p in cth])
+    assert record is not None and downloads == [f"{taken} CLM", f"{taken} CTH"]
+
+
+def test_a_candidate_not_yet_published_does_not_hide_a_published_one(tmp_path):
+    _, downloads = _fetch_pair(tmp_path, [("MSG4", False), ("MSG3", True)], [("MSG3", True)])
+    assert downloads == ["MSG3 CLM", "MSG3 CTH"]
+
+
+@pytest.mark.parametrize("cth", [[], [("MSG3", False)]])
+def test_a_product_without_a_published_candidate_leaves_no_pair(tmp_path, cth):
+    assert _fetch_pair(tmp_path, [("MSG3", True)], cth) == (None, [])
+
+
+def test_single_candidates_of_two_platforms_are_still_a_mismatch(tmp_path):
+    with pytest.raises(RuntimeError, match="stage=pair type=PlatformMismatch"):
+        _fetch_pair(tmp_path, [("MSG3", True)], [("MSG4", True)])
+
+
+@pytest.mark.parametrize(("late", "taken"), [(43, "MSG3"), (42, "MSG4")])  # t_cut 09:12 is 42 min after 08:30
+def test_a_pair_published_after_t_cut_does_not_displace_one_published_before(tmp_path, late, taken):
+    clm = cth = [("MSG3", True), ("MSG4", late)]
+    source, slot, downloads = _live_satellite(tmp_path, clm, cth, now=at(T0))
+    got = source.pairs("LEMD", [utc(slot) + pd.Timedelta(minutes=12, seconds=30)])
+    assert downloads == [f"{taken} CLM", f"{taken} CTH"]
+    assert max(got[0].clm_published_at, got[0].cth_published_at) <= at(T0)
