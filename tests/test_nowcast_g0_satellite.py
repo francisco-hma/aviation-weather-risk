@@ -400,10 +400,10 @@ def test_the_branch_follows_the_ceiling_that_a3_gives(tmp_path, monkeypatch):
     br.main([*argv, "--activity", str(activity)], verify=lambda d, logs: None)
     result = json.loads((g0 / "sat_branch.json").read_text())
     assert result["branch"] == "mixed" and result["limits"]["kaggle_h"] == 72 and result["a3"]["applies"]
-    br.verify_record(result, g0)
+    br.verify_record(result, g0, tmp_path)
     activity.write_text("[]")
     with pytest.raises(ValueError):
-        br.verify_record(result, g0)
+        br.verify_record(result, g0, tmp_path)
 
 
 def _custody_log(path, tail=("2026-12-07T08:00:00Z custody: every part passes its SHA-256: reconciled",)):
@@ -460,7 +460,7 @@ def test_the_command_records_what_was_measured(tmp_path):
     assert values["kaggle_h"] == 3 and values["mac_custody_h"] == 8 and values["live_p95_s"] == 60
     assert "kaggle_all_h" not in values and "sat_parity" in result["inputs_sha256"]
     assert [s["commit"] for s in result["sessions"]] == [HEAD] * 3
-    br.verify_record(result, g0)
+    br.verify_record(result, g0, tmp_path)
 
 
 def test_all_in_kaggle_needs_a_measured_complete_extraction(tmp_path):
@@ -469,11 +469,11 @@ def test_all_in_kaggle_needs_a_measured_complete_extraction(tmp_path):
     br.main(slow, verify=lambda d, logs: None)
     result = json.loads((g0 / "sat_branch.json").read_text())
     assert result["branch"] == "none" and "no measured time" in result["reason"]  # 3 h of development do not scale
-    br.verify_record(result, g0)
+    br.verify_record(result, g0, tmp_path)
     br.main([*slow, "--kaggle-all-hours", "20", "--kaggle-all-source", "synthetic run"], verify=lambda d, logs: None)
     result = json.loads((g0 / "sat_branch.json").read_text())
     assert result["branch"] == "kaggle"
-    br.verify_record(result, g0)
+    br.verify_record(result, g0, tmp_path)
 
 
 @pytest.mark.parametrize("change", [
@@ -490,7 +490,7 @@ def test_a_record_that_its_files_do_not_give_is_refused(tmp_path, change):
     result = json.loads((g0 / "sat_branch.json").read_text())
     change(result)
     with pytest.raises(ValueError):
-        br.verify_record(result, g0)
+        br.verify_record(result, g0, tmp_path)
 
 
 def test_the_command_refuses_a_short_stretch_or_an_unverified_import(tmp_path):
@@ -616,18 +616,52 @@ def test_any_other_unresolved_slot_is_refused(tmp_path, monkeypatch, slot, state
         br.verify_dev(tmp_path, [_kaggle_log(tmp_path, line)])
 
 
+def _say(tmp_path, text):
+    """``text`` in the log of the second session of ``_evidence``."""
+    log = Path(json.loads((tmp_path / "sessions.json").read_text())["sessions"][1]["log"])
+    rows = json.loads(log.read_text())
+    log.write_text(json.dumps([*rows[:-1], {"time": 2.0, "data": text}, *rows[-1:]]))
+
+
 def test_the_record_lists_the_accepted_slots_and_is_checked_again(tmp_path, monkeypatch):
     _given_up(tmp_path, monkeypatch, MIXED, HARD)
     g0, argv = _evidence(tmp_path)
-    log = Path(json.loads((tmp_path / "sessions.json").read_text())["sessions"][1]["log"])
-    log.write_text(json.dumps([*json.loads(log.read_text())[:-1], {"time": 2.0, "data": _mismatch(MIXED)},
-                               *json.loads(log.read_text())[-1:]]))
+    _say(tmp_path, _mismatch(MIXED))
     assert br.main(argv) == 0
     result = json.loads((g0 / "sat_branch.json").read_text())
     assert result["mixed_platform_slots"] == {MIXED: br.MIXED_SLOTS[MIXED]}
-    br.verify_record(result, g0)
+    br.verify_record(result, g0, tmp_path)
     other = "2024-08-20T09:30:00Z"
-    for spoiled in ({MIXED: br.MIXED_SLOTS[other]}, {other: br.MIXED_SLOTS[other]},  # other ids; no log line
-                    {"2021-02-11T10:00:00Z": br.MIXED_SLOTS[MIXED]}):
+    for spoiled in ({}, {MIXED: br.MIXED_SLOTS[other]}, {**result["mixed_platform_slots"], other: br.MIXED_SLOTS[other]},
+                    {**result["mixed_platform_slots"], "2021-02-11T10:00:00Z": None}, None):
         with pytest.raises(ValueError, match="mixed-platform"):
-            br.verify_record({**result, "mixed_platform_slots": spoiled}, g0)
+            br.verify_record({**result, "mixed_platform_slots": spoiled}, g0, tmp_path)
+    removed = {k: v for k, v in result.items() if k != "mixed_platform_slots"}
+    with pytest.raises(ValueError, match="mixed-platform"):
+        br.verify_record(removed, g0, tmp_path)
+
+
+def test_an_added_slot_needs_the_counts_in_the_index_and_not_only_its_log_line(tmp_path, monkeypatch):
+    other = "2024-08-20T09:30:00Z"
+    _given_up(tmp_path, monkeypatch, MIXED, HARD)
+    g0, argv = _evidence(tmp_path)
+    _say(tmp_path, _mismatch(MIXED) + _mismatch(other))
+    assert br.main(argv) == 0
+    result = json.loads((g0 / "sat_branch.json").read_text())
+    _given_up(tmp_path, monkeypatch, other, HARD[1:])  # one hard failure short
+    monkeypatch.setattr(sx, "SETS", {**sx.SETS, "dev": tuple(pd.Timestamp(t).to_pydatetime() for t in (MIXED, other))})
+    br.verify_record(result, g0, tmp_path)
+    added = {**result, "mixed_platform_slots": {**result["mixed_platform_slots"], other: br.MIXED_SLOTS[other]}}
+    with pytest.raises(ValueError, match="mixed-platform"):
+        br.verify_record(added, g0, tmp_path)
+    sx.append_index(sx.index_root(tmp_path, "dev") / "2024-08.jsonl", [(other, "failed_hard")])  # now it has them
+    br.verify_record(added, g0, tmp_path)
+
+
+def test_a_record_must_cite_every_session_log_it_was_decided_with(tmp_path):
+    g0, argv = _evidence(tmp_path)
+    br.main(argv, verify=lambda d, logs: None)
+    result = json.loads((g0 / "sat_branch.json").read_text())
+    del result["inputs_sha256"][next(k for k in result["inputs_sha256"] if k.startswith("kaggle_log_"))]
+    with pytest.raises(ValueError, match="kaggle_log"):
+        br.verify_record(result, g0, tmp_path)

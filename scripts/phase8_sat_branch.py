@@ -350,6 +350,20 @@ def _check_names(entries: dict) -> None:
             raise Refused("the development manifest names a part outside the development period or folder")
 
 
+def dev_coverage(data_dir: Path, logs: list[Path]) -> tuple[dict, dict]:
+    """``(coverage of the development slots, {slot of MIXED_SLOTS accepted as resolved: its ids})``.  Reads the
+    development manifest and index and the session ``logs``; of the parts, only their size."""
+    _check_names(sx.manifest_entries(data_dir, "dev"))
+    parts = sx.valid_parts(data_dir, "dev")
+    found = sx.coverage(data_dir, "dev", sx.slots(*sx.window("dev")), parts)
+    mixed = {}
+    for slot in sorted(set(found.get("exhausted", [])) & set(MIXED_SLOTS)):
+        seen = sx.read_index(sx.index_root(data_dir, "dev") / f"{slot[:7]}.jsonl", parts)[slot]
+        if not seen["failed"] and seen["failed_hard"] >= sx.MAX_HARD and mismatch_logged(slot, logs):
+            mixed[slot] = MIXED_SLOTS[slot]
+    return found, mixed
+
+
 def verify_dev(data_dir: Path, logs: list[Path] = ()) -> dict:
     """The imported development extraction: every slot resolved and every part passing its SHA-256.  Names, periods and
     links of all the parts are checked before any of them is touched.  Reads the development side only and writes
@@ -370,13 +384,8 @@ def verify_dev(data_dir: Path, logs: list[Path] = ()) -> dict:
         except OSError:
             raise Refused(f"development part {name}: a link or not a file inside dev/sat") from None
         present.append(name)
-    parts = sx.valid_parts(data_dir, "dev")
-    found = sx.coverage(data_dir, "dev", sx.slots(*sx.window("dev")), parts)
-    exhausted, mixed = found.get("exhausted", []), {}
-    for slot in sorted(set(exhausted) & set(MIXED_SLOTS)):
-        seen = sx.read_index(sx.index_root(data_dir, "dev") / f"{slot[:7]}.jsonl", parts)[slot]
-        if not seen["failed"] and seen["failed_hard"] >= sx.MAX_HARD and mismatch_logged(slot, logs):
-            mixed[slot] = MIXED_SLOTS[slot]
+    found, mixed = dev_coverage(data_dir, logs)
+    exhausted = found.get("exhausted", [])
     if found.get("pending") or len(exhausted) > len(mixed):
         raise Refused(f"development import incomplete: {len(found.get('pending', []))} slots pending, "
                       f"{len(exhausted) - len(mixed)} exhausted")
@@ -432,9 +441,10 @@ def measure(args: argparse.Namespace) -> dict:
     return {"values": values, "sources": sources, "inputs_sha256": inputs, **extra}
 
 
-def verify_record(record: dict, g0: Path) -> None:
-    """A ``sat_branch.json`` as G0 accepts it: everything is measured again from the files it cites (A3 included), and
-    the branch follows from that by section 17.  Raises ``ValueError``."""
+def verify_record(record: dict, g0: Path, data_dir: Path) -> None:
+    """A ``sat_branch.json`` as G0 accepts it: everything is measured again from the files it cites (A3 included), the
+    mixed-platform slots are derived again from the development index of ``data_dir`` and the session logs, and the
+    branch follows from that by section 17.  Raises ``ValueError``."""
     try:
         sources, values = record["sources"], record["values"]
         stated = "custody_log" not in sources
@@ -446,7 +456,8 @@ def verify_record(record: dict, g0: Path) -> None:
             kaggle_all_source=sources.get("kaggle_all_h"), data_dir=None, verify=lambda data_dir, logs: None))
         if "dev_import" in again["sources"] and not sources.get("dev_import"):
             raise ValueError("the development import is not verified")
-        for name, digest in record["inputs_sha256"].items():
+        for name in sorted(set(record["inputs_sha256"]) | set(again["inputs_sha256"])):
+            digest = record["inputs_sha256"].get(name)
             if name != "custody_log" and again["inputs_sha256"].get(name) != digest:  # that log may have grown
                 raise ValueError(f"{name} differs from what the branch was decided with")
         figures = again["values"]
@@ -454,10 +465,11 @@ def verify_record(record: dict, g0: Path) -> None:
             raise ValueError("the figures of the branch are not those of the files it cites")
         if (again.get("sessions"), again.get("a3")) != (record.get("sessions"), record.get("a3")):
             raise ValueError("the sessions or amendment A3 are not as recorded")
-        mixed = record.get("mixed_platform_slots", {})  # the index is not read again; the list and the logs are
-        logs = session_logs(sources["sessions"]) if mixed else []
-        if any(ids != MIXED_SLOTS.get(slot) or not mismatch_logged(slot, logs) for slot, ids in mixed.items()):
-            raise ValueError("a mixed-platform slot of the record is not a listed one with its line in a session log")
+        mixed = {}
+        if "dev_import" in again["sources"]:  # the session logs are those whose SHA-256 was just compared
+            mixed = dev_coverage(Path(data_dir), session_logs(sources["sessions"]))[1]
+        if record.get("mixed_platform_slots", {}) != mixed:
+            raise ValueError("the mixed-platform slots of the record are not those of the index and the session logs")
         if decide(**figures) != record["branch"]:
             raise ValueError(f"section 17 does not give the branch {record['branch']!r} from those figures")
     except (KeyError, TypeError, OSError, Refused) as error:

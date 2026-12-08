@@ -251,7 +251,7 @@ def _check_branch(tree: Tree) -> None:
     found = _json(tree.repo / BRANCH)
     if found.get("branch") not in phase8_refs.SATELLITE_BRANCHES:
         raise ValueError(f"branch, one of {phase8_refs.SATELLITE_BRANCHES}")
-    phase8_sat_branch.verify_record(found, (tree.repo / BRANCH).parent)
+    phase8_sat_branch.verify_record(found, (tree.repo / BRANCH).parent, tree.data_dir)
 
 
 def _check_prose(path: Path) -> None:
@@ -280,7 +280,8 @@ def _check_memory(path: Path) -> None:
 
 
 def problems(tree: Tree) -> list[str]:
-    """Every reason why the annex cannot be written now.  Reads published results, never data of any period."""
+    """Every reason why the annex cannot be written now.  Reads published results and, for the satellite branch, the
+    index of the development extraction (states of slots); never a value of any period."""
     checks = (
         ("anexo en prosa", PROSE, _check_prose),
         ("recuentos METAR", COUNTS, _check_counts),
