@@ -477,7 +477,8 @@ class Store:
             raise RuntimeError("token=SECRETVALUE rejected")
         if (product, iso(start)) in self.absent:
             return []
-        return [Item(f"MSG3-{product}-{iso(start)}", start, start + timedelta(minutes=14))]
+        pid = f"MSG3-SEVI-{product}-0100-0100-{start:%Y%m%d%H%M%S}.000000000Z-NA-{iso(start)}"
+        return [Item(pid, start, start + timedelta(minutes=14))]
 
     def download(self, product, product_id, dest):
         self.downloads.append((product, product_id))

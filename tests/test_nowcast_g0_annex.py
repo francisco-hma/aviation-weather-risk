@@ -90,7 +90,7 @@ def _tree(tmp_path, *branch_arguments):
     for name in (gx.DAILY, gx.MATRIX):
         shutil.copy(REPO / name, repo / name)
     _, argv = sat._evidence(tmp_path, g0=repo / "results/phase8/g0")
-    sat.br.main([*argv, *branch_arguments], verify=lambda d: None)
+    sat.br.main([*argv, *branch_arguments], verify=lambda d, logs: None)
     metar = ml.latency_root(data)
     metar.mkdir(parents=True)
     (metar / "runs.jsonl").write_text(json.dumps({"at": sl.iso(CUT - timedelta(hours=1)), "status": "ok"}) + "\n")

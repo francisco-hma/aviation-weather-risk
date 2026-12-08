@@ -16,6 +16,7 @@ import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -73,12 +74,14 @@ class LiveSatellite:
         if self._client is None:
             self._client = self._store()
         nominal = parse(slot)
-        items = {}
-        for product in se.PRODUCTS:
-            found = [i for i in self._client.search(product, nominal, nominal) if i.nominal == nominal]
-            if not found or found[0].published is None:
-                return None  # a pair with one product missing is absent
-            items[product] = found[0]
+        found = {product: {i.id: i for i in self._client.search(product, nominal, nominal)
+                           if i.nominal == nominal and i.published is not None} for product in se.PRODUCTS}
+        # the pair is chosen as in the archive, over the published candidates
+        listing = SimpleNamespace(list_products=lambda product, start, end: dict.fromkeys(found[product]))
+        chosen = se.list_slots(listing, [nominal]).get(slot, {})
+        if len(chosen) < len(se.PRODUCTS):
+            return None  # a pair with one product missing is absent
+        items = {product: found[product][chosen[product]] for product in se.PRODUCTS}
         self.root.mkdir(parents=True, exist_ok=True)
 
         def fetch(product, product_id, dest):

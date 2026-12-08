@@ -394,10 +394,10 @@ def test_a3_raises_the_ceiling_only_when_it_is_shown_in_time(tmp_path, monkeypat
 def test_the_branch_follows_the_ceiling_that_a3_gives(tmp_path, monkeypatch):
     _, activity, _, _ = _receipts(tmp_path, monkeypatch)
     g0, argv = _evidence(tmp_path, hours=(10.0, 30.0, 10.0))  # between 27 and 72 h
-    br.main(argv, verify=lambda d: None)
+    br.main(argv, verify=lambda d, logs: None)
     result = json.loads((g0 / "sat_branch.json").read_text())
     assert result["branch"] == "none" and result["values"]["kaggle_limit_h"] == 27 and not result["a3"]["applies"]
-    br.main([*argv, "--activity", str(activity)], verify=lambda d: None)
+    br.main([*argv, "--activity", str(activity)], verify=lambda d, logs: None)
     result = json.loads((g0 / "sat_branch.json").read_text())
     assert result["branch"] == "mixed" and result["limits"]["kaggle_h"] == 72 and result["a3"]["applies"]
     br.verify_record(result, g0)
@@ -453,7 +453,7 @@ def _evidence(tmp_path, g0=None, p95=60.0, emissions=48, hours=(1.0, 3.0, 0.5)):
 def test_the_command_records_what_was_measured(tmp_path):
     g0, argv = _evidence(tmp_path)
     verified = []
-    assert br.main(argv, verify=verified.append) == 0
+    assert br.main(argv, verify=lambda d, logs: verified.append(d)) == 0
     result = json.loads((g0 / "sat_branch.json").read_text())
     assert result["branch"] == "mixed" and verified == [tmp_path] and result["reason"]
     values = result["values"]
@@ -466,11 +466,11 @@ def test_the_command_records_what_was_measured(tmp_path):
 def test_all_in_kaggle_needs_a_measured_complete_extraction(tmp_path):
     g0, argv = _evidence(tmp_path)
     slow = [*argv, "--mac-hours", "80", "--mac-source", "synthetic"]  # the mixed branch does not fit
-    br.main(slow, verify=lambda d: None)
+    br.main(slow, verify=lambda d, logs: None)
     result = json.loads((g0 / "sat_branch.json").read_text())
     assert result["branch"] == "none" and "no measured time" in result["reason"]  # 3 h of development do not scale
     br.verify_record(result, g0)
-    br.main([*slow, "--kaggle-all-hours", "20", "--kaggle-all-source", "synthetic run"], verify=lambda d: None)
+    br.main([*slow, "--kaggle-all-hours", "20", "--kaggle-all-source", "synthetic run"], verify=lambda d, logs: None)
     result = json.loads((g0 / "sat_branch.json").read_text())
     assert result["branch"] == "kaggle"
     br.verify_record(result, g0)
@@ -486,7 +486,7 @@ def test_all_in_kaggle_needs_a_measured_complete_extraction(tmp_path):
 ])
 def test_a_record_that_its_files_do_not_give_is_refused(tmp_path, change):
     g0, argv = _evidence(tmp_path)
-    br.main(argv, verify=lambda d: None)
+    br.main(argv, verify=lambda d, logs: None)
     result = json.loads((g0 / "sat_branch.json").read_text())
     change(result)
     with pytest.raises(ValueError):
@@ -496,9 +496,9 @@ def test_a_record_that_its_files_do_not_give_is_refused(tmp_path, change):
 def test_the_command_refuses_a_short_stretch_or_an_unverified_import(tmp_path):
     g0, argv = _evidence(tmp_path, emissions=47)
     with pytest.raises(br.Refused, match="48"):
-        br.main(argv, verify=lambda d: None)
+        br.main(argv, verify=lambda d, logs: None)
 
-    def broken(data_dir):
+    def broken(data_dir, logs):
         raise br.Refused("development import incomplete")
 
     _evidence(tmp_path)
@@ -561,3 +561,73 @@ def test_a_development_part_that_leads_elsewhere_is_never_read(tmp_path, monkeyp
     with pytest.raises(br.Refused, match="development"):
         br.verify_dev(tmp_path)
     assert not opened
+
+
+MIXED = "2021-02-11T09:30:00Z"
+HARD = ["failed_hard"] * sx.MAX_HARD
+
+
+def _mismatch(slot, kind="PlatformMismatch"):
+    return f"failed {slot}: stage=pair type={kind} http=None\n"
+
+
+def _given_up(tmp_path, monkeypatch, slot, states):
+    """A development period of one slot, with ``states`` in its index and no part."""
+    at = pd.Timestamp(slot).to_pydatetime()
+    monkeypatch.setattr(sx, "SETS", {**sx.SETS, "dev": (at, at)})
+    index = sx.index_root(tmp_path, "dev")
+    index.mkdir(parents=True, exist_ok=True)
+    sx.append_index(index / f"{slot[:7]}.jsonl", [(slot, state) for state in states])
+
+
+def _kaggle_log(tmp_path, text):
+    path = tmp_path / "kaggle.log"
+    path.write_text(json.dumps([{"time": 1.0, "data": "versions: {}\n"}, {"time": 2.0, "data": text}]))
+    return path
+
+
+def test_the_listed_slots_are_the_two_with_products_of_two_platforms():
+    assert sorted(br.MIXED_SLOTS) == ["2021-02-11T09:30:00Z", "2024-08-20T09:30:00Z"]
+    for slot, ids in br.MIXED_SLOTS.items():
+        assert set(ids) == {"CLM", "CTH"} and sx.platform_of(ids["CLM"]) != sx.platform_of(ids["CTH"])
+        assert {sx.iso(sx.parse_nominal(pid)) for pid in ids.values()} == {slot}
+
+
+@pytest.mark.parametrize("slot", ["2021-02-11T09:30:00Z", "2024-08-20T09:30:00Z"])
+def test_a_listed_slot_given_up_for_its_platforms_is_accepted(tmp_path, monkeypatch, slot):
+    _given_up(tmp_path, monkeypatch, slot, HARD)
+    log = _kaggle_log(tmp_path, _mismatch(slot))
+    assert br.verify_dev(tmp_path, [log]) == {slot: br.MIXED_SLOTS[slot]}
+
+
+@pytest.mark.parametrize(("slot", "states", "line"), [
+    (MIXED, [*HARD, "failed"], _mismatch(MIXED)),  # a network failure among its counts
+    (MIXED, HARD[1:] + ["failed"] * (sx.MAX_FAILED - sx.MAX_HARD + 1), _mismatch(MIXED)),  # exhausted, too few hard
+    (MIXED, HARD[1:], _mismatch(MIXED)),  # too few hard: still pending
+    (MIXED, [], _mismatch(MIXED)),  # never tried
+    (MIXED, HARD, ""),
+    (MIXED, HARD, _mismatch("2024-08-20T09:30:00Z")),
+    (MIXED, HARD, _mismatch(MIXED, "TimeMismatch")),
+    ("2021-02-11T10:00:00Z", HARD, _mismatch("2021-02-11T10:00:00Z")),  # not in the list
+])
+def test_any_other_unresolved_slot_is_refused(tmp_path, monkeypatch, slot, states, line):
+    _given_up(tmp_path, monkeypatch, slot, states)
+    with pytest.raises(br.Refused, match="incomplete"):
+        br.verify_dev(tmp_path, [_kaggle_log(tmp_path, line)])
+
+
+def test_the_record_lists_the_accepted_slots_and_is_checked_again(tmp_path, monkeypatch):
+    _given_up(tmp_path, monkeypatch, MIXED, HARD)
+    g0, argv = _evidence(tmp_path)
+    log = Path(json.loads((tmp_path / "sessions.json").read_text())["sessions"][1]["log"])
+    log.write_text(json.dumps([*json.loads(log.read_text())[:-1], {"time": 2.0, "data": _mismatch(MIXED)},
+                               *json.loads(log.read_text())[-1:]]))
+    assert br.main(argv) == 0
+    result = json.loads((g0 / "sat_branch.json").read_text())
+    assert result["mixed_platform_slots"] == {MIXED: br.MIXED_SLOTS[MIXED]}
+    br.verify_record(result, g0)
+    other = "2024-08-20T09:30:00Z"
+    for spoiled in ({MIXED: br.MIXED_SLOTS[other]}, {other: br.MIXED_SLOTS[other]},  # other ids; no log line
+                    {"2021-02-11T10:00:00Z": br.MIXED_SLOTS[MIXED]}):
+        with pytest.raises(ValueError, match="mixed-platform"):
+            br.verify_record({**result, "mixed_platform_slots": spoiled}, g0)
