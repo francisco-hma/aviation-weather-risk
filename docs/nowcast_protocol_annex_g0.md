@@ -27,7 +27,9 @@ repeated ones included; neither the gaps nor the parity sessions). The commit of
 and all must have the decoding and cropping code and the decoder versions of the parity check;
 the Mac 2025+ hours are the wall clock of the custody extraction from its first start to the reconciliation of its last
 run (≤ 72 h with 2 streams), taken from its log only if the log gives that instant and otherwise stated with its source;
-the live p95 is that of the 48 emissions of the clean stretch of the rehearsal (≤ 90 s); Kaggle-Mac parity must pass;
+the live p95 is that of the 48 emissions of the clean stretch of the rehearsal (≤ 90 s; under amendment A4,
+`docs/nowcast_protocol_amendment_04.md`, of the emitted ones when up to 2 of the 48 slots, listed by the check, were
+refused for low RAM, and then both stamps of A4 must verify); Kaggle-Mac parity must pass;
 and the imported development extraction is verified (every slot resolved, the two slots below included only on their
 conditions, and every part passing its SHA-256). The only
 projection is the whole extraction on the Mac (the pilot's worst throughput), which decides "Mac" against "mixed".

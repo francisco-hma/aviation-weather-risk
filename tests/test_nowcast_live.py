@@ -645,7 +645,12 @@ def test_the_emission_refuses_an_archive_reader(tmp_path):
 
 
 # --------------------------------------------------------------------------- failures
-@pytest.mark.parametrize(("limits", "cause"), [({"ram": 1.4}, "low_ram"), ({"disk": 1.9}, "low_disk")])
+def test_little_free_ram_does_not_cost_the_slot(tmp_path):  # amendment A4.1
+    emit, _ = emitter(tmp_path, ram=0.1)
+    assert live.run_once(emit).status == "emitted"
+
+
+@pytest.mark.parametrize(("limits", "cause"), [({"disk": 1.9}, "low_disk")])
 def test_the_guards_hold_the_slot_and_the_next_run_records_the_cause(tmp_path, limits, cause):
     emit, clock = emitter(tmp_path, **limits)
     result = live.run_once(emit)

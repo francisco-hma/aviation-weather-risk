@@ -60,7 +60,7 @@ from awr.nowcast.metar_text import Report, from_awc
 from awr.nowcast.tramo import CUT_DELAY, Case, utc
 
 STEP = pd.Timedelta(minutes=30)
-MIN_RAM_GB, MIN_DISK_GB = 1.5, 2.0
+MIN_DISK_GB = 2.0  # free RAM is not checked (amendment A4.1)
 TAF_MAX_AGE = pd.Timedelta(minutes=35)
 SEEN_KEPT = pd.Timedelta(days=2)
 MANIFEST_SCHEMA = "awr-nowcast-manifest-v1"
@@ -662,11 +662,9 @@ def _close_slots(emitter: Emitter, state: _State, now: pd.Timestamp, t0: pd.Time
         records.append(state.miss(t0))
         return Result("missed", key, tuple(records), json.loads(records[-1].read_bytes())["cause"])
     state.hold(key, "interrupted: the run did not finish")  # on disk before anything can kill it
-    ram, disk = (emitter.resources or free_resources)(repo)
+    _, disk = (emitter.resources or free_resources)(repo)
     cause = None
-    if ram < MIN_RAM_GB:
-        cause = f"low_ram: {ram:.2f} GB < {MIN_RAM_GB} GB"
-    elif disk < MIN_DISK_GB:
+    if disk < MIN_DISK_GB:
         cause = f"low_disk: {disk:.2f} GB < {MIN_DISK_GB} GB"
     else:
         try:
