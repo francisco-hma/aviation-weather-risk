@@ -176,16 +176,14 @@ def test_honest_framing_experimental_label_and_one_line_receipts():
                           ("es", ("se construyó en {d}, con implementación asistida por IA", "no son un preregistro a ciegas", "única evidencia realmente a ciegas", "sus recibos permiten comprobarlo"))):
         for name in ("verification", "verification-short"):  # the README's six lines and the full design in docs/phases*.md
             ver = exp[lang][1][name]
-            # README: «a few weeks». The full block also feeds docs/phases*.md, which this change does not touch, so it keeps «days»
-            span = {"en": "weeks" if name == "verification-short" else "days",
-                    "es": "unas semanas" if name == "verification-short" else "pocos días"}[lang]
+            span = {"en": "weeks", "es": "unas semanas"}[lang]  # the same in the README and in docs/phases*.md
             for n in needles:
                 assert n.format(d=span) in ver, (lang, name, n)
             if name == "verification":
                 assert "RFC 3161" not in ver  # the stamps are in docs/phases*.md, one line of receipts here
             assert sum(1 for line in ver.splitlines() if "recibo" in line.lower() or "receipt" in line.lower()) == 2  # the framing line and the one receipts line
         short = exp[lang][1]["verification-short"]
-        assert "few days" not in short and "pocos días" not in short
+        assert "few days" not in short and "pocos días" not in short and "unos días" not in short
         # the two public receipts repositories, linked from «How it is verified», worded so that it holds once they are public
         for url in (R.RECEIPTS_URL, R.RECEIPTS_NOWCAST_URL):
             assert f"]({url})" in short, (lang, url)

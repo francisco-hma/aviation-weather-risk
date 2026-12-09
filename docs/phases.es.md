@@ -129,7 +129,7 @@ El modelo que muestra hoy el panel, celda a celda, del 2025-01-01 al 2026-11-30.
 ## Cómo se verifica
 
 <!-- BEGIN verification -->
-- **Qué es y qué no es esta evidencia.** El proyecto se construyó en pocos días, con implementación asistida por IA. Los tests históricos son una verificación retrospectiva, con los modelos fijados antes de cada apertura de sus datos de test; no son un preregistro a ciegas. La única evidencia realmente a ciegas es la ventana prospectiva que empieza el 2026-12-03: sus recibos permiten comprobarlo.
+- **Qué es y qué no es esta evidencia.** El proyecto se construyó en unas semanas, con implementación asistida por IA. Los tests históricos son una verificación retrospectiva, con los modelos fijados antes de cada apertura de sus datos de test; no son un preregistro a ciegas. La única evidencia realmente a ciegas es la ventana prospectiva que empieza el 2026-12-03: sus recibos permiten comprobarlo.
 - **Congelado antes de puntuar.** Cada modelo, su referencia y su regla de éxito se fijaron, con su SHA-256, antes de mirar el periodo de test, salvo en las fases 1 y 2 (tests walk-forward sin reserva sellada ni registro de aperturas). No todos los tests se abrieron una sola vez: cuando una revisión obligó a reabrir uno, se dice, con el motivo y con los resultados de cada apertura (tabla de abajo y [`docs/phases.es.md`](phases.es.md)).
 - **Fuera de muestra.** Madrid y Málaga: test walk-forward por años (2022-2026). Los otros diez aeropuertos: un test cerrado del 2025-01-01 al 2026-11-30, en custodia hasta abrirse una sola vez (2026-12-02).
 - **Referencias que hay que batir.** Climatología walk-forward (construida solo con el pasado), persistencia, el conjunto en bruto y el modelo anterior.

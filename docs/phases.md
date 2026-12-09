@@ -121,7 +121,7 @@ The model the panel shows today, cell by cell, 2025-01-01 to 2026-11-30. Descrip
 ## How it is verified
 
 <!-- BEGIN verification -->
-- **What this evidence is, and is not.** The project was built in a few days, with AI-assisted implementation. The historical tests are retrospective verification, with the models fixed before each opening of their test data; they are not a blind pre-registration. The only truly blind evidence is the prospective window that starts on 2026-12-03: its receipts make that checkable.
+- **What this evidence is, and is not.** The project was built in a few weeks, with AI-assisted implementation. The historical tests are retrospective verification, with the models fixed before each opening of their test data; they are not a blind pre-registration. The only truly blind evidence is the prospective window that starts on 2026-12-03: its receipts make that checkable.
 - **Frozen before scoring.** Each model, its reference and its success rule were fixed, with their SHA-256, before the test period was looked at, except in phases 1 and 2 (walk-forward tests with no sealed holdout and no opening registry). Not every test was opened only once: where a review forced a reopening, this is stated with the reason and the result of each opening (table below and [`docs/phases.md`](phases.md)).
 - **Out of sample.** Madrid and Málaga: walk-forward test by year (2022-2026). The other ten airports: a closed test from 2025-01-01 to 2026-11-30, held in custody and opened once (2026-12-02).
 - **References to beat.** Walk-forward climatology (built from the past only), persistence, the raw ensemble and the previous model.

@@ -2397,7 +2397,7 @@ def overview_verification(d: dict, lang: str = "en") -> str:
     sha = hashlib.sha256(TAF_PROTOCOL.read_bytes()).hexdigest()
     if lang == "es":
         return (
-            "- **Qué es y qué no es esta evidencia.** El proyecto se construyó en pocos días, con implementación asistida por "
+            "- **Qué es y qué no es esta evidencia.** El proyecto se construyó en unas semanas, con implementación asistida por "
             "IA. Los tests históricos son una verificación retrospectiva, con los modelos fijados antes de cada apertura de "
             "sus datos de test; no son un preregistro a ciegas. La única evidencia realmente a ciegas es la ventana "
             f"prospectiva que empieza el {day0.date().isoformat()}: sus recibos permiten comprobarlo.\n"
@@ -2422,7 +2422,7 @@ def overview_verification(d: dict, lang: str = "en") -> str:
             "comparación se fijó antes de comparar nada ([`docs/taf_comparison_protocol.md`](docs/taf_comparison_protocol.md), "
             f"SHA-256 `{sha[:16]}…`); la comparación se abre en 2027.\n\n" + overview_openings(d, lang))
     return (
-        "- **What this evidence is, and is not.** The project was built in a few days, with AI-assisted implementation. The "
+        "- **What this evidence is, and is not.** The project was built in a few weeks, with AI-assisted implementation. The "
         "historical tests are retrospective verification, with the models fixed before each opening of their test data; they "
         "are not a blind pre-registration. The only truly blind evidence is the prospective window that starts on "
         f"{day0.date().isoformat()}: its receipts make that checkable.\n"
