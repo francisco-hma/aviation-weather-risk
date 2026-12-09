@@ -98,8 +98,8 @@ is below 5 %; it says nothing about the size of the gain.
 | H5 | Wind | C, climatology | 2 277 207 | 0.025016 | 0.049422 | -0.024406 | [-0.027075, -0.021856] | 0.0006 | demonstrated |
 | H6 | Fog (V800) | C, climatology | 2 209 550 | 0.002693 | 0.003204 | -0.000511 | [-0.000783, -0.000295] | 0.0006 | demonstrated |
 
-- 0.0006 is the smallest adjusted p the bootstrap can return with 10 000 resamples (six times 1 / 10 001): the true p
-  is below it, and the exact value is not resolved.
+- 0.0006 is the smallest adjusted p the bootstrap can return with 10 000 resamples (six times 1 / 10 001). All six
+  comparisons reached that floor, so the exact p value is not resolved; it is not claimed to be below it.
 - The H3 and H4 populations are smaller because the daily model does not exist at LEMD and LEMG, and the fog contrast
   uses only the hours from 00 to 12 UTC. The reference Brier of those rows
   is computed on those same cases.
@@ -121,7 +121,9 @@ For wind, 9 of 12 airports are reportable.
 
 The nowcast with and without the satellite cloud products (a secondary contrast) shows **no demonstrated
 contribution of the satellite** in either hazard (wind difference -0.0000002, fog -0.000005, both with intervals
-containing zero). The result is stated as the contribution of the L2 cloud products only, not of "the satellite".
+containing zero). The result is stated as the contribution of the L2 cloud products only, not of "the satellite", and
+only as measured on the archive used for the test: the comparison of 48 archive and live slots that would show whether
+the live products behave the same was not made (section 5.1, deviation 7).
 
 ## 5. What this does not prove
 
