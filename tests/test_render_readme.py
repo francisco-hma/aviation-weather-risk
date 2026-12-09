@@ -105,7 +105,7 @@ def test_readme_layout_and_footer():
         text = path.read_text()
         assert text.rstrip().splitlines()[-1] == footer
         h2 = [x[3:] for x in text.splitlines() if x.startswith("## ")]
-        assert h2[0].split(":")[0] in ("Live demo", "Demo en vivo") and R.PAGES_URL in h2[0]  # the big demo link is a heading
+        assert h2[0].split(":")[0] in ("Interactive demo (static snapshot)", "Demo interactiva (captura estática)") and R.PAGES_URL in h2[0]  # the big demo link is a heading
         assert h2[1:] == level1 + level2, h2
         # the order of level 1
         order = ["<!-- BEGIN badges -->", glance, "<!-- BEGIN demo -->", tour, f"## {level1[0]}", f"## {level1[1]}", f"## {level1[2]}",
@@ -197,6 +197,15 @@ def test_plain_results_bullets_carry_reference_scope_and_figures_from_the_result
     assert "walk-forward test 2022-2026, no sealed holdout" in en and "closed test 2025-26" in en
     assert "Beats conditioned persistence for wind (BSS " + bw + ") and, modestly, for fog (BSS " + bf + ")" in en
     assert "Supera a la persistencia condicionada en viento (BSS " + bw.replace(".", ",") + ")" in es
+    assert "mean gain over the previous model A0 at 8 of 10 reportable airports, concentrated in Gran Canaria and Tenerife Norte" in en
+    assert "ganancia media sobre el modelo anterior A0 en 8 de 10 aeropuertos informables, concentrada en Gran Canaria y Tenerife Norte" in es
+    assert "Runway wind" in en and "Viento en pista" in es
+    for lang in ("en", "es"):  # the two prospective windows are separate, each with its receipts repository; phase 8 has no invented date
+        short = exp[lang][1]["verification-short"]
+        w7 = next(ln for ln in short.splitlines() if "7" in ln and R.RECEIPTS_URL in ln)
+        w8 = next(ln for ln in short.splitlines() if R.RECEIPTS_NOWCAST_URL in ln)
+        assert "2026-12-03" in w7 and "2026-12-03" not in w8 and "no start date is fixed yet" in w8 + "no start date is fixed yet" * (lang == "es")
+        assert ("48 archive-versus-live slots" if lang == "en" else "48 ranuras archivo-directo") in exp[lang][1]["limitations-full"]
     assert "blind (prospective) confirmation is under way" in en and "confirmación ciega (prospectiva) está en curso" in es
     assert "These are conditions, not observed contrails" in en and "Son condiciones, no estelas observadas" in es
     assert "US pilot reports only; experimental over Spain" in en
@@ -204,10 +213,11 @@ def test_plain_results_bullets_carry_reference_scope_and_figures_from_the_result
     for txt in (en, es, exp["en"][1]["key-results"], exp["es"][1]["key-results"], exp["en"][1]["roadmap"], exp["es"][1]["roadmap"]):
         assert "CLM" in txt and "L2" in txt
     for txt in (en, exp["en"][1]["key-results"], exp["en"][1]["roadmap"]):
-        assert "no demonstrated contribution of the satellite" in txt and "does not come from them" in txt
-        assert "L2 cloud products" in txt
+        assert "S2 showed no demonstrated contribution of the CLM/CTH L2 cloud products on the archive evaluated" in txt
+        assert "does not come from them" not in txt
     for txt in (es, exp["es"][1]["key-results"], exp["es"][1]["roadmap"]):
-        assert "no muestra contribución demostrada de los productos" in txt and "no viene de ellos" in txt
+        assert "S2 no mostró una contribución demostrada de los productos L2 de nubes CLM/CTH en el archivo evaluado" in txt
+        assert "no viene de ellos" not in txt
     c = pd.read_csv(R.REPO / "results" / "phase8" / "test" / "contrasts.csv").set_index("contrast_id")
     for cid in ("S2.wind", "S2.fog"):
         assert not bool(c.loc[cid, "rejected"]) and c.loc[cid, "ci_lo"] < 0 < c.loc[cid, "ci_hi"]
@@ -306,7 +316,8 @@ def test_honest_framing_experimental_label_and_one_line_receipts():
                 assert n.format(d=span) in ver, (lang, name, n)
             if name == "verification":
                 assert "RFC 3161" not in ver  # the stamps are in docs/phases*.md, one line of receipts here
-            assert sum(1 for line in ver.splitlines() if "recibo" in line.lower() or "receipt" in line.lower()) == 2  # the framing line and the one receipts line
+            n_rec = 2 if name == "verification" else 3  # the framing line and the receipts line(s): one per prospective window in the short one
+            assert sum(1 for line in ver.splitlines() if "recibo" in line.lower() or "receipt" in line.lower()) == n_rec
         short = exp[lang][1]["verification-short"]
         assert "few days" not in short and "pocos días" not in short and "unos días" not in short
         # the two public receipts repositories, linked from «How it is verified», worded so that it holds once they are public
@@ -319,7 +330,7 @@ def test_honest_framing_experimental_label_and_one_line_receipts():
         assert "are public" not in short and "ya son públicos" not in short
         receipts_line = next(ln for ln in short.splitlines() if R.RECEIPTS_URL in ln)
         assert "public" not in receipts_line.lower() and "públic" not in receipts_line.lower()  # no claim about their visibility
-        assert len([ln for ln in short.splitlines() if ln.startswith("- ")]) == 6 and "Not every test" not in short  # five or six lines and a link
+        assert len([ln for ln in short.splitlines() if ln.startswith("- ")]) == 7 and "Not every test" not in short  # five or six lines and a link
         assert exp[lang][1]["limitations"].count("\n- ") == 6  # seven bullets (the last one: phase 8 deviations); the full list is in limitations-full
         assert exp[lang][1]["limitations-full"].count("\n- ") == 10  # eleven bullets
         assert ("48r1" in exp[lang][1]["limitations"] and "50r1" in exp[lang][1]["limitations"]
@@ -390,7 +401,7 @@ def test_overview_blocks_carry_final_models_and_openings():
     assert ap.count("| ") >= 12 and "not evaluable (0 events); climatology shown" in ap and "Sevilla (LEZL)" in ap
     assert "Descriptive" in ap and "descriptivo" in es["airports-skill"]
     # the demo line links the Pages demo from the start (PAGES_LIVE); the placeholder text is kept for live=False
-    assert R.PAGES_LIVE is True and R.PAGES_URL in en["demo"] and es["demo"].startswith("## Demo en vivo: <")
+    assert R.PAGES_LIVE is True and R.PAGES_URL in en["demo"] and es["demo"].startswith("## Demo interactiva (captura estática): <")
     assert "coming when the repository is made public" in R.overview_demo("en", live=False)
     assert "llegará cuando el repositorio se haga público" in R.overview_demo("es", live=False)
 

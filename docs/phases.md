@@ -159,7 +159,7 @@ from its section below.
 - **Wind depends on the IFS gust.** The IFS ENS archive has no gust for runs 2024-04-01 to 2024-11-12; those cases are left out.
 - **Model upgrades during the period.** The IFS ENS changed cycle three times: 48r1 on 2023-06-27 (ENS 18 → 9 km), 49r1 on 2024-11-12 and 50r1 on 2026-05-12, so the link between forecasts and observations may not be stationary; the walk-forward mitigates it by refitting every year on the earlier years only, which follows an upgrade with a lag of up to one year. The frozen models of the closed test (trained before 2025) never saw 50r1: in that test the wind gain B - A0 was +0.48 [+0.25, +1.08] before 50r1 and +0.07 [+0.01, +0.11] after it, a descriptive split that also changes season, so it is not attributed to the cycle alone. At Madrid, refitting fog on the seasons after 48r1 only gave no gain ([`docs/fog.md`](fog.md)).
 - **Panel limits.** Aloft it covers 24 to 48 h only; wind aloft starts at FL240; the scoreboard is provisional, not confirmatory.
-- **Phase 8 deviations.** The 24-hour operational rehearsal was dropped and the satellite criterion was read on 24 emissions instead of 48: [`docs/nowcast.md`](nowcast.md#51-deviations-from-the-written-plan).
+- **Phase 8 deviations.** The 24-hour operational rehearsal was dropped and the satellite criterion was read on 24 emissions instead of 48, and the comparison of 48 archive-versus-live slots was not made: [`docs/nowcast.md`](nowcast.md#51-deviations-from-the-written-plan).
 <!-- END limitations-full -->
 
 ## The panel

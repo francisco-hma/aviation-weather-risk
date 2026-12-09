@@ -167,7 +167,7 @@ fase, enlazado desde su sección más abajo.
 - **Viento dependiente de la ráfaga IFS.** El archivo IFS ENS no tiene ráfaga en las pasadas del 2024-04-01 al 2024-11-12; esos casos no entran.
 - **Cambios del modelo durante el periodo.** El IFS ENS cambió de ciclo tres veces: 48r1 el 2023-06-27 (ENS 18 → 9 km), 49r1 el 2024-11-12 y 50r1 el 2026-05-12, así que la relación entre pronóstico y observación puede no ser estacionaria; el walk-forward lo mitiga reajustando cada año solo con los años anteriores, de modo que sigue un cambio con un retraso de hasta un año. Los modelos congelados del test cerrado (entrenados antes de 2025) nunca vieron 50r1: en ese test la ganancia de viento B - A0 fue +0.48 [+0.25, +1.08] antes de 50r1 y +0.07 [+0.01, +0.11] después, un corte descriptivo que además cambia de estación, así que no se atribuye solo al ciclo. En Madrid, reajustar la niebla solo con las temporadas posteriores a 48r1 no mejoró nada ([`docs/fog.md`](fog.md)).
 - **Límites del panel.** En altura solo cubre de 24 a 48 h; el viento en altura empieza en FL240; el marcador es provisional, no confirmatorio.
-- **Desviaciones de la fase 8.** El ensayo operativo de 24 h se descartó y el criterio del satélite se leyó con 24 emisiones en vez de 48: [`docs/nowcast.md`](nowcast.md#51-deviations-from-the-written-plan).
+- **Desviaciones de la fase 8.** El ensayo operativo de 24 h se descartó y el criterio del satélite se leyó con 24 emisiones en vez de 48, y no se hizo la comparación de 48 ranuras archivo-directo: [`docs/nowcast.md`](nowcast.md#51-deviations-from-the-written-plan).
 <!-- END limitations-full -->
 
 ## El panel

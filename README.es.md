@@ -13,7 +13,7 @@
 <!-- END glance -->
 
 <!-- BEGIN demo -->
-## Demo en vivo: <https://francisco-hma.github.io/aviation-weather-risk/>
+## Demo interactiva (captura estática): <https://francisco-hma.github.io/aviation-weather-risk/>
 <!-- END demo -->
 
 ![Recorrido por el panel de 72 horas: mapa resumen, la línea de tiempo de 72 horas, la ficha de un aeropuerto, la ruta LEMD a GCLP con su perfil vertical y el rendimiento del modelo](docs/img/panel_tour.es.gif)
@@ -29,7 +29,7 @@ AWR los convierte en estimaciones de riesgo ligadas a límites operativos reales
 
 ## Los cinco peligros
 
-- 🌬️ **Viento cruzado en pista:** viento transversal a la pista por encima de los límites del AIP de cada aeropuerto.
+- 🌬️ **Viento en pista:** viento por encima del criterio E3 de configuración de pista preferente en Madrid y Málaga; en los demás aeropuertos, un indicador común de viento cruzado o de cola.
 - 🌫️ **Niebla:** baja visibilidad que activa los procedimientos de baja visibilidad (LVP).
 - 🧊 **Engelamiento:** agua sobreenfriada que forma hielo en el avión en vuelo (experimental sobre España).
 - 🌀 **Turbulencia:** turbulencia en aire claro a niveles de crucero (experimental sobre España).
@@ -38,11 +38,11 @@ AWR los convierte en estimaciones de riesgo ligadas a límites operativos reales
 ## Resultados en palabras llanas
 
 <!-- BEGIN plain-results -->
-- 🌬️ **Viento cruzado.** Madrid-Barajas: un 30 % menos de Brier score que el conjunto ECMWF + NOAA en bruto, y Málaga un 16 % (retrospectivo: test walk-forward 2022-2026, sin reserva sellada). Los otros 10 aeropuertos: ganancia demostrada sobre el modelo anterior (test cerrado 2025-26).
+- 🌬️ **Viento en pista.** Madrid-Barajas: un 30 % menos de Brier score que el conjunto ECMWF + NOAA en bruto, y Málaga un 16 % (retrospectivo: test walk-forward 2022-2026, sin reserva sellada). Los otros 10 aeropuertos: ganancia media sobre el modelo anterior A0 en 8 de 10 aeropuertos informables, concentrada en Gran Canaria y Tenerife Norte (test cerrado 2025-26).
 - 🌫️ **Niebla.** Madrid: Brier skill score +0,20 frente a la climatología (retrospectivo: noches de oct-mar 2022-2026). Los otros 9 aeropuertos: ganancia demostrada sobre el modelo anterior, pero pequeña, y solo 2 de 9 son informables (test cerrado 2025-26).
 - 🧊 **Engelamiento y turbulencia.** AUC 0,82 en engelamiento y 0,77 en turbulencia, frente a 0,72 y 0,64 de la climatología (retrospectivo, solo con reportes de piloto de EE. UU.; experimentales sobre España).
 - ✈️ **Condiciones favorables a estelas persistentes.** Brier skill score +0,31 con radiosondeos de Madrid y +0,48 con la humedad de aviones IAGOS, frente a la climatología (retrospectivo). Son condiciones, no estelas observadas.
-- ⏱️ **Nowcasting de 0-6 h.** Supera a la persistencia condicionada en viento (BSS 0,29) y, de forma modesta, en niebla (BSS 0,06), en un test cerrado 2025-26 fuera de muestra y preregistrado; la confirmación ciega (prospectiva) está en curso. El contraste secundario no muestra contribución demostrada de los productos de nubes L2 del satélite (máscara de nubes CLM y altura de la cima CTH) ni en viento ni en niebla: la mejora frente a la persistencia no viene de ellos.
+- ⏱️ **Nowcasting de 0-6 h.** Supera a la persistencia condicionada en viento (BSS 0,29) y, de forma modesta, en niebla (BSS 0,06), en un test cerrado 2025-26 fuera de muestra y preregistrado; la confirmación ciega (prospectiva) está en curso. El contraste secundario S2 no mostró una contribución demostrada de los productos L2 de nubes CLM/CTH en el archivo evaluado.
 <!-- END plain-results -->
 
 ![Resultados principales: Brier score del viento en pista frente al conjunto en bruto, AUC de engelamiento y turbulencia frente a reportes de piloto de EE. UU. y habilidad para las condiciones favorables a estelas persistentes; resultados retrospectivos](docs/img/key_results.es.png)
@@ -72,7 +72,7 @@ flowchart LR
 
 <!-- BEGIN roadmap -->
 - **En marcha:** la ventana prospectiva (viento hasta el 2027-10-20, niebla hasta el 2028-03-31), que decide si el modelo final pasa a ser el servido en todos los aeropuertos, y la captura del TAF oficial, para compararlo con el modelo a partir de 2027.
-- **En marcha: fase 8**, nowcasting de 0 a 6 horas de viento y niebla en 12 aeropuertos con METAR y nubes de satélite MSG. Test cerrado hecho y abierto una vez: 6 de 6 comparaciones principales salen demostradas; BSS frente a la persistencia 0.290 en viento y 0.061 en niebla (pequeña). Etiquetas no ciegas; la confirmación ciega es la ventana prospectiva, aún no cerrada. El contraste secundario no muestra contribución demostrada de los productos de nubes L2 del satélite (CLM, CTH) ni en viento ni en niebla: la mejora frente a la persistencia no viene de ellos. Método y límites: [`docs/nowcast.md`](docs/nowcast.md).
+- **En marcha: fase 8**, nowcasting de 0 a 6 horas de viento y niebla en 12 aeropuertos con METAR y nubes de satélite MSG. Test cerrado hecho y abierto una vez: 6 de 6 comparaciones principales salen demostradas; BSS frente a la persistencia 0.290 en viento y 0.061 en niebla (pequeña). Etiquetas no ciegas; la confirmación ciega es la ventana prospectiva, aún no cerrada. El contraste secundario S2 no mostró una contribución demostrada de los productos L2 de nubes CLM/CTH en el archivo evaluado. Método y límites: [`docs/nowcast.md`](docs/nowcast.md).
 - **Después de la v1.0 (fase 8 y publicación): v2.0, probabilidad de regiones de estelas persistentes (ISSR) verificada.** Sin empezar. Alcance: [`docs/v2-contrails-scope.md`](docs/v2-contrails-scope.md).
   - Calibración de la probabilidad de ISSR del IFS ENS, cruda frente a corregida de humedad, con IAGOS 2023-24 como verdad.
   - Detecciones de satélite publicadas solo para comprobar la discriminación (AUC), con filtro de visibilidad (tráfico OpenSky y máscara de nubes MSG) y el rango de la tasa de detección declarado antes.
@@ -121,7 +121,7 @@ Kaggle, junto a un portátil.
 
 ¹ La media la dominan Gran Canaria (GCLP) y Tenerife Norte (GCXO), donde A0 era mucho peor que la climatología (BSS -1,70 y -2,69): suman el 91 % de la ganancia; sin ellos, la media descriptiva de los otros 6 es +0,07.
 
-BSS: Brier skill score (0 = no mejora a la referencia, 1 = perfecto). AUC: habilidad de ordenación (0,5 = azar). Filas de nowcasting: BSS frente a la persistencia condicionada (la frecuencia del evento en cada plazo, dado que estuviera presente en cualquiera de los dos últimos informes utilizables), sin intervalo propio en los resultados; el intervalo mostrado es el de la diferencia de Brier, nowcasting menos persistencia (negativa = menor Brier score). El contraste secundario no muestra contribución demostrada de los productos de nubes L2 del satélite (máscara de nubes CLM y altura de la cima CTH) ni en viento ni en niebla; la mejora frente a la persistencia no viene de ellos. Alcance: retrospectivo = datos históricos con los modelos fijados antes de cada apertura, sin test ciego; test cerrado = sellado y abierto una vez, con sus etiquetas ya vistas en agregado; solo la ventana prospectiva es ciega.
+BSS: Brier skill score (0 = no mejora a la referencia, 1 = perfecto). AUC: habilidad de ordenación (0,5 = azar). Filas de nowcasting: BSS frente a la persistencia condicionada (la frecuencia del evento en cada plazo, dado que estuviera presente en cualquiera de los dos últimos informes utilizables), sin intervalo propio en los resultados; el intervalo mostrado es el de la diferencia de Brier, nowcasting menos persistencia (negativa = menor Brier score). El contraste secundario S2 no mostró una contribución demostrada de los productos L2 de nubes CLM/CTH en el archivo evaluado. Alcance: retrospectivo = datos históricos con los modelos fijados antes de cada apertura, sin test ciego; test cerrado = sellado y abierto una vez, con sus etiquetas ya vistas en agregado; solo la ventana prospectiva es ciega.
 <!-- END key-results -->
 
 <img src="docs/img/phase2_reliability_readme.es.png" width="640" alt="Fiabilidad de la probabilidad de que el viento supere el criterio AIP de configuración de pistas en Madrid y Málaga: conjunto bruto frente a modelos post-procesados, años de test de la fase 2">
@@ -138,11 +138,12 @@ La tabla de habilidad por peligro, los veredictos de las reglas declaradas de an
 ## Cómo se verifica
 
 <!-- BEGIN verification-short -->
-- **Qué es y qué no es esta evidencia.** El proyecto se construyó en unas semanas, con implementación asistida por IA. Los tests históricos son una verificación retrospectiva, con los modelos fijados antes de cada apertura de sus datos de test; no son un preregistro a ciegas. La única evidencia realmente a ciegas es la ventana prospectiva que empieza el 2026-12-03: sus recibos permiten comprobarlo.
+- **Qué es y qué no es esta evidencia.** El proyecto se construyó en unas semanas, con implementación asistida por IA. Los tests históricos son una verificación retrospectiva, con los modelos fijados antes de cada apertura de sus datos de test; no son un preregistro a ciegas. La única evidencia realmente a ciegas es la prospectiva de abajo (dos ventanas): sus recibos permiten comprobarlo.
 - **Congelado antes de puntuar.** Cada modelo, su referencia y su regla de éxito se fijaron, con su SHA-256, antes de mirar el periodo de test, salvo en las fases 1 y 2. Los tests reabiertos se declaran, con su motivo.
 - **Fuera de muestra, frente a referencias.** Madrid y Málaga: test walk-forward por años (2022-2026). Los otros diez aeropuertos: un test cerrado del 2025-01-01 al 2026-11-30, abierto una sola vez. Referencias: climatología walk-forward, persistencia, conjunto en bruto y modelo anterior.
 - **Incertidumbre.** Bootstrap por bloques de 7 días, corrección de Holm en los titulares del test cerrado; por debajo de la muestra mínima declarada, «n/r», sin p-valor.
-- **Ventana prospectiva** (desde el 2026-12-03). Viento hasta el 2027-10-20; niebla hasta el 2028-03-31. Cada pasada diaria se sella con un recibo antes de que exista su observación. Los registros de lo que se declaró y se emitió antes de ver los resultados están en [`awr-receipts`](https://github.com/francisco-hma/awr-receipts) (fase 7: manifiestos diarios de viento y niebla con sellos RFC 3161 y recibos de push) y en [`awr-receipts-nowcast`](https://github.com/francisco-hma/awr-receipts-nowcast) (fase 8: preregistro, enmiendas A1-A4, protocolo TAF, sellos DigiCert/Sectigo y, en la ventana, un manifiesto sellado por emisión).
+- **Ventana prospectiva de la fase 7** (desde el 2026-12-03). Pasadas diarias de viento hasta el 2027-10-20 y de niebla hasta el 2028-03-31, cada una sellada con un recibo antes de que exista su observación. Los recibos están en [`awr-receipts`](https://github.com/francisco-hma/awr-receipts) (manifiestos diarios de viento y niebla con sellos RFC 3161 y recibos de push).
+- **Ventana prospectiva de la fase 8** (nowcasting de 0-6 h). Empieza tras su test cerrado y su primera emisión sellada; aún no tiene fecha fijada. Cada emisión se sella con un manifiesto antes de que exista su observación. Los recibos están en [`awr-receipts-nowcast`](https://github.com/francisco-hma/awr-receipts-nowcast) (preregistro, enmiendas A1-A4, protocolo TAF, sellos DigiCert/Sectigo y un manifiesto sellado por emisión).
 - **Frente a los predictores.** Se captura cada hora el TAF oficial de los 12 aeropuertos; el protocolo de comparación se fijó antes de comparar nada.
 
 El diseño completo y las veces que se abrió cada test: [`docs/phases.es.md`](docs/phases.es.md#cómo-se-verifica).
@@ -162,7 +163,7 @@ El diseño completo y las veces que se abrió cada test: [`docs/phases.es.md`](d
 - **La niebla es rara.** El test de Madrid tuvo 53 noches con LVP en 790; en los aeropuertos nuevos solo 2 de 9 son reportables; 4 de las 23 celdas del panel dicen «no evaluable», entre ellas Gran Canaria (GCLP), con 0 noches de niebla en 698, que muestra la climatología.
 - **Viento en Canarias.** El método de la fase 1 falla con el alisio (BSS frente a la climatología: GCLP -1,70, GCXO -2,69).
 - **Cambios del modelo durante el periodo.** El IFS ENS cambió de ciclo tres veces: 48r1 el 2023-06-27 (ENS 18 → 9 km), 49r1 el 2024-11-12 y 50r1 el 2026-05-12, así que la relación entre pronóstico y observación puede no ser estacionaria; el walk-forward lo mitiga reajustando cada año solo con los años anteriores, de modo que sigue un cambio con un retraso de hasta un año.
-- **Desviaciones de la fase 8.** El ensayo operativo de 24 h se descartó y el criterio del satélite se leyó con 24 emisiones en vez de 48: [`docs/nowcast.md`](docs/nowcast.md#51-deviations-from-the-written-plan).
+- **Desviaciones de la fase 8.** El ensayo operativo de 24 h se descartó y el criterio del satélite se leyó con 24 emisiones en vez de 48, y no se hizo la comparación de 48 ranuras archivo-directo: [`docs/nowcast.md`](docs/nowcast.md#51-deviations-from-the-written-plan).
 
 Todas las limitaciones, con sus cifras: [`docs/phases.es.md`](docs/phases.es.md#limitaciones-completas).
 <!-- END limitations -->
@@ -200,7 +201,7 @@ Las fuentes y sus licencias están más abajo; la atribución completa, en [`doc
   - *Contexto de la literatura:* estudios publicados estiman que pequeños cambios de altitud en un pequeño porcentaje de los vuelos podrían eliminar la mayor parte del forzamiento climático de las estelas en la región estudiada (Teoh et al. 2020, espacio aéreo japonés).
   - *Lo que AWR ha medido:* AWR solo midió la habilidad de las condiciones favorables a estelas persistentes (no estelas observadas, no impacto climático, no evitación).
   - *Trabajo futuro:* verificar contra estelas realmente observadas en imágenes de satélite, extender a todo el espacio aéreo europeo y estimar el impacto climático evitable con pequeños cambios de ruta.
-- **Segunda: el posprocesado del viento en pista**, con valor operativo claro: un 30,0 % y un 16,4 % menos de Brier score que el conjunto en bruto en Madrid y Málaga (retrospectivo: test walk-forward, sin reserva sellada).
+- **Segunda: el posprocesado del viento en pista**: un 30,0 % y un 16,4 % menos de Brier score que el conjunto en bruto en Madrid y Málaga (retrospectivo: test walk-forward, sin reserva sellada).
 - **Con honestidad:** la niebla (suceso raro; solo 2 de 9 aeropuertos nuevos son reportables) y el engelamiento y la turbulencia sobre España (verificados solo con reportes de piloto de EE. UU.) necesitan más datos o una verificación europea antes de poder afirmar habilidad.
 <!-- END conclusions -->
 

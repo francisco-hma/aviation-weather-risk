@@ -13,7 +13,7 @@ English | [Español](README.es.md)
 <!-- END glance -->
 
 <!-- BEGIN demo -->
-## Live demo: <https://francisco-hma.github.io/aviation-weather-risk/>
+## Interactive demo (static snapshot): <https://francisco-hma.github.io/aviation-weather-risk/>
 <!-- END demo -->
 
 ![Tour of the 72-hour panel: summary map, scrubbing the 72-hour timeline, an airport card, the route LEMD to GCLP with its vertical profile and model performance](docs/img/panel_tour.gif)
@@ -29,7 +29,7 @@ AWR turns them into risk estimates tied to real operating limits, and tests with
 
 ## The five hazards
 
-- 🌬️ **Runway crosswind:** wind across the runway beyond the limits in each airport's AIP.
+- 🌬️ **Runway wind:** wind beyond the E3 preferential runway-configuration criterion at Madrid and Málaga; at the other airports, a common crosswind or tailwind indicator.
 - 🌫️ **Fog:** low visibility that triggers low-visibility procedures (LVP).
 - 🧊 **Icing:** supercooled water that ices an aircraft in flight (experimental over Spain).
 - 🌀 **Turbulence:** clear-air turbulence at cruise levels (experimental over Spain).
@@ -38,11 +38,11 @@ AWR turns them into risk estimates tied to real operating limits, and tests with
 ## Results in plain words
 
 <!-- BEGIN plain-results -->
-- 🌬️ **Crosswind.** Madrid-Barajas: 30 % lower Brier score than the raw ECMWF + NOAA ensemble, and Málaga 16 % (retrospective: walk-forward test 2022-2026, no sealed holdout). The other 10 airports: a demonstrated gain over the previous model (closed test 2025-26).
+- 🌬️ **Runway wind.** Madrid-Barajas: 30 % lower Brier score than the raw ECMWF + NOAA ensemble, and Málaga 16 % (retrospective: walk-forward test 2022-2026, no sealed holdout). The other 10 airports: mean gain over the previous model A0 at 8 of 10 reportable airports, concentrated in Gran Canaria and Tenerife Norte (closed test 2025-26).
 - 🌫️ **Fog.** Madrid: Brier skill score +0.20 against climatology (retrospective: Oct-Mar nights 2022-2026). The other 9 airports: a demonstrated but small gain over the previous model, and only 2 of 9 can be reported (closed test 2025-26).
 - 🧊 **Icing and turbulence.** AUC 0.82 for icing and 0.77 for turbulence, against 0.72 and 0.64 for climatology (retrospective, US pilot reports only; experimental over Spain).
 - ✈️ **Conditions favourable to persistent contrails.** Brier skill score +0.31 with Madrid soundings and +0.48 with IAGOS airliner humidity, against climatology (retrospective). These are conditions, not observed contrails.
-- ⏱️ **Nowcast 0-6 h.** Beats conditioned persistence for wind (BSS 0.29) and, modestly, for fog (BSS 0.06), in a closed test 2025-26, out of sample and pre-registered; the blind (prospective) confirmation is under way. The secondary contrast shows no demonstrated contribution of the satellite L2 cloud products (CLM cloud mask, CTH cloud-top height) in wind or fog: the gain over persistence does not come from them.
+- ⏱️ **Nowcast 0-6 h.** Beats conditioned persistence for wind (BSS 0.29) and, modestly, for fog (BSS 0.06), in a closed test 2025-26, out of sample and pre-registered; the blind (prospective) confirmation is under way. The secondary contrast S2 showed no demonstrated contribution of the CLM/CTH L2 cloud products on the archive evaluated.
 <!-- END plain-results -->
 
 ![Key results: Brier score against the raw ensemble for runway wind, icing and turbulence AUC against US pilot reports, and skill for conditions favourable to persistent contrails; retrospective results](docs/img/key_results.png)
@@ -72,7 +72,7 @@ flowchart LR
 
 <!-- BEGIN roadmap -->
 - **Running:** the prospective window (wind to 2027-10-20, fog to 2028-03-31), which decides whether the final model becomes the served model at every airport, and the official TAF capture, for the comparison with the model from 2027.
-- **Running: phase 8**, nowcasting from 0 to 6 hours for wind and fog at 12 airports, from METAR and the MSG satellite cloud products (cloud mask and cloud-top height; no night-fog infrared channel). Closed test done and opened once: 6 of the 6 principal comparisons are demonstrated; BSS against conditioned persistence 0.290 for wind and 0.061 for fog (a small gain in fog). Labels are not blind; the blind confirmation is the prospective window, not yet closed. The secondary contrast shows no demonstrated contribution of the satellite L2 cloud products (CLM, CTH) in wind or fog: the gain over persistence does not come from them. Method and limits: [`docs/nowcast.md`](docs/nowcast.md).
+- **Running: phase 8**, nowcasting from 0 to 6 hours for wind and fog at 12 airports, from METAR and the MSG satellite cloud products (cloud mask and cloud-top height; no night-fog infrared channel). Closed test done and opened once: 6 of the 6 principal comparisons are demonstrated; BSS against conditioned persistence 0.290 for wind and 0.061 for fog (a small gain in fog). Labels are not blind; the blind confirmation is the prospective window, not yet closed. The secondary contrast S2 showed no demonstrated contribution of the CLM/CTH L2 cloud products on the archive evaluated. Method and limits: [`docs/nowcast.md`](docs/nowcast.md).
 - **After v1.0 (phase 8 and publication): v2.0, a verified probability of persistent-contrail regions (ISSR).** Not started. Scope: [`docs/v2-contrails-scope.md`](docs/v2-contrails-scope.md).
   - Calibration of the IFS ENS ISSR probability, raw against humidity-corrected, with IAGOS 2023-24 as truth.
   - Published satellite detections used only to check discrimination (AUC), with a visibility filter (OpenSky traffic and MSG cloud mask) and the detection-rate range declared beforehand.
@@ -119,7 +119,7 @@ protocols and took the decisions, and phases ran in parallel; implementation was
 
 ¹ The mean is dominated by Gran Canaria (GCLP) and Tenerife Norte (GCXO), where A0 was much worse than climatology (BSS -1.70 and -2.69): they make 91 % of the gain; without them the descriptive mean of the other 6 is +0.07.
 
-BSS: Brier skill score (0 = no better than the reference, 1 = perfect). AUC: ranking skill (0.5 = chance). Nowcast rows: BSS against conditioned persistence (the frequency of the event at each lead, given whether it was present in either of the last two usable reports), with no interval of its own in the results; the interval shown is for the Brier difference, nowcast minus persistence (negative = lower Brier score). The secondary contrast shows no demonstrated contribution of the satellite L2 cloud products (cloud mask CLM and cloud-top height CTH) in either wind or fog; the gain over persistence does not come from them. Scope: retrospective = historical data with the models fixed before each opening, no blind test; closed test = sealed and opened once, with its labels already seen in aggregate; only the prospective window is blind.
+BSS: Brier skill score (0 = no better than the reference, 1 = perfect). AUC: ranking skill (0.5 = chance). Nowcast rows: BSS against conditioned persistence (the frequency of the event at each lead, given whether it was present in either of the last two usable reports), with no interval of its own in the results; the interval shown is for the Brier difference, nowcast minus persistence (negative = lower Brier score). The secondary contrast S2 showed no demonstrated contribution of the CLM/CTH L2 cloud products on the archive evaluated. Scope: retrospective = historical data with the models fixed before each opening, no blind test; closed test = sealed and opened once, with its labels already seen in aggregate; only the prospective window is blind.
 <!-- END key-results -->
 
 <img src="docs/img/phase2_reliability_readme.png" width="640" alt="Reliability of the probability that the wind exceeds the AIP runway-configuration criterion at Madrid and Málaga: raw ensemble against post-processed models, phase-2 test years">
@@ -136,11 +136,12 @@ The skill table by hazard, the verdicts of the rules declared in advance, per-ai
 ## How it is verified
 
 <!-- BEGIN verification-short -->
-- **What this evidence is, and is not.** The project was built in a few weeks, with AI-assisted implementation. The historical tests are retrospective verification, with the models fixed before each opening of their test data; they are not a blind pre-registration. The only truly blind evidence is the prospective window that starts on 2026-12-03: its receipts make that checkable.
+- **What this evidence is, and is not.** The project was built in a few weeks, with AI-assisted implementation. The historical tests are retrospective verification, with the models fixed before each opening of their test data; they are not a blind pre-registration. The only truly blind evidence is the prospective evidence below (two windows): its receipts make that checkable.
 - **Frozen before scoring.** Each model, its reference and its success rule were fixed, with their SHA-256, before the test period was looked at, except in phases 1 and 2. Reopened tests are declared, with the reason.
 - **Out of sample, against references.** Madrid and Málaga: walk-forward test by year (2022-2026). The other ten airports: a closed test from 2025-01-01 to 2026-11-30, opened once. References: walk-forward climatology, persistence, the raw ensemble and the previous model.
 - **Uncertainty.** 7-day block bootstrap, Holm correction on the headlines of the closed test; below the declared minimum sample a cell is «n/r», with no p-value.
-- **Prospective window** (since 2026-12-03). Wind to 2027-10-20; fog to 2028-03-31. Each daily pass is sealed with a receipt before its observation exists. The records of what was declared and issued before the results were seen are in [`awr-receipts`](https://github.com/francisco-hma/awr-receipts) (phase 7: daily wind and fog manifests with RFC 3161 stamps and push receipts) and in [`awr-receipts-nowcast`](https://github.com/francisco-hma/awr-receipts-nowcast) (phase 8: pre-registration, amendments A1-A4, TAF protocol, DigiCert/Sectigo stamps and, in the window, one sealed manifest per issue).
+- **Phase 7 prospective window** (since 2026-12-03). Daily wind passes to 2027-10-20 and fog passes to 2028-03-31, each sealed with a receipt before its observation exists. Receipts are in [`awr-receipts`](https://github.com/francisco-hma/awr-receipts) (daily wind and fog manifests with RFC 3161 stamps and push receipts).
+- **Phase 8 prospective window** (0-6 h nowcast). It starts after its closed test and its first sealed issue; no start date is fixed yet. Each issue is sealed with a manifest before its observation exists. Receipts are in [`awr-receipts-nowcast`](https://github.com/francisco-hma/awr-receipts-nowcast) (pre-registration, amendments A1-A4, TAF protocol, DigiCert/Sectigo stamps and one sealed manifest per issue).
 - **Against forecasters.** The official TAF of the 12 airports is captured every hour; the comparison protocol was fixed before any comparison.
 
 The full design and the times each test was opened: [`docs/phases.md`](docs/phases.md#how-it-is-verified).
@@ -160,7 +161,7 @@ The full design and the times each test was opened: [`docs/phases.md`](docs/phas
 - **Fog is rare.** Madrid's test had 53 nights with LVP in 790; at the new airports only 2 of 9 are reportable; 4 of the 23 panel cells read «not evaluable», among them Gran Canaria (GCLP), with 0 fog nights in 698, which shows climatology.
 - **Canary Islands wind.** The phase-1 method fails under the trade wind (BSS vs climatology: GCLP -1.70, GCXO -2.69).
 - **Model upgrades during the period.** The IFS ENS changed cycle three times: 48r1 on 2023-06-27 (ENS 18 → 9 km), 49r1 on 2024-11-12 and 50r1 on 2026-05-12, so the link between forecasts and observations may not be stationary; the walk-forward mitigates it by refitting every year on the earlier years only, which follows an upgrade with a lag of up to one year.
-- **Phase 8 deviations.** The 24-hour operational rehearsal was dropped and the satellite criterion was read on 24 emissions instead of 48: [`docs/nowcast.md`](docs/nowcast.md#51-deviations-from-the-written-plan).
+- **Phase 8 deviations.** The 24-hour operational rehearsal was dropped and the satellite criterion was read on 24 emissions instead of 48, and the comparison of 48 archive-versus-live slots was not made: [`docs/nowcast.md`](docs/nowcast.md#51-deviations-from-the-written-plan).
 
 Every limitation, with its figures: [`docs/phases.md`](docs/phases.md#limitations-in-full).
 <!-- END limitations -->
@@ -197,7 +198,7 @@ Sources and licences are listed below; the full attribution is in [`docs/phases.
   - *Context from the literature:* Published studies estimate that small altitude changes for a few percent of flights could remove most of the contrail climate forcing in the region studied (Teoh et al. 2020, Japanese airspace).
   - *What AWR measured:* AWR measured only the skill of the conditions favourable to persistent contrails (not contrails observed, not climate impact, not avoidance).
   - *Future work:* verify against contrails actually observed in satellite imagery, extend to European airspace and estimate the climate impact that small re-routings could avoid.
-- **Second: runway-wind post-processing**, with clear operational value: 30.0 % and 16.4 % lower Brier score than the raw ensemble at Madrid and Málaga (retrospective: walk-forward test, no sealed holdout).
+- **Second: runway-wind post-processing**: 30.0 % and 16.4 % lower Brier score than the raw ensemble at Madrid and Málaga (retrospective: walk-forward test, no sealed holdout).
 - **Honestly:** fog (a rare event; only 2 of 9 new airports are reportable) and icing and turbulence over Spain (verified only with US pilot reports) need more data or a European verification before skill can be claimed.
 <!-- END conclusions -->
 
