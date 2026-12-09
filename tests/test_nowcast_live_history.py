@@ -284,3 +284,32 @@ def test_c8_twelve_airports_build_their_history_within_the_cap_and_inputs_stay_s
     print(f"inputs: {path.stat().st_size} bytes, history {history}")
     assert all(len(a["history"]) == 11 for a in document["airports"].values())
     assert path.stat().st_size <= 600_000
+
+
+# --------------------------------------------------------------------------- review fixes
+def test_a_failing_history_log_does_not_stop_the_emission(tmp_path, monkeypatch):
+    import builtins
+
+    def opening(file, *args, **kwargs):
+        if Path(file).name == "history.jsonl":
+            raise PermissionError("denied")
+        return builtins.open(file, *args, **kwargs)
+
+    monkeypatch.setattr(live, "open", opening, raising=False)
+    emit, _ = tl.emitter(tmp_path)
+    with pytest.warns(RuntimeWarning, match="history.jsonl"):
+        result = live.run_once(emit)
+    assert result.status == "emitted"
+    assert (tmp_path / "repo/inputs/20270112/0920.json").is_file()
+    assert not list((tmp_path / "repo/.pending").glob("*.json"))
+    assert result.handoff
+
+
+def test_a_truncated_history_vector_is_refused_naming_airport_and_hour(tmp_path):
+    _, inputs = _emit(tmp_path)
+    changed = json.loads(json.dumps(inputs))
+    step = changed["airports"]["LEMD"]["history"][4]
+    when = step[0]
+    del step[1][0]
+    with pytest.raises(live.LiveError, match=f"LEMD {when}"):
+        live.load_batch(changed)

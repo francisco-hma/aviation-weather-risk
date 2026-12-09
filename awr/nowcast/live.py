@@ -39,6 +39,7 @@ import json
 import os
 import shutil
 import time
+import warnings
 from collections.abc import Callable, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
@@ -571,6 +572,10 @@ def load_batch(document: dict, taf: str | None = None) -> Batch:
             steps = airports[icao]["history"]
             if [step[0] for step in steps] != expected:
                 raise LiveError(f"{icao}: the history is not the 11 half hours before t0")
+            for when, values, _ in steps:
+                if values is not None and len(values) != len(HISTORY_COLUMNS):
+                    raise LiveError(f"{icao} {when}: the history step has {len(values)} values, "
+                                    f"{len(HISTORY_COLUMNS)} expected")
             rows += [[icao, utc(when), *values] for when, values, _ in steps if values is not None]
         history = pd.DataFrame(rows, columns=["icao", "t0", *HISTORY_COLUMNS]).astype(
             {n: float for n in HISTORY_COLUMNS})
@@ -685,9 +690,12 @@ def _emit(emitter: Emitter, t0: pd.Timestamp, head: dict | None) -> Path:
     path = repo / _relative("manifest", key)
     _write(path, _bytes(manifest), immutable=True, before_publish=in_time)
     log = emitter.paths.live / "history.jsonl"  # a log, not evidence
-    log.parent.mkdir(parents=True, exist_ok=True)
-    with open(log, "ab") as handle:
-        handle.write(_bytes({"slot": key, **history}))
+    try:  # operational record only: the manifest is published, so a failing log must not stop the adoption
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with open(log, "ab") as handle:
+            handle.write(_bytes({"slot": key, **history}))
+    except OSError as error:
+        warnings.warn(f"history.jsonl not written for {key}: {error}", RuntimeWarning, stacklevel=2)
     return path
 
 
