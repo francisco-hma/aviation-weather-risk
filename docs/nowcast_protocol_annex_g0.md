@@ -183,11 +183,11 @@ Filled when G0 closes, never before, from the files named.
 |---|---|---|
 | Date G0 closed | `results/phase8/g0/annex.json`, `closed_utc` | the json |
 | Latency logger counts | `results/phase8/g0/annex.json`, `latency_logs` | the json |
-| Development events, aggregated (wind, V800, V1500) | `results/phase8/metar_dev_counts.csv`, rows `ALL` | PENDING |
-| V800 at night and coverage factors | `results/phase8/g0/night_coverage.csv`, rows `ALL` | PENDING |
-| Satellite branch and its measurements | `results/phase8/g0/sat_branch.json` | PENDING |
-| Kaggle-Mac parity | `results/phase8/g0/sat_parity.json` | PENDING |
-| Memory at scale | `results/phase8/g0/memory.json` | PENDING |
+| Development events, aggregated (wind, V800, V1500) | `results/phase8/metar_dev_counts.csv`, rows `ALL` | training 2012-2022: wind 782,898 events in 12,462,219 cases, V800 38,166 in 12,145,774, V1500 56,069 in 12,145,774; internal validation 2023: 67,386 / 2,744 / 4,052 events; validation 2024: 72,355 / 3,366 / 5,142 events |
+| V800 at night and coverage factors | `results/phase8/g0/night_coverage.csv`, rows `ALL` | night share of V800 events 0.562 (H2) and 0.648 (H4); factor 1.210 (50 %) and 1.655 (daytime only) in H2, 1.325 and 2.675 in H4 |
+| Satellite branch and its measurements | `results/phase8/g0/sat_branch.json` | branch mixed: live p95 44.49 s over 24 emissions (limit 90 s), Mac projection 216.4 h (limit 72 h), Kaggle 18.0 h (limit 72 h), Mac custody 28.0 h |
+| Kaggle-Mac parity | `results/phase8/g0/sat_parity.json` | pass: 24 slots x 12 airports, 0 mismatches, largest difference 0.0 (tolerance 1e-6) |
+| Memory at scale | `results/phase8/g0/memory.json` | peak footprint of the real runs: references 5.64 GB, base table 1.20 GB, ladder 4.41 GB, GRU export 1.90 GB, GRU import 1.02 GB; refit of (b) and (c) not measured |
 | Daily series and feature matrix | `results/phase8/g0/daily_series.csv`, `feature_matrix.csv` | the files |
 | P levels | `results/phase8/refs/<cut>/p_levels.csv` | after the annex (section 8, point 2) |
 
@@ -208,3 +208,12 @@ to 6 of this annex and the code are as committed before that start; branch, late
 already written. If G0 closes with another branch or grid, those fits are discarded and repeated.
 A first run of the references stopped before writing anything (a date type error at airports without a series); the
 fix, which changes no row of any other airport, is in `docs/CHANGELOG-ops.md` and precedes the run that is used.
+
+**Reading of the live satellite p95 (2026-12-09, by the author).** G0 closes before the stretch of the rehearsal ends
+and reads the live satellite p95 of section 2 over the emissions that have a satellite time when
+`phase8_rehearsal.py check` is run, at least 24 (`phase8_sat_branch.py --live-min-emissions 24`), instead of the 48 of
+the clean stretch. This departs from the wording of section 2. Slot 20261209T0850 of the stretch 20261208T2120 to
+20261209T2050 was lost to a name-resolution failure of the machine (`NameResolutionError` for `aviationweather.gov`; the
+sealed `missed` record of that slot keeps it), and no amendment excuses it: that stretch cannot pass the check of the
+rehearsal. A clean stretch of 48 slots runs from 20261209T0920 to 20261210T0850; its check is the one G3 reads.
+`results/phase8/g0/sat_branch.json` records the number of emissions read: 24, with a p95 of 44.49 s.

@@ -1,0 +1,41 @@
+{
+  "measured_on": "2026-12-08/09, Mac M2 8 GB, real runs with the provisional G0 stand-in",
+  "loads": [
+    {
+      "load": "references",
+      "scale": "full development tables, 12 airports, 2012-2024",
+      "command": "/usr/bin/time -l ~/.venvs/awr/bin/python scripts/phase8_refs.py --fit",
+      "peak_rss_gb": 3.68,
+      "peak_footprint_gb": 5.64
+    },
+    {
+      "load": "base table",
+      "scale": "full development tables, 12 airports, 2012-2024",
+      "command": "/usr/bin/time -l ~/.venvs/awr/bin/python scripts/phase8_features.py --build",
+      "peak_rss_gb": 1.25,
+      "peak_footprint_gb": 1.2
+    },
+    {
+      "load": "ladder (a)(b)(c)",
+      "scale": "full development tables, 12 airports, 2012-2024",
+      "command": "/usr/bin/time -l ~/.venvs/awr/bin/python scripts/phase8_ladder.py --fit --stage ladder",
+      "peak_rss_gb": 3.17,
+      "peak_footprint_gb": 4.41
+    },
+    {
+      "load": "GRU export",
+      "scale": "full development tables, 12 airports, 2012-2024",
+      "command": "/usr/bin/time -l ~/.venvs/awr/bin/python kaggle/gru/build.py",
+      "peak_rss_gb": 2.23,
+      "peak_footprint_gb": 1.9
+    },
+    {
+      "load": "GRU import",
+      "scale": "full development tables, 12 airports, 2012-2024",
+      "command": "/usr/bin/time -l ~/.venvs/awr/bin/python scripts/phase8_gru.py --import --stage ladder",
+      "peak_rss_gb": 1.78,
+      "peak_footprint_gb": 1.02
+    }
+  ],
+  "not_measured": "refit of (b) and (c) (training through 2024); estimate 3.5-4 GB, decided before that stage (protocol 16)"
+}

@@ -1,0 +1,863 @@
+{
+ "closed_utc": "2026-12-09T09:33:12Z",
+ "LAT_METAR_min": 10,
+ "LAT_SAT_min": 20,
+ "satellite_branch": "mixed",
+ "slot_grid": {
+  "scan_end_anchor": "2026-12-01T00:12:30Z",
+  "step_min": 30
+ },
+ "latency_logs": {
+  "cut_utc": "2026-12-09T09:33:12Z",
+  "metar": {
+   "days": 8,
+   "reports": 2445,
+   "on_time": 2442,
+   "late": 3,
+   "undetermined": 0,
+   "captures_run": 433,
+   "captures_scheduled": 929
+  },
+  "satellite": {
+   "days": 3,
+   "due": 175,
+   "on_time": 175,
+   "late": 0,
+   "undetermined": 0
+  }
+ },
+ "rival": {
+  "wind": "D_B",
+  "fog": "D_B"
+ },
+ "rival_coverage": {
+  "wind": {
+   "LEMD": {
+    "archive": false,
+    "test": false,
+    "window": false
+   },
+   "LEMG": {
+    "archive": false,
+    "test": false,
+    "window": false
+   },
+   "LEBL": {
+    "archive": true,
+    "test": true,
+    "window": true
+   },
+   "LEPA": {
+    "archive": true,
+    "test": true,
+    "window": true
+   },
+   "LEAL": {
+    "archive": true,
+    "test": true,
+    "window": true
+   },
+   "GCLP": {
+    "archive": true,
+    "test": true,
+    "window": true
+   },
+   "GCTS": {
+    "archive": true,
+    "test": true,
+    "window": true
+   },
+   "GCXO": {
+    "archive": true,
+    "test": true,
+    "window": true
+   },
+   "LEVC": {
+    "archive": true,
+    "test": true,
+    "window": true
+   },
+   "LEZL": {
+    "archive": true,
+    "test": true,
+    "window": true
+   },
+   "LEBB": {
+    "archive": true,
+    "test": true,
+    "window": true
+   },
+   "LEIB": {
+    "archive": true,
+    "test": true,
+    "window": true
+   }
+  },
+  "fog": {
+   "LEMD": {
+    "archive": false,
+    "test": false,
+    "window": true
+   },
+   "LEMG": {
+    "archive": false,
+    "test": false,
+    "window": true
+   },
+   "LEBL": {
+    "archive": true,
+    "test": true,
+    "window": true
+   },
+   "LEPA": {
+    "archive": true,
+    "test": true,
+    "window": true
+   },
+   "LEAL": {
+    "archive": true,
+    "test": true,
+    "window": true
+   },
+   "GCLP": {
+    "archive": true,
+    "test": true,
+    "window": true
+   },
+   "GCTS": {
+    "archive": true,
+    "test": true,
+    "window": true
+   },
+   "GCXO": {
+    "archive": true,
+    "test": true,
+    "window": true
+   },
+   "LEVC": {
+    "archive": true,
+    "test": true,
+    "window": true
+   },
+   "LEZL": {
+    "archive": false,
+    "test": false,
+    "window": false
+   },
+   "LEBB": {
+    "archive": true,
+    "test": true,
+    "window": true
+   },
+   "LEIB": {
+    "archive": true,
+    "test": true,
+    "window": true
+   }
+  }
+ },
+ "d_coverage": {
+  "D_B": {
+   "wind": {
+    "LEMD": {
+     "archive": false,
+     "test": false,
+     "window": false
+    },
+    "LEMG": {
+     "archive": false,
+     "test": false,
+     "window": false
+    },
+    "LEBL": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "LEPA": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "LEAL": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "GCLP": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "GCTS": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "GCXO": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "LEVC": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "LEZL": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "LEBB": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "LEIB": {
+     "archive": true,
+     "test": true,
+     "window": true
+    }
+   },
+   "fog": {
+    "LEMD": {
+     "archive": false,
+     "test": false,
+     "window": true
+    },
+    "LEMG": {
+     "archive": false,
+     "test": false,
+     "window": true
+    },
+    "LEBL": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "LEPA": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "LEAL": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "GCLP": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "GCTS": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "GCXO": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "LEVC": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "LEZL": {
+     "archive": false,
+     "test": false,
+     "window": false
+    },
+    "LEBB": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "LEIB": {
+     "archive": true,
+     "test": true,
+     "window": true
+    }
+   }
+  },
+  "D_A0": {
+   "wind": {
+    "LEMD": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "LEMG": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "LEBL": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "LEPA": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "LEAL": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "GCLP": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "GCTS": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "GCXO": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "LEVC": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "LEZL": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "LEBB": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "LEIB": {
+     "archive": true,
+     "test": true,
+     "window": true
+    }
+   },
+   "fog": {
+    "LEMD": {
+     "archive": true,
+     "test": false,
+     "window": true
+    },
+    "LEMG": {
+     "archive": true,
+     "test": false,
+     "window": true
+    },
+    "LEBL": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "LEPA": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "LEAL": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "GCLP": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "GCTS": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "GCXO": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "LEVC": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "LEZL": {
+     "archive": true,
+     "test": false,
+     "window": false
+    },
+    "LEBB": {
+     "archive": true,
+     "test": true,
+     "window": true
+    },
+    "LEIB": {
+     "archive": true,
+     "test": true,
+     "window": true
+    }
+   }
+  }
+ },
+ "branch_evidence": {
+  "date": "2026-12-09",
+  "branch": "mixed",
+  "reason": "the Mac exceeds 72 h and both parts of the mixed branch fit",
+  "limits": {
+   "kaggle_h": 72,
+   "mac_h": 72,
+   "live_p95_s": 90.0
+  },
+  "values": {
+   "live_p95_s": 44.49,
+   "live_emissions": 24,
+   "live_min_emissions": 24,
+   "mac_projection_h": 216.4,
+   "parity": true,
+   "kaggle_h": 18.015238766868055,
+   "kaggle_limit_h": 72,
+   "mac_custody_h": 28.0
+  },
+  "sources": {
+   "rehearsal_check": "/Users/franciscoherasmartinez-amo/data/aviation-weather-risk/phase8/ensayo/20261208/check_g0.json",
+   "pilot_report": "/Users/franciscoherasmartinez-amo/portfolio/awr-fase8/results/phase8/g0/pilot_report.json",
+   "sat_parity": "/Users/franciscoherasmartinez-amo/portfolio/awr-fase8/results/phase8/g0/sat_parity.json",
+   "sessions": "/Users/franciscoherasmartinez-amo/data/aviation-weather-risk/phase8/kaggle_sessions/sessions.json",
+   "activity": "/Users/franciscoherasmartinez-amo/data/aviation-weather-risk/phase8/a3_activity.json",
+   "mac_custody_h": "sat_extract.log: first start 2026-12-07T15:02Z, last write 2026-12-08T19:01:46Z",
+   "dev_import": "verified: every slot resolved, every part passes its SHA-256"
+  },
+  "inputs_sha256": {
+   "rehearsal_check": "3cca9ffbb572453a76132f83c0d10d801a5b24d5fe32da484e92966a9b8026d8",
+   "pilot_report": "c94e1b42770921d3127f90138176a8adf7fa77f94f0cf42c20ca2b1ae33cd136",
+   "sat_parity": "e828b113c00ddc7878614bc0c291a8c34ef2592d01399ad7b81dede47d673798",
+   "sessions": "b04b206d86876fce35d0bea846a7d2166877a80535d67f8c829a9d0f3d246adb",
+   "kaggle_log_1_0": "e0eaa9f1e861555e4c59f5aeedc72deef80cff928c513afa8886c017e5d1b134",
+   "kaggle_log_2_1": "e4d843dedb09de25133c386091a211edbcd38ba9576471595f328222bef24f76",
+   "kaggle_log_3_2": "79e3d96ba65b70dae8709682a0fd093eafb5592c30cbfa6640fbe488824801b7",
+   "kaggle_log_1_3": "28ee9093cd45a35419f35c5661fc76535cd127f03ca376acc179b823d5de4dbd",
+   "kaggle_log_1_4": "f4e004e549aefe192c9679239ba8ad426214825a541be12738ec20bd85d56a2f",
+   "kaggle_log_1_5": "4c1f96df71ef032a5bad92fbe4b4d2b7f19a6c8bbfa3ac872cdd072ca33d508a",
+   "kaggle_log_2_6": "bb55ac52377cffb55c70da179c9c55dd0c704feaf5dec5917f10e07d5db23451",
+   "kaggle_log_2_7": "e2a192f0dc91e36010867cc134ee1322e926530265361c7c3c11589a12a14fa6",
+   "kaggle_log_3_8": "cb5821f461a57f18d74366c70e2790eef6c842ec1679cc18a76db4007fc54054",
+   "kaggle_log_3_9": "a70911061c57f17a00a06362d3af0fd02a6564e6ba5e1908e5bc705ba32a42e2",
+   "activity": "2012a94e03560891e48a65b6b95a4200b60585bfc6bb9e4e6ceab21d3516d52e"
+  },
+  "sessions": [
+   {
+    "part": 1,
+    "start_utc": "2026-12-07T16:08:42Z",
+    "end_utc": "2026-12-08T03:09:11Z",
+    "hours": 11.008319784971668,
+    "commit": "b9eb874",
+    "versions": {
+     "eccodes": "2.50.1",
+     "eccodeslib": "2.50.0.34",
+     "eccodes_c_library": "2.50.0",
+     "eumdac": "4.0.0",
+     "numpy": "2.1.3",
+     "python": "3.13.18"
+    },
+    "versions_source": "log of the second session of the same kernel; PyPI uploads precede 2026-12-07T16:08Z: eccodes 2.50.1 2026-11-11, eccodeslib 2.50.0.34 2026-11-06, eumdac 4.0.0 2026-11-16",
+    "source": "log of the session"
+   },
+   {
+    "part": 1,
+    "start_utc": "2026-12-08T03:23:11Z",
+    "end_utc": "2026-12-08T03:23:45Z",
+    "hours": 0.009674495843055554,
+    "commit": "c181f9d",
+    "versions": {
+     "python": "3.13.18",
+     "eccodes": "2.50.1",
+     "eccodeslib": "2.50.0.34",
+     "eumdac": "4.0.0",
+     "numpy": "2.1.3",
+     "eccodes_c_library": "2.50.0"
+    },
+    "versions_source": "log of the session",
+    "source": "log of the session"
+   },
+   {
+    "part": 1,
+    "start_utc": "2026-12-08T03:26:17Z",
+    "end_utc": "2026-12-08T03:26:39Z",
+    "hours": 0.006331823059166667,
+    "commit": "c181f9d",
+    "versions": {
+     "python": "3.13.18",
+     "eccodes": "2.50.1",
+     "eccodeslib": "2.50.0.34",
+     "eumdac": "4.0.0",
+     "numpy": "2.1.3",
+     "eccodes_c_library": "2.50.0"
+    },
+    "versions_source": "log of the session",
+    "source": "log of the session"
+   },
+   {
+    "part": 1,
+    "start_utc": "2026-12-08T03:31:20Z",
+    "end_utc": "2026-12-08T10:30:47Z",
+    "hours": 6.990912662994166,
+    "commit": "c181f9d",
+    "versions": {
+     "python": "3.13.18",
+     "eccodes": "2.50.1",
+     "eccodeslib": "2.50.0.34",
+     "eumdac": "4.0.0",
+     "numpy": "2.1.3",
+     "eccodes_c_library": "2.50.0"
+    },
+    "versions_source": "log of the session",
+    "source": "log of the session"
+   },
+   {
+    "part": 2,
+    "start_utc": "2026-12-07T16:08:45Z",
+    "end_utc": "2026-12-08T03:09:07Z",
+    "hours": 11.00616722424139,
+    "commit": "b9eb874",
+    "versions": {
+     "eccodes": "2.50.1",
+     "eccodeslib": "2.50.0.34",
+     "eccodes_c_library": "2.50.0",
+     "eumdac": "4.0.0",
+     "numpy": "2.1.3",
+     "python": "3.13.18"
+    },
+    "versions_source": "log of the second session of the same kernel; PyPI uploads precede 2026-12-07T16:08Z: eccodes 2.50.1 2026-11-11, eccodeslib 2.50.0.34 2026-11-06, eumdac 4.0.0 2026-11-16",
+    "source": "log of the session"
+   },
+   {
+    "part": 2,
+    "start_utc": "2026-12-08T03:33:53Z",
+    "end_utc": "2026-12-08T03:34:14Z",
+    "hours": 0.005873262625833334,
+    "commit": "c181f9d",
+    "versions": {
+     "python": "3.13.18",
+     "eccodes": "2.50.1",
+     "eccodeslib": "2.50.0.34",
+     "eumdac": "4.0.0",
+     "numpy": "2.1.3",
+     "eccodes_c_library": "2.50.0"
+    },
+    "versions_source": "log of the session",
+    "source": "log of the session"
+   },
+   {
+    "part": 2,
+    "start_utc": "2026-12-08T03:34:44Z",
+    "end_utc": "2026-12-08T07:39:57Z",
+    "hours": 4.087018844226945,
+    "commit": "c181f9d",
+    "versions": {
+     "python": "3.13.18",
+     "eccodes": "2.50.1",
+     "eccodeslib": "2.50.0.34",
+     "eumdac": "4.0.0",
+     "numpy": "2.1.3",
+     "eccodes_c_library": "2.50.0"
+    },
+    "versions_source": "log of the session",
+    "source": "log of the session"
+   },
+   {
+    "part": 3,
+    "start_utc": "2026-12-07T16:08:48Z",
+    "end_utc": "2026-12-08T03:09:14Z",
+    "hours": 11.00733884277889,
+    "commit": "b9eb874",
+    "versions": {
+     "eccodes": "2.50.1",
+     "eccodeslib": "2.50.0.34",
+     "eccodes_c_library": "2.50.0",
+     "eumdac": "4.0.0",
+     "numpy": "2.1.3",
+     "python": "3.13.18"
+    },
+    "versions_source": "log of the second session of the same kernel; PyPI uploads precede 2026-12-07T16:08Z: eccodes 2.50.1 2026-11-11, eccodeslib 2.50.0.34 2026-11-06, eumdac 4.0.0 2026-11-16",
+    "source": "log of the session"
+   },
+   {
+    "part": 3,
+    "start_utc": "2026-12-08T03:33:56Z",
+    "end_utc": "2026-12-08T03:34:13Z",
+    "hours": 0.004838121375,
+    "commit": "c181f9d",
+    "versions": {
+     "python": "3.13.18",
+     "eccodes": "2.50.1",
+     "eccodeslib": "2.50.0.34",
+     "eumdac": "4.0.0",
+     "numpy": "2.1.3",
+     "eccodes_c_library": "2.50.0"
+    },
+    "versions_source": "log of the session",
+    "source": "log of the session"
+   },
+   {
+    "part": 3,
+    "start_utc": "2026-12-08T03:35:41Z",
+    "end_utc": "2026-12-08T09:41:30Z",
+    "hours": 6.09705325104111,
+    "commit": "c181f9d",
+    "versions": {
+     "python": "3.13.18",
+     "eccodes": "2.50.1",
+     "eccodeslib": "2.50.0.34",
+     "eumdac": "4.0.0",
+     "numpy": "2.1.3",
+     "eccodes_c_library": "2.50.0"
+    },
+    "versions_source": "log of the session",
+    "source": "log of the session"
+   }
+  ],
+  "a3": {
+   "applies": true,
+   "limit_h": 72,
+   "manifest_sha256": "7ec84a5360d81d1a8c1542caea8051f058eaaae483cac553c603779da5af08ce",
+   "commit": "4c559d867058bff8769f0369b32238cb4ead257d",
+   "gentimes": {
+    "digicert": "2026-12-07T22:44:54Z",
+    "sectigo": "2026-12-07T22:44:58Z"
+   },
+   "event": {
+    "id": 53618005567,
+    "before": "7e4fbfce0e1055d6d01ca54385578c8f4332adac",
+    "after": "4c559d867058bff8769f0369b32238cb4ead257d",
+    "ref": "refs/heads/main",
+    "timestamp": "2026-12-07T22:45:15Z",
+    "activity_type": "push"
+   },
+   "first_session_end_utc": "2026-12-08T03:09:07Z"
+  },
+  "mixed_platform_slots": {
+   "2021-02-11T09:30:00Z": {
+    "CLM": "MSG2-SEVI-MSGCLMK-0100-0100-20210211093000.000000000Z-NA",
+    "CTH": "MSG4-SEVI-MSGCLTH-0100-0100-20210211093000.000000000Z-NA"
+   },
+   "2024-08-20T09:30:00Z": {
+    "CLM": "MSG3-SEVI-MSGCLMK-0100-0100-20240820093000.000000000Z-NA",
+    "CTH": "MSG4-SEVI-MSGCLTH-0100-0100-20240820093000.000000000Z-NA"
+   }
+  }
+ },
+ "amendment_A3": {
+  "applies": true,
+  "limit_h": 72,
+  "manifest_sha256": "7ec84a5360d81d1a8c1542caea8051f058eaaae483cac553c603779da5af08ce",
+  "commit": "4c559d867058bff8769f0369b32238cb4ead257d",
+  "gentimes": {
+   "digicert": "2026-12-07T22:44:54Z",
+   "sectigo": "2026-12-07T22:44:58Z"
+  },
+  "event": {
+   "id": 53618005567,
+   "before": "7e4fbfce0e1055d6d01ca54385578c8f4332adac",
+   "after": "4c559d867058bff8769f0369b32238cb4ead257d",
+   "ref": "refs/heads/main",
+   "timestamp": "2026-12-07T22:45:15Z",
+   "activity_type": "push"
+  },
+  "first_session_end_utc": "2026-12-08T03:09:07Z"
+ },
+ "kaggle_sessions": [
+  {
+   "part": 1,
+   "start_utc": "2026-12-07T16:08:42Z",
+   "end_utc": "2026-12-08T03:09:11Z",
+   "hours": 11.008319784971668,
+   "commit": "b9eb874",
+   "versions": {
+    "eccodes": "2.50.1",
+    "eccodeslib": "2.50.0.34",
+    "eccodes_c_library": "2.50.0",
+    "eumdac": "4.0.0",
+    "numpy": "2.1.3",
+    "python": "3.13.18"
+   },
+   "versions_source": "log of the second session of the same kernel; PyPI uploads precede 2026-12-07T16:08Z: eccodes 2.50.1 2026-11-11, eccodeslib 2.50.0.34 2026-11-06, eumdac 4.0.0 2026-11-16",
+   "source": "log of the session"
+  },
+  {
+   "part": 1,
+   "start_utc": "2026-12-08T03:23:11Z",
+   "end_utc": "2026-12-08T03:23:45Z",
+   "hours": 0.009674495843055554,
+   "commit": "c181f9d",
+   "versions": {
+    "python": "3.13.18",
+    "eccodes": "2.50.1",
+    "eccodeslib": "2.50.0.34",
+    "eumdac": "4.0.0",
+    "numpy": "2.1.3",
+    "eccodes_c_library": "2.50.0"
+   },
+   "versions_source": "log of the session",
+   "source": "log of the session"
+  },
+  {
+   "part": 1,
+   "start_utc": "2026-12-08T03:26:17Z",
+   "end_utc": "2026-12-08T03:26:39Z",
+   "hours": 0.006331823059166667,
+   "commit": "c181f9d",
+   "versions": {
+    "python": "3.13.18",
+    "eccodes": "2.50.1",
+    "eccodeslib": "2.50.0.34",
+    "eumdac": "4.0.0",
+    "numpy": "2.1.3",
+    "eccodes_c_library": "2.50.0"
+   },
+   "versions_source": "log of the session",
+   "source": "log of the session"
+  },
+  {
+   "part": 1,
+   "start_utc": "2026-12-08T03:31:20Z",
+   "end_utc": "2026-12-08T10:30:47Z",
+   "hours": 6.990912662994166,
+   "commit": "c181f9d",
+   "versions": {
+    "python": "3.13.18",
+    "eccodes": "2.50.1",
+    "eccodeslib": "2.50.0.34",
+    "eumdac": "4.0.0",
+    "numpy": "2.1.3",
+    "eccodes_c_library": "2.50.0"
+   },
+   "versions_source": "log of the session",
+   "source": "log of the session"
+  },
+  {
+   "part": 2,
+   "start_utc": "2026-12-07T16:08:45Z",
+   "end_utc": "2026-12-08T03:09:07Z",
+   "hours": 11.00616722424139,
+   "commit": "b9eb874",
+   "versions": {
+    "eccodes": "2.50.1",
+    "eccodeslib": "2.50.0.34",
+    "eccodes_c_library": "2.50.0",
+    "eumdac": "4.0.0",
+    "numpy": "2.1.3",
+    "python": "3.13.18"
+   },
+   "versions_source": "log of the second session of the same kernel; PyPI uploads precede 2026-12-07T16:08Z: eccodes 2.50.1 2026-11-11, eccodeslib 2.50.0.34 2026-11-06, eumdac 4.0.0 2026-11-16",
+   "source": "log of the session"
+  },
+  {
+   "part": 2,
+   "start_utc": "2026-12-08T03:33:53Z",
+   "end_utc": "2026-12-08T03:34:14Z",
+   "hours": 0.005873262625833334,
+   "commit": "c181f9d",
+   "versions": {
+    "python": "3.13.18",
+    "eccodes": "2.50.1",
+    "eccodeslib": "2.50.0.34",
+    "eumdac": "4.0.0",
+    "numpy": "2.1.3",
+    "eccodes_c_library": "2.50.0"
+   },
+   "versions_source": "log of the session",
+   "source": "log of the session"
+  },
+  {
+   "part": 2,
+   "start_utc": "2026-12-08T03:34:44Z",
+   "end_utc": "2026-12-08T07:39:57Z",
+   "hours": 4.087018844226945,
+   "commit": "c181f9d",
+   "versions": {
+    "python": "3.13.18",
+    "eccodes": "2.50.1",
+    "eccodeslib": "2.50.0.34",
+    "eumdac": "4.0.0",
+    "numpy": "2.1.3",
+    "eccodes_c_library": "2.50.0"
+   },
+   "versions_source": "log of the session",
+   "source": "log of the session"
+  },
+  {
+   "part": 3,
+   "start_utc": "2026-12-07T16:08:48Z",
+   "end_utc": "2026-12-08T03:09:14Z",
+   "hours": 11.00733884277889,
+   "commit": "b9eb874",
+   "versions": {
+    "eccodes": "2.50.1",
+    "eccodeslib": "2.50.0.34",
+    "eccodes_c_library": "2.50.0",
+    "eumdac": "4.0.0",
+    "numpy": "2.1.3",
+    "python": "3.13.18"
+   },
+   "versions_source": "log of the second session of the same kernel; PyPI uploads precede 2026-12-07T16:08Z: eccodes 2.50.1 2026-11-11, eccodeslib 2.50.0.34 2026-11-06, eumdac 4.0.0 2026-11-16",
+   "source": "log of the session"
+  },
+  {
+   "part": 3,
+   "start_utc": "2026-12-08T03:33:56Z",
+   "end_utc": "2026-12-08T03:34:13Z",
+   "hours": 0.004838121375,
+   "commit": "c181f9d",
+   "versions": {
+    "python": "3.13.18",
+    "eccodes": "2.50.1",
+    "eccodeslib": "2.50.0.34",
+    "eumdac": "4.0.0",
+    "numpy": "2.1.3",
+    "eccodes_c_library": "2.50.0"
+   },
+   "versions_source": "log of the session",
+   "source": "log of the session"
+  },
+  {
+   "part": 3,
+   "start_utc": "2026-12-08T03:35:41Z",
+   "end_utc": "2026-12-08T09:41:30Z",
+   "hours": 6.09705325104111,
+   "commit": "c181f9d",
+   "versions": {
+    "python": "3.13.18",
+    "eccodes": "2.50.1",
+    "eccodeslib": "2.50.0.34",
+    "eumdac": "4.0.0",
+    "numpy": "2.1.3",
+    "eccodes_c_library": "2.50.0"
+   },
+   "versions_source": "log of the session",
+   "source": "log of the session"
+  }
+ ],
+ "evidence": {
+  "docs/nowcast_protocol_annex_g0.md": "06907e132281e0184116273376abaca3efe1af01a5677ca6152c1648efa68e7b",
+  "results/phase8/metar_dev_counts.csv": "3f099303a96f1738a9b6f1c23453b155572ff42cc3b1d68a18081b81d7df40f9",
+  "results/phase8/g0/night_coverage.csv": "c358e05ea87943c67ca446c08d1a2aea77e0240aa184ea6edcd55901afe8654f",
+  "results/phase8/g0/daily_series.csv": "ae929fe706c7ce37f04dbc11419d652766fbfd8cb9994ac8e13712419082894a",
+  "results/phase8/g0/feature_matrix.csv": "6b01e0f6ab65b4176491fa47e0bea6bed8d05adb0d96b3e5104a4024fdb0b91d",
+  "results/phase8/g0/pilot_report.json": "c94e1b42770921d3127f90138176a8adf7fa77f94f0cf42c20ca2b1ae33cd136",
+  "results/phase8/g0/sat_branch.json": "8c0ab2d6edd9ec1ce6391514fe89be915f0589e00dc5a5bc37964274631ab681",
+  "results/phase8/g0/sat_parity.json": "e828b113c00ddc7878614bc0c291a8c34ef2592d01399ad7b81dede47d673798",
+  "results/phase8/exposure_register.md": "2de92069ea893fc71c04fb7a6bf875ad572baee7625061d1aa8a437da5af24e1",
+  "results/phase8/g0/sat_latency_state_20261209T093312Z.json": "f257e30b4c6355c9a3a67a7a54413152468ed5d050a50879fb97fa9713fcbf49"
+ }
+}
