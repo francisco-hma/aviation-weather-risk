@@ -168,7 +168,31 @@ redistributed (for a data release) is noted per source.
 - Hourly capture of the TAF of the 12 airports from the public API of the NOAA Aviation Weather Center
   (<https://aviationweather.gov/api/data/taf>), amendment E-7; the API needs no key and asks for few and spaced requests
   and a custom User-Agent; no licence text beyond that was found there (2026-12-02). The raw responses stay outside the
-  repository; the protocol is [`taf_comparison_protocol.md`](taf_comparison_protocol.md).
+  repository; the protocol is [`taf_comparison_protocol.md`](taf_comparison_protocol.md). In phase 8 the same capture feeds
+  the TAF probability that serves as a rival of the 0-6 h nowcast only ([`taf_nowcast_protocol.md`](taf_nowcast_protocol.md)).
+
+## EUMETSAT Meteosat Second Generation (MSG) products (phase 8)
+
+- **Level 2 products used by the model:** cloud mask (CLM) and cloud-top height (CTH) of MSG, obtained through the
+  EUMETSAT Data Store with the `eumdac` client (`awr/nowcast/sat_extract.py`). Only small crops around the 12 airports
+  and features derived from them are kept outside the repository; no EUMETSAT file is stored here. The licence of
+  these Data Store products is **to be confirmed**: the repository only records EUMETSAT's data policy
+  (<https://www-cdn.eumetsat.int/files/2026-01/45173%20-%20Data_Policy.pdf>, `results/phase8/g0/pilot_report.json`),
+  not a licence statement for CLM and CTH. Until it is confirmed no raw EUMETSAT product is redistributed.
+- **Display images (EUMETView):** the SEVIRI visualisations of EUMETView (WMS layers `msg_fes:clm`, `msg_fes:cth`,
+  `msg_fes:ir108`) are licensed **CC BY 4.0, with attribution** (`results/phase8/g0/pilot_report.json`, field
+  `display_images_license`; the WMS declares no fees or access constraints). They are shown on the panel for viewing
+  only, never as a model input. Attribution used in the panel data (`awr/nowcast/panel_data.py`): "EUMETSAT, CC BY
+  4.0"; the panel credit reads "Contains modified EUMETSAT data ({year}): MSG SEVIRI IR 10.8 µm from EUMETView,
+  airport markers and time added. CC BY 4.0. Coastline and borders: Natural Earth".
+- Research use; not an operational service. See [`nowcast.md`](nowcast.md).
+
+## METAR in real time, NOAA Aviation Weather Center (phase 8)
+
+- The 0-6 h nowcast reads the METAR of the 12 airports in real time from the public API of the NOAA Aviation Weather
+  Center (<https://aviationweather.gov/api/data/metar>), always decoded from the raw text, alongside the IEM archive
+  (section above) for the history. The licence is **to be confirmed**: as for the TAF below, the repository records no
+  licence text for this API. The raw responses stay outside the repository.
 
 ## Redistribution of the raw inputs
 

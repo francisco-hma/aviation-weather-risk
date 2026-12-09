@@ -148,6 +148,9 @@ repository. The command of every phase, the stack and the repository layout:
 | Panel map layers (online only): PNOA orthophoto (IGN), OpenFreeMap, OpenMapTiles, OpenStreetMap, Natural Earth | background of the airport and map screens of the 72-hour panel | CC BY 4.0 (PNOA); ODbL (OpenStreetMap data); public domain (Natural Earth); attribution shown on every map; see [`docs/panel.md`](docs/panel.md) |
 | ETOPO 2022 Global Relief Model, 60 arc-second grid, NOAA NCEI | terrain under the vertical section of the Route screen of the 72-hour panel | public domain (NOAA NCEI); citation requested; see [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md) |
 | Official TAF, public API of the NOAA Aviation Weather Center | hourly capture for the later comparison with the model (amendment E-7) | public API without a key; few and spaced requests asked; no licence text found; raw responses not redistributed |
+| EUMETSAT MSG L2 cloud mask and cloud-top height (Data Store) | satellite inputs of the 0-6 h nowcast, phase 8 | to be confirmed; not redistributed |
+| EUMETView (EUMETSAT) SEVIRI images | panel display only | CC BY 4.0, attribution; see [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md) |
+| METAR in real time, NOAA Aviation Weather Center API | 0-6 h nowcast inputs, phase 8 | to be confirmed; not redistributed |
 <!-- END data -->
 
 </details>
@@ -167,7 +170,7 @@ does not (phase 0 audit): [`docs/data_sources.md`](docs/data_sources.md).
 
 <!-- BEGIN roadmap -->
 - **Running:** the prospective window (wind to 2027-10-20, fog to 2028-03-31), which decides whether the final model becomes the served model at every airport, and the official TAF capture, for the comparison with the model from 2027.
-- **Planned: phase 8**, nowcasting from 0 to 6 hours ahead, for wind and fog, hourly from +1 to +6 h and updated every 30 minutes, from METAR and satellite (radar if it proves feasible).
+- **Done, closed test opened once: phase 8**, nowcasting from 0 to 6 hours for wind and fog at 12 airports, from METAR and the MSG satellite cloud products (cloud mask and cloud-top height; no night-fog infrared channel). In the closed test of 2025, 6 of the 6 principal comparisons are demonstrated; BSS against conditioned persistence 0.290 for wind and 0.061 for fog (a small gain in fog). Labels are not blind; the blind confirmation is the prospective window, not yet opened. Method and limits: [`docs/nowcast.md`](docs/nowcast.md).
 - **After v1.0 (phase 8 and publication): v2.0, contrails verified against observed contrails.** Not started. Three points planned: (1) as truth, published contrail detections on Meteosat FCI imagery (candidate: Google's Contrails API, under a non-commercial licence: its data would be kept outside this MIT repository, as dated, hashed snapshots); plan B, an own detector adapted from OpenContrails (GOES-16 ABI) to FCI with a hand-labelled European set and false positives on natural cirrus controlled; (2) each contrail is attributed to a flight by advecting its theoretical position with the model wind from the aircraft's passage (OpenSky) to the FCI image time, allowing for its age and spreading, not by a static geometric match; (3) the upper-tropospheric bias of the IFS ENS relative humidity with respect to ice is corrected with IAGOS 2025+ before feeding CoCiP; (4) baseline to beat: the persistent-contrail formation probability grids published by the same API, against our ensemble-calibrated probabilities.
 <!-- END roadmap -->
 

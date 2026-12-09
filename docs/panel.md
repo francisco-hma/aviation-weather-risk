@@ -17,7 +17,7 @@ The interface is in English by default, with a switch to Spanish.
 
 ## 1. The screens
 
-The page has seven tabs. The lead-time slider (hours after the 00 UTC run) is shared by the screens; its state is kept in the URL
+The page has eight tabs. The lead-time slider (hours after the 00 UTC run) is shared by the screens; its state is kept in the URL
 (the probability shown is always the final model's, section 3: the old `m=` and `f=` keys of the address are ignored).
 
 | Tab | What it shows |
@@ -29,6 +29,7 @@ The page has seven tabs. The lead-time slider (hours after the 00 UTC run) is sh
 | **History** | Any archived day: what the pass forecast against what the METAR said afterwards (probability curve with the observed event per valid hour, observed wind against the p10-p90 band of the members; in fog, the forecast night against the observed night). A valid hour or night with no usable report is «not yet observed», never «no event». |
 | **Scoreboard** | The provisional scoreboard of the prospective window (amendment E-4), surface risks only (section 7). |
 | **Model performance** | How the final model did in the closed 2025+ test, descriptively (section 7b), and the whole protocol on one page: the seals with their figures and intervals, the headlines of phases 1 to 6, the limitations, the amendments (E-1 to E-6), provenance and the mandatory label of each risk. |
+| **Next 6 h** | The 0-6 h nowcast of wind and fog of the last emission (every 30 minutes): time of the emission and age of the data, whether the satellite inputs were available, the last METAR reports, the satellite image for viewing only, and a 72 h line that joins the nowcast (+1 to +6 h) with the daily model B per hour after it; the two are never blended. Research project; see [`nowcast.md`](nowcast.md). |
 
 ![Airport screen, LEBL wind: AIP runways over the PNOA orthophoto, wind, probability by hour and seal](img/phase7_panel_airport_lebl.png)
 
@@ -198,6 +199,26 @@ The weather inputs (IFS ENS, GEFS, METAR, PIREP, IGRA, IAGOS, ERA5, OpenSky) and
 ### 0-6 h closed test in the Summary tab
 
 The Summary tab ends with a compact block, "Nowcasting 0-6 h · closed test 2025", that reads the same `static/nowverif` block as the Verification tab (`summary.js`, `AWR.nowSummarySection`). Only when the state is `opened` it shows, per hazard (wind and fog), the overall reading (`success[hazard].reading`, `bss_vs_P`, `against_P`, `against_rival`) and the six principal contrasts H1-H6 as the block gives them, with the labels `nowcast.label.test` and `nowcast.label.research` and a link to the full block in Verification. `pending` shows the pending label, `unavailable` a neutral notice, anything else nothing. No figure is computed in the browser.
+
+### 0-6 h block in the Verification tab
+
+The Model performance (Verification) tab has a block "Nowcast, 0 to 6 h: closed test" (`awr/panel/nowverif.py`, `static/nowverif`), the same block the Summary tab reads. It has figures only when `results/phase8/test_opened.json` records a completed opening and every output file is byte for byte the one recorded; before that it is `pending`, and if a file does not match it is `unavailable`, with no figure in either case. When opened it shows the six principal contrasts H1-H6 (Brier difference, interval, adjusted p, reading), the skill against climatology by lead, reliability, scores, the contribution of each airport and the coverage by contrast. Nothing is computed in the browser or in the block: every value is that of the CSV or of `summary.json` of the opening. Details of the test: [`nowcast.md`](nowcast.md).
+
+### Labels of the 0-6 h nowcast
+
+The panel carries these texts for the 0-6 h nowcast (`nowcast.label.*` in `awr/panel/data/i18n.en.json`):
+
+| Key | Text |
+|---|---|
+| `line` | Nowcast · updated {time} UTC |
+| `daily` | daily model B expressed per hour (declared mapping, verified only as the +1..+6 h reference) |
+| `research` | Research project; not an operational service. Satellite: EUMETSAT |
+| `test` | closed test for the nowcast; labels not blind (seen in phase 7) |
+| `pending` | no evidence yet: test pending |
+| `view_only` | view only, not the model input |
+| `no_satellite` | satellite unavailable: model without satellite |
+| `l2` | cloud mask and cloud-top height only; no infrared night-fog channel |
+| `persistence` | the nowcast does not beat persistence here |
 
 ### 0-6 h nowcast on the Summary map
 

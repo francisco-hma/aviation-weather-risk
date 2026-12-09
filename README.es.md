@@ -149,6 +149,9 @@ repositorio. El comando de cada fase, el stack y la estructura del repositorio:
 | Capas de mapa del panel (solo en línea): ortofoto PNOA (IGN), OpenFreeMap, OpenMapTiles, OpenStreetMap, Natural Earth | fondo de las pantallas de aeropuerto y de mapa del panel de 72 horas | CC BY 4.0 (PNOA); ODbL (datos de OpenStreetMap); dominio público (Natural Earth); atribución visible en cada mapa; véase [`docs/panel.md`](docs/panel.md) |
 | ETOPO 2022 Global Relief Model, malla de 60 segundos de arco, NOAA NCEI | terreno bajo el corte vertical de la pantalla Ruta del panel de 72 horas | dominio público (NOAA NCEI); se pide cita; véase [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md) |
 | TAF oficial, API pública del Aviation Weather Center de NOAA | captura horaria para la comparación posterior con el modelo (enmienda E-7) | API pública sin clave; piden pocas peticiones y espaciadas; no se encontró texto de licencia; las respuestas en bruto no se redistribuyen |
+| Máscara de nubes y altura de la cima L2 de EUMETSAT MSG (Data Store) | satélite del nowcast 0-6 h | por confirmar; no se redistribuyen |
+| Imágenes SEVIRI de EUMETView (EUMETSAT) | solo visualización | CC BY 4.0, atribución; véase [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md) |
+| METAR en tiempo real, API del Aviation Weather Center de NOAA | nowcast 0-6 h | por confirmar; no se redistribuyen |
 <!-- END data -->
 
 </details>
@@ -168,7 +171,7 @@ Atribución exacta de cada fuente: [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.
 
 <!-- BEGIN roadmap -->
 - **En marcha:** la ventana prospectiva (viento hasta el 2027-10-20, niebla hasta el 2028-03-31), que decide si el modelo final pasa a ser el servido en todos los aeropuertos, y la captura del TAF oficial, para compararlo con el modelo a partir de 2027.
-- **Prevista: fase 8**, nowcasting de 0 a 6 horas, para viento y niebla, de hora en hora de +1 a +6 h y actualizado cada 30 minutos, a partir de METAR y satélite (radar si resulta viable).
+- **Hecha: fase 8**, nowcasting de 0 a 6 horas de viento y niebla en 12 aeropuertos con METAR y nubes de satélite MSG. En el test cerrado de 2025, 6 de 6 comparaciones principales salen demostradas; BSS frente a la persistencia 0.290 en viento y 0.061 en niebla (pequeña). Etiquetas no ciegas; la confirmación ciega es la ventana prospectiva, aún sin abrir. Método y límites: [`docs/nowcast.md`](docs/nowcast.md).
 - **Después de la v1.0 (fase 8 y publicación): v2.0, estelas verificadas con estelas observadas.** Sin empezar. Previsto: (1) como verdad, detecciones publicadas de estelas sobre imágenes Meteosat FCI (candidata: la Contrails API de Google, con licencia no comercial: sus datos se guardarían fuera de este repositorio MIT, en instantáneas con fecha y hash); plan B, un detector propio adaptado de OpenContrails (GOES-16 ABI) a FCI con un conjunto europeo etiquetado a mano y control de falsos positivos en cirros naturales; (2) cada estela se atribuye a un vuelo advectando su posición teórica con el viento del modelo desde el paso del avión (OpenSky) hasta la hora de la imagen FCI, teniendo en cuenta su edad y su ensanchamiento, no con un cruce geométrico estático; (3) el sesgo de la humedad relativa respecto al hielo del IFS ENS en la alta troposfera se corrige con IAGOS 2025+ antes de alimentar CoCiP; (4) referencia a batir: las rejillas de probabilidad de formación de estelas persistentes que publica la misma API, frente a nuestras probabilidades calibradas con conjuntos.
 <!-- END roadmap -->
 
