@@ -95,6 +95,11 @@ def decide(*, live_p95_s: float, mac_projection_h: float, parity: bool | None = 
     return "kaggle" if kaggle_all_h is not None and kaggle_all_h <= kaggle_limit_h else "none"
 
 
+def _table_figures(values: dict) -> dict:
+    """The figures section 17 reads: the partial-reading keys only say how much of the stretch stood behind the p95."""
+    return {k: v for k, v in values.items() if k not in ("live_emissions", "live_min_emissions")}
+
+
 def explain(values: dict, branch: str) -> str:
     """Why section 17 gives that branch."""
     if values["live_p95_s"] > P95_LIMIT_S:
@@ -311,18 +316,37 @@ def custody_log_hours(path: Path) -> float:
     return (sl.parse(at[1]) - starts[0][1]).total_seconds() / 3600
 
 
-def live_p95(path: Path) -> float:
+def live_p95(path: Path, min_emissions: int | None = None) -> float:
     """``satellite_p95_s`` of a ``phase8_rehearsal.py check`` over its 48 emissions, less the slots it lists as refused
     for low RAM (amendment A4.2: at most 2 of them, and then the check has to be passed and both stamps of A4 have to
-    verify)."""
+    verify).  With ``min_emissions`` (operational reading, partial stretch) the check may stand on any number of
+    timed emissions from that minimum up to those of the full stretch, and need not be passed unless it lists slots."""
+    return _live_read(path, min_emissions)[0]
+
+
+def live_emissions(path: Path, min_emissions: int | None = None) -> int:
+    """The number of emissions with a satellite time that ``live_p95`` stood on."""
+    return _live_read(path, min_emissions)[1]
+
+
+def _live_read(path: Path, min_emissions: int | None) -> tuple[float, int]:
+    if min_emissions is not None and (type(min_emissions) is not int or min_emissions < 1):
+        raise Refused(f"the minimum of emissions has to be an integer of at least 1, not {min_emissions!r}")
     check = json.loads(Path(path).read_text())
     found, accepted = check["criteria"]["latencies"], check.get("accepted_low_ram_slots", [])
     if (not isinstance(accepted, list) or not all(isinstance(s, str) for s in accepted)
             or len(accepted) > rh.LOW_RAM_ACCEPTED or len(set(accepted)) != len(accepted)):
         raise Refused(f"{path}: at most {rh.LOW_RAM_ACCEPTED} different slots refused for low RAM")
     emissions = rh.SLOTS - len(accepted)
-    if found.get("emissions_with_satellite_time") != emissions or found.get("satellite_p95_s") is None:
-        raise Refused(f"{path}: not a stretch of {emissions} emissions with a satellite time")
+    seen = found.get("emissions_with_satellite_time")
+    if min_emissions is None:
+        fits = seen == emissions
+    else:
+        fits = type(seen) is int and min_emissions <= seen <= emissions
+    if not fits or found.get("satellite_p95_s") is None:
+        raise Refused(f"{path}: not a stretch of {emissions} emissions with a satellite time"
+                      if min_emissions is None else
+                      f"{path}: not between {min_emissions} and {emissions} emissions with a satellite time")
     if accepted:
         if check.get("passed") is not True:
             raise Refused(f"{path}: a stretch reduced under amendment A4 needs a passed check")
@@ -336,7 +360,7 @@ def live_p95(path: Path) -> float:
             rh.amendment_sealed(receipts_repo(), nc.Config.load(nc.CONFIG_PATH), REPO / A4_DOCUMENT, "A4")
         except (nc.ReceiptsError, OSError, ValueError, KeyError) as error:
             raise Refused(f"{path}: it accepts slots under amendment A4, which does not verify: {error}") from None
-    return float(found["satellite_p95_s"])
+    return float(found["satellite_p95_s"]), seen
 
 
 def _open_dev(data_dir: Path, name: str) -> int:
@@ -427,7 +451,11 @@ def measure(args: argparse.Namespace) -> dict:
         sources[name] = str(path)
         return Path(path)
 
-    values: dict = {"live_p95_s": live_p95(read("rehearsal_check", args.rehearsal_check))}
+    minimum = getattr(args, "live_min_emissions", None)
+    check = read("rehearsal_check", args.rehearsal_check)
+    values: dict = {"live_p95_s": live_p95(check, minimum)}
+    if minimum is not None:
+        values["live_emissions"], values["live_min_emissions"] = live_emissions(check, minimum), minimum
     pilot = json.loads(read("pilot_report", args.g0 / "pilot_report.json").read_text())
     values["mac_projection_h"] = float(pilot["projection"]["hours_worst"])
     if values["live_p95_s"] <= P95_LIMIT_S and values["mac_projection_h"] > MAC_LIMIT_H:
@@ -469,7 +497,7 @@ def verify_record(record: dict, g0: Path, data_dir: Path) -> None:
         stated = "custody_log" not in sources
         again = measure(argparse.Namespace(
             g0=g0, rehearsal_check=Path(sources["rehearsal_check"]), sessions=sources.get("sessions"),
-            activity=sources.get("activity"), custody_log=sources.get("custody_log"),
+            activity=sources.get("activity"), live_min_emissions=values.get("live_min_emissions"), custody_log=sources.get("custody_log"),
             mac_hours=values.get("mac_custody_h") if stated else None, mac_source=sources.get("mac_custody_h"),
             kaggle_all_hours=values.get("kaggle_all_h") if sources.get("kaggle_all_h") else None,
             kaggle_all_source=sources.get("kaggle_all_h"), data_dir=None, verify=lambda data_dir, logs: None))
@@ -489,7 +517,7 @@ def verify_record(record: dict, g0: Path, data_dir: Path) -> None:
             mixed = check_resolved(Path(data_dir), session_logs(sources["sessions"]))
         if record.get("mixed_platform_slots", {}) != mixed:
             raise ValueError("the mixed-platform slots of the record are not those of the index and the session logs")
-        if decide(**figures) != record["branch"]:
+        if decide(**_table_figures(figures)) != record["branch"]:
             raise ValueError(f"section 17 does not give the branch {record['branch']!r} from those figures")
     except (KeyError, TypeError, OSError, Refused) as error:
         raise ValueError(f"the branch cannot be reproduced: {error!r}") from None
@@ -500,6 +528,7 @@ def main(argv: list[str] | None = None, *, verify=verify_dev) -> int:
     p.add_argument("--rehearsal-check", type=Path, required=True)
     p.add_argument("--sessions", type=Path, help="every extraction session of the three Kaggle places")
     p.add_argument("--activity", type=Path, help="GitHub activity of the receipts repository, for amendment A3")
+    p.add_argument("--live-min-emissions", type=int, help="partial stretch: accept the check from this many timed emissions")
     p.add_argument("--kaggle-all-hours", type=float, help="measured: the complete extraction in Kaggle")
     p.add_argument("--kaggle-all-source")
     p.add_argument("--custody-log", type=Path)
@@ -513,7 +542,7 @@ def main(argv: list[str] | None = None, *, verify=verify_dev) -> int:
     if (args.g0 / "annex.json").exists():
         raise Refused("the G0 annex is written: the branch is fixed")
     found = measure(args)
-    branch = decide(**found["values"])
+    branch = decide(**_table_figures(found["values"]))
     result = {"date": datetime.now(UTC).strftime("%Y-%m-%d"), "branch": branch,
               "reason": explain(found["values"], branch),
               "limits": {"kaggle_h": found["values"].get("kaggle_limit_h"), "mac_h": MAC_LIMIT_H,

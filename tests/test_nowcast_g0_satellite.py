@@ -748,3 +748,62 @@ def test_a_record_must_cite_every_session_log_it_was_decided_with(tmp_path, reso
     del result["inputs_sha256"][next(k for k in result["inputs_sha256"] if k.startswith("kaggle_log_"))]
     with pytest.raises(ValueError, match="kaggle_log"):
         br.verify_record(result, g0, tmp_path)
+
+
+@pytest.mark.parametrize("emissions", [24, 47, 48])
+def test_partial_reading_accepts_a_stretch_not_yet_finished(tmp_path, emissions):
+    _evidence(tmp_path, emissions=emissions, report={"passed": False})
+    assert br.live_p95(tmp_path / "check.json", 24) == 60.0
+    assert br.live_emissions(tmp_path / "check.json", 24) == emissions
+
+
+@pytest.mark.parametrize(("emissions", "p95", "minimum"), [
+    (23, 60.0, 24), (49, 60.0, 24), (30, None, 24), (24, 60.0, 0), (24, 60.0, True), (24.0, 60.0, 24)])
+def test_partial_reading_refuses_what_is_out_of_its_bounds(tmp_path, emissions, p95, minimum):
+    _evidence(tmp_path, emissions=emissions, p95=p95)
+    with pytest.raises(br.Refused):
+        br.live_p95(tmp_path / "check.json", minimum)
+
+
+def test_default_reading_still_refuses_24_emissions(tmp_path):
+    _evidence(tmp_path, emissions=24)
+    with pytest.raises(br.Refused):
+        br.live_p95(tmp_path / "check.json")
+
+
+def test_partial_reading_keeps_the_a4_conditions(tmp_path, monkeypatch):
+    monkeypatch.setattr(br.rh, "amendment_sealed", lambda *a: {})
+    _evidence(tmp_path, emissions=30, accepted=[SLOT_A], report={"passed": False})
+    with pytest.raises(br.Refused):
+        br.live_p95(tmp_path / "check.json", 24)
+    _evidence(tmp_path, emissions=47, accepted=[SLOT_A, SLOT_B, SLOT_C])
+    with pytest.raises(br.Refused):
+        br.live_p95(tmp_path / "check.json", 24)
+
+
+def test_partial_record_round_trip(tmp_path, resolved_dev):
+    g0, argv = _evidence(tmp_path, emissions=24, report={"passed": False})
+    br.main([*argv, "--live-min-emissions", "24"], verify=lambda d, logs: None)
+    result = json.loads((g0 / "sat_branch.json").read_text())
+    assert result["values"]["live_emissions"] == 24 and result["values"]["live_min_emissions"] == 24
+    br.verify_record(result, g0, tmp_path)
+    result["values"]["live_emissions"] = 25
+    with pytest.raises(ValueError):
+        br.verify_record(result, g0, tmp_path)
+    result["values"]["live_emissions"] = 24
+    result["values"]["live_min_emissions"] = 30
+    with pytest.raises(ValueError):
+        br.verify_record(result, g0, tmp_path)
+
+
+def test_default_mode_writes_no_partial_keys(tmp_path, resolved_dev):
+    g0, argv = _evidence(tmp_path)
+    br.main(argv, verify=lambda d, logs: None)
+    values = json.loads((g0 / "sat_branch.json").read_text())["values"]
+    assert "live_emissions" not in values and "live_min_emissions" not in values
+
+
+def test_main_refuses_24_emissions_without_the_flag(tmp_path, resolved_dev):
+    _, argv = _evidence(tmp_path, emissions=24)
+    with pytest.raises(br.Refused):
+        br.main(argv, verify=lambda d, logs: None)

@@ -78,7 +78,7 @@ def _pilot():
             "archive_vs_live": {"pairs_compared": 1}}
 
 
-def _tree(tmp_path, *branch_arguments):
+def _tree(tmp_path, *branch_arguments, **evidence):
     """A repository with every proof complete; the branch is the one the branch script gives (mixed)."""
     repo, data = tmp_path / "repo", tmp_path / "data"
     (repo / "results/phase8/g0").mkdir(parents=True)
@@ -97,7 +97,7 @@ def _tree(tmp_path, *branch_arguments):
         (repo / name).write_text(text)
     for name in (gx.DAILY, gx.MATRIX):
         shutil.copy(REPO / name, repo / name)
-    _, argv = sat._evidence(tmp_path, g0=repo / "results/phase8/g0")
+    _, argv = sat._evidence(tmp_path, g0=repo / "results/phase8/g0", **evidence)
     sat.br.main([*argv, *branch_arguments], verify=lambda d, logs: None)
     index = sx.index_root(data, "dev")
     index.mkdir(parents=True)
@@ -322,3 +322,10 @@ def test_rival_coverage_of_the_published_daily_series():
     assert gx.rivals(coverage) == {"wind": "D_B", "fog": "D_B"}
     nowhere = {h: {s: row(True, False, True) for s in PHASE7_AIRPORTS} for h in ("wind", "fog")}
     assert gx.rivals(nowhere) == {"wind": "D_A0", "fog": "D_A0"}
+
+
+def test_the_annex_check_accepts_a_partial_branch_record(tmp_path):
+    tree = _tree(tmp_path, "--live-min-emissions", "24", emissions=24, report={"passed": False})
+    record = json.loads((tree.repo / gx.BRANCH).read_text())
+    assert record["values"]["live_min_emissions"] == 24
+    assert not any("rama de satélite" in problem for problem in gx.problems(tree))
