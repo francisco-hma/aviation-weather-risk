@@ -175,10 +175,16 @@ redistributed (for a data release) is noted per source.
 
 - **Level 2 products used by the model:** cloud mask (CLM) and cloud-top height (CTH) of MSG, obtained through the
   EUMETSAT Data Store with the `eumdac` client (`awr/nowcast/sat_extract.py`). Only small crops around the 12 airports
-  and features derived from them are kept outside the repository; no EUMETSAT file is stored here. The licence of
-  these Data Store products is **to be confirmed**: the repository only records EUMETSAT's data policy
-  (<https://www-cdn.eumetsat.int/files/2026-01/45173%20-%20Data_Policy.pdf>, `results/phase8/g0/pilot_report.json`),
-  not a licence statement for CLM and CTH. Until it is confirmed no raw EUMETSAT product is redistributed.
+  and features derived from them are kept outside the repository; no EUMETSAT file is stored here. **Licence (read on
+  2026-12-09 in the EUMETSAT Data Policy, last amended 25 November 2025,**
+  <https://www-cdn.eumetsat.int/files/2026-01/45173%20-%20Data_Policy.pdf>**):** the Policy classes as "Core" all SEVIRI
+  Derived Products, defined as the products generated from Level 1 data, typically Level 2, including all those made by
+  the EUMETSAT ground segment (Annex II); CLM and CTH are of that kind. Article 5 gives Core products to all users on a
+  free and unrestricted basis under **CC BY 4.0**, Article 6 lets users redistribute them, and Article 6.3 asks for the
+  attribution "Contains modified EUMETSAT Meteosat data, year". The repository therefore keeps only derived crops and
+  statistics and gives that attribution. One caveat: this classification is read from the text of the Policy, not from
+  a licence field of the Data Store collection pages (EO:EUM:DAT:MSG:CLM and CTH), which need a browser with
+  JavaScript and were not read; the reading is recorded here so that anyone can check it against those pages.
 - **Display images (EUMETView):** the SEVIRI visualisations of EUMETView (WMS layers `msg_fes:clm`, `msg_fes:cth`,
   `msg_fes:ir108`) are licensed **CC BY 4.0, with attribution** (`results/phase8/g0/pilot_report.json`, field
   `display_images_license`; the WMS declares no fees or access constraints). They are shown on the panel for viewing
@@ -191,8 +197,12 @@ redistributed (for a data release) is noted per source.
 
 - The 0-6 h nowcast reads the METAR of the 12 airports in real time from the public API of the NOAA Aviation Weather
   Center (<https://aviationweather.gov/api/data/metar>), always decoded from the raw text, alongside the IEM archive
-  (section above) for the history. The licence is **to be confirmed**: as for the TAF below, the repository records no
-  licence text for this API. The raw responses stay outside the repository.
+  (section above) for the history. The page of the API states no licence, only limits (100 requests per minute, a custom
+  User-Agent, no cross-origin use). The site links the disclaimer of the National Weather Service
+  (<https://www.weather.gov/disclaimer>, read 2026-12-09), which says that the information of NWS web pages "is in the
+  public domain, unless specifically noted otherwise" and may be used without charge for any lawful purpose, provided
+  it is not presented as one's own, as endorsed by NOAA/NWS, or as official government material after being modified.
+  The raw responses stay outside the repository.
 
 ## Redistribution of the raw inputs
 

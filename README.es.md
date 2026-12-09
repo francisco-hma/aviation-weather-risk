@@ -149,9 +149,9 @@ repositorio. El comando de cada fase, el stack y la estructura del repositorio:
 | Capas de mapa del panel (solo en línea): ortofoto PNOA (IGN), OpenFreeMap, OpenMapTiles, OpenStreetMap, Natural Earth | fondo de las pantallas de aeropuerto y de mapa del panel de 72 horas | CC BY 4.0 (PNOA); ODbL (datos de OpenStreetMap); dominio público (Natural Earth); atribución visible en cada mapa; véase [`docs/panel.md`](docs/panel.md) |
 | ETOPO 2022 Global Relief Model, malla de 60 segundos de arco, NOAA NCEI | terreno bajo el corte vertical de la pantalla Ruta del panel de 72 horas | dominio público (NOAA NCEI); se pide cita; véase [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md) |
 | TAF oficial, API pública del Aviation Weather Center de NOAA | captura horaria para la comparación posterior con el modelo (enmienda E-7) | API pública sin clave; piden pocas peticiones y espaciadas; no se encontró texto de licencia; las respuestas en bruto no se redistribuyen |
-| Máscara de nubes y altura de la cima L2 de EUMETSAT MSG (Data Store) | satélite del nowcast 0-6 h | por confirmar; no se redistribuyen |
+| Máscara de nubes y altura de la cima L2 de EUMETSAT MSG (Data Store) | satélite del nowcast 0-6 h | política de datos de EUMETSAT: producto Core, CC BY 4.0, con atribución |
 | Imágenes SEVIRI de EUMETView (EUMETSAT) | solo visualización | CC BY 4.0, atribución; véase [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md) |
-| METAR en tiempo real, API del Aviation Weather Center de NOAA | nowcast 0-6 h | por confirmar; no se redistribuyen |
+| METAR en tiempo real, API del Aviation Weather Center de NOAA | nowcast 0-6 h | aviso de dominio público del NWS; no se redistribuyen |
 <!-- END data -->
 
 </details>

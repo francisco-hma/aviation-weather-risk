@@ -148,9 +148,9 @@ repository. The command of every phase, the stack and the repository layout:
 | Panel map layers (online only): PNOA orthophoto (IGN), OpenFreeMap, OpenMapTiles, OpenStreetMap, Natural Earth | background of the airport and map screens of the 72-hour panel | CC BY 4.0 (PNOA); ODbL (OpenStreetMap data); public domain (Natural Earth); attribution shown on every map; see [`docs/panel.md`](docs/panel.md) |
 | ETOPO 2022 Global Relief Model, 60 arc-second grid, NOAA NCEI | terrain under the vertical section of the Route screen of the 72-hour panel | public domain (NOAA NCEI); citation requested; see [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md) |
 | Official TAF, public API of the NOAA Aviation Weather Center | hourly capture for the later comparison with the model (amendment E-7) | public API without a key; few and spaced requests asked; no licence text found; raw responses not redistributed |
-| EUMETSAT MSG L2 cloud mask and cloud-top height (Data Store) | satellite inputs of the 0-6 h nowcast, phase 8 | to be confirmed; not redistributed |
+| EUMETSAT MSG L2 cloud mask and cloud-top height (Data Store) | satellite inputs of the 0-6 h nowcast, phase 8 | EUMETSAT Data Policy: Core product, CC BY 4.0, attribution required |
 | EUMETView (EUMETSAT) SEVIRI images | panel display only | CC BY 4.0, attribution; see [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.md) |
-| METAR in real time, NOAA Aviation Weather Center API | 0-6 h nowcast inputs, phase 8 | to be confirmed; not redistributed |
+| METAR in real time, NOAA Aviation Weather Center API | 0-6 h nowcast inputs, phase 8 | NWS public-domain disclaimer; not redistributed |
 <!-- END data -->
 
 </details>
