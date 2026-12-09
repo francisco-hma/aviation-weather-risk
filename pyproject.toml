@@ -37,6 +37,7 @@ dev = [
     "pytest>=9,<10",
     "ruff>=0.15",
     "eccodes>=2.50,<3",  # the MSG geolocation tests must run, not skip
+    "eumdac>=4,<5",  # the satellite parity and extraction tests record and silence it
 ]
 
 [tool.setuptools.packages.find]

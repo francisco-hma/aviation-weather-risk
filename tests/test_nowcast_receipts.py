@@ -714,7 +714,8 @@ def test_only_openssl_3_is_accepted(tmp_path, monkeypatch):
     fake.chmod(0o755)
     real = nc.openssl3()
     monkeypatch.setattr(nc, "_openssl_found", {})
-    assert nc.openssl3(str(fake.parent)) != str(fake)  # Homebrew's is used instead
+    monkeypatch.setattr(nc, "OPENSSL_DIRS", (str(Path(real).parent),))  # the fallback directory (Homebrew's on the Mac)
+    assert nc.openssl3(str(fake.parent)) != str(fake)  # the fallback is used instead
     monkeypatch.setattr(nc, "_openssl_found", {})
     monkeypatch.setattr(nc, "OPENSSL_DIRS", ())
     with pytest.raises(nc.ReceiptsError, match="OpenSSL 3 is needed.*LibreSSL"):

@@ -98,7 +98,8 @@ def test_a1_the_network_and_the_mean_of_the_three(frozen_worlds):
         expected.append(pd.Series((b + c + network.xs(lead, level="lead").to_numpy()) / 3,
                                   index=pd.MultiIndex.from_product([targets["t0"], [lead]])))
     expected = pd.concat(expected).sort_index()
-    np.testing.assert_array_equal(_series(got, "wind", "N").sort_index().to_numpy(), expected.to_numpy())
+    # the mean of three can differ in the last bit between platforms (1 ulp seen on Linux): 1e-12 is far below any use
+    np.testing.assert_allclose(_series(got, "wind", "N").sort_index().to_numpy(), expected.to_numpy(), rtol=1e-12, atol=0)
 
 
 # --------------------------------------------------------------------------- the live artefact
