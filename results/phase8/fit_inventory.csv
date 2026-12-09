@@ -1,0 +1,77 @@
+item,variant,hazard,rung,event,leads,config,seeds,features,fit_period,stopping_period,cut
+ladder,main,wind,b,wind,1 2 3 4 5 6,"{""C"": 0.01}",,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,wind,b,wind,1 2 3 4 5 6,"{""C"": 0.1}",,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,wind,b,wind,1 2 3 4 5 6,"{""C"": 1.0}",,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,wind,b,wind,1 2 3 4 5 6,"{""C"": 10.0}",,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,wind,c,wind,1 2 3 4 5 6,"{""learning_rate"": 0.05, ""max_leaf_nodes"": 15, ""min_samples_leaf"": 50}",20261201,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,wind,c,wind,1 2 3 4 5 6,"{""learning_rate"": 0.05, ""max_leaf_nodes"": 15, ""min_samples_leaf"": 200}",20261201,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,wind,c,wind,1 2 3 4 5 6,"{""learning_rate"": 0.05, ""max_leaf_nodes"": 31, ""min_samples_leaf"": 50}",20261201,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,wind,c,wind,1 2 3 4 5 6,"{""learning_rate"": 0.05, ""max_leaf_nodes"": 31, ""min_samples_leaf"": 200}",20261201,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,wind,c,wind,1 2 3 4 5 6,"{""learning_rate"": 0.1, ""max_leaf_nodes"": 15, ""min_samples_leaf"": 50}",20261201,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,wind,c,wind,1 2 3 4 5 6,"{""learning_rate"": 0.1, ""max_leaf_nodes"": 15, ""min_samples_leaf"": 200}",20261201,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,wind,c,wind,1 2 3 4 5 6,"{""learning_rate"": 0.1, ""max_leaf_nodes"": 31, ""min_samples_leaf"": 50}",20261201,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,wind,c,wind,1 2 3 4 5 6,"{""learning_rate"": 0.1, ""max_leaf_nodes"": 31, ""min_samples_leaf"": 200}",20261201,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,wind,d,wind,1 2 3 4 5 6,"{""dropout"": 0.0, ""hidden"": 32}",20261201 20261202 20261203,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,wind,d,wind,1 2 3 4 5 6,"{""dropout"": 0.2, ""hidden"": 32}",20261201 20261202 20261203,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,wind,d,wind,1 2 3 4 5 6,"{""dropout"": 0.0, ""hidden"": 64}",20261201 20261202 20261203,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,wind,d,wind,1 2 3 4 5 6,"{""dropout"": 0.2, ""hidden"": 64}",20261201 20261202 20261203,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+final_refit,main,wind,N*,wind,1 2 3 4 5 6,chosen on 2023,,"section 9, A0 of the hazard only",2012-01-01..2024-12-31,,2025-01-01
+ladder,main,fog,b,v800,1 2 3 4 5 6,"{""C"": 0.01}",,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,fog,b,v800,1 2 3 4 5 6,"{""C"": 0.1}",,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,fog,b,v800,1 2 3 4 5 6,"{""C"": 1.0}",,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,fog,b,v800,1 2 3 4 5 6,"{""C"": 10.0}",,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,fog,c,v800,1 2 3 4 5 6,"{""learning_rate"": 0.05, ""max_leaf_nodes"": 15, ""min_samples_leaf"": 50}",20261201,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,fog,c,v800,1 2 3 4 5 6,"{""learning_rate"": 0.05, ""max_leaf_nodes"": 15, ""min_samples_leaf"": 200}",20261201,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,fog,c,v800,1 2 3 4 5 6,"{""learning_rate"": 0.05, ""max_leaf_nodes"": 31, ""min_samples_leaf"": 50}",20261201,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,fog,c,v800,1 2 3 4 5 6,"{""learning_rate"": 0.05, ""max_leaf_nodes"": 31, ""min_samples_leaf"": 200}",20261201,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,fog,c,v800,1 2 3 4 5 6,"{""learning_rate"": 0.1, ""max_leaf_nodes"": 15, ""min_samples_leaf"": 50}",20261201,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,fog,c,v800,1 2 3 4 5 6,"{""learning_rate"": 0.1, ""max_leaf_nodes"": 15, ""min_samples_leaf"": 200}",20261201,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,fog,c,v800,1 2 3 4 5 6,"{""learning_rate"": 0.1, ""max_leaf_nodes"": 31, ""min_samples_leaf"": 50}",20261201,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,fog,c,v800,1 2 3 4 5 6,"{""learning_rate"": 0.1, ""max_leaf_nodes"": 31, ""min_samples_leaf"": 200}",20261201,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,fog,d,v800,1 2 3 4 5 6,"{""dropout"": 0.0, ""hidden"": 32}",20261201 20261202 20261203,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,fog,d,v800,1 2 3 4 5 6,"{""dropout"": 0.2, ""hidden"": 32}",20261201 20261202 20261203,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,fog,d,v800,1 2 3 4 5 6,"{""dropout"": 0.0, ""hidden"": 64}",20261201 20261202 20261203,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+ladder,main,fog,d,v800,1 2 3 4 5 6,"{""dropout"": 0.2, ""hidden"": 64}",20261201 20261202 20261203,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+final_refit,main,fog,N*,v800,1 2 3 4 5 6,chosen on 2023,,"section 9, A0 of the hazard only",2012-01-01..2024-12-31,,2025-01-01
+secondary,without_l2,wind,N*,wind,1 2 3 4 5 6,chosen on 2023,,without satellite features and sat_missing,2012-01-01..2022-12-31,2023,2024-01-01
+final_refit,without_l2,wind,N*,wind,1 2 3 4 5 6,chosen on 2023,,without satellite features and sat_missing,2012-01-01..2024-12-31,,2025-01-01
+secondary,without_l2,fog,N*,v800,1 2 3 4 5 6,chosen on 2023,,without satellite features and sat_missing,2012-01-01..2022-12-31,2023,2024-01-01
+final_refit,without_l2,fog,N*,v800,1 2 3 4 5 6,chosen on 2023,,without satellite features and sat_missing,2012-01-01..2024-12-31,,2025-01-01
+secondary,v1500,fog,N*,v1500,1 2 3 4 5 6,chosen on 2023,,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+final_refit,v1500,fog,N*,v1500,1 2 3 4 5 6,chosen on 2023,,"section 9, A0 of the hazard only",2012-01-01..2024-12-31,,2025-01-01
+secondary,wind3h,wind,N*,wind3h,3 4 5 6,chosen on 2023,,"section 9, A0 of the hazard only",2012-01-01..2022-12-31,2023,2024-01-01
+final_refit,wind3h,wind,N*,wind3h,3 4 5 6,chosen on 2023,,"section 9, A0 of the hazard only",2012-01-01..2024-12-31,,2025-01-01
+secondary,since_2020_10,wind,N*,wind,1 2 3 4 5 6,chosen on 2023,,"section 9, A0 of the hazard only",2020-10-15..2022-12-31,2023,2024-01-01
+final_refit,since_2020_10,wind,N*,wind,1 2 3 4 5 6,chosen on 2023,,"section 9, A0 of the hazard only",2020-10-15..2024-12-31,,2025-01-01
+secondary,since_2020_10,fog,N*,v800,1 2 3 4 5 6,chosen on 2023,,"section 9, A0 of the hazard only",2020-10-15..2022-12-31,2023,2024-01-01
+final_refit,since_2020_10,fog,N*,v800,1 2 3 4 5 6,chosen on 2023,,"section 9, A0 of the hazard only",2020-10-15..2024-12-31,,2025-01-01
+reference_C,,wind,,wind,,,,,,,2023-01-01
+reference_C,,fog,,v800,,,,,,,2023-01-01
+reference_C,,fog,,v1500,,,,,,,2023-01-01
+reference_P,,wind,,wind,,,,,,,2023-01-01
+reference_P,,fog,,v800,,,,,,,2023-01-01
+reference_P,,fog,,v1500,,,,,,,2023-01-01
+mapping_D_B,,wind,,wind,,,,,,,2023-01-01
+mapping_D_B,,fog,,v800,,,,,,,2023-01-01
+mapping_D_A0,,wind,,wind,,,,,,,2023-01-01
+mapping_D_A0,,fog,,v800,,,,,,,2023-01-01
+reference_C,,wind,,wind,,,,,,,2024-01-01
+reference_C,,fog,,v800,,,,,,,2024-01-01
+reference_C,,fog,,v1500,,,,,,,2024-01-01
+reference_P,,wind,,wind,,,,,,,2024-01-01
+reference_P,,fog,,v800,,,,,,,2024-01-01
+reference_P,,fog,,v1500,,,,,,,2024-01-01
+mapping_D_B,,wind,,wind,,,,,,,2024-01-01
+mapping_D_B,,fog,,v800,,,,,,,2024-01-01
+mapping_D_A0,,wind,,wind,,,,,,,2024-01-01
+mapping_D_A0,,fog,,v800,,,,,,,2024-01-01
+reference_C,,wind,,wind,,,,,,,2025-01-01
+reference_C,,fog,,v800,,,,,,,2025-01-01
+reference_C,,fog,,v1500,,,,,,,2025-01-01
+reference_P,,wind,,wind,,,,,,,2025-01-01
+reference_P,,fog,,v800,,,,,,,2025-01-01
+reference_P,,fog,,v1500,,,,,,,2025-01-01
+mapping_D_B,,wind,,wind,,,,,,,2025-01-01
+mapping_D_B,,fog,,v800,,,,,,,2025-01-01
+mapping_D_A0,,wind,,wind,,,,,,,2025-01-01
+mapping_D_A0,,fog,,v800,,,,,,,2025-01-01
