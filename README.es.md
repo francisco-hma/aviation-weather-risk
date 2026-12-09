@@ -3,7 +3,7 @@
 [English](README.md) | Español
 
 <!-- BEGIN badges -->
-![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab) ![Licencia MIT](https://img.shields.io/badge/license-MIT-green) [![CI](https://github.com/francisco-hma/aviation-weather-risk/actions/workflows/ci.yml/badge.svg)](https://github.com/francisco-hma/aviation-weather-risk/actions/workflows/ci.yml) ![Aeropuertos 12](https://img.shields.io/badge/airports-12-informational) ![Peligros 5](https://img.shields.io/badge/hazards-5-informational) ![Idiomas EN/ES](https://img.shields.io/badge/languages-EN%20%7C%20ES-informational)
+![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab) ![Licencia MIT](https://img.shields.io/badge/licencia-MIT-green) [![CI](https://github.com/francisco-hma/aviation-weather-risk/actions/workflows/ci.yml/badge.svg)](https://github.com/francisco-hma/aviation-weather-risk/actions/workflows/ci.yml) ![Aeropuertos 12](https://img.shields.io/badge/aeropuertos-12-informational) ![Peligros 5](https://img.shields.io/badge/peligros-5-informational) ![Idiomas EN/ES](https://img.shields.io/badge/idiomas-EN%20%7C%20ES-informational)
 <!-- END badges -->
 
 <!-- BEGIN opener -->
@@ -31,20 +31,20 @@
 <!-- BEGIN key-results -->
 | Peligro | Frente a | Resultado (IC 95 %) | Veredicto o estado | Verdad y alcance |
 |---|---|---|---|---|
-| Viento en pista, Madrid · Málaga | climatología (BSS) | +0.467 [+0.427, +0.503] · +0.593 [+0.558, +0.627] | test walk-forward 2022-2026, sin reserva sellada | METAR |
-| Viento en pista, Madrid · Málaga | conjunto ECMWF + NOAA en bruto (% menos de error de Brier) | 30.0 % [27.4, 32.4] · 16.4 % [13.8, 19.1] | test walk-forward 2022-2026, sin reserva sellada | METAR |
+| Viento en pista, Madrid · Málaga | climatología (BSS) | +0,467 [+0,427, +0,503] · +0,593 [+0,558, +0,627] | test walk-forward 2022-2026, sin reserva sellada | METAR |
+| Viento en pista, Madrid · Málaga | conjunto ECMWF + NOAA en bruto (% menos de error de Brier) | 30,0 % [27,4, 32,4] · 16,4 % [13,8, 19,1] | test walk-forward 2022-2026, sin reserva sellada | METAR |
 | Viento en pista, los 12 aeropuertos | conjunto ECMWF + NOAA en bruto (% menos de error de Brier) | menos error en 11 de 12 | descriptivo | METAR |
-| Viento en pista, otros 10 aeropuertos | modelo anterior A0 (ganancia media de BSS) | +0.63 [+0.35, +1.30]; sin GCLP y GCXO, unos +0.07¹ | demostrada (Holm), 8 de 10 reportables | METAR, test cerrado 2025-26 |
-| Niebla (procedimientos de baja visibilidad), Madrid | climatología (BSS) | declarado L1 +0.169 [+0.081, +0.240] · entregado +0.200 [+0.081, +0.299] | éxito | METAR, noches de oct-mar 2022-2026; sin habilidad en Málaga |
-| Niebla, otros 9 aeropuertos | modelo anterior A0 (ganancia media de BSS) | +0.114 [+0.063, +0.182] | demostrada (Holm), 2 de 9 reportables | METAR, test cerrado 2025-26 |
-| Engelamiento en vuelo | climatología (AUC 0.720) | principal L1 0.807 [0.782, 0.834] · entregado L2 0.821 [0.794, 0.847] | éxito parcial | solo reportes de piloto de EE. UU. (experimental sobre España) |
-| Turbulencia en aire claro | climatología (AUC 0.637) | 0.766 [0.747, 0.782] | éxito | solo reportes de piloto de EE. UU. (experimental sobre España) |
-| Condiciones para estelas persistentes, sondeos de Madrid | climatología (BSS) | +0.307 [+0.265, +0.347] | éxito | humedad, no estelas observadas |
-| Condiciones para estelas persistentes, aviones IAGOS | climatología (BSS) | +0.475 [+0.376, +0.552] | éxito | humedad, no estelas observadas |
+| Viento en pista, otros 10 aeropuertos | modelo anterior A0 (ganancia media de BSS) | +0,63 [+0,35, +1,30]; sin GCLP y GCXO, unos +0,07¹ | demostrada (Holm), 8 de 10 reportables | METAR, test cerrado 2025-26 |
+| Niebla (procedimientos de baja visibilidad), Madrid | climatología (BSS) | declarado L1 +0,169 [+0,081, +0,240] · entregado +0,200 [+0,081, +0,299] | éxito | METAR, noches de oct-mar 2022-2026; sin habilidad en Málaga |
+| Niebla, otros 9 aeropuertos | modelo anterior A0 (ganancia media de BSS) | +0,114 [+0,063, +0,182] | demostrada (Holm), 2 de 9 reportables | METAR, test cerrado 2025-26 |
+| Engelamiento en vuelo | climatología (AUC 0,720) | principal L1 0,807 [0,782, 0,834] · entregado L2 0,821 [0,794, 0,847] | éxito parcial | solo reportes de piloto de EE. UU. (experimental sobre España) |
+| Turbulencia en aire claro | climatología (AUC 0,637) | 0,766 [0,747, 0,782] | éxito | solo reportes de piloto de EE. UU. (experimental sobre España) |
+| Condiciones para estelas persistentes, sondeos de Madrid | climatología (BSS) | +0,307 [+0,265, +0,347] | éxito | humedad, no estelas observadas |
+| Condiciones para estelas persistentes, aviones IAGOS | climatología (BSS) | +0,475 [+0,376, +0,552] | éxito | humedad, no estelas observadas |
 
-¹ La media la dominan Gran Canaria (GCLP) y Tenerife Norte (GCXO), donde A0 era mucho peor que la climatología (BSS -1.70 y -2.69): suman el 91 % de la ganancia; sin ellos, la media descriptiva de los otros 6 es +0.07.
+¹ La media la dominan Gran Canaria (GCLP) y Tenerife Norte (GCXO), donde A0 era mucho peor que la climatología (BSS -1,70 y -2,69): suman el 91 % de la ganancia; sin ellos, la media descriptiva de los otros 6 es +0,07.
 
-BSS: Brier skill score (0 = no mejora a la referencia, 1 = perfecto). AUC: habilidad de ordenación (0.5 = azar). Resultados por aeropuerto, salvedades y cómo se abrió cada test: [`docs/phases.es.md`](docs/phases.es.md#resultados-por-peligro).
+BSS: Brier skill score (0 = no mejora a la referencia, 1 = perfecto). AUC: habilidad de ordenación (0,5 = azar).
 <!-- END key-results -->
 
 <img src="docs/img/phase2_reliability_readme.es.png" width="640" alt="Fiabilidad de la probabilidad de que el viento supere el criterio AIP de configuración de pistas en Madrid y Málaga: conjunto bruto frente a modelos post-procesados, años de test de la fase 2">
@@ -90,10 +90,10 @@ Las fuentes y sus licencias están más abajo; la atribución completa, en [`doc
 
 <!-- BEGIN limitations -->
 - **Engelamiento y turbulencia solo se verifican en los EE. UU. contiguos**, con reportes de piloto (3 979 y 14 148 reportes).
-- **No todo es una probabilidad calibrada.** Engelamiento y turbulencia son puntuaciones de riesgo experimentales (solo AUC, solo PIREP de EE.
+- **No todo es una probabilidad calibrada.** Engelamiento y turbulencia son puntuaciones de riesgo experimentales (solo AUC, solo PIREP de EE. UU.); las estelas son condiciones favorables a la persistencia (aire sobresaturado de hielo), no estelas pronosticadas.
 - **Cifras descriptivas.** La tabla por aeropuerto y la comparación con el conjunto en bruto se calcularon después de abrir el test cerrado, o sobre el test walk-forward de la fase 2 sin reserva sellada: son resultados descriptivos retrospectivos, no confirmatorios; la verificación confirmatoria es la ventana prospectiva.
 - **La niebla es rara.** El test de Madrid tuvo 53 noches con LVP en 790; en los aeropuertos nuevos solo 2 de 9 son reportables; 4 de las 23 celdas del panel dicen «no evaluable», entre ellas Gran Canaria (GCLP), con 0 noches de niebla en 698, que muestra la climatología.
-- **Viento en Canarias.** El método de la fase 1 falla con el alisio (BSS frente a la climatología: GCLP -1.70, GCXO -2.69).
+- **Viento en Canarias.** El método de la fase 1 falla con el alisio (BSS frente a la climatología: GCLP -1,70, GCXO -2,69).
 - **Cambios del modelo durante el periodo.** El IFS ENS cambió de ciclo tres veces: 48r1 el 2023-06-27 (ENS 18 → 9 km), 49r1 el 2024-11-12 y 50r1 el 2026-05-12, así que la relación entre pronóstico y observación puede no ser estacionaria; el walk-forward lo mitiga reajustando cada año solo con los años anteriores, de modo que sigue un cambio con un retraso de hasta un año.
 
 Todas las limitaciones, con sus cifras: [`docs/phases.es.md`](docs/phases.es.md#limitaciones-completas).
@@ -162,8 +162,8 @@ Atribución exacta de cada fuente: [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.
 ## Conclusiones y trabajo futuro
 
 <!-- BEGIN conclusions -->
-- **La línea más prometedora son las condiciones favorables a estelas persistentes.** Muestra una habilidad clara (BSS frente a la climatología +0.307 [+0.265, +0.347] con radiosondeos de Madrid y +0.475 [+0.376, +0.552] con la humedad medida por aviones IAGOS) y es la de mayor relevancia: evitar estelas es una palanca de bajo coste sobre el impacto climático de la aviación distinto del CO2. Trabajo futuro: verificar contra estelas realmente observadas en imágenes de satélite, extender a todo el espacio aéreo europeo y estimar el impacto climático evitable con pequeños cambios de ruta.
-- **Segunda: el posprocesado del viento en pista**, con valor operativo claro: un 30.0 % y un 16.4 % menos de error de Brier que el conjunto en bruto en Madrid y Málaga.
+- **La línea más prometedora son las condiciones favorables a estelas persistentes.** Muestra una habilidad clara (BSS frente a la climatología +0,307 [+0,265, +0,347] con radiosondeos de Madrid y +0,475 [+0,376, +0,552] con la humedad medida por aviones IAGOS) y es la de mayor relevancia: evitar estelas es una palanca de bajo coste sobre el impacto climático de la aviación distinto del CO2. Trabajo futuro: verificar contra estelas realmente observadas en imágenes de satélite, extender a todo el espacio aéreo europeo y estimar el impacto climático evitable con pequeños cambios de ruta.
+- **Segunda: el posprocesado del viento en pista**, con valor operativo claro: un 30,0 % y un 16,4 % menos de error de Brier que el conjunto en bruto en Madrid y Málaga.
 - **Con honestidad:** la niebla (suceso raro; solo 2 de 9 aeropuertos nuevos son reportables) y el engelamiento y la turbulencia sobre España (verificados solo con reportes de piloto de EE. UU.) necesitan más datos o una verificación europea antes de poder afirmar habilidad.
 <!-- END conclusions -->
 
@@ -172,7 +172,11 @@ Atribución exacta de cada fuente: [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.
 <!-- BEGIN roadmap -->
 - **En marcha:** la ventana prospectiva (viento hasta el 2027-10-20, niebla hasta el 2028-03-31), que decide si el modelo final pasa a ser el servido en todos los aeropuertos, y la captura del TAF oficial, para compararlo con el modelo a partir de 2027.
 - **Hecha: fase 8**, nowcasting de 0 a 6 horas de viento y niebla en 12 aeropuertos con METAR y nubes de satélite MSG. En el test cerrado de 2025, 6 de 6 comparaciones principales salen demostradas; BSS frente a la persistencia 0.290 en viento y 0.061 en niebla (pequeña). Etiquetas no ciegas; la confirmación ciega es la ventana prospectiva, aún sin abrir. Método y límites: [`docs/nowcast.md`](docs/nowcast.md).
-- **Después de la v1.0 (fase 8 y publicación): v2.0, estelas verificadas con estelas observadas.** Sin empezar. Previsto: (1) como verdad, detecciones publicadas de estelas sobre imágenes Meteosat FCI (candidata: la Contrails API de Google, con licencia no comercial: sus datos se guardarían fuera de este repositorio MIT, en instantáneas con fecha y hash); plan B, un detector propio adaptado de OpenContrails (GOES-16 ABI) a FCI con un conjunto europeo etiquetado a mano y control de falsos positivos en cirros naturales; (2) cada estela se atribuye a un vuelo advectando su posición teórica con el viento del modelo desde el paso del avión (OpenSky) hasta la hora de la imagen FCI, teniendo en cuenta su edad y su ensanchamiento, no con un cruce geométrico estático; (3) el sesgo de la humedad relativa respecto al hielo del IFS ENS en la alta troposfera se corrige con IAGOS 2025+ antes de alimentar CoCiP; (4) referencia a batir: las rejillas de probabilidad de formación de estelas persistentes que publica la misma API, frente a nuestras probabilidades calibradas con conjuntos.
+- **Después de la v1.0 (fase 8 y publicación): v2.0, estelas verificadas con estelas observadas.** Sin empezar.
+  - Verdad: detecciones publicadas de Meteosat FCI (candidata: Contrails API de Google; no comercial, fuera del repositorio MIT, en instantáneas con fecha y hash). Plan B: OpenContrails adaptado a FCI.
+  - Atribución vuelo-estela por advección (paso del avión en OpenSky → imagen FCI).
+  - Sesgo de RHi del IFS ENS corregido con IAGOS 2025+ antes de alimentar CoCiP.
+  - Referencia a batir: las rejillas de probabilidad de formación de la misma API.
 <!-- END roadmap -->
 
 ## Sobre el autor

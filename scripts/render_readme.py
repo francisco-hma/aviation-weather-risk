@@ -23,10 +23,8 @@ not a fixed definition listed in ``STATIC_NUMBERS``.
 
 Bilingual README: README.md (English) and README.es.md (Spanish) are rendered from the same
 results. The generated words (verdicts, system labels, whole blocks) are translated through
-``I18N`` and the block functions; the figures are identical. Number format in Spanish: the
-decimal stays a dot, as in the figures, tables and plots of the whole project (one format
-everywhere, no 0.766 here and 0,766 there), and the thousands separator is a space, never a
-comma, because "2,011" would read as two point zero one one to a Spanish reader.
+``I18N`` and the block functions. Spanish uses a space for thousands and README.es.md uses
+a decimal comma for numeric values. The detailed phase record and figures use a decimal point.
 """
 from __future__ import annotations
 
@@ -34,6 +32,7 @@ import argparse
 import json
 import re
 import sys
+from functools import partial
 from pathlib import Path
 
 import pandas as pd
@@ -113,6 +112,11 @@ RAW_OUTLIER_NOTE = {"en": "mainly reflects a very poor uncorrected ensemble at t
 def nf(n: int, lang: str = "en") -> str:
     """Integer with a thousands separator: comma in English, space in Spanish (see the module docstring)."""
     return f"{n:,}".replace(",", " ") if lang == "es" else f"{n:,}"
+
+
+def decimal_text(value: str, lang: str) -> str:
+    """Localize a formatted decimal, percentage or interval, keeping its precision and signs."""
+    return value.replace(".", ",") if lang == "es" else value
 
 
 # --------------------------------------------------------------------------- inputs
@@ -1989,11 +1993,10 @@ FRONT = {
            "metar": "METAR", "closed": "METAR, closed test {t}", "fogscope": "METAR, Oct-Mar nights 2022-2026; no skill at Málaga",
            "us": "US pilot reports only (experimental over Spain)", "hum": "humidity, not observed contrails",
            "succ": "success", "part": "partial success", "fail": "not a success",
-           "inline": "{est}; without {a} and {b}, about {rest:+.2f}¹",
+           "inline": "{est}; without {a} and {b}, about {rest}¹",
            "note": "¹ The mean is dominated by {n1} ({a}) and {n2} ({b}), where A0 was much worse than climatology "
-                   "(BSS {g1} and {g2}): they make {sh:.0f} % of the gain; without them the descriptive mean of the other {nr} is {rest:+.2f}.",
-           "legend": "BSS: Brier skill score (0 = no better than the reference, 1 = perfect). AUC: ranking skill (0.5 = chance). "
-                     "Per-airport results, caveats and how each test was opened: [`docs/phases.md`](docs/phases.md#results-by-hazard)."},
+                   "(BSS {g1} and {g2}): they make {sh:.0f} % of the gain; without them the descriptive mean of the other {nr} is {rest}.",
+           "legend": "BSS: Brier skill score (0 = no better than the reference, 1 = perfect). AUC: ranking skill ({chance} = chance)."},
     "es": {"head": "| Peligro | Frente a | Resultado (IC 95 %) | Veredicto o estado | Verdad y alcance |\n|---|---|---|---|---|\n",
            "wind": "Viento en pista, Madrid · Málaga", "wind12": "Viento en pista, los {n} aeropuertos", "wind10": "Viento en pista, otros {n} aeropuertos",
            "fog": "Niebla (procedimientos de baja visibilidad), Madrid", "fog9": "Niebla, otros {n} aeropuertos", "ice": "Engelamiento en vuelo",
@@ -2006,11 +2009,10 @@ FRONT = {
            "metar": "METAR", "closed": "METAR, test cerrado {t}", "fogscope": "METAR, noches de oct-mar 2022-2026; sin habilidad en Málaga",
            "us": "solo reportes de piloto de EE. UU. (experimental sobre España)", "hum": "humedad, no estelas observadas",
            "succ": "éxito", "part": "éxito parcial", "fail": "sin éxito",
-           "inline": "{est}; sin {a} y {b}, unos {rest:+.2f}¹",
+           "inline": "{est}; sin {a} y {b}, unos {rest}¹",
            "note": "¹ La media la dominan {n1} ({a}) y {n2} ({b}), donde A0 era mucho peor que la climatología "
-                   "(BSS {g1} y {g2}): suman el {sh:.0f} % de la ganancia; sin ellos, la media descriptiva de los otros {nr} es {rest:+.2f}.",
-           "legend": "BSS: Brier skill score (0 = no mejora a la referencia, 1 = perfecto). AUC: habilidad de ordenación (0.5 = azar). "
-                     "Resultados por aeropuerto, salvedades y cómo se abrió cada test: [`docs/phases.es.md`](docs/phases.es.md#resultados-por-peligro)."},
+                   "(BSS {g1} y {g2}): suman el {sh:.0f} % de la ganancia; sin ellos, la media descriptiva de los otros {nr} es {rest}.",
+           "legend": "BSS: Brier skill score (0 = no mejora a la referencia, 1 = perfecto). AUC: habilidad de ordenación ({chance} = azar)."},
 }
 A0_DOMINANT = ("GCLP", "GCXO")  # the two airports the footnote names; checked against the results below
 
@@ -2045,6 +2047,7 @@ def front_results(d: dict, lang: str = "en") -> str:
     """README «Key results»: one metric per row, final models, every figure read from results/; the full table, legend and
     verdict paragraph stay in docs/phases*.md."""
     t = FRONT[lang]
+    fmt = partial(decimal_text, lang=lang)
     ok = lambda v: str(v).startswith("success")  # noqa: E731
     word = lambda v: t["succ"] if ok(v) else (t["part"] if str(v).startswith("partial") else t["fail"])  # noqa: E731
     h = d["p2"]["post"]["headline_E3"]
@@ -2063,9 +2066,11 @@ def front_results(d: dict, lang: str = "en") -> str:
     from awr.panel.site import AIRPORT_NAMES  # the names the panel shows, read, not copied
     sp = _wind_gain_split(d)
     a, b = A0_DOMINANT
-    note = t["note"].format(n1=AIRPORT_NAMES[a], n2=AIRPORT_NAMES[b], a=a, b=b, g1=f"{sp['a0'][a]:+.2f}", g2=f"{sp['a0'][b]:+.2f}",
-                            sh=sp["share"], nr=sp["n_rest"], rest=sp["rest"])
-    wind_cell = t["inline"].format(est=wi["est"], a=a, b=b, rest=sp["rest"])
+    rest = fmt(f"{sp['rest']:+.2f}")
+    note = t["note"].format(n1=AIRPORT_NAMES[a], n2=AIRPORT_NAMES[b], a=a, b=b,
+                            g1=fmt(f"{sp['a0'][a]:+.2f}"), g2=fmt(f"{sp['a0'][b]:+.2f}"),
+                            sh=sp["share"], nr=sp["n_rest"], rest=rest)
+    wind_cell = t["inline"].format(est=fmt(wi["est"]), a=a, b=b, rest=rest)
     p3 = d["p3"]["summary"]
     fog_l1, fog_del = _p3_bss(_p3_row(d, P3_PRIMARY, "L1")), _p3_bss(_p3_row(d, P3_PRIMARY, "X-I4-hgb", "delivered"))
     s4, s5, s6 = d["p4"]["summary"], d["p5"]["summary"], d["p6"]["summary"]
@@ -2073,27 +2078,29 @@ def front_results(d: dict, lang: str = "en") -> str:
     lv4p = next(iter(s4["primary"])).split("-")[0]
     assert (lv4p, s4["delivered_level"]) == ("L1", "L2"), "the icing row names L1 (primary) and L2 (delivered)"
     c4, c5 = _p5_auc(m4, "mog", "C")[0], _p5_auc(m5, "TURB_MOG", "C")[0]
+    ice_primary = fmt(_auc(*_p5_auc(m4, "mog", "L1")))
+    ice_delivered = fmt(_auc(*_p5_auc(m4, "mog", "L2")))
+    cat_delivered = fmt(_auc(*_p5_auc(m5, "TURB_MOG", s5["delivered_level"])))
     # IAGOS step 2: success = paired L1 - C interval below 0 and BSS >= 0.05 (docs/phase6_iagos_addendum.md)
     ia = _iagos_row(d, "primary: all years", "L1")
     iap = _iagos_pair(d, "primary: all years", "L1", "C")
     ia_ok = "success" if (iap["d_hi"] < 0 and ia["bss"] >= 0.05) else "not"
     rows = [
-        f"| {t['wind']} | {t['clim']} | {bc('LEMD')} · {bc('LEMG')} | {t['wf'].format(y=yrs)} | {t['metar']} |",
-        f"| {t['wind']} | {t['raw']} | {pc('LEMD')} · {pc('LEMG')} | {t['wf'].format(y=yrs)} | {t['metar']} |",
+        f"| {t['wind']} | {t['clim']} | {fmt(bc('LEMD'))} · {fmt(bc('LEMG'))} | {t['wf'].format(y=yrs)} | {t['metar']} |",
+        f"| {t['wind']} | {t['raw']} | {fmt(pc('LEMD'))} · {fmt(pc('LEMG'))} | {t['wf'].format(y=yrs)} | {t['metar']} |",
         f"| {t['wind12'].format(n=len(rawc))} | {t['raw']} | {t['less'].format(a=n_less, n=len(rawc))} | {t['desc']} | {t['metar']} |",
         f"| {t['wind10'].format(n=n_w)} | {t['a0']} | {wind_cell} | {t['holm'].format(r=READING[lang][wi['reading']], k=of(wi))} "
         f"| {t['closed'].format(t=ty)} |",
-        f"| {t['fog']} | {t['clim']} | {t['decl'].format(a=fog_l1, b=fog_del)} | {word(p3['verdict'])} | {t['fogscope']} |",
-        f"| {t['fog9'].format(n=n_f)} | {t['a0']} | {fi['est']} | {t['holm'].format(r=READING[lang][fi['reading']], k=of(fi))} "
+        f"| {t['fog']} | {t['clim']} | {t['decl'].format(a=fmt(fog_l1), b=fmt(fog_del))} | {word(p3['verdict'])} | {t['fogscope']} |",
+        f"| {t['fog9'].format(n=n_f)} | {t['a0']} | {fmt(fi['est'])} | {t['holm'].format(r=READING[lang][fi['reading']], k=of(fi))} "
         f"| {t['closed'].format(t=ty)} |",
-        f"| {t['ice']} | {t['climauc'].format(c=f'{c4:.3f}')} | {t['ice_v'].format(a=_auc(*_p5_auc(m4, 'mog', 'L1')), b=_auc(*_p5_auc(m4, 'mog', 'L2')))} "
-        f"| {word(s4['verdict'])} | {t['us']} |",
-        f"| {t['cat']} | {t['climauc'].format(c=f'{c5:.3f}')} | {_auc(*_p5_auc(m5, 'TURB_MOG', s5['delivered_level']))} | {word(s5['verdict'])} "
-        f"| {t['us']} |",
-        f"| {t['ct1']} | {t['clim']} | {_bss(*s6['bss_delivered_vs_best'])} | {word(s6['verdict'])} | {t['hum']} |",
-        f"| {t['ct2']} | {t['clim']} | {_iagos_bss(d)} | {word(ia_ok)} | {t['hum']} |",
+        f"| {t['ice']} | {t['climauc'].format(c=fmt(f'{c4:.3f}'))} | "
+        f"{t['ice_v'].format(a=ice_primary, b=ice_delivered)} | {word(s4['verdict'])} | {t['us']} |",
+        f"| {t['cat']} | {t['climauc'].format(c=fmt(f'{c5:.3f}'))} | {cat_delivered} | {word(s5['verdict'])} | {t['us']} |",
+        f"| {t['ct1']} | {t['clim']} | {fmt(_bss(*s6['bss_delivered_vs_best']))} | {word(s6['verdict'])} | {t['hum']} |",
+        f"| {t['ct2']} | {t['clim']} | {fmt(_iagos_bss(d))} | {word(ia_ok)} | {t['hum']} |",
     ]
-    return t["head"] + "\n".join(rows) + "\n\n" + note + "\n\n" + t["legend"] + "\n"
+    return t["head"] + "\n".join(rows) + "\n\n" + note + "\n\n" + t["legend"].format(chance=fmt("0.5")) + "\n"
 
 
 def overview_results(d: dict, lang: str = "en") -> str:
@@ -2470,12 +2477,16 @@ def overview_badges(d: dict, lang: str = "en") -> str:
     ci = f"https://github.com/{GITHUB_REPO}/actions/workflows/ci.yml"
     assert (REPO / ".github" / "workflows" / "ci.yml").is_file()
     es = lang == "es"
+    license_label = "Licencia" if es else "License"
+    airport_label = "Aeropuertos" if es else "Airports"
+    hazard_label = "Peligros" if es else "Hazards"
+    language_label = "Idiomas" if es else "Languages"
     sh = "https://img.shields.io/badge/"
-    return (f"![Python {py}]({sh}python-{py}-3776ab) ![{'Licencia' if es else 'License'} {lic}]({sh}license-{lic}-green) "
+    return (f"![Python {py}]({sh}python-{py}-3776ab) ![{license_label} {lic}]({sh}{license_label.lower()}-{lic}-green) "
             f"[![CI]({ci}/badge.svg)]({ci}) "
-            f"![{'Aeropuertos' if es else 'Airports'} {len(AIRPORT_NAMES)}]({sh}airports-{len(AIRPORT_NAMES)}-informational) "
-            f"![{'Peligros' if es else 'Hazards'} {len(HAZARDS)}]({sh}hazards-{len(HAZARDS)}-informational) "
-            f"![{'Idiomas' if es else 'Languages'} EN/ES]({sh}languages-EN%20%7C%20ES-informational)\n")
+            f"![{airport_label} {len(AIRPORT_NAMES)}]({sh}{airport_label.lower()}-{len(AIRPORT_NAMES)}-informational) "
+            f"![{hazard_label} {len(HAZARDS)}]({sh}{hazard_label.lower()}-{len(HAZARDS)}-informational) "
+            f"![{language_label} EN/ES]({sh}{language_label.lower()}-EN%20%7C%20ES-informational)\n")
 
 
 def overview_contact(lang: str = "en") -> str:
@@ -2626,7 +2637,7 @@ def overview_panel(d: dict, lang: str = "en") -> str:
 def overview_limitations(d: dict, lang: str = "en", short: bool = False) -> str:
     """«Limitations»: what the results do not show, with the figures that make each point. ``short`` (the README): the
     first sentence of six of the bullets, in the same order; the full list lives in docs/phases.md."""
-    full = _limitations_full(d, lang)
+    full = _limitations_full(d, lang, decimal_lang=lang if short else "en")
     if not short:
         return full
     bullets = full.split("\n- ")
@@ -2635,15 +2646,16 @@ def overview_limitations(d: dict, lang: str = "en", short: bool = False) -> str:
     out = []
     for i in keep:
         b = bullets[i].strip()
-        title_end = b.index("**", 2) + 2  # the first sentence ends at the first full stop after the bold title
-        m = re.search(r"\.(?=\s|$)", b[title_end:])
+        title_end = b.index("**", 2) + 2
+        # Skip the internal stop in «EE. UU.» when looking for the first sentence after the title.
+        m = re.search(r"\.(?=\s|$)(?!\s+UU\.)", b[title_end:])
         out.append("- " + (b if m is None else b[:title_end + m.end()]))
     more = ("Todas las limitaciones, con sus cifras: [`docs/phases.es.md`](docs/phases.es.md#limitaciones-completas)."
             if lang == "es" else "Every limitation, with its figures: [`docs/phases.md`](docs/phases.md#limitations-in-full).")
     return "\n".join(out) + "\n\n" + more + "\n"
 
 
-def _limitations_full(d: dict, lang: str = "en") -> str:
+def _limitations_full(d: dict, lang: str = "en", *, decimal_lang: str = "en") -> str:
     es = lang == "es"
     s4, s5 = d["p4"]["summary"], d["p5"]["summary"]
     i_n = nf(int(_iagos_row(d, "primary: all years", "L1")["n"]), lang)
@@ -2660,7 +2672,7 @@ def _limitations_full(d: dict, lang: str = "en") -> str:
     g = allw(perf["GCLP|fog"])
     drag = _p7_drag(d)
     sep = " y " if es else " and "
-    bss = ", ".join(f"{i} {drag['bss'][i]:+.2f}" for i in drag["icaos"])
+    bss = ", ".join(f"{icao} {decimal_text(f'{score:+.2f}', decimal_lang)}" for icao, score in drag["bss"].items())
     bc = {i: READING[lang][str(_p7_pair(d, "wind", i, "B-C")["verdict"])] for i in drag["icaos"]}
     assert len(set(bc.values())) == 1, "the Canary wind sentence assumes one reading for both airports"
     gap = d["p2"]["post"]["ifs_gust_gap"][0]
@@ -2773,38 +2785,31 @@ def overview_roadmap(d: dict, lang: str = "en") -> str:
                 "el modelo final pasa a ser el servido en todos los aeropuertos, y la captura del TAF oficial, para "
                 "compararlo con el modelo a partir de 2027.\n"
                 + p8_nowcast_bullet("es") +
-                "- **Después de la v1.0 (fase 8 y publicación): v2.0, estelas verificadas con estelas observadas.** Sin empezar. "
-                "Previsto: (1) como verdad, detecciones publicadas de estelas sobre imágenes Meteosat FCI (candidata: la "
-                "Contrails API de Google, con licencia no comercial: sus datos se guardarían fuera de este repositorio MIT, en "
-                "instantáneas con fecha y hash); plan B, un detector propio adaptado de OpenContrails (GOES-16 ABI) a FCI con un "
-                "conjunto europeo etiquetado a mano y control de falsos positivos en cirros naturales; (2) cada estela se atribuye a un vuelo advectando su posición teórica con el viento del modelo "
-                "desde el paso del avión (OpenSky) hasta la hora de la imagen FCI, teniendo en cuenta su edad y su ensanchamiento, "
-                "no con un cruce geométrico estático; (3) el sesgo de la humedad relativa respecto al hielo del IFS ENS en la alta "
-                "troposfera se corrige con IAGOS 2025+ antes de alimentar CoCiP; (4) referencia a batir: las rejillas de "
-                "probabilidad de formación de estelas persistentes que publica la misma API, frente a nuestras probabilidades "
-                "calibradas con conjuntos.\n")
+                "- **Después de la v1.0 (fase 8 y publicación): v2.0, estelas verificadas con estelas observadas.** Sin empezar.\n"
+                "  - Verdad: detecciones publicadas de Meteosat FCI (candidata: Contrails API de Google; no comercial, fuera "
+                "del repositorio MIT, en instantáneas con fecha y hash). Plan B: OpenContrails adaptado a FCI.\n"
+                "  - Atribución vuelo-estela por advección (paso del avión en OpenSky → imagen FCI).\n"
+                "  - Sesgo de RHi del IFS ENS corregido con IAGOS 2025+ antes de alimentar CoCiP.\n"
+                "  - Referencia a batir: las rejillas de probabilidad de formación de la misma API.\n")
     return (f"- **Running:** the prospective window (wind to {wind_end}, fog to {fog_end}), which decides whether the final "
             "model becomes the served model at every airport, and the official TAF capture, for the comparison with the "
             "model from 2027.\n"
             + p8_nowcast_bullet("en") +
-            "- **After v1.0 (phase 8 and publication): v2.0, contrails verified against observed contrails.** Not started. Three "
-            "points planned: (1) as truth, published contrail detections on Meteosat FCI imagery (candidate: Google's "
-            "Contrails API, under a non-commercial licence: its data would be kept outside this MIT repository, as dated, "
-            "hashed snapshots); plan B, an own detector adapted from OpenContrails (GOES-16 ABI) to FCI with a hand-labelled "
-            "European set and false positives on natural cirrus controlled; (2) each "
-            "contrail is attributed to a flight by advecting its theoretical position with the model wind from the aircraft's "
-            "passage (OpenSky) to the FCI image time, allowing for its age and spreading, not by a static geometric match; (3) the "
-            "upper-tropospheric bias of the IFS ENS relative humidity with respect to ice is corrected with IAGOS 2025+ before "
-            "feeding CoCiP; (4) baseline to beat: the persistent-contrail formation probability grids published by the same "
-            "API, against our ensemble-calibrated probabilities.\n")
+            "- **After v1.0 (phase 8 and publication): v2.0, contrails verified against observed contrails.** Not started.\n"
+            "  - Truth: published Meteosat FCI detections (candidate: Google's Contrails API; non-commercial, kept outside "
+            "the MIT repository as dated, hashed snapshots). Plan B: OpenContrails adapted to FCI.\n"
+            "  - Flight attribution by advecting each contrail (aircraft passage in OpenSky → FCI image time).\n"
+            "  - IFS ENS RHi bias corrected with IAGOS 2025+ before feeding CoCiP.\n"
+            "  - Baseline to beat: the same API's formation probability grids.\n")
 
 
 def overview_conclusions(d: dict, lang: str = "en") -> str:
     """README «Conclusions and future work»: the three lines of the project, every figure read from results/."""
     s6 = d["p6"]["summary"]
-    ct, ia = _bss(*s6["bss_delivered_vs_best"]), _iagos_bss(d)
+    ct = decimal_text(_bss(*s6["bss_delivered_vs_best"]), lang)
+    ia = decimal_text(_iagos_bss(d), lang)
     fv = figure_values(d)["wind_vs_raw"]["values"]
-    w_md, w_mg = fv["LEMD"][0], fv["LEMG"][0]
+    w_md, w_mg = (decimal_text(f"{fv[site][0]:.1f}", lang) for site in ("LEMD", "LEMG"))
     fog = next(x for x in _p7_principal(d) if x["hazard"] == "fog" and x["kind"] == "improvement")
     rep = _p7_of(fog["k_of_n"], lang)
     if lang == "es":
@@ -2814,7 +2819,7 @@ def overview_conclusions(d: dict, lang: str = "en") -> str:
             "IAGOS) y es la de mayor relevancia: evitar estelas es una palanca de bajo coste sobre el impacto climático de la aviación "
             "distinto del CO2. Trabajo futuro: verificar contra estelas realmente observadas en imágenes de satélite, extender "
             "a todo el espacio aéreo europeo y estimar el impacto climático evitable con pequeños cambios de ruta.\n"
-            f"- **Segunda: el posprocesado del viento en pista**, con valor operativo claro: un {w_md:.1f} % y un {w_mg:.1f} % menos "
+            f"- **Segunda: el posprocesado del viento en pista**, con valor operativo claro: un {w_md} % y un {w_mg} % menos "
             "de error de Brier que el conjunto en bruto en Madrid y Málaga.\n"
             f"- **Con honestidad:** la niebla (suceso raro; solo {rep} aeropuertos nuevos son reportables) y el engelamiento y la "
             "turbulencia sobre España (verificados solo con reportes de piloto de EE. UU.) necesitan más datos o una "
@@ -2825,7 +2830,7 @@ def overview_conclusions(d: dict, lang: str = "en") -> str:
         "relevance: contrail avoidance is a low-cost lever on aviation's non-CO2 climate impact. Future work: verify against "
         "contrails actually observed in satellite imagery, extend to European airspace and estimate the climate impact "
         "that small re-routings could avoid.\n"
-        f"- **Second: runway-wind post-processing**, with clear operational value: {w_md:.1f} % and {w_mg:.1f} % less Brier "
+        f"- **Second: runway-wind post-processing**, with clear operational value: {w_md} % and {w_mg} % less Brier "
         "error than the raw ensemble at Madrid and Málaga.\n"
         f"- **Honestly:** fog (a rare event; only {rep} new airports are reportable) and icing and turbulence over Spain "
         "(verified only with US pilot reports) need more data or a European verification before skill can be claimed.\n")

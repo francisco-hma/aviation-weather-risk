@@ -35,6 +35,12 @@ PAIRS = {"readme": (R.REPO / "README.md", R.README_ES), "phases": (R.PHASES, R.P
 SWITCH_TARGETS = {"README.es.md", "README.md", "phases.es.md", "phases.md"}
 
 
+def decimals(text, *, decimal_comma=False):
+    if decimal_comma:
+        text = re.sub(r"(?<=\d),(?=\d)", ".", text)
+    return re.findall(r"[-+]?\d+\.\d+", text)
+
+
 def test_documents_match_results():
     exp = R.expected(R.load())
     assert {R.PHASES, R.PHASES_ES} <= set(R.TARGETS), "docs/phases*.md must be checked"
@@ -56,24 +62,22 @@ def test_both_languages_share_figures_links_and_regions(pair):
     assert [m[1] for m in R.BLOCK_RE.findall(en)] == [m[1] for m in R.BLOCK_RE.findall(es)]
     assert [m[1] for m in R.INLINE_RE.findall(en)] == [m[1] for m in R.INLINE_RE.findall(es)]
     link = re.compile(r"\]\(([^)#]+)\)")
+    # Localized Shields URLs are checked by test_badges_state_only_checkable_facts.
     norm = lambda t: [x.replace(".es.md", ".md").replace(".es.png", ".png").replace(".es.gif", ".gif") for x in link.findall(t)  # noqa: E731
-                      if Path(x).name not in SWITCH_TARGETS]
+                      if Path(x).name not in SWITCH_TARGETS and not x.startswith("https://img.shields.io/badge/")]
     assert norm(en) == norm(es)
     # same figures (decimals only; integers inside counts differ in the thousands separator)
-    dec = lambda t: re.findall(r"[-+]?\d+\.\d+", R.strip_generated(t))  # noqa: E731
-    assert dec(en) == dec(es)
-    full = lambda t: re.findall(r"[-+]?\d+\.\d+", t)  # noqa: E731
-    assert full(en) == full(es)
+    assert decimals(R.strip_generated(en)) == decimals(R.strip_generated(es))
+    assert decimals(en) == decimals(es, decimal_comma=pair == "readme")
 
 
 def test_generated_blocks_carry_the_same_decimals_in_both_languages():
     exp = R.expected(R.load())
-    dec = lambda t: re.findall(r"[-+]?\d+\.\d+", t)  # noqa: E731
     for name in ("key-results", "key-results-table", "airports-skill", "verification", "verification-short", "panel-short", "limitations",
                  "limitations-full", "conclusions", "roadmap", "references", "phase1", "status", "phase2", "phase3", "phase4", "phase5", "phase6", "airports", "panel"):
-        assert dec(exp["en"][1][name]) == dec(exp["es"][1][name]), name
+        assert decimals(exp["en"][1][name]) == decimals(exp["es"][1][name], decimal_comma=True), name
     for key, val in exp["en"][0].items():
-        assert dec(val) == dec(exp["es"][0][key]), key
+        assert decimals(val) == decimals(exp["es"][0][key]), key
 
 
 def test_language_switch_lines():
@@ -188,6 +192,16 @@ def test_honest_framing_experimental_label_and_one_line_receipts():
         assert R.EXPERIMENTAL[R.lang_of(path)] in " ".join(R.strip_generated(path.read_text()).split()), path.name  # «What it does», next to icing and turbulence
 
 
+def test_short_limitations_keep_the_whole_experimental_scores_sentence():
+    exp = R.expected(R.load())
+    assert ("Engelamiento y turbulencia son puntuaciones de riesgo experimentales (solo AUC, solo PIREP de EE. UU.); "
+            "las estelas son condiciones favorables a la persistencia (aire sobresaturado de hielo), no estelas pronosticadas.\n"
+            in exp["es"][1]["limitations"])
+    assert ("Icing and turbulence are experimental risk scores (AUC only, US PIREPs only); "
+            "contrails are conditions favourable to persistence (ice-supersaturated air), not forecast contrails.\n"
+            in exp["en"][1]["limitations"])
+
+
 def test_overview_blocks_carry_final_models_and_openings():
     d = R.load()
     exp = R.expected(d)
@@ -206,16 +220,19 @@ def test_overview_blocks_carry_final_models_and_openings():
                    "+0.63 [+0.35, +1.30]; without GCLP and GCXO, about +0.07¹",
                    "¹ The mean is dominated by Gran Canaria (GCLP) and Tenerife Norte (GCXO)", "91 % of the gain"):
         assert needle in en["key-results"], needle
-    for needle in ("| éxito parcial |", "humedad, no estelas observadas", "declarado L1 +0.169", "sin GCLP y GCXO, unos +0.07¹",
+    for needle in ("| éxito parcial |", "humedad, no estelas observadas", "declarado L1 +0,169", "sin GCLP y GCXO, unos +0,07¹",
                    "¹ La media la dominan Gran Canaria (GCLP) y Tenerife Norte (GCXO)"):
         assert needle in es["key-results"], needle
     assert "Verdicts of the rules" not in en["key-results"] and "Veredictos de las reglas" not in es["key-results"], "the verdict paragraph stays in docs"
     assert "| Hazard |" in en["key-results-table"] and "Verdicts of the rules" in en["key-results-table"]
     assert "| Peligro |" in es["key-results-table"] and "Veredictos de las reglas" in es["key-results-table"]
     # on disk: the compact table is on the README front pages, the full table and the verdicts in docs/phases*.md
-    for path, nxt, kr in ((READMES["en"], "## How it works", "## Key results"), (READMES["es"], "## Cómo funciona", "## Resultados principales")):
+    for path, nxt, kr, anchor in (
+            (READMES["en"], "## How it works", "## Key results", "docs/phases.md#results-by-hazard"),
+            (READMES["es"], "## Cómo funciona", "## Resultados principales", "docs/phases.es.md#resultados-por-peligro")):
         front = path.read_text().split(nxt)[0].split(kr)[-1]
         assert front.count("|---|---|---|---|---|") == 1 and "<!-- BEGIN key-results-table -->" not in front, path.name
+        assert front.count(anchor) == 1 and front.index(anchor) > front.index("docs/img/phase2_reliability_readme"), path.name
     for path in (R.PHASES, R.PHASES_ES):
         assert "<!-- BEGIN key-results-table -->" in path.read_text(), path.name
     # opening counts as recorded, per evaluation; «opened once» is never global
@@ -246,6 +263,36 @@ def test_spanish_number_format():
     assert R.nf(14148, "es") == "14 148" and R.nf(14148, "en") == "14,148"
     es = R.expected(R.load())["es"][1]["phase5"]
     assert "14 148" in es and "14,148" not in es
+    text = READMES["es"].read_text()
+    blocks = {name: body for _, name, body, _ in R.BLOCK_RE.findall(text)}
+    for name, needles in (
+            ("key-results", ("+0,467 [+0,427, +0,503]", "30,0 %", "AUC 0,720", "BSS -1,70 y -2,69", "+0,07.", "0,5 = azar")),
+            ("limitations", ("GCLP -1,70, GCXO -2,69", "48r1 el 2023-06-27")),
+            ("conclusions", ("+0,307 [+0,265, +0,347]", "30,0 % y un 16,4 %"))):
+        assert all(needle in blocks[name] for needle in needles), name
+        assert not decimals(blocks[name]), name
+    assert "Python 3.12" in blocks["badges"]
+    assert "CC BY 4.0" in blocks["data"] and "IGRA v2.2" in blocks["data"]
+    assert "<https://doi.org/10.1175/1520-0493(1950)078<0001:VOFEIT>2.0.CO;2>" in blocks["references"]
+    assert "v1.0" in blocks["roadmap"] and "v2.0" in blocks["roadmap"]
+    assert "python3.12 -m venv" in text and "docs/img/key_results.es.png" in text
+
+
+def test_roadmap_has_four_contrail_points():
+    exp = R.expected(R.load())
+    for lang, terms in (("en", (("Meteosat FCI", "Google's Contrails API", "non-commercial", "MIT repository", "dated, hashed snapshots", "OpenContrails"),
+                               ("advecting", "OpenSky", "FCI image time"), ("IFS ENS", "RHi", "IAGOS 2025+", "before feeding CoCiP"),
+                               ("same API", "formation probability grids", "Baseline to beat"))),
+                        ("es", (("Meteosat FCI", "Contrails API de Google", "no comercial", "repositorio MIT", "fecha y hash", "OpenContrails"),
+                               ("advección", "OpenSky", "imagen FCI"), ("IFS ENS", "RHi", "IAGOS 2025+", "antes de alimentar CoCiP"),
+                               ("misma API", "rejillas de probabilidad de formación", "Referencia a batir")))):
+        roadmap = exp[lang][1]["roadmap"]
+        heading, points = roadmap.split("v2.0", 1)[1].split("\n", 1)
+        assert heading.endswith("Sin empezar." if lang == "es" else "Not started.")
+        bullets = points.splitlines()
+        assert len(bullets) == 4
+        for line, needles in zip(bullets, terms, strict=True):
+            assert line.startswith("  - ") and all(needle in line for needle in needles), (lang, line)
 
 
 def test_phase5_status_row_is_done_with_headline():
@@ -436,10 +483,13 @@ def test_hazards_wording():
 
 def test_badges_state_only_checkable_facts():
     d = R.load()
-    for lang in ("en", "es"):
+    for lang, labels in (("en", ("license", "airports", "hazards", "languages")),
+                         ("es", ("licencia", "aeropuertos", "peligros", "idiomas"))):
         b = R.overview_badges(d, lang)
         assert b.count("img.shields.io/badge/") == 5
-        assert "python-3.12" in b and "license-MIT" in b and "airports-12" in b and "hazards-5" in b and "languages-EN%20%7C%20ES" in b
+        assert "badge/python-3.12-3776ab" in b
+        for label, message in zip(labels, ("MIT", "12", "5", "EN%20%7C%20ES"), strict=True):
+            assert f"badge/{label}-{message}-" in b
         assert f"github.com/{R.GITHUB_REPO}/actions/workflows/ci.yml/badge.svg" in b
         assert "open" not in b.lower().replace("openai", "") and "doi" not in b.lower()
     assert (R.REPO / ".github" / "workflows" / "ci.yml").is_file() and (R.REPO / "LICENSE").read_text().startswith("MIT License")
