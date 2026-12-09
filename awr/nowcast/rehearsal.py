@@ -470,8 +470,9 @@ def parity(repo: Path | str, slots: Sequence[str], iem: Mapping[str, pd.DataFram
         if not path.is_file():
             raise ValueError(f"no inputs for {slot}")
         doc = json.loads(path.read_bytes())
-        if doc.get("schema") != live.INPUTS_SCHEMA:
-            raise live.LiveError(f"inputs schema {doc.get('schema')!r}: only {live.INPUTS_SCHEMA!r} is read")
+        if doc.get("schema") not in live.READ_INPUTS_SCHEMAS:
+            raise live.LiveError(f"inputs schema {doc.get('schema')!r}: only "
+                                 f"{' or '.join(map(repr, live.READ_INPUTS_SCHEMAS))} is read")
         t0 = utc(doc["t0"])
         case = Case(t0, 1)
         for icao in PHASE7_AIRPORTS:

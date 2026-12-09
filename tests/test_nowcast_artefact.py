@@ -2,6 +2,7 @@
 import importlib.util
 import json
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import joblib
@@ -101,7 +102,7 @@ def test_a1_the_network_and_the_mean_of_the_three(frozen_worlds):
 
 
 # --------------------------------------------------------------------------- the live artefact
-def batch(daily_sites=("LEBL",), sites=SITES):
+def batch(daily_sites=("LEBL",), sites=SITES, history=None):
     cutoff = T0 - pd.Timedelta(minutes=8)
     metar = {}
     for k, site in enumerate(sites):
@@ -114,7 +115,7 @@ def batch(daily_sites=("LEBL",), sites=SITES):
     daily = [[s, risk, lead, series, -1.0 if s in daily_sites else np.nan] for s in sites for risk in ft.RISKS
              for lead in range(1, 7) for series in ("A0", "B")]
     return live.Batch(T0, features, metar, pd.DataFrame(daily, columns=["icao", "risk", "lead", "series", "logit"]),
-                      None)
+                      None, history)
 
 
 def _checked(output, given):
@@ -122,7 +123,7 @@ def _checked(output, given):
     airports = {s: {"usable": dict.fromkeys(ft.RISKS, s in given.features.index)} for s in PHASE7_AIRPORTS}
     daily = [[r.icao, r.risk, r.lead, r.series, None if np.isnan(r.logit) else r.logit]
              for r in given.daily.itertuples()]
-    rows = live._predictions(output, live.candidate_keys(given.t0, airports), daily)
+    rows = live._predictions(output, live.candidate_keys(given.t0, airports), daily, live.lacking_history(given))
     return pd.DataFrame([{**{k: r[k] for k in ("icao", "lead", "event")},
                           **{s: np.nan if v is None else v for s, v in r["p"].items()}} for r in rows])
 
@@ -177,10 +178,35 @@ def test_a4_with_persistence_n_and_n_without_l2_are_p(frozen_worlds):
     assert artefact.opening_factory(world.frozen, world.paths.file).predict("LEMD", table("LEMD")).empty
 
 
-def test_the_network_needs_its_history_and_says_so(frozen_worlds):
+def test_without_its_history_the_network_gives_nothing_and_the_rest_is_served(frozen_worlds):
     found = artefact.live_artifact(frozen_worlds["e", "d"].paths)
-    with pytest.raises(gru.MissingHistory):
-        found.predict(batch())
+    given = batch()
+    out = _checked(found.predict(given), given)
+    head = out.loc[out["event"].isin(["wind", "v800"])]
+    assert head[["N", "N_noL2"]].isna().all().all()
+    assert out.loc[out["event"] == "wind3h", "N"].isna().all() and out.loc[out["event"] == "v1500", "N"].isna().all()
+    assert np.isfinite(head[["C", "P"]].to_numpy(float)).all()
+
+
+def test_c4b_the_live_network_is_the_opening_one_and_an_airport_with_10_steps_gives_nothing(frozen_worlds):
+    world = frozen_worlds["e", "d"]
+    found = artefact.live_artifact(world.paths)
+    rows = table("LEMD", 12)
+    short = table("LEBL", 11, seed=5)
+    columns = ["icao", "t0", *live.HISTORY_COLUMNS]
+    given = batch(sites=("LEBL", "LEMD"))
+    t0 = rows["t0"].iloc[11]
+    features = pd.concat([short.iloc[[10]], rows.iloc[[11]]]).set_index("icao")[list(ft.FEATURE_COLUMNS)]
+    history = pd.concat([short.iloc[:10][columns], rows.iloc[:11][columns]], ignore_index=True)
+    given = replace(given, t0=t0, features=features, history=history)
+    assert live.lacking_history(given) == {"LEBL"}
+    out = _checked(found.predict(given), given)
+    expected = artefact.opening_factory(world.frozen, world.paths.file).predict("LEMD", rows)
+    for event, series in (("v800", "N"), ("wind", "N")):
+        mine = out.loc[(out["event"] == event) & (out["icao"] == "LEMD")].sort_values("lead")["N"]
+        theirs = _series(expected, event, series).xs(t0, level="t0").sort_index()
+        np.testing.assert_array_equal(mine.to_numpy(), theirs.to_numpy())
+        assert out.loc[(out["event"] == event) & (out["icao"] == "LEBL"), "N"].isna().all()
 
 
 # --------------------------------------------------------------------------- A3: nothing is unpickled unchecked

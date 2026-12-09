@@ -34,7 +34,8 @@ from awr.nowcast.asof import SatellitePair
 from awr.nowcast.sat_latency import SCAN, iso, parse
 from awr.nowcast.tramo import CUT_DELAY, utc
 
-METAR_HOURS = 10  # the features need at least 8 h back
+METAR_HOURS = 13  # 11 earlier half hours + their 6 h look-back reach t0 - 11 h 38 min
+HISTORY_SPAN = pd.Timedelta(hours=8)
 TIMEOUT_S = 30
 RESERVE = pd.Timedelta(minutes=3)  # before t0: manifest, and the burst of stamps (3 x 20 s)
 AGENT = "awr-nowcast-client/1.0"
@@ -151,6 +152,20 @@ class LiveSatellite:
                 published = max(utc(t) for t in records[slots[0]]["meta"]["published_at"].values())
                 self.publication_min = round((published - utc(ends[0])).total_seconds() / 60, 2)
         return self._source.pairs(station, ends)
+
+    def cached_only(self, t0: pd.Timestamp) -> sf.CropSource:
+        """The crops already on disk for the slots in ``[t0 - 8 h, t0)``: for the earlier half hours, never a download."""
+        records = {}
+        for nominal in pd.date_range((utc(t0) - HISTORY_SPAN).floor("30min"), utc(t0), freq="30min", inclusive="left"):
+            slot = iso(nominal.to_pydatetime())
+            try:
+                record = self._cached(slot)
+            except Exception as error:  # noqa: BLE001 - the slot is missing in the earlier steps
+                self._log(slot, se.describe("live", error))
+                continue
+            if record is not None:
+                records[slot] = record
+        return sf.CropSource(records, self.elevations)
 
     def features(self, station: str, current: SatellitePair, minus30: SatellitePair | None,
                  minus60: SatellitePair | None) -> dict[str, float]:

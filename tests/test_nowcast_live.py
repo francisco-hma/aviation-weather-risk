@@ -40,7 +40,7 @@ def at(t0, minutes=-8):
 def metar_rows(until, extra=()):
     """Every report received by ``until``: one every 30 min per site, received 4 min after its observation."""
     rows = []
-    for t in pd.date_range(until.floor("30min") - pd.Timedelta(hours=8), until, freq="30min"):
+    for t in pd.date_range(until.floor("30min") - pd.Timedelta(hours=13), until, freq="30min"):
         received = t + pd.Timedelta(minutes=4)
         if received > until:
             continue
@@ -107,6 +107,9 @@ class Artifact:
             seen += "".join(r.raw for r in batch.metar[icao]).encode()
             daily = batch.daily[batch.daily["icao"] == icao]
             seen += daily["logit"].to_numpy(float).tobytes()
+            if batch.history is not None:
+                seen += batch.history.loc[batch.history["icao"] == icao,
+                                          list(live.HISTORY_COLUMNS)].to_numpy(float).tobytes()
             for risk, event in (("wind", "wind"), ("fog", "v800"), ("fog", "v1500")):
                 for lead in range(1, 7):
                     for series in ("N", "N_noL2", "C", "P", "D_B", "D_A0"):
@@ -1172,9 +1175,12 @@ def test_inputs_under_any_other_schema_name_are_rejected(tmp_path, name):
     emit, _ = emitter(tmp_path)
     assert live.run_once(emit).status == "emitted"
     document = read(tmp_path / "repo/inputs/20270112/0920.json")
-    assert document["schema"] == "awr-nowcast-inputs-v2"
-    live.load_batch(document)
-    with pytest.raises(live.LiveError, match="only 'awr-nowcast-inputs-v2' is read"):
+    assert document["schema"] == "awr-nowcast-inputs-v3"
+    assert live.load_batch(document).history is not None
+    old = {k: v for k, v in document.items() if k != "history_columns"}
+    old["airports"] = {icao: {k: v for k, v in a.items() if k != "history"} for icao, a in document["airports"].items()}
+    assert live.load_batch(old | {"schema": "awr-nowcast-inputs-v2"}).history is None
+    with pytest.raises(live.LiveError, match="only 'awr-nowcast-inputs-v2' or 'awr-nowcast-inputs-v3' is read"):
         live.load_batch(document | {"schema": name})
 
 

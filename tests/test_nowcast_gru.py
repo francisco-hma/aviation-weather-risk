@@ -347,11 +347,11 @@ def test_the_live_path_gives_the_predictions_of_the_unit_from_12_rows_per_emissi
         gru.predict(model, frame.loc[frame["icao"] == "LEMD"], targets)
 
 
-def test_the_emitter_batch_has_no_history_so_rung_d_refuses_it(ladder_run, tables):
+def test_predict_batch_reads_no_history_so_rung_d_refuses_a_batch_without_it(ladder_run, tables):
     _, out, _, _ = ladder_run
     model = joblib.load(out / "ladder/main_wind_d/models.joblib")  # published by this run
     row = pd.read_parquet(tables["LEMD"]).iloc[100]
-    document = {"schema": live.INPUTS_SCHEMA, "t0": str(row["t0"]), "daily": [], "airports": {
+    document = {"schema": "awr-nowcast-inputs-v2", "t0": str(row["t0"]), "daily": [], "airports": {
         site: {"usable": {"wind": site == "LEMD", "fog": False}, "reports": [],
                "features": {name: float(row[name]) for name in ft.FEATURE_COLUMNS}} for site in PHASE7_AIRPORTS}}
     with pytest.raises(gru.MissingHistory, match="11 earlier"):

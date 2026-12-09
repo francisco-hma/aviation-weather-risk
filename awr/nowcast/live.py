@@ -38,6 +38,7 @@ import hashlib
 import json
 import os
 import shutil
+import time
 from collections.abc import Callable, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
@@ -63,7 +64,11 @@ MIN_DISK_GB = 2.0  # free RAM is not checked (amendment A4.1)
 TAF_MAX_AGE = pd.Timedelta(minutes=35)
 SEEN_KEPT = pd.Timedelta(days=2)
 MANIFEST_SCHEMA = "awr-nowcast-manifest-v1"
-INPUTS_SCHEMA = "awr-nowcast-inputs-v2"  # v2: per-hazard ``usable``; no other name is read
+INPUTS_SCHEMA = "awr-nowcast-inputs-v3"  # v3: the 11 earlier half hours of rung (d)
+READ_INPUTS_SCHEMAS = ("awr-nowcast-inputs-v2", INPUTS_SCHEMA)  # v2: per-hazard ``usable``, no history; no other is read
+HISTORY_STEPS = 11
+HISTORY_COLUMNS = tuple(n for n in ft.FEATURE_COLUMNS
+                        if not n.startswith(("a0_", "sun_elev_k")) and n not in ft.STATIC_COLUMNS)
 MISSED_SCHEMA = "awr-nowcast-missed-v1"
 STATE_SCHEMA = "awr-nowcast-state-v1"
 HEADLINE = {"wind": "wind", "fog": "v800"}
@@ -87,7 +92,8 @@ class Sources(Protocol):
     """Everything that comes from outside.  The real one (network) is T12b."""
 
     def metar(self) -> tuple[bytes, pd.Timestamp]:
-        """The raw AWC JSON of the 12 airports and the time the response ended.  It must reach at least 8 h back."""
+        """The raw AWC JSON of the 12 airports and the time the response ended.  It must reach at least 13 h back (the 11 earlier half hours and their 6 h
+        look-back)."""
 
     def taf(self) -> tuple[bytes, pd.Timestamp] | None:
         """The own TAF capture of this emission (it serves the next one); None without it."""
@@ -108,6 +114,7 @@ class Batch:
     metar: Mapping[str, tuple[Report, ...]]  # the versions the reader accepted
     daily: pd.DataFrame  # icao, risk, lead, series (A0, B), logit (NaN: absent)
     taf: str | None  # body of the TAF capture in use
+    history: pd.DataFrame | None = None  # icao, t0, HISTORY_COLUMNS: earlier half hours with values; None: inputs v2
 
 
 class Artifact(Protocol):
@@ -450,8 +457,25 @@ def _previous_taf(repo: Path, case: Case) -> tuple[dict | None, str | None]:
     return {"slot": key, "retrieved_at": capture["retrieved_at"], "sha256": capture["sha256"]}, capture["body"]
 
 
-def _freeze(emitter: Emitter, t0: pd.Timestamp, sources: Sources) -> tuple[dict, dict, str | None]:
-    """``(inputs document, daily manifest hashes, TAF body in use)``: everything as available at ``t_cut``."""
+def history_rows(icao: str, t0: pd.Timestamp, reader, *, versions, elevation_m: float,
+                 satellite) -> list[tuple[pd.Timestamp, dict | None, str | None]]:
+    """The 11 half hours before ``t0``, oldest first, each with its own causal cut and the same function as the row
+    of t0 and the base table: ``(t0_k, values over HISTORY_COLUMNS | None, cause | None)``."""
+    out = []
+    for k in range(HISTORY_STEPS, 0, -1):
+        t0_k = utc(t0) - k * STEP
+        try:
+            features = ft.emission_features(icao, t0_k, reader, versions=versions, daily={},
+                                            elevation_m=elevation_m, satellite=satellite).features
+            out.append((t0_k, {n: features[n] for n in HISTORY_COLUMNS}, None))
+        except Exception as error:  # noqa: BLE001 - this step is missing: (d) and (e) skip the airport
+            out.append((t0_k, None, f"{type(error).__name__}: {error}"[:300]))
+    return out
+
+
+def _freeze(emitter: Emitter, t0: pd.Timestamp, sources: Sources) -> tuple[dict, dict, str | None, dict]:
+    """``(inputs document, daily manifest hashes, TAF body in use, history report)``: everything as available at
+    ``t_cut``.  The report is ``{"seconds", "missing": {icao: steps missing}}`` (log only, not evidence)."""
     first = Case(t0, 1)
     body, captured = sources.metar()
     rows = json.loads(body)
@@ -469,7 +493,9 @@ def _freeze(emitter: Emitter, t0: pd.Timestamp, sources: Sources) -> tuple[dict,
     runs = {risk: sources.daily(risk, first.cutoff) for risk in ft.RISKS}
     elevations = (emitter.elevations or ft.airport_elevations)()
     reader = emitter.reader
+    past = satellite.cached_only(t0) if hasattr(satellite, "cached_only") else satellite  # earlier steps never download
     airports, daily, used = {}, [], set()
+    spent, missing = 0.0, {}
     for icao in PHASE7_AIRPORTS:
         mine = [r for r in reports if r.station == icao]
         emission = ft.emission_features(icao, t0, reader, versions=mine, daily=runs, elevation_m=elevations[icao],
@@ -491,8 +517,18 @@ def _freeze(emitter: Emitter, t0: pd.Timestamp, sources: Sources) -> tuple[dict,
                         certificate["avail_assumed"] = max(
                             t for t in (certificate["avail_assumed"], got.certificate.avail_assumed) if t is not None)
                     daily.append([icao, risk, lead, series, value])
+        history = []
+        if any(emission.usable.values()):
+            started = time.monotonic()
+            rows = history_rows(icao, t0, reader, versions=mine, elevation_m=elevations[icao], satellite=past)
+            spent += time.monotonic() - started
+            history = [[_iso(t), None if f is None else [_number(f[n]) for n in HISTORY_COLUMNS], cause]
+                       for t, f, cause in rows]
+            if any(f is None for _, f, _ in rows):
+                missing[icao] = sum(f is None for _, f, _ in rows)
         airports[icao] = {
             "usable": dict(emission.usable),
+            "history": history,
             "features": {name: _number(value) for name, value in emission.features.items()},
             "certificate": {name: _iso(value) for name, value in certificate.items()},
             "reports": [[_iso(r.observed_at), r.report_type, _iso(r.received_at), _iso(r.first_seen_at), r.raw]
@@ -502,16 +538,17 @@ def _freeze(emitter: Emitter, t0: pd.Timestamp, sources: Sources) -> tuple[dict,
         "schema": INPUTS_SCHEMA, "slot": slot_key(t0), "t0": _iso(t0), "t_cut": _iso(first.cutoff),
         "latencies_s": {"metar": reader.lat_metar.total_seconds(), "sat": reader.lat_sat.total_seconds()},
         "metar": _capture(body, captured), "taf_capture": taf_capture, "taf_used": taf_used,
-        "airports": airports, "daily": daily,
+        "airports": airports, "daily": daily, "history_columns": list(HISTORY_COLUMNS),
     }
     hashes = {risk: getattr(runs[risk], "manifest_sha256", None) if risk in used else None for risk in ft.RISKS}
-    return document, hashes, taf_body
+    return document, hashes, taf_body, {"seconds": round(spent, 3), "missing": missing}
 
 
 def load_batch(document: dict, taf: str | None = None) -> Batch:
     """The batch of an emission from its ``inputs`` (``taf``: the body of the capture named in ``taf_used``)."""
-    if document.get("schema") != INPUTS_SCHEMA:
-        raise LiveError(f"inputs schema {document.get('schema')!r}: only {INPUTS_SCHEMA!r} is read")
+    if document.get("schema") not in READ_INPUTS_SCHEMAS:
+        raise LiveError(f"inputs schema {document.get('schema')!r}: only {' or '.join(map(repr, READ_INPUTS_SCHEMAS))} "
+                        "is read")
     airports = document["airports"]
     sites = [icao for icao in PHASE7_AIRPORTS if any(airports[icao]["usable"].values())]
     table = np.array([[airports[icao]["features"][name] for name in ft.FEATURE_COLUMNS] for icao in sites], float)
@@ -523,9 +560,31 @@ def load_batch(document: dict, taf: str | None = None) -> Batch:
     }
     daily = pd.DataFrame([row for row in document["daily"] if row[0] in sites],
                          columns=["icao", "risk", "lead", "series", "logit"]).astype({"logit": float})
-    return Batch(utc(document["t0"]),
-                 pd.DataFrame(table, index=pd.Index(sites, name="icao"), columns=list(ft.FEATURE_COLUMNS)),
-                 metar, daily, taf)
+    t0 = utc(document["t0"])
+    history = None
+    if document["schema"] == INPUTS_SCHEMA:
+        if document["history_columns"] != list(HISTORY_COLUMNS):
+            raise LiveError("history columns are not those of this code")
+        expected = [_iso(t0 - k * STEP) for k in range(HISTORY_STEPS, 0, -1)]
+        rows = []
+        for icao in sites:
+            steps = airports[icao]["history"]
+            if [step[0] for step in steps] != expected:
+                raise LiveError(f"{icao}: the history is not the 11 half hours before t0")
+            rows += [[icao, utc(when), *values] for when, values, _ in steps if values is not None]
+        history = pd.DataFrame(rows, columns=["icao", "t0", *HISTORY_COLUMNS]).astype(
+            {n: float for n in HISTORY_COLUMNS})
+        history["t0"] = pd.to_datetime(history["t0"], utc=True).dt.as_unit("ns")
+    return Batch(t0, pd.DataFrame(table, index=pd.Index(sites, name="icao"), columns=list(ft.FEATURE_COLUMNS)),
+                 metar, daily, taf, history)
+
+
+def lacking_history(batch: Batch) -> frozenset[str]:
+    """The airports of ``batch`` without all 11 earlier half hours: they get no (d) or (e) in this emission."""
+    if batch.history is None:
+        return frozenset(batch.features.index)
+    have = batch.history.groupby("icao").size()
+    return frozenset(i for i in batch.features.index if have.get(i, 0) < HISTORY_STEPS)
 
 
 # --------------------------------------------------------------------------- inference and manifest
@@ -544,7 +603,8 @@ def candidate_keys(t0: pd.Timestamp, airports: Mapping[str, dict]) -> dict[str, 
     return keys
 
 
-def _predictions(output: pd.DataFrame, keys: Mapping[str, list], daily: list[list]) -> list[dict]:
+def _predictions(output: pd.DataFrame, keys: Mapping[str, list], daily: list[list],
+                 lacking: frozenset[str] = frozenset()) -> list[dict]:
     """``daily``: the frozen rows ``icao, risk, lead, series, logit``.  D_B and D_A0 exist only where B and A0 do, and
     only for the event those carry (:data:`HEADLINE`)."""
     frozen = {(icao, risk, lead, f"D_{series}") for icao, risk, lead, series, logit in daily if logit is not None}
@@ -572,7 +632,8 @@ def _predictions(output: pd.DataFrame, keys: Mapping[str, list], daily: list[lis
                     continue
                 if event == HEADLINE[risk]:
                     missing = [s for s in REQUIRED_SERIES if s not in (row or {})]
-                    missing += [s for s in NEVER_ABSENT if s not in missing and row[s] is None]
+                    missing += [s for s in NEVER_ABSENT if s not in missing and row[s] is None
+                                and not (icao in lacking and s in ("N", "N_noL2"))]
                     if missing:
                         raise LiveError(f"{icao} +{lead} {event}: no {', '.join(missing)}")
                 p = dict.fromkeys(SERIES) | row
@@ -583,7 +644,7 @@ def _predictions(output: pd.DataFrame, keys: Mapping[str, list], daily: list[lis
 def predictions(artifact: Artifact, batch: Batch, keys: Mapping[str, list], daily: list[list]) -> tuple[list, dict]:
     """The sealed rows of an emission (the artefact's, plus the TAF of the headline events) and, per airport, what was
     read of the TAF.  The reproduction audit calls exactly this."""
-    rows = _predictions(artifact.predict(batch), keys, daily) if len(batch.features) else []
+    rows = _predictions(artifact.predict(batch), keys, daily, lacking_history(batch)) if len(batch.features) else []
     values, reports = official_taf.probabilities(batch.taf, keys, batch.t0)
     for row in rows:
         if row["event"] == HEADLINE[row["risk"]]:
@@ -594,7 +655,7 @@ def predictions(artifact: Artifact, batch: Batch, keys: Mapping[str, list], dail
 def _emit(emitter: Emitter, t0: pd.Timestamp, head: dict | None) -> Path:
     key, repo = slot_key(t0), emitter.paths.repo
     artifact = emitter.artifact()
-    document, daily_hashes, taf_body = _freeze(emitter, t0, emitter.sources())
+    document, daily_hashes, taf_body, history = _freeze(emitter, t0, emitter.sources())
     data = _bytes(document)
     # The artefact sees what was serialised and nothing else: the reproduction audit reruns exactly this.
     batch = load_batch(json.loads(data), taf_body)
@@ -623,6 +684,10 @@ def _emit(emitter: Emitter, t0: pd.Timestamp, head: dict | None) -> Path:
 
     path = repo / _relative("manifest", key)
     _write(path, _bytes(manifest), immutable=True, before_publish=in_time)
+    log = emitter.paths.live / "history.jsonl"  # a log, not evidence
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with open(log, "ab") as handle:
+        handle.write(_bytes({"slot": key, **history}))
     return path
 
 

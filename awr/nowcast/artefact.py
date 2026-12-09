@@ -21,7 +21,7 @@ from awr.nowcast.tramo import CUT_DELAY
 
 PREDICTOR = "awr.nowcast.artefact:opening_factory"
 LIVE = "awr.nowcast.artefact:live_factory"
-STEPS_BEFORE = 11  # the half hours before t0 that (d) reads
+STEPS_BEFORE = live.HISTORY_STEPS  # the half hours before t0 that (d) reads
 LAT_METAR = pd.Timedelta(minutes=opening.LAT_METAR_MIN)
 # model id -> (event of its predictions, series), as ``MODEL_OUTPUT`` of scripts/phase8_open_test.py
 MODEL_OUTPUT = {
@@ -143,6 +143,16 @@ def opening_factory(frozen: dict, file: Callable[[str], Path]) -> OpeningPredict
     return OpeningPredictor(frozen, file)
 
 
+def history_frame(batch: live.Batch) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """``(rows, targets)`` for ``gru.predict``: the earlier half hours plus the row of t0, and the airports that have
+    all of them."""
+    issue = batch.features.reset_index().assign(t0=batch.t0)
+    if batch.history is None:
+        return issue, issue.iloc[:0][["icao", "t0"]]
+    rows = pd.concat([batch.history, issue], ignore_index=True)
+    return rows, issue.loc[~issue["icao"].isin(live.lacking_history(batch)), ["icao", "t0"]]
+
+
 class LiveArtifact:
     """``live.Artifact``: the headline series of both hazards, N* of 3 h and N, C and P of V1500."""
 
@@ -166,7 +176,11 @@ class LiveArtifact:
         def network(model):
             from awr.nowcast import gru
 
-            return gru.predict_batch(model, batch)  # raises MissingHistory: the live history is not built yet
+            rows, targets = history_frame(batch)
+            if targets.empty:  # no airport has its 11 earlier half hours: no (d) and no (e)
+                return pd.DataFrame({"icao": pd.Series(dtype=object), "t0": pd.Series(dtype="datetime64[ns, UTC]"),
+                                     "lead": pd.Series(dtype="int64"), "p": pd.Series(dtype=float)})
+            return gru.predict(model, rows, targets)
 
         rows = n_star(self.rungs[hazard], self.models[hazard][name], frame, network)
         return rows.set_index(["icao", "lead"])["p"]
