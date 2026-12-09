@@ -237,14 +237,18 @@ def historical_day(day: pd.Timestamp, inputs) -> pd.DataFrame:
 
 
 # --------------------------------------------------------------------------- comparison
-def required_series(rungs: dict, models: dict, maps: dict) -> set[tuple[str, str]]:
+def required_series(rungs: dict, models: dict, maps: dict,
+                    daily: set[tuple[str, str]] | None = None) -> set[tuple[str, str]]:
     """``(event, series)`` that must be reproduced with at least one pair of numbers over the dates.  Every other one
     is NaN by declaration: D and N without L2 of V1500 and of 3 h, C and P of 3 h, D of a hazard without its map,
-    and N of 3 h or of V1500 without its model."""
+    and N of 3 h or of V1500 without its model.  ``daily``: the (risk, series) the daily input has a finite probability
+    for in the runs of the dates; D of any other one is NaN by declaration (the IFS gap of 2024), and only that.
+    ``None``: every D whose map exists."""
     out = set()
     for hazard, event in evaluate.HEADLINE.items():
         out |= {(event, name) for name in ("N", "N_noL2", "C", "P")}
-        out |= {(event, f"D_{name}") for name in ("B", "A0") if maps.get(f"D_{name}_{hazard}") is not None}
+        out |= {(event, f"D_{name}") for name in ("B", "A0") if maps.get(f"D_{name}_{hazard}") is not None
+                and (daily is None or (hazard, name) in daily)}
     out |= {("v1500", "C"), ("v1500", "P")}
     if rungs["fog"] == "a" or "N_V1500" in models["fog"]:
         out.add(("v1500", "N"))
@@ -298,7 +302,7 @@ def reproduce(paths: opening.Paths, hooks=None, artifact=None) -> dict:
     frozen, raw = opening.check_frozen(paths)
     days = choose_days(paths)
     artifact = artifact or artefact.live_artifact(paths)
-    found, parities = [], {}
+    found, parities, have = [], {}, set()
     for name, day in days.items():
         period = ot.Period("reproduction", day, day + pd.Timedelta(days=2), select_rung.ANCHOR)
         if period.stop > TEST_START:
@@ -314,16 +318,27 @@ def reproduce(paths: opening.Paths, hooks=None, artifact=None) -> dict:
             emitted, parity = emit_day(day, inputs, artifact, Path(folder))
         parities[name] = {key: parity[key] for key in ("cases", "differing", "share", "columns")}
         found.append((emitted, historical_day(day, inputs)))
-    required = required_series(frozen["n_star_rung"], frozen["models"], inputs.references[2])
+        have |= _daily_with_data(inputs.daily, day)
+    required = required_series(frozen["n_star_rung"], frozen["models"], inputs.references[2], have)
+    absent = sorted(f"{hazard}/D_{name}" for hazard in evaluate.HEADLINE for name in ("B", "A0")
+                    if inputs.references[2].get(f"D_{name}_{hazard}") is not None and (hazard, name) not in have)
     result = compare(*(pd.concat(side, ignore_index=True) for side in zip(*found)), required)
     result["pass"] = bool(result["pass"] and not any(p["differing"] for p in parities.values()))
     result |= {
         "label": select_rung.LABEL, "days": {name: f"{day:%Y-%m-%d}" for name, day in days.items()}, "rule": RULE,
-        "tolerance": TOLERANCE, "metar_parity": parities, "frozen_sha256": opening.sha_bytes(raw),
+        "tolerance": TOLERANCE, "declared_absent": absent, "metar_parity": parities, "frozen_sha256": opening.sha_bytes(raw),
         "environment": opening.environment(),
     }
     opening.write_json(paths.file(REPORT_KEY), result)
     return result
+
+
+def _daily_with_data(daily: pd.DataFrame, day: pd.Timestamp) -> set[tuple[str, str]]:
+    """(risk, series) with a finite probability in the daily runs a 2-day reproduction from ``day`` can read
+    (those of the day before to the day after)."""
+    init = pd.to_datetime(daily["init_time"], utc=True)
+    mine = daily.loc[(init >= day - pd.Timedelta(days=1)) & (init < day + pd.Timedelta(days=3)) & daily["p"].notna()]
+    return {(str(risk), str(series)) for risk, series in mine[["risk", "series"]].drop_duplicates().itertuples(index=False)}
 
 
 def _refuse_test_inputs(inputs) -> None:

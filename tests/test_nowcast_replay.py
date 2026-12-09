@@ -447,3 +447,22 @@ def test_live_sources_give_a_report_only_once_it_has_arrived_and_a_run_once_seal
     run = sources.daily("wind", pd.Timestamp("2024-06-10 07:59", tz="UTC"))
     assert f"{run.run:%d}" == "09" and run.sealed_at == pd.Timestamp("2024-06-09 08:00", tz="UTC")
     assert sources.daily("fog", pd.Timestamp("2024-06-20 12:00", tz="UTC")) is None
+
+
+def test_d_is_required_only_where_the_daily_input_has_numbers():
+    maps = {f"D_{n}_{h}": object() for n in ("B", "A0") for h in ("wind", "fog")}
+    rungs, models = {"wind": "c", "fog": "b"}, {"wind": ["N"], "fog": ["N"]}
+    everything = replay.required_series(rungs, models, maps)
+    assert ("wind", "D_B") in everything and ("v800", "D_A0") in everything
+    gap = replay.required_series(rungs, models, maps, {("fog", "B"), ("fog", "A0")})  # wind daily empty (IFS gap)
+    assert ("wind", "D_B") not in gap and ("wind", "D_A0") not in gap
+    assert ("v800", "D_B") in gap and ("v800", "D_A0") in gap
+    assert ("wind", "N") in gap and ("wind", "C") in gap  # nothing else is excused
+
+
+def test_the_daily_with_numbers_is_read_from_the_runs_of_the_dates():
+    day = pd.Timestamp("2024-10-29", tz="UTC")
+    daily = pd.DataFrame({
+        "init_time": [day, day, day - pd.Timedelta(days=1), day + pd.Timedelta(days=10)],
+        "risk": ["wind", "fog", "fog", "wind"], "series": ["A0", "B", "A0", "B"], "p": [float("nan"), 0.1, 0.2, 0.3]})
+    assert replay._daily_with_data(daily, day) == {("fog", "B"), ("fog", "A0")}
