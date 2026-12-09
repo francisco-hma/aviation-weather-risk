@@ -1,0 +1,46 @@
+{
+  "cells_sha256": "2e808118507d98c361c41df1b6aa3d339a18348a1099bdddacc92714369d929f",
+  "completed_utc": "2026-12-09T17:31:34+00:00",
+  "frozen_sha256": "4023af9b588adbb30227115553a5b93064e79ef64a1e9501431dcaceccfc8020",
+  "g3_sha256": "1ac0dca44e4b7fc45adc4ae6a908a3f18f9c092bdd62307bace480f08bbcabf4",
+  "g4_sha256": "864269e047f7c2e178ba52c15ea97052900dfe629734b94143e5c0afed0ac6f1",
+  "labels": {
+    "fog": {
+      "n_rows": 4829712,
+      "sha256": "df021305e45c27ef898c23ac6bb3e52fbf6dad5d871e14890794266851d75edc"
+    },
+    "wind": {
+      "n_rows": 3801174,
+      "sha256": "01934dae2f2d6f8268ac6f852603b8ba63bf74c1fc529f26ae3363096dec703d"
+    }
+  },
+  "opened_utc": "2026-12-09T17:04:04+00:00",
+  "outputs": {
+    "cells.csv": "2e808118507d98c361c41df1b6aa3d339a18348a1099bdddacc92714369d929f",
+    "contrasts.csv": "4f8263f295af9d2ffb32a72eceba92c9e983e141f6d72a6c79ad48b293c34bc3",
+    "coverage.csv": "7a25733fb1be2713a50c25a788ac5bde646efa49e33664dc7e2f5000db5c69ef",
+    "exclusions.csv": "5961460fcecae33cc9f4a67539a80ac3cab80f9545a67d63ecf1fa5fa065e576",
+    "metrics.csv": "e20b301d538c1451140184d72c405cd3d704421275e4286738b63f47c648356f",
+    "reliability.csv": "c9d73a698918ad0c2a3c31a799dc1aa17902cc72571c1cdbc24024f2aaeeaa6d",
+    "scores.csv": "c1e5226321224d5f4eed47a10df147e26e283e610117fe1a81aeb31637b24741",
+    "served.csv": "d682dd995dabc632361a7098f0b0c9fb25f99b3124fcb96f23b3cc22efca603b",
+    "star.csv": "f89d8ecb2c547ec2ba00408c90918e40ef1ae1f4fc44aac8581dea587926a953",
+    "summary.json": "2e3a3febc52b0e11a7597005ba0d23e6948a8fbc42b49c9262e0c48ca1ddfe06"
+  },
+  "peak_rss_bytes": 1770782720,
+  "pid": 91130,
+  "predictions": {
+    "fog": {
+      "n_rows": 4829712,
+      "sha256": "b9f18b96018378fff69a9526b4f151c13cd86daa07adb02f637dcf3fe334d15a"
+    },
+    "wind": {
+      "n_rows": 3801174,
+      "sha256": "faf0b120cbf92da2b35b99cf0e3dc9de10c6606dc6f49adb2cc5d594d144f2a4"
+    }
+  },
+  "rehearsal_sha256": "e2b88ace3e06d9e84c02613e85b19f930fb4e675d18d049f8082a48e4862380d",
+  "seconds": 1649.4,
+  "status": "completed",
+  "unlocked": null
+}

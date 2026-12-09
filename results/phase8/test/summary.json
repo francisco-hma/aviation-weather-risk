@@ -1,0 +1,638 @@
+{
+  "airports": [
+    {
+      "brier_share": 1.8111847910257126e-05,
+      "event_share": 0.0,
+      "events": 0,
+      "hazard": "fog",
+      "icao": "GCLP"
+    },
+    {
+      "brier_share": 0.002044982938572575,
+      "event_share": 0.0016680567139282735,
+      "events": 12,
+      "hazard": "fog",
+      "icao": "GCTS"
+    },
+    {
+      "brier_share": 0.5896135160456218,
+      "event_share": 0.5654712260216848,
+      "events": 4068,
+      "hazard": "fog",
+      "icao": "GCXO"
+    },
+    {
+      "brier_share": 0.003469223977369648,
+      "event_share": 0.0025020850708924102,
+      "events": 18,
+      "hazard": "fog",
+      "icao": "LEAL"
+    },
+    {
+      "brier_share": 0.08921623555726794,
+      "event_share": 0.08757297748123437,
+      "events": 630,
+      "hazard": "fog",
+      "icao": "LEBB"
+    },
+    {
+      "brier_share": 0.0626845606822652,
+      "event_share": 0.058381984987489574,
+      "events": 420,
+      "hazard": "fog",
+      "icao": "LEBL"
+    },
+    {
+      "brier_share": 0.021621747489664476,
+      "event_share": 0.01834862385321101,
+      "events": 132,
+      "hazard": "fog",
+      "icao": "LEIB"
+    },
+    {
+      "brier_share": 0.05947697361030149,
+      "event_share": 0.06255212677231026,
+      "events": 450,
+      "hazard": "fog",
+      "icao": "LEMD"
+    },
+    {
+      "brier_share": 0.02710420458893012,
+      "event_share": 0.02835696413678065,
+      "events": 204,
+      "hazard": "fog",
+      "icao": "LEMG"
+    },
+    {
+      "brier_share": 0.13244216356906635,
+      "event_share": 0.1651376146788991,
+      "events": 1188,
+      "hazard": "fog",
+      "icao": "LEPA"
+    },
+    {
+      "brier_share": 0.012308279693030015,
+      "event_share": 0.010008340283569641,
+      "events": 72,
+      "hazard": "fog",
+      "icao": "LEVC"
+    },
+    {
+      "brier_share": 0.008886345721213074,
+      "event_share": 0.004161929075579774,
+      "events": 582,
+      "hazard": "wind",
+      "icao": "GCLP"
+    },
+    {
+      "brier_share": 0.012241406712757204,
+      "event_share": 0.005363310664406925,
+      "events": 750,
+      "hazard": "wind",
+      "icao": "GCTS"
+    },
+    {
+      "brier_share": 0.013750037506717994,
+      "event_share": 0.007465728444854439,
+      "events": 1044,
+      "hazard": "wind",
+      "icao": "GCXO"
+    },
+    {
+      "brier_share": 0.011349376136029923,
+      "event_share": 0.0050200587818848815,
+      "events": 702,
+      "hazard": "wind",
+      "icao": "LEAL"
+    },
+    {
+      "brier_share": 0.07496161766927328,
+      "event_share": 0.049471177568489476,
+      "events": 6918,
+      "hazard": "wind",
+      "icao": "LEBB"
+    },
+    {
+      "brier_share": 0.16866214158614745,
+      "event_share": 0.13101495291013238,
+      "events": 18321,
+      "hazard": "wind",
+      "icao": "LEBL"
+    },
+    {
+      "brier_share": 0.2390265714243265,
+      "event_share": 0.37661882593554014,
+      "events": 52666,
+      "hazard": "wind",
+      "icao": "LEIB"
+    },
+    {
+      "brier_share": 0.15979143030096488,
+      "event_share": 0.12258382854568468,
+      "events": 17142,
+      "hazard": "wind",
+      "icao": "LEMD"
+    },
+    {
+      "brier_share": 0.16024746905917245,
+      "event_share": 0.1700813077896724,
+      "events": 23784,
+      "hazard": "wind",
+      "icao": "LEMG"
+    },
+    {
+      "brier_share": 0.10338355235151132,
+      "event_share": 0.10324730583027625,
+      "events": 14438,
+      "hazard": "wind",
+      "icao": "LEPA"
+    },
+    {
+      "brier_share": 0.022092730277196635,
+      "event_share": 0.009868491622508743,
+      "events": 1380,
+      "hazard": "wind",
+      "icao": "LEVC"
+    },
+    {
+      "brier_share": 0.02560732125468917,
+      "event_share": 0.0151030828309699,
+      "events": 2112,
+      "hazard": "wind",
+      "icao": "LEZL"
+    }
+  ],
+  "bootstrap": {
+    "block_days": 7,
+    "block_days_sensitivity": 14,
+    "ci": 0.95,
+    "n_boot": 10000,
+    "n_boot_se": 2000,
+    "power": 0.8,
+    "prospective_blocks": 46,
+    "seed": 20261201,
+    "test_anchor": "2025-01-01T00:00:00+00:00",
+    "validation_anchor": "2023-01-01T00:00:00+00:00"
+  },
+  "coverage": [
+    {
+      "C": 401859,
+      "D_A0": 0,
+      "D_B": 0,
+      "N": 401859,
+      "N_noL2": 0,
+      "N_sens": 0,
+      "P": 401859,
+      "cases": 401859,
+      "event": "v1500",
+      "hazard": "fog",
+      "lead": 1,
+      "raw_A0": 0,
+      "raw_B": 0
+    },
+    {
+      "C": 401815,
+      "D_A0": 0,
+      "D_B": 0,
+      "N": 401815,
+      "N_noL2": 0,
+      "N_sens": 0,
+      "P": 401815,
+      "cases": 401815,
+      "event": "v1500",
+      "hazard": "fog",
+      "lead": 2,
+      "raw_A0": 0,
+      "raw_B": 0
+    },
+    {
+      "C": 401783,
+      "D_A0": 0,
+      "D_B": 0,
+      "N": 401783,
+      "N_noL2": 0,
+      "N_sens": 0,
+      "P": 401783,
+      "cases": 401783,
+      "event": "v1500",
+      "hazard": "fog",
+      "lead": 3,
+      "raw_A0": 0,
+      "raw_B": 0
+    },
+    {
+      "C": 401753,
+      "D_A0": 0,
+      "D_B": 0,
+      "N": 401753,
+      "N_noL2": 0,
+      "N_sens": 0,
+      "P": 401753,
+      "cases": 401753,
+      "event": "v1500",
+      "hazard": "fog",
+      "lead": 4,
+      "raw_A0": 0,
+      "raw_B": 0
+    },
+    {
+      "C": 401728,
+      "D_A0": 0,
+      "D_B": 0,
+      "N": 401728,
+      "N_noL2": 0,
+      "N_sens": 0,
+      "P": 401728,
+      "cases": 401728,
+      "event": "v1500",
+      "hazard": "fog",
+      "lead": 5,
+      "raw_A0": 0,
+      "raw_B": 0
+    },
+    {
+      "C": 401703,
+      "D_A0": 0,
+      "D_B": 0,
+      "N": 401703,
+      "N_noL2": 0,
+      "N_sens": 0,
+      "P": 401703,
+      "cases": 401703,
+      "event": "v1500",
+      "hazard": "fog",
+      "lead": 6,
+      "raw_A0": 0,
+      "raw_B": 0
+    },
+    {
+      "C": 401859,
+      "D_A0": 112734,
+      "D_B": 112734,
+      "N": 401859,
+      "N_noL2": 401859,
+      "N_sens": 401859,
+      "P": 401859,
+      "cases": 401859,
+      "event": "v800",
+      "hazard": "fog",
+      "lead": 1,
+      "raw_A0": 0,
+      "raw_B": 0
+    },
+    {
+      "C": 401815,
+      "D_A0": 125269,
+      "D_B": 125269,
+      "N": 401815,
+      "N_noL2": 401815,
+      "N_sens": 401815,
+      "P": 401815,
+      "cases": 401815,
+      "event": "v800",
+      "hazard": "fog",
+      "lead": 2,
+      "raw_A0": 0,
+      "raw_B": 0
+    },
+    {
+      "C": 401783,
+      "D_A0": 137800,
+      "D_B": 137800,
+      "N": 401783,
+      "N_noL2": 401783,
+      "N_sens": 401783,
+      "P": 401783,
+      "cases": 401783,
+      "event": "v800",
+      "hazard": "fog",
+      "lead": 3,
+      "raw_A0": 0,
+      "raw_B": 0
+    },
+    {
+      "C": 401753,
+      "D_A0": 150349,
+      "D_B": 150349,
+      "N": 401753,
+      "N_noL2": 401753,
+      "N_sens": 401753,
+      "P": 401753,
+      "cases": 401753,
+      "event": "v800",
+      "hazard": "fog",
+      "lead": 4,
+      "raw_A0": 0,
+      "raw_B": 0
+    },
+    {
+      "C": 401728,
+      "D_A0": 150348,
+      "D_B": 150348,
+      "N": 401728,
+      "N_noL2": 401728,
+      "N_sens": 401728,
+      "P": 401728,
+      "cases": 401728,
+      "event": "v800",
+      "hazard": "fog",
+      "lead": 5,
+      "raw_A0": 0,
+      "raw_B": 0
+    },
+    {
+      "C": 401703,
+      "D_A0": 150347,
+      "D_B": 150347,
+      "N": 401703,
+      "N_noL2": 401703,
+      "N_sens": 401703,
+      "P": 401703,
+      "cases": 401703,
+      "event": "v800",
+      "hazard": "fog",
+      "lead": 6,
+      "raw_A0": 0,
+      "raw_B": 0
+    },
+    {
+      "C": 379610,
+      "D_A0": 371547,
+      "D_B": 319671,
+      "N": 379610,
+      "N_noL2": 379610,
+      "N_sens": 379610,
+      "P": 379610,
+      "cases": 379610,
+      "event": "wind",
+      "hazard": "wind",
+      "lead": 1,
+      "raw_A0": 0,
+      "raw_B": 0
+    },
+    {
+      "C": 379570,
+      "D_A0": 371503,
+      "D_B": 319630,
+      "N": 379570,
+      "N_noL2": 379570,
+      "N_sens": 379570,
+      "P": 379570,
+      "cases": 379570,
+      "event": "wind",
+      "hazard": "wind",
+      "lead": 2,
+      "raw_A0": 0,
+      "raw_B": 0
+    },
+    {
+      "C": 379542,
+      "D_A0": 371475,
+      "D_B": 319605,
+      "N": 379542,
+      "N_noL2": 379542,
+      "N_sens": 379542,
+      "P": 379542,
+      "cases": 379542,
+      "event": "wind",
+      "hazard": "wind",
+      "lead": 3,
+      "raw_A0": 0,
+      "raw_B": 0
+    },
+    {
+      "C": 379516,
+      "D_A0": 371447,
+      "D_B": 319581,
+      "N": 379516,
+      "N_noL2": 379516,
+      "N_sens": 379516,
+      "P": 379516,
+      "cases": 379516,
+      "event": "wind",
+      "hazard": "wind",
+      "lead": 4,
+      "raw_A0": 0,
+      "raw_B": 0
+    },
+    {
+      "C": 379495,
+      "D_A0": 371424,
+      "D_B": 319560,
+      "N": 379495,
+      "N_noL2": 379495,
+      "N_sens": 379495,
+      "P": 379495,
+      "cases": 379495,
+      "event": "wind",
+      "hazard": "wind",
+      "lead": 5,
+      "raw_A0": 0,
+      "raw_B": 0
+    },
+    {
+      "C": 379474,
+      "D_A0": 371401,
+      "D_B": 319539,
+      "N": 379474,
+      "N_noL2": 379474,
+      "N_sens": 379474,
+      "P": 379474,
+      "cases": 379474,
+      "event": "wind",
+      "hazard": "wind",
+      "lead": 6,
+      "raw_A0": 0,
+      "raw_B": 0
+    },
+    {
+      "C": 0,
+      "D_A0": 0,
+      "D_B": 0,
+      "N": 379956,
+      "N_noL2": 0,
+      "N_sens": 0,
+      "P": 0,
+      "cases": 379956,
+      "event": "wind3h",
+      "hazard": "wind",
+      "lead": 3,
+      "raw_A0": 371850,
+      "raw_B": 319957
+    },
+    {
+      "C": 0,
+      "D_A0": 0,
+      "D_B": 0,
+      "N": 379928,
+      "N_noL2": 0,
+      "N_sens": 0,
+      "P": 0,
+      "cases": 379928,
+      "event": "wind3h",
+      "hazard": "wind",
+      "lead": 4,
+      "raw_A0": 371820,
+      "raw_B": 319930
+    },
+    {
+      "C": 0,
+      "D_A0": 0,
+      "D_B": 0,
+      "N": 379901,
+      "N_noL2": 0,
+      "N_sens": 0,
+      "P": 0,
+      "cases": 379901,
+      "event": "wind3h",
+      "hazard": "wind",
+      "lead": 5,
+      "raw_A0": 371791,
+      "raw_B": 319905
+    },
+    {
+      "C": 0,
+      "D_A0": 0,
+      "D_B": 0,
+      "N": 379880,
+      "N_noL2": 0,
+      "N_sens": 0,
+      "P": 0,
+      "cases": 379880,
+      "event": "wind3h",
+      "hazard": "wind",
+      "lead": 6,
+      "raw_A0": 371768,
+      "raw_B": 319884
+    }
+  ],
+  "crossing_lead_of_P_and_D_B": {
+    "fog": 6,
+    "wind": 2
+  },
+  "exposure": "test fuera de muestra y prerregistrado; sus etiquetas ya se hab\u00edan visto agregadas a escala diaria; ning\u00fan modelo de nowcasting se ajust\u00f3 ni se eligi\u00f3 con ellas; la confirmaci\u00f3n ciega es la ventana prospectiva",
+  "frozen_sha256": "4023af9b588adbb30227115553a5b93064e79ef64a1e9501431dcaceccfc8020",
+  "labels_sha256": {
+    "fog": "df021305e45c27ef898c23ac6bb3e52fbf6dad5d871e14890794266851d75edc",
+    "wind": "01934dae2f2d6f8268ac6f852603b8ba63bf74c1fc529f26ae3363096dec703d"
+  },
+  "n_boot": 10000,
+  "n_cases": {
+    "fog.v1500": 2410641,
+    "fog.v800": 2410641,
+    "wind.wind": 2277207,
+    "wind.wind3h": 1519665
+  },
+  "not_applicable": {
+    "S3.D_B": "B predicts V800 only",
+    "seal.fog.LEMD.D_B": "D_B does not exist here",
+    "seal.fog.LEMG.D_B": "D_B does not exist here",
+    "seal.fog.LEZL.C": "LEZL is descriptive in fog",
+    "seal.fog.LEZL.D_B": "LEZL is descriptive in fog",
+    "seal.fog.LEZL.P": "LEZL is descriptive in fog",
+    "seal.wind.LEMD.D_B": "D_B does not exist here",
+    "seal.wind.LEMG.D_B": "D_B does not exist here"
+  },
+  "period": "test",
+  "predictions_sha256": {
+    "fog": "b9f18b96018378fff69a9526b4f151c13cd86daa07adb02f637dcf3fe334d15a",
+    "wind": "faf0b120cbf92da2b35b99cf0e3dc9de10c6606dc6f49adb2cc5d594d144f2a4"
+  },
+  "principal": [
+    {
+      "ci_hi": -0.009436258783135771,
+      "ci_lo": -0.011081685790015783,
+      "contrast_id": "H1",
+      "estimate": -0.010238076836467918,
+      "note": "",
+      "p": 9.999000099990002e-05,
+      "p_adj": 0.0005999400059994001,
+      "verdict": "demostrado"
+    },
+    {
+      "ci_hi": -0.00010151413186419023,
+      "ci_lo": -0.0002602873049598579,
+      "contrast_id": "H2",
+      "estimate": -0.0001743199648776142,
+      "note": "",
+      "p": 9.999000099990002e-05,
+      "p_adj": 0.0005999400059994001,
+      "verdict": "demostrado"
+    },
+    {
+      "ci_hi": -0.0013326702541213125,
+      "ci_lo": -0.0022885652162754158,
+      "contrast_id": "H3",
+      "estimate": -0.0017922066738482196,
+      "note": "",
+      "p": 9.999000099990002e-05,
+      "p_adj": 0.0005999400059994001,
+      "verdict": "demostrado"
+    },
+    {
+      "ci_hi": -0.0003269839177528654,
+      "ci_lo": -0.0012283389539700556,
+      "contrast_id": "H4",
+      "estimate": -0.0007091699818800758,
+      "note": "",
+      "p": 9.999000099990002e-05,
+      "p_adj": 0.0005999400059994001,
+      "verdict": "demostrado"
+    },
+    {
+      "ci_hi": -0.021855614354002708,
+      "ci_lo": -0.02707452489064399,
+      "contrast_id": "H5",
+      "estimate": -0.02440576127245968,
+      "note": "",
+      "p": 9.999000099990002e-05,
+      "p_adj": 0.0005999400059994001,
+      "verdict": "demostrado"
+    },
+    {
+      "ci_hi": -0.00029483018006267126,
+      "ci_lo": -0.0007832256625792155,
+      "contrast_id": "H6",
+      "estimate": -0.0005110342925905629,
+      "note": "",
+      "p": 9.999000099990002e-05,
+      "p_adj": 0.0005999400059994001,
+      "verdict": "demostrado"
+    }
+  ],
+  "reportable_airports": {
+    "fog": 2,
+    "wind": 9
+  },
+  "satellite": "mixed",
+  "sensitivity_2020_10": {
+    "fog": {
+      "brier_2020_10": 0.0027162667240423063,
+      "brier_N": 0.0026929629044329176,
+      "cases": 2209550
+    },
+    "wind": {
+      "brier_2020_10": 0.024964596757018006,
+      "brier_N": 0.025016411970134374,
+      "cases": 2277207
+    }
+  },
+  "success": {
+    "fog": {
+      "against_P": "demostrado",
+      "against_rival": "demostrado",
+      "bss_vs_P": 0.06079622165759013,
+      "reading": "success",
+      "rival": "D_B",
+      "rival_label": ""
+    },
+    "wind": {
+      "against_P": "demostrado",
+      "against_rival": "demostrado",
+      "bss_vs_P": 0.29040491531820434,
+      "reading": "success",
+      "rival": "D_B",
+      "rival_label": ""
+    }
+  }
+}
