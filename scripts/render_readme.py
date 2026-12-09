@@ -1997,13 +1997,13 @@ FRONT = {
            "note": "¹ The mean is dominated by {n1} ({a}) and {n2} ({b}), where A0 was much worse than climatology "
                    "(BSS {g1} and {g2}): they make {sh:.0f} % of the gain; without them the descriptive mean of the other {nr} is {rest}.",
            "p8_wind": "Runway wind, nowcast 0-6 h, {n} airports", "p8_fog": "Fog (V800), nowcast 0-6 h, {n} airports",
-           "p8_ref": "persistence (BSS; Brier difference)", "p8_res": "BSS {b}; Brier difference {e} [{lo}, {hi}]",
+           "p8_ref": "conditioned persistence (BSS; Brier difference)", "p8_res": "BSS {b}; Brier difference {e} [{lo}, {hi}]",
            "p8_ver": "{r} (Holm)", "p8_small": "{r} (Holm), small gain", "p8_demo": "demonstrated",
            "p8_wscope": "METAR + MSG cloud products; closed test {t}, out of sample and pre-registered; labels not blind "
                         "(the blind confirmation is the prospective window)",
            "p8_fscope": "METAR + MSG cloud products; closed test {t}, pre-registered; labels not blind; only {k} of {n} "
                         "airports reportable, and {top} holds {sh} % of the events",
-           "p8_legend": "Nowcast rows: BSS against persistence (the last observation carried forward), with no interval of its "
+           "p8_legend": "Nowcast rows: BSS against conditioned persistence (the frequency of the event at each lead, given whether it was present in the last two reports), with no interval of its "
                         "own in the results; the interval shown is for the Brier difference, nowcast minus persistence "
                         "(negative = less error).",
            "legend": "BSS: Brier skill score (0 = no better than the reference, 1 = perfect). AUC: ranking skill ({chance} = chance)."},
@@ -2023,13 +2023,13 @@ FRONT = {
            "note": "¹ La media la dominan {n1} ({a}) y {n2} ({b}), donde A0 era mucho peor que la climatología "
                    "(BSS {g1} y {g2}): suman el {sh:.0f} % de la ganancia; sin ellos, la media descriptiva de los otros {nr} es {rest}.",
            "p8_wind": "Viento en pista, nowcasting 0-6 h, {n} aeropuertos", "p8_fog": "Niebla (V800), nowcasting 0-6 h, {n} aeropuertos",
-           "p8_ref": "persistencia (BSS; diferencia de Brier)", "p8_res": "BSS {b}; diferencia de Brier {e} [{lo}, {hi}]",
+           "p8_ref": "persistencia condicionada (BSS; diferencia de Brier)", "p8_res": "BSS {b}; diferencia de Brier {e} [{lo}, {hi}]",
            "p8_ver": "{r} (Holm)", "p8_small": "{r} (Holm), ganancia pequeña", "p8_demo": "demostrado",
            "p8_wscope": "METAR + productos de nubes MSG; test cerrado {t}, fuera de muestra y preregistrado; etiquetas no "
                         "ciegas (la confirmación ciega es la ventana prospectiva)",
            "p8_fscope": "METAR + productos de nubes MSG; test cerrado {t}, preregistrado; etiquetas no ciegas; solo {k} de "
                         "{n} aeropuertos reportables, y {top} concentra el {sh} % de los eventos",
-           "p8_legend": "Filas de nowcasting: BSS frente a la persistencia (la última observación mantenida), sin intervalo "
+           "p8_legend": "Filas de nowcasting: BSS frente a la persistencia condicionada (la frecuencia del evento en cada plazo, dado que estuviera presente en los dos últimos informes), sin intervalo "
                         "propio en los resultados; el intervalo mostrado es el de la diferencia de Brier, nowcasting menos "
                         "persistencia (negativa = menos error).",
            "legend": "BSS: Brier skill score (0 = no mejora a la referencia, 1 = perfecto). AUC: habilidad de ordenación ({chance} = azar)."},

@@ -43,12 +43,12 @@ English | [Español](README.es.md)
 | Clear-air turbulence | climatology (AUC 0.637) | 0.766 [0.747, 0.782] | success | US pilot reports only (experimental over Spain) |
 | Persistent-contrail conditions, Madrid soundings | climatology (BSS) | +0.307 [+0.265, +0.347] | success | humidity, not observed contrails |
 | Persistent-contrail conditions, IAGOS airliners | climatology (BSS) | +0.475 [+0.376, +0.552] | success | humidity, not observed contrails |
-| Runway wind, nowcast 0-6 h, 12 airports | persistence (BSS; Brier difference) | BSS +0.290; Brier difference -0.0102 [-0.0111, -0.0094] | demonstrated (Holm) | METAR + MSG cloud products; closed test 2025-26, out of sample and pre-registered; labels not blind (the blind confirmation is the prospective window) |
-| Fog (V800), nowcast 0-6 h, 11 airports | persistence (BSS; Brier difference) | BSS +0.061; Brier difference -0.00017 [-0.00026, -0.00010] | demonstrated (Holm), small gain | METAR + MSG cloud products; closed test 2025-26, pre-registered; labels not blind; only 2 of 11 airports reportable, and GCXO holds 56.5 % of the events |
+| Runway wind, nowcast 0-6 h, 12 airports | conditioned persistence (BSS; Brier difference) | BSS +0.290; Brier difference -0.0102 [-0.0111, -0.0094] | demonstrated (Holm) | METAR + MSG cloud products; closed test 2025-26, out of sample and pre-registered; labels not blind (the blind confirmation is the prospective window) |
+| Fog (V800), nowcast 0-6 h, 11 airports | conditioned persistence (BSS; Brier difference) | BSS +0.061; Brier difference -0.00017 [-0.00026, -0.00010] | demonstrated (Holm), small gain | METAR + MSG cloud products; closed test 2025-26, pre-registered; labels not blind; only 2 of 11 airports reportable, and GCXO holds 56.5 % of the events |
 
 ¹ The mean is dominated by Gran Canaria (GCLP) and Tenerife Norte (GCXO), where A0 was much worse than climatology (BSS -1.70 and -2.69): they make 91 % of the gain; without them the descriptive mean of the other 6 is +0.07.
 
-BSS: Brier skill score (0 = no better than the reference, 1 = perfect). AUC: ranking skill (0.5 = chance). Nowcast rows: BSS against persistence (the last observation carried forward), with no interval of its own in the results; the interval shown is for the Brier difference, nowcast minus persistence (negative = less error).
+BSS: Brier skill score (0 = no better than the reference, 1 = perfect). AUC: ranking skill (0.5 = chance). Nowcast rows: BSS against conditioned persistence (the frequency of the event at each lead, given whether it was present in the last two reports), with no interval of its own in the results; the interval shown is for the Brier difference, nowcast minus persistence (negative = less error).
 <!-- END key-results -->
 
 <img src="docs/img/phase2_reliability_readme.png" width="640" alt="Reliability of the probability that the wind exceeds the AIP runway-configuration criterion at Madrid and Málaga: raw ensemble against post-processed models, phase-2 test years">
