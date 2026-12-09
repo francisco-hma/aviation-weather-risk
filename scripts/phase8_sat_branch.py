@@ -329,10 +329,11 @@ def live_emissions(path: Path, min_emissions: int | None = None) -> int:
     return _live_read(path, min_emissions)[1]
 
 
-def _live_read(path: Path, min_emissions: int | None) -> tuple[float, int]:
+def _live_read(path: Path, min_emissions: int | None, raw: bytes | None = None) -> tuple[float, int]:
+    """``raw``: the bytes of the check already read, so that figures and digest come from one reading."""
     if min_emissions is not None and (type(min_emissions) is not int or min_emissions < 1):
         raise Refused(f"the minimum of emissions has to be an integer of at least 1, not {min_emissions!r}")
-    check = json.loads(Path(path).read_text())
+    check = json.loads(Path(path).read_text() if raw is None else raw)
     found, accepted = check["criteria"]["latencies"], check.get("accepted_low_ram_slots", [])
     if (not isinstance(accepted, list) or not all(isinstance(s, str) for s in accepted)
             or len(accepted) > rh.LOW_RAM_ACCEPTED or len(set(accepted)) != len(accepted)):
@@ -452,10 +453,14 @@ def measure(args: argparse.Namespace) -> dict:
         return Path(path)
 
     minimum = getattr(args, "live_min_emissions", None)
-    check = read("rehearsal_check", args.rehearsal_check)
-    values: dict = {"live_p95_s": live_p95(check, minimum)}
+    if not Path(args.rehearsal_check).is_file():
+        raise Refused(f"missing evidence (rehearsal_check): {args.rehearsal_check}")
+    raw = Path(args.rehearsal_check).read_bytes()  # one reading: digest, p95 and count are of these bytes
+    inputs["rehearsal_check"], sources["rehearsal_check"] = hashlib.sha256(raw).hexdigest(), str(args.rehearsal_check)
+    p95, seen = _live_read(args.rehearsal_check, minimum, raw)
+    values: dict = {"live_p95_s": p95}
     if minimum is not None:
-        values["live_emissions"], values["live_min_emissions"] = live_emissions(check, minimum), minimum
+        values["live_emissions"], values["live_min_emissions"] = seen, minimum
     pilot = json.loads(read("pilot_report", args.g0 / "pilot_report.json").read_text())
     values["mac_projection_h"] = float(pilot["projection"]["hours_worst"])
     if values["live_p95_s"] <= P95_LIMIT_S and values["mac_projection_h"] > MAC_LIMIT_H:
@@ -508,6 +513,10 @@ def verify_record(record: dict, g0: Path, data_dir: Path) -> None:
             if name != "custody_log" and again["inputs_sha256"].get(name) != digest:  # that log may have grown
                 raise ValueError(f"{name} differs from what the branch was decided with")
         figures = again["values"]
+        if ("live_emissions" in values or "live_min_emissions" in values) and not all(
+                type(values.get(k)) is int and values.get(k) == figures.get(k)
+                for k in ("live_emissions", "live_min_emissions")):
+            raise ValueError("the emissions of the partial reading are not those of the check")
         if set(figures) != set(values) or any(not math.isclose(figures[k], values[k]) for k in figures):
             raise ValueError("the figures of the branch are not those of the files it cites")
         if (again.get("sessions"), again.get("a3")) != (record.get("sessions"), record.get("a3")):

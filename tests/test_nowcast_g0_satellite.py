@@ -807,3 +807,51 @@ def test_main_refuses_24_emissions_without_the_flag(tmp_path, resolved_dev):
     _, argv = _evidence(tmp_path, emissions=24)
     with pytest.raises(br.Refused):
         br.main(argv, verify=lambda d, logs: None)
+
+
+def test_partial_measure_reads_the_check_once(tmp_path, monkeypatch, resolved_dev):
+    g0, argv = _evidence(tmp_path, emissions=24, report={"passed": False})
+    check = tmp_path / "check.json"
+    original = check.read_bytes()
+    other = json.dumps({"criteria": {"latencies": {"satellite_p95_s": 99.0, "emissions_with_satellite_time": 40}},
+                        "passed": False}).encode()
+    real_bytes, real_text = Path.read_bytes, Path.read_text
+
+    def swap(path):
+        if path == check:
+            check.write_bytes(other)
+
+    def read_bytes(self):
+        data = real_bytes(self)
+        swap(self)
+        return data
+
+    def read_text(self, *a, **k):
+        data = real_text(self, *a, **k)
+        swap(self)
+        return data
+
+    monkeypatch.setattr(Path, "read_bytes", read_bytes)
+    monkeypatch.setattr(Path, "read_text", read_text)
+    br.main([*argv, "--live-min-emissions", "24"], verify=lambda d, logs: None)
+    monkeypatch.undo()
+    result = json.loads((g0 / "sat_branch.json").read_text())
+    import hashlib
+    assert result["values"]["live_p95_s"] == 60.0 and result["values"]["live_emissions"] == 24
+    assert result["inputs_sha256"]["rehearsal_check"] == hashlib.sha256(original).hexdigest()
+
+
+def test_partial_record_needs_a_strict_int_count_equal_to_the_check(tmp_path, resolved_dev):
+    g0, argv = _evidence(tmp_path, emissions=1, report={"passed": False})
+    br.main([*argv, "--live-min-emissions", "1"], verify=lambda d, logs: None)
+    result = json.loads((g0 / "sat_branch.json").read_text())
+    br.verify_record(result, g0, tmp_path)
+    for bad in (True, 1.0, 2):
+        record = json.loads(json.dumps(result))
+        record["values"]["live_emissions"] = bad
+        with pytest.raises(ValueError):
+            br.verify_record(record, g0, tmp_path)
+    record = json.loads(json.dumps(result))
+    record["values"]["live_min_emissions"] = True
+    with pytest.raises(ValueError):
+        br.verify_record(record, g0, tmp_path)
