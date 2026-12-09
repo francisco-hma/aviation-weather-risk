@@ -197,16 +197,19 @@ def test_plain_results_bullets_carry_reference_scope_and_figures_from_the_result
     assert "walk-forward test 2022-2026, no sealed holdout" in en and "closed test 2025-26" in en
     assert "Beats conditioned persistence for wind (BSS " + bw + ") and, modestly, for fog (BSS " + bf + ")" in en
     assert "Supera a la persistencia condicionada en viento (BSS " + bw.replace(".", ",") + ")" in es
-    assert "mean gain over the previous model A0 at 8 of 10 reportable airports, concentrated in Gran Canaria and Tenerife Norte" in en
-    assert "ganancia media sobre el modelo anterior A0 en 8 de 10 aeropuertos informables, concentrada en Gran Canaria y Tenerife Norte" in es
+    assert "mean gain over the previous model A0, taken over the reportable airports (8 of 10 evaluated), concentrated in Gran Canaria and Tenerife Norte" in en
+    assert "ganancia media sobre el modelo anterior A0, calculada sobre los aeropuertos informables (8 de 10 evaluados), concentrada en Gran Canaria y Tenerife Norte" in es
     assert "Runway wind" in en and "Viento en pista" in es
     for lang in ("en", "es"):  # the two prospective windows are separate, each with its receipts repository; phase 8 has no invented date
         short = exp[lang][1]["verification-short"]
         w7 = next(ln for ln in short.splitlines() if "7" in ln and R.RECEIPTS_URL in ln)
         w8 = next(ln for ln in short.splitlines() if R.RECEIPTS_NOWCAST_URL in ln)
-        assert "2026-12-03" in w7 and "2026-12-03" not in w8 and "no start date is fixed yet" in w8 + "no start date is fixed yet" * (lang == "es")
+        assert "2026-12-03" in w7 and "2026-12-03" not in w8
+        assert ("no start date is fixed yet" in w8) if lang == "en" else ("aún no tiene fecha fijada" in w8)  # the generated text itself, per language
         assert ("48 archive-versus-live slots" if lang == "en" else "48 ranuras archivo-directo") in exp[lang][1]["limitations-full"]
-    assert "blind (prospective) confirmation is under way" in en and "confirmación ciega (prospectiva) está en curso" in es
+    assert "blind (prospective) confirmation is a separate window that has produced no results yet" in en
+    assert "confirmación ciega (prospectiva) es una ventana aparte que aún no ha dado resultados" in es
+    assert "under way" not in en.split("Nowcast 0-6 h")[1] and "está en curso" not in es.split("Nowcasting de 0-6 h")[1]
     assert "These are conditions, not observed contrails" in en and "Son condiciones, no estelas observadas" in es
     assert "US pilot reports only; experimental over Spain" in en
     # B4: the L2 cloud products only, never «the satellite» in general; read from the secondary contrast
@@ -464,7 +467,7 @@ def test_roadmap_v2_scope_and_phase8_running():
         p8 = next(ln for ln in roadmap.splitlines() if "docs/nowcast.md" in ln)
         assert p8.startswith("- **Running: phase 8**" if lang == "en" else "- **En marcha: fase 8**")
         assert "Done" not in roadmap and "Hecha" not in roadmap
-        assert ("not yet closed" in p8) if lang == "en" else ("aún no cerrada" in p8)
+        assert ("has produced no results yet" in p8) if lang == "en" else ("aún no ha dado resultados" in p8)
 
 
 def test_front_table_has_the_phase8_rows_with_the_same_figures_in_both_languages():

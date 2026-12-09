@@ -29,7 +29,7 @@ AWR los convierte en estimaciones de riesgo ligadas a límites operativos reales
 
 ## Los cinco peligros
 
-- 🌬️ **Viento en pista:** viento por encima del criterio E3 de configuración de pista preferente en Madrid y Málaga; en los demás aeropuertos, un indicador común de viento cruzado o de cola.
+- 🌬️ **Viento en pista:** viento por encima del criterio E3 de configuración de pista preferente en Madrid y Málaga; en los demás aeropuertos, la regla AIP propia del aeropuerto donde la hay (Barcelona, Palma, Ibiza) y un indicador común de viento cruzado o de cola en el resto ([definiciones](docs/crosswind.md)).
 - 🌫️ **Niebla:** baja visibilidad que activa los procedimientos de baja visibilidad (LVP).
 - 🧊 **Engelamiento:** agua sobreenfriada que forma hielo en el avión en vuelo (experimental sobre España).
 - 🌀 **Turbulencia:** turbulencia en aire claro a niveles de crucero (experimental sobre España).
@@ -38,11 +38,11 @@ AWR los convierte en estimaciones de riesgo ligadas a límites operativos reales
 ## Resultados en palabras llanas
 
 <!-- BEGIN plain-results -->
-- 🌬️ **Viento en pista.** Madrid-Barajas: un 30 % menos de Brier score que el conjunto ECMWF + NOAA en bruto, y Málaga un 16 % (retrospectivo: test walk-forward 2022-2026, sin reserva sellada). Los otros 10 aeropuertos: ganancia media sobre el modelo anterior A0 en 8 de 10 aeropuertos informables, concentrada en Gran Canaria y Tenerife Norte (test cerrado 2025-26).
+- 🌬️ **Viento en pista.** Madrid-Barajas: un 30 % menos de Brier score que el conjunto ECMWF + NOAA en bruto, y Málaga un 16 % (retrospectivo: test walk-forward 2022-2026, sin reserva sellada). Los otros 10 aeropuertos: ganancia media sobre el modelo anterior A0, calculada sobre los aeropuertos informables (8 de 10 evaluados), concentrada en Gran Canaria y Tenerife Norte (test cerrado 2025-26).
 - 🌫️ **Niebla.** Madrid: Brier skill score +0,20 frente a la climatología (retrospectivo: noches de oct-mar 2022-2026). Los otros 9 aeropuertos: ganancia demostrada sobre el modelo anterior, pero pequeña, y solo 2 de 9 son informables (test cerrado 2025-26).
 - 🧊 **Engelamiento y turbulencia.** AUC 0,82 en engelamiento y 0,77 en turbulencia, frente a 0,72 y 0,64 de la climatología (retrospectivo, solo con reportes de piloto de EE. UU.; experimentales sobre España).
 - ✈️ **Condiciones favorables a estelas persistentes.** Brier skill score +0,31 con radiosondeos de Madrid y +0,48 con la humedad de aviones IAGOS, frente a la climatología (retrospectivo). Son condiciones, no estelas observadas.
-- ⏱️ **Nowcasting de 0-6 h.** Supera a la persistencia condicionada en viento (BSS 0,29) y, de forma modesta, en niebla (BSS 0,06), en un test cerrado 2025-26 fuera de muestra y preregistrado; la confirmación ciega (prospectiva) está en curso. El contraste secundario S2 no mostró una contribución demostrada de los productos L2 de nubes CLM/CTH en el archivo evaluado.
+- ⏱️ **Nowcasting de 0-6 h.** Supera a la persistencia condicionada en viento (BSS 0,29) y, de forma modesta, en niebla (BSS 0,06), en un test cerrado 2025-26 fuera de muestra y preregistrado; la confirmación ciega (prospectiva) es una ventana aparte que aún no ha dado resultados. El contraste secundario S2 no mostró una contribución demostrada de los productos L2 de nubes CLM/CTH en el archivo evaluado.
 <!-- END plain-results -->
 
 ![Resultados principales: Brier score del viento en pista frente al conjunto en bruto, AUC de engelamiento y turbulencia frente a reportes de piloto de EE. UU. y habilidad para las condiciones favorables a estelas persistentes; resultados retrospectivos](docs/img/key_results.es.png)
@@ -72,7 +72,7 @@ flowchart LR
 
 <!-- BEGIN roadmap -->
 - **En marcha:** la ventana prospectiva (viento hasta el 2027-10-20, niebla hasta el 2028-03-31), que decide si el modelo final pasa a ser el servido en todos los aeropuertos, y la captura del TAF oficial, para compararlo con el modelo a partir de 2027.
-- **En marcha: fase 8**, nowcasting de 0 a 6 horas de viento y niebla en 12 aeropuertos con METAR y nubes de satélite MSG. Test cerrado hecho y abierto una vez: 6 de 6 comparaciones principales salen demostradas; BSS frente a la persistencia 0.290 en viento y 0.061 en niebla (pequeña). Etiquetas no ciegas; la confirmación ciega es la ventana prospectiva, aún no cerrada. El contraste secundario S2 no mostró una contribución demostrada de los productos L2 de nubes CLM/CTH en el archivo evaluado. Método y límites: [`docs/nowcast.md`](docs/nowcast.md).
+- **En marcha: fase 8**, nowcasting de 0 a 6 horas de viento y niebla en 12 aeropuertos con METAR y nubes de satélite MSG. Test cerrado hecho y abierto una vez: 6 de 6 comparaciones principales salen demostradas; BSS frente a la persistencia 0.290 en viento y 0.061 en niebla (pequeña). Etiquetas no ciegas; la confirmación ciega es la ventana prospectiva de la fase 8, que aún no ha dado resultados. El contraste secundario S2 no mostró una contribución demostrada de los productos L2 de nubes CLM/CTH en el archivo evaluado. Método y límites: [`docs/nowcast.md`](docs/nowcast.md).
 - **Después de la v1.0 (fase 8 y publicación): v2.0, probabilidad de regiones de estelas persistentes (ISSR) verificada.** Sin empezar. Alcance: [`docs/v2-contrails-scope.md`](docs/v2-contrails-scope.md).
   - Calibración de la probabilidad de ISSR del IFS ENS, cruda frente a corregida de humedad, con IAGOS 2023-24 como verdad.
   - Detecciones de satélite publicadas solo para comprobar la discriminación (AUC), con filtro de visibilidad (tráfico OpenSky y máscara de nubes MSG) y el rango de la tasa de detección declarado antes.

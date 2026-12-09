@@ -2274,7 +2274,7 @@ def overview_plain_results(d: dict, lang: str = "en") -> str:
         return (
             f"- 🌬️ **Viento en pista.** Madrid-Barajas: un {md} % menos de Brier score que el conjunto ECMWF + NOAA en bruto, y Málaga "
             f"un {mg} % (retrospectivo: test walk-forward {yrs}, sin reserva sellada). Los otros {n_w} aeropuertos: ganancia media "
-            f"sobre el modelo anterior A0 en {_p7_of(wi['k_of_n'], 'es')} aeropuertos informables, concentrada en {n1} y {n2} "
+            f"sobre el modelo anterior A0, calculada sobre los aeropuertos informables ({_p7_of(wi['k_of_n'], 'es')} evaluados), concentrada en {n1} y {n2} "
             f"(test cerrado {ty}).\n"
             f"- 🌫️ **Niebla.** Madrid: Brier skill score {fog_bss} frente a la climatología (retrospectivo: noches de oct-mar "
             f"2022-2026). Los otros {n_f} aeropuertos: ganancia demostrada sobre el modelo anterior, pero pequeña, y solo "
@@ -2284,12 +2284,12 @@ def overview_plain_results(d: dict, lang: str = "en") -> str:
             f"- ✈️ **Condiciones favorables a estelas persistentes.** Brier skill score {sound} con radiosondeos de Madrid y {iagos} con "
             "la humedad de aviones IAGOS, frente a la climatología (retrospectivo). Son condiciones, no estelas observadas.\n"
             f"- ⏱️ **Nowcasting de 0-6 h.** Supera a la persistencia condicionada en viento (BSS {bw}) y, de forma modesta, en niebla "
-            f"(BSS {bf}), en un test cerrado {ty} fuera de muestra y preregistrado; la confirmación ciega (prospectiva) está en "
-            "curso. El contraste secundario S2 no mostró una contribución demostrada de los productos L2 de nubes CLM/CTH en el archivo evaluado.\n")
+            f"(BSS {bf}), en un test cerrado {ty} fuera de muestra y preregistrado; la confirmación ciega (prospectiva) es una "
+            "ventana aparte que aún no ha dado resultados. El contraste secundario S2 no mostró una contribución demostrada de los productos L2 de nubes CLM/CTH en el archivo evaluado.\n")
     return (
         f"- 🌬️ **Runway wind.** Madrid-Barajas: {md} % lower Brier score than the raw ECMWF + NOAA ensemble, and Málaga {mg} % "
         f"(retrospective: walk-forward test {yrs}, no sealed holdout). The other {n_w} airports: mean gain over the previous "
-        f"model A0 at {_p7_of(wi['k_of_n'], 'en')} reportable airports, concentrated in {n1} and {n2} (closed test {ty}).\n"
+        f"model A0, taken over the reportable airports ({_p7_of(wi['k_of_n'], 'en')} evaluated), concentrated in {n1} and {n2} (closed test {ty}).\n"
         f"- 🌫️ **Fog.** Madrid: Brier skill score {fog_bss} against climatology (retrospective: Oct-Mar nights 2022-2026). The "
         f"other {n_f} airports: a demonstrated but small gain over the previous model, and only {_p7_of(fi['k_of_n'], 'en')} can be "
         f"reported (closed test {ty}).\n"
@@ -2298,7 +2298,7 @@ def overview_plain_results(d: dict, lang: str = "en") -> str:
         f"- ✈️ **Conditions favourable to persistent contrails.** Brier skill score {sound} with Madrid soundings and {iagos} with "
         "IAGOS airliner humidity, against climatology (retrospective). These are conditions, not observed contrails.\n"
         f"- ⏱️ **Nowcast 0-6 h.** Beats conditioned persistence for wind (BSS {bw}) and, modestly, for fog (BSS {bf}), in a closed "
-        f"test {ty}, out of sample and pre-registered; the blind (prospective) confirmation is under way. The secondary contrast S2 showed no demonstrated contribution of the CLM/CTH L2 cloud products on the archive evaluated.\n")
+        f"test {ty}, out of sample and pre-registered; the blind (prospective) confirmation is a separate window that has produced no results yet. The secondary contrast S2 showed no demonstrated contribution of the CLM/CTH L2 cloud products on the archive evaluated.\n")
 
 
 def overview_airports(d: dict, lang: str = "en") -> str:
@@ -2894,13 +2894,13 @@ def p8_nowcast_bullet(lang: str = "en") -> str:
         return (f"- **En marcha: fase 8**, nowcasting de 0 a 6 horas de viento y niebla en 12 aeropuertos con METAR y nubes de satélite MSG. "
                 f"Test cerrado hecho y abierto una vez: {n_ok} de 6 comparaciones principales salen "
                 f"demostradas; BSS frente a la persistencia {bw:.3f} en viento y {bf:.3f} en niebla (pequeña). Etiquetas no ciegas; la confirmación "
-                "ciega es la ventana prospectiva, aún no cerrada. El contraste secundario S2 no mostró una contribución demostrada de los productos L2 de nubes CLM/CTH en el archivo evaluado. "
+                "ciega es la ventana prospectiva de la fase 8, que aún no ha dado resultados. El contraste secundario S2 no mostró una contribución demostrada de los productos L2 de nubes CLM/CTH en el archivo evaluado. "
                 "Método y límites: [`docs/nowcast.md`](docs/nowcast.md).\n")
     return (f"- **Running: phase 8**, nowcasting from 0 to 6 hours for wind and fog at 12 airports, from METAR "
             f"and the MSG satellite cloud products (cloud mask and cloud-top height; no night-fog infrared channel). Closed test done "
             f"and opened once: {n_ok} of the 6 principal comparisons are demonstrated; BSS against conditioned persistence "
             f"{bw:.3f} for wind and {bf:.3f} for fog (a small gain in fog). Labels are not blind; the blind confirmation is the "
-            "prospective window, not yet closed. The secondary contrast S2 showed no demonstrated contribution of the CLM/CTH L2 cloud products on the archive evaluated. Method and limits: "
+            "prospective window of phase 8, which has produced no results yet. The secondary contrast S2 showed no demonstrated contribution of the CLM/CTH L2 cloud products on the archive evaluated. Method and limits: "
             "[`docs/nowcast.md`](docs/nowcast.md).\n")
 
 
