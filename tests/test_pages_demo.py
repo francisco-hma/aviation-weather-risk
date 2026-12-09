@@ -16,9 +16,9 @@ import render_readme as R  # noqa: E402
 
 
 def test_demo_line_shows_the_link_only_when_pages_is_live():
-    assert R.PAGES_LIVE is False, "Pages is not enabled: the README keeps «coming when public»"
+    assert R.PAGES_LIVE is True, "v1.0: the README links the demo from the moment the repository is public and Pages is enabled"
     for lang in ("en", "es"):
-        off, on = R.overview_demo(lang), R.overview_demo(lang, live=True)
+        off, on = R.overview_demo(lang, live=False), R.overview_demo(lang, live=True)
         assert "http" not in off and R.PAGES_URL not in off
         assert f"<{R.PAGES_URL}>" in on
     assert R.PAGES_URL == "https://francisco-hma.github.io/aviation-weather-risk/"
@@ -34,7 +34,7 @@ def test_workflow_is_manual_only_and_publishes_the_demo_folder():
     uses = [s.get("uses", "") for s in steps]
     assert any(u.startswith("actions/upload-pages-artifact@") for u in uses) and any(u.startswith("actions/deploy-pages@") for u in uses)
     assert next(s for s in steps if s.get("uses", "").startswith("actions/upload-pages-artifact"))["with"]["path"] == "docs/demo"
-    assert "DISABLED" in text and "scripts/export_pages_demo.py" in text
+    assert "scripts/export_pages_demo.py" in text and "Settings > Pages" in text  # the manual steps are written in the header
     assert wf["permissions"] == {"contents": "read", "pages": "write", "id-token": "write"}
 
 
