@@ -1,0 +1,2403 @@
+{
+  "LAT_METAR_min": 10,
+  "LAT_SAT_min": 20,
+  "allowlist_sha256": "2b6c816beb0d6dee85996fb4b14ffefe9c84c56226e13faa4021c53aa455e282",
+  "amendment_sha256": "89969e548cce37961e8b77ad5d7d0e92213e9de5b232fc2432b0ddfe0d9d25d6",
+  "amendments_sha256": {
+    "docs/nowcast_protocol_amendment_01.md": "89969e548cce37961e8b77ad5d7d0e92213e9de5b232fc2432b0ddfe0d9d25d6",
+    "docs/nowcast_protocol_amendment_02.md": "3e0d46777c150cc084ac89922b6cc6645ab7d9ecbc8242b025d2afd5c87b3ddd",
+    "docs/nowcast_protocol_amendment_03.md": "72901ce10387d17cae0a2b4d270625ae5ee019e9ce5a61fae49f85d6f5a81a22",
+    "docs/nowcast_protocol_amendment_04.md": "ecbd5d17b05abf90a12f9f1e5991d8913e907180b5deca796c6df7f969b911b4",
+    "docs/nowcast_protocol_annex_g0.md": "06907e132281e0184116273376abaca3efe1af01a5677ca6152c1648efa68e7b",
+    "docs/nowcast_protocol_annex_t10.md": "77e36bb85b100987166b04a8ec2dd4c4184abe44ca1f78cd91d816923cb62350"
+  },
+  "artefacts": {
+    "fog": "7845127796d60c9d426e2ccf08b2360d3ec27044eee815131360618642e76daf",
+    "wind": "958a0995af499ce1bbe678a9a95bf4353bfb44223af6d9b8c4d612d213308e75"
+  },
+  "bootstrap": {
+    "block_days": 7,
+    "block_days_sensitivity": 14,
+    "ci": 0.95,
+    "n_boot": 10000,
+    "n_boot_se": 2000,
+    "power": 0.8,
+    "prospective_blocks": 46,
+    "seed": 20261201,
+    "test_anchor": "2025-01-01T00:00:00+00:00",
+    "validation_anchor": "2023-01-01T00:00:00+00:00"
+  },
+  "code_sha256": {
+    "awr/config.py": "4d19192e11fc5b0e3a59a0dda23956020c6d271ba220f22dca36268b2f7586ae",
+    "awr/contrasts.py": "15a274191318c32e367021c57bdf4dd9dfcef0503aa776fd4af94d01421c32a1",
+    "awr/crosswind.py": "8cd1e8774459223a0ccf5f2acaa8e32ab6a563b1832c71c718c3fb5ff1824309",
+    "awr/crosswind_spain.py": "db321873aa51b1ca2dedd1d145b585ece50088027f9279c1aab350e6b8ef1688",
+    "awr/custody.py": "6da89ffd7573d1056485a0d2fd55f4e61883fee461030599f1519e98c2222ae9",
+    "awr/descriptive_final.py": "94ebc446d077cfc90c4e894a25fa8927e675e337df1144eec88b96d07a38008c",
+    "awr/fog.py": "beb1a0c421d90d60ffdac91fa2d47b671365def8d00ba83a9d5282836c1853d6",
+    "awr/g0_audit.py": "50cbea55bcee11d754ef36c222b9163621e67dc60fc754614dbffc954bc556ad",
+    "awr/nowcast/artefact.py": "2c0ba7a15f996ba89c285320692abd895add63ced0d8d7aed5210d33148e7a85",
+    "awr/nowcast/asof.py": "84a7b3780ba312a21a9215d9a5fa863bcfc1057f2dee710829625dbb142fc9ff",
+    "awr/nowcast/custody.py": "a46067f1f51e2e37a524b3a8d90078f73ff9869fb0208fa1dcb71fdb88ef917d",
+    "awr/nowcast/daily.py": "ab500ebb2815cc1b4e87852b0e58653ee870b1b1bce6d388805cf4d277288b26",
+    "awr/nowcast/ensemble.py": "91cd33698066582df82e3f29bf4500bae9ae1a68d7c8d9bdbf1471e911219857",
+    "awr/nowcast/evaluate.py": "e11e3ac63c6fb8e9544fcfaaf59911fdfa9ab2db43aefd3c54c2f0ef8f0d94b0",
+    "awr/nowcast/features.py": "a464a9f4126d22e067b8b2e84006d069874b1e887bc637b2ee6d2c92b1c7abbd",
+    "awr/nowcast/fog_a0.py": "58b54f998c3c526ffac74d6f1bb17629443848e484ee24d004b325c575dca607",
+    "awr/nowcast/freeze.py": "d3a12ca1ae9d669c66418d0cfa85f0d5de18c76d3cd2aff15e58311397811ec5",
+    "awr/nowcast/gentime.py": "6c39c9aeb18211f695166bd8715c403d76051040e221c0369e49953ad7d6c04b",
+    "awr/nowcast/gru.py": "deb82b3217be476eace417775bebf8176c1a07deee014c7cc1892131d8c87dfb",
+    "awr/nowcast/gru_data.py": "40ded694ffad1f69b44c06dd07ec9794c0bb59b4db5d10078299a57111c1cc1e",
+    "awr/nowcast/labels.py": "2ef03d7948b51b2a631c3dc59ac26cfb14ae7e96c4e6598f3d17f15364b32446",
+    "awr/nowcast/ladder.py": "1801d64bccb6ff7b9aa0a7ad9a5e54523d8cbca18ec3140316f15c977f637bcd",
+    "awr/nowcast/live.py": "c1e0400de5bfe68ebef24cd19dcd70f115bc75745bd96361f9acfef59154ac66",
+    "awr/nowcast/live_daily.py": "f476243389b79e7bbd610896ddd575f379db5dd386136879135922c936d1d20b",
+    "awr/nowcast/live_sources.py": "17748a9af5661390a37b874c8fd8c3caf7f52466fa3c254e8b91cb3484bbd96b",
+    "awr/nowcast/metar_text.py": "958b8d8adafafa33a41f16c99d1db650985d2f3f4de196412bdc630422c7465e",
+    "awr/nowcast/opening.py": "6e81045bfe2f648408748abb780596132a8233219ac3bd382437d6bfbba71244",
+    "awr/nowcast/refs.py": "38bfe09486b5bfa767e4427365065b730c4855de61475b0e31ddd297ef156825",
+    "awr/nowcast/replay.py": "c4862cceb0d1d30a26f576e812c4e43cfae9867fe963c43947509c10bb8ec49d",
+    "awr/nowcast/sat_extract.py": "99452e1aa29b64781f715f4e2cbf624eb488a8c88c9799ab6fd81769a238fbdc",
+    "awr/nowcast/sat_features.py": "be6e9f06f8c628d5289ca825e67fae2e0304d6c1ac4fb3c902fc9117e7e5c2c9",
+    "awr/nowcast/sat_latency.py": "575e78d91659e0ed39a81801007d22463f125955e8b74a751c78003371f01194",
+    "awr/nowcast/sat_pilot.py": "dad283d06a3189c966652cc51df324d2aa24770701cb711fd1e7431da4fc4f9d",
+    "awr/nowcast/satellite.py": "ee425228dcfebcdf3b4f3bce72286a5e167d51b4a7126d6e9bc6a6a7377559ee",
+    "awr/nowcast/select_rung.py": "0f64deb09a4212f11c36083eadd357f2cde8db7c0657efd08f946652bdf373ec",
+    "awr/nowcast/solar.py": "502cd14ff9fc3b000c1f29047cb5820f014197d528893547e4479ba70c274a35",
+    "awr/nowcast/taf.py": "e6c865372d3994afb8f2bd5667eac1e9a51942a637e4534f7ae3813ccefaf01e",
+    "awr/nowcast/tramo.py": "79c18fbd40e0b484b690c6afbc336488588771a7ce16d086d7b43f1b0f336f08",
+    "awr/nowcast/verification.py": "55225ee5ff036407c320a305731579ee072e1aef2e61383542bc80c9704b90d7",
+    "awr/panel/inputs.py": "3df8bc18cc7308448b63ecb05c72a30ba268567daa1504641e5752923600cd3a",
+    "awr/panel/terrain.py": "5f6cbb77424e294fd53f35635c054fc93ed369c891f4efff7f145ab3c4613d60",
+    "awr/receipts.py": "284b80f3a5c3d4ddbacd998dc1e016e0d0cea30c02b69d0f38349321eb6a427d",
+    "awr/runways.py": "ec05ac19630348a30fb31d4d8f9098ffb5ce0f5451a610837c4e53e74873b82e",
+    "awr/significance.py": "2d54e90bcbeacc7a992fcb1d1904ba862ab0aba8c340654d1491f77506ae623c",
+    "requirements-lock.txt": "5374f1902d328eda478f8d06760cdae51d25c65972435fa351ed725daba2f2dc",
+    "scripts/phase8_emit.py": "f7b470015ad6869dcc06ffaf97227b7613dff3d261bde024ada2842a3492d140",
+    "scripts/phase8_features.py": "94d52c37946a7aa6fc81188af1b2d29331f003729c4d71442d96d44e829dc389",
+    "scripts/phase8_freeze.py": "8f487393fe256303c1bc2432bb56a4b0521e51151ccde79ee8e9a5d8ee516f46",
+    "scripts/phase8_open_test.py": "18d1047080d85cb1a537aa61045ae99b017a76e8019854a1a6016a61cb77a28e",
+    "scripts/phase8_refs.py": "06bbca7a485fb1a747f33f9a261890472207c994da3f91b31a3c001211296a70",
+    "scripts/phase8_select.py": "288b5a5e9655badaee13377fb4824d205a8facd77327978bade5cecc7277b362"
+  },
+  "contrast_inventory": [
+    {
+      "comparator": "P",
+      "event": "wind",
+      "family": "principal",
+      "hazard": "wind",
+      "id": "H1",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {}
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "principal",
+      "hazard": "fog",
+      "id": "H2",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {}
+    },
+    {
+      "comparator": "D_B",
+      "event": "wind",
+      "family": "principal",
+      "hazard": "wind",
+      "id": "H3",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {}
+    },
+    {
+      "comparator": "D_B",
+      "event": "v800",
+      "family": "principal",
+      "hazard": "fog",
+      "id": "H4",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {}
+    },
+    {
+      "comparator": "C",
+      "event": "wind",
+      "family": "principal",
+      "hazard": "wind",
+      "id": "H5",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {}
+    },
+    {
+      "comparator": "C",
+      "event": "v800",
+      "family": "principal",
+      "hazard": "fog",
+      "id": "H6",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {}
+    },
+    {
+      "comparator": "C",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEMD.C",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEMD"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEMD.P",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEMD"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEMD.D_B",
+      "model": "N",
+      "na": "D_B does not exist here",
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEMD"
+      }
+    },
+    {
+      "comparator": "C",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEMG.C",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEMG"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEMG.P",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEMG"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEMG.D_B",
+      "model": "N",
+      "na": "D_B does not exist here",
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEMG"
+      }
+    },
+    {
+      "comparator": "C",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEBL.C",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEBL"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEBL.P",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEBL"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEBL.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEBL"
+      }
+    },
+    {
+      "comparator": "C",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEPA.C",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEPA"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEPA.P",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEPA"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEPA.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEPA"
+      }
+    },
+    {
+      "comparator": "C",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEAL.C",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEAL"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEAL.P",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEAL"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEAL.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEAL"
+      }
+    },
+    {
+      "comparator": "C",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.GCLP.C",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "GCLP"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.GCLP.P",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "GCLP"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.GCLP.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "GCLP"
+      }
+    },
+    {
+      "comparator": "C",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.GCTS.C",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "GCTS"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.GCTS.P",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "GCTS"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.GCTS.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "GCTS"
+      }
+    },
+    {
+      "comparator": "C",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.GCXO.C",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "GCXO"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.GCXO.P",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "GCXO"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.GCXO.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "GCXO"
+      }
+    },
+    {
+      "comparator": "C",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEVC.C",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEVC"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEVC.P",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEVC"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEVC.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEVC"
+      }
+    },
+    {
+      "comparator": "C",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEZL.C",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEZL"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEZL.P",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEZL"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEZL.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEZL"
+      }
+    },
+    {
+      "comparator": "C",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEBB.C",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEBB"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEBB.P",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEBB"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEBB.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEBB"
+      }
+    },
+    {
+      "comparator": "C",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEIB.C",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEIB"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEIB.P",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEIB"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "wind",
+      "family": "seals_wind",
+      "hazard": "wind",
+      "id": "seal.wind.LEIB.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEIB"
+      }
+    },
+    {
+      "comparator": "C",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEMD.C",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEMD"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEMD.P",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEMD"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEMD.D_B",
+      "model": "N",
+      "na": "D_B does not exist here",
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEMD"
+      }
+    },
+    {
+      "comparator": "C",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEMG.C",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEMG"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEMG.P",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEMG"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEMG.D_B",
+      "model": "N",
+      "na": "D_B does not exist here",
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEMG"
+      }
+    },
+    {
+      "comparator": "C",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEBL.C",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEBL"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEBL.P",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEBL"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEBL.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEBL"
+      }
+    },
+    {
+      "comparator": "C",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEPA.C",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEPA"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEPA.P",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEPA"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEPA.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEPA"
+      }
+    },
+    {
+      "comparator": "C",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEAL.C",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEAL"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEAL.P",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEAL"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEAL.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEAL"
+      }
+    },
+    {
+      "comparator": "C",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.GCLP.C",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "GCLP"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.GCLP.P",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "GCLP"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.GCLP.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "GCLP"
+      }
+    },
+    {
+      "comparator": "C",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.GCTS.C",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "GCTS"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.GCTS.P",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "GCTS"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.GCTS.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "GCTS"
+      }
+    },
+    {
+      "comparator": "C",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.GCXO.C",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "GCXO"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.GCXO.P",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "GCXO"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.GCXO.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "GCXO"
+      }
+    },
+    {
+      "comparator": "C",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEVC.C",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEVC"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEVC.P",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEVC"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEVC.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEVC"
+      }
+    },
+    {
+      "comparator": "C",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEZL.C",
+      "model": "N",
+      "na": "LEZL is descriptive in fog",
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEZL"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEZL.P",
+      "model": "N",
+      "na": "LEZL is descriptive in fog",
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEZL"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEZL.D_B",
+      "model": "N",
+      "na": "LEZL is descriptive in fog",
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEZL"
+      }
+    },
+    {
+      "comparator": "C",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEBB.C",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEBB"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEBB.P",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEBB"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEBB.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEBB"
+      }
+    },
+    {
+      "comparator": "C",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEIB.C",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEIB"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEIB.P",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEIB"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "v800",
+      "family": "seals_fog",
+      "hazard": "fog",
+      "id": "seal.fog.LEIB.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "cell",
+      "statistic": "brier",
+      "where": {
+        "icao": "LEIB"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "wind",
+      "family": "secondary",
+      "hazard": "wind",
+      "id": "S1.wind.k1.P",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "lead": 1
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "wind",
+      "family": "secondary",
+      "hazard": "wind",
+      "id": "S1.wind.k1.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "lead": 1
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "wind",
+      "family": "secondary",
+      "hazard": "wind",
+      "id": "S1.wind.k2.P",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "lead": 2
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "wind",
+      "family": "secondary",
+      "hazard": "wind",
+      "id": "S1.wind.k2.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "lead": 2
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "wind",
+      "family": "secondary",
+      "hazard": "wind",
+      "id": "S1.wind.k3.P",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "lead": 3
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "wind",
+      "family": "secondary",
+      "hazard": "wind",
+      "id": "S1.wind.k3.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "lead": 3
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "wind",
+      "family": "secondary",
+      "hazard": "wind",
+      "id": "S1.wind.k4.P",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "lead": 4
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "wind",
+      "family": "secondary",
+      "hazard": "wind",
+      "id": "S1.wind.k4.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "lead": 4
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "wind",
+      "family": "secondary",
+      "hazard": "wind",
+      "id": "S1.wind.k5.P",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "lead": 5
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "wind",
+      "family": "secondary",
+      "hazard": "wind",
+      "id": "S1.wind.k5.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "lead": 5
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "wind",
+      "family": "secondary",
+      "hazard": "wind",
+      "id": "S1.wind.k6.P",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "lead": 6
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "wind",
+      "family": "secondary",
+      "hazard": "wind",
+      "id": "S1.wind.k6.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "lead": 6
+      }
+    },
+    {
+      "comparator": "N_noL2",
+      "event": "wind",
+      "family": "secondary",
+      "hazard": "wind",
+      "id": "S2.wind",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {}
+    },
+    {
+      "comparator": "P",
+      "event": "wind",
+      "family": "secondary",
+      "hazard": "wind",
+      "id": "S6.wind.P",
+      "model": "N",
+      "na": null,
+      "sample": "airport_mean",
+      "statistic": "mean_bss",
+      "where": {}
+    },
+    {
+      "comparator": "C",
+      "event": "wind",
+      "family": "secondary",
+      "hazard": "wind",
+      "id": "S6.wind.C",
+      "model": "N",
+      "na": null,
+      "sample": "airport_mean",
+      "statistic": "mean_bss",
+      "where": {}
+    },
+    {
+      "comparator": "P",
+      "event": "wind",
+      "family": "secondary",
+      "hazard": "wind",
+      "id": "S7.wind.peninsula_baleares",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "group": "peninsula_baleares"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "wind",
+      "family": "secondary",
+      "hazard": "wind",
+      "id": "S7.wind.canarias",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "group": "canarias"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "wind",
+      "family": "secondary",
+      "hazard": "wind",
+      "id": "S8.wind.before",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "before": "2026-05-12"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "wind",
+      "family": "secondary",
+      "hazard": "wind",
+      "id": "S8.wind.after",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "from": "2026-05-12"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "wind",
+      "family": "secondary",
+      "hazard": "wind",
+      "id": "S10.wind.state0",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "state": 0
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "wind",
+      "family": "secondary",
+      "hazard": "wind",
+      "id": "S10.wind.state1",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "state": 1
+      }
+    },
+    {
+      "comparator": "D_A0",
+      "event": "wind",
+      "family": "secondary",
+      "hazard": "wind",
+      "id": "S11.wind",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {}
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S1.fog.k1.P",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "lead": 1
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "v800",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S1.fog.k1.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "lead": 1
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S1.fog.k2.P",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "lead": 2
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "v800",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S1.fog.k2.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "lead": 2
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S1.fog.k3.P",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "lead": 3
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "v800",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S1.fog.k3.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "lead": 3
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S1.fog.k4.P",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "lead": 4
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "v800",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S1.fog.k4.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "lead": 4
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S1.fog.k5.P",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "lead": 5
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "v800",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S1.fog.k5.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "lead": 5
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S1.fog.k6.P",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "lead": 6
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "v800",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S1.fog.k6.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "lead": 6
+      }
+    },
+    {
+      "comparator": "N_noL2",
+      "event": "v800",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S2.fog",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {}
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S6.fog.P",
+      "model": "N",
+      "na": null,
+      "sample": "airport_mean",
+      "statistic": "mean_bss",
+      "where": {}
+    },
+    {
+      "comparator": "C",
+      "event": "v800",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S6.fog.C",
+      "model": "N",
+      "na": null,
+      "sample": "airport_mean",
+      "statistic": "mean_bss",
+      "where": {}
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S7.fog.peninsula_baleares",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "group": "peninsula_baleares"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S7.fog.canarias",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "group": "canarias"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "v800",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S8.fog.before",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "before": "2026-05-12"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "v800",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S8.fog.after",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "from": "2026-05-12"
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S10.fog.state0",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "state": 0
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S10.fog.state1",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "state": 1
+      }
+    },
+    {
+      "comparator": "D_A0",
+      "event": "v800",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S11.fog",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {}
+    },
+    {
+      "comparator": "C",
+      "event": "v1500",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S3.C",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {}
+    },
+    {
+      "comparator": "P",
+      "event": "v1500",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S3.P",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {}
+    },
+    {
+      "comparator": "D_B",
+      "event": "v1500",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S3.D_B",
+      "model": "N",
+      "na": "B predicts V800 only",
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {}
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S4.night",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "night": true
+      }
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S4.day",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "night": false
+      }
+    },
+    {
+      "comparator": "raw_B",
+      "event": "wind3h",
+      "family": "secondary",
+      "hazard": "wind",
+      "id": "S5.raw_B",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {}
+    },
+    {
+      "comparator": "raw_A0",
+      "event": "wind3h",
+      "family": "secondary",
+      "hazard": "wind",
+      "id": "S5.raw_A0",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {}
+    },
+    {
+      "comparator": "P",
+      "event": "v800",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S9.P",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "without": "GCXO"
+      }
+    },
+    {
+      "comparator": "D_B",
+      "event": "v800",
+      "family": "secondary",
+      "hazard": "fog",
+      "id": "S9.D_B",
+      "model": "N",
+      "na": null,
+      "sample": "aggregated",
+      "statistic": "brier",
+      "where": {
+        "without": "GCXO"
+      }
+    }
+  ],
+  "contrast_inventory_sha256": "550403efb8c8de75338115f9cd97201bbd20d6e8270aeac4dc9501ef7048f395",
+  "custody_manifest_sha256": "582835074b3d2fe96209e264a0e8cb392572b7d685955bd49cd2d5c89e8d69e8",
+  "environment": {
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "pyarrow": "26.0.1",
+    "python": "3.12.13",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.18.1",
+    "torch": "2.15.0"
+  },
+  "files": {
+    "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_fog_b/models.joblib": "01e7379c799ed2cbd40a0ff1f853fec7f77b8a58cf420a666fdd95dd27b24676",
+    "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_fog_c/models.joblib": "235b28de93f3bc339bb36d39b75f86047cb70a1cf65e776bdc0dbd57f535b633",
+    "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_fog_d/models.joblib": "35ecf19bfb5249d6bb3f02f18481517f32c11a95ab0dff2b8993458efd6b4840",
+    "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_wind_c/models.joblib": "771642143bc0da181691f9f8c3f50cfacc0404f9cce68fa605899f90ef063e3e",
+    "$AWR_DATA_DIR/phase8/dev/ladder/refit/since_2020_10_fog_b/models.joblib": "efec9f5596d19540bf824ba2ac76cc7afee25db48862141060cc5ed60a0b908c",
+    "$AWR_DATA_DIR/phase8/dev/ladder/refit/since_2020_10_fog_c/models.joblib": "977d6b3850efc200904cb7953c686433e0e95695248d79c8d1ae4c840c143c5a",
+    "$AWR_DATA_DIR/phase8/dev/ladder/refit/since_2020_10_fog_d/models.joblib": "10eec1a7416d91d6ca30ba2a5746c73b99a85554e7ea873a11c729ae914cb23f",
+    "$AWR_DATA_DIR/phase8/dev/ladder/refit/since_2020_10_wind_c/models.joblib": "19af51f96c4fcf078a33a88dc9764d76fb88419bf94b77ebf6138ef8e880005c",
+    "$AWR_DATA_DIR/phase8/dev/ladder/refit/v1500_fog_b/models.joblib": "c0dd6a1ac3224e118d7f25339547cd2dd7cd36389d3eee70e77482d3e34a87d8",
+    "$AWR_DATA_DIR/phase8/dev/ladder/refit/v1500_fog_c/models.joblib": "0d3fd9a47afc4666b50239cf942a0eeaf9f7732e5fac85b2c1580ea59d072560",
+    "$AWR_DATA_DIR/phase8/dev/ladder/refit/v1500_fog_d/models.joblib": "2aa36a66ed6963e3cca2f7b73b3f3df4e1f8353b1472fd604b775502fc6653fe",
+    "$AWR_DATA_DIR/phase8/dev/ladder/refit/wind3h_wind_c/models.joblib": "498c1d713fd1af38fe80f420e6323fad0f8a67146c7c6c45aebbc37bf45dc11a",
+    "$AWR_DATA_DIR/phase8/dev/ladder/refit/without_l2_fog_b/models.joblib": "a80c67e2816110e795eb69d15804cab3f7a720202c7916968a07f62915c581d1",
+    "$AWR_DATA_DIR/phase8/dev/ladder/refit/without_l2_fog_c/models.joblib": "1bb14bcae9f4f82f1fe43f3b9c179689f2a28e1d2c330058df0f37dc389e9735",
+    "$AWR_DATA_DIR/phase8/dev/ladder/refit/without_l2_fog_d/models.joblib": "624ac557cf4fe089b144ef89b08449fa1cabc29fb10589529035b5447a248bb9",
+    "$AWR_DATA_DIR/phase8/dev/ladder/refit/without_l2_wind_c/models.joblib": "33a5601aa6062f7a9054b7cb02944b4e6c03fd1568be847cd020abc8a044b94e",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/2025-01.jsonl": "9f74424d9b65e2e7ca817bb85e7301c6fc15fa58292ff22ce6483c4b945232df",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/2025-02.jsonl": "c1d86c19b38b9377ebaaf31e880edf0e098b0ae76f36f7f5f68b09aa1ed1e401",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/2025-03.jsonl": "353cb30738164077045efac18329f400c511022c5a0d0e0e375853945c86ae58",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/2025-04.jsonl": "0079ef77d61d7100b6e19d96745f891bfab31d1a94350fa5f869328fdf57de95",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/2025-05.jsonl": "7e04c312c6b2bf7dc600c260d761b9a9a76461ff7d236778e620ced77aecd458",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/2025-06.jsonl": "1acd6e2a05078795b59e6fbeb53a9edfb2cec6021e1168f1367ae47f1f280ad8",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/2025-07.jsonl": "3a262fbdbd57d59a524d5ac66a8d59698e38bee4f9a0921fb1aae8b8c2ad2247",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/2025-08.jsonl": "0eba7779ebc08f442e014aa6be7cc5221839767491148620e14495771c76dd81",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/2025-09.jsonl": "5da596c02fde6f91963921509fcd29a1b46bee382d55e57aa639e5418d375c36",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/2025-10.jsonl": "8e6447f1fcf10dadd8c2af26648d12562f025464ad1235141c942e4782cf402f",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/2025-11.jsonl": "c4fb3b065151682bace4ba2c207dc388417fc3be030cd5d9413c1db7ff6f0a38",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/2025-12.jsonl": "fce8bc2487472eb722df17b5b40c254dc7c575b03619b6408ff98ef88ef1745b",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/2026-01.jsonl": "c39f3c33afee0098c04bb91e674659c545ae21c1bfc941d8960e1777a668009d",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/2026-02.jsonl": "2adf2e54998bbbdd9f43ea905f22f3de2293df470ce8aa6625a3d6c5750154a6",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/2026-03.jsonl": "0bc1a542421e80d7ca49f7bf8cad8ffe34a1bf502fc3843fd2c203ab9d52f9ac",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/2026-04.jsonl": "ebe66745cd622669502896fd319867f2f6de9b2b960637503adc4177a4b267ff",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/2026-05.jsonl": "7c5cbae0d68064fc67d875b82bd3c4c81037378ebb67c5f6757e674611f5ac06",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/2026-06.jsonl": "b2bf11a4a727f8cf27cb45a9d2826c5405c184fbc1a7f0cc34a9e45d8f174dcb",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/2026-07.jsonl": "5a53525acf5879456c8ab96c3d387491ef69a38d8484961027c8cd66a5ac21c1",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/2026-08.jsonl": "a30207a90ecf84d9cc4d81f015bc6243ac504b18d9f95345f31b5768e7cd68f9",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/2026-09.jsonl": "5d5b1d3b044d897adf2b8b212ba06e121fe6dce8d4fc9a10edfcfd89b00f1446",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/2026-10.jsonl": "ec7fdafdec3baf260410f14806fdb303cd8c319a18cdc74f3aa64c593f4ca6a7",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/custody/2026-11.jsonl": "6d223b49f112a4d2cd390039344f2c34e05ddbf28c924671432d97e52c4ac950",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2020-10.jsonl": "e307a870ac9d857e8c76b0198b7d56cf4a1fa8a61e6d5eacfb6f8b70da4e6845",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2020-11.jsonl": "f9070a694142657410b57d01ae97e7354d4da97677743f519bcd9768e2ee9b83",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2020-12.jsonl": "c2a72f0a21ef156f18ca074bd62cc6be33c24ab18d64dc47a2b1085cc6b83d4f",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2021-01.jsonl": "c5ecf06c2c14af94b90fe6cac9fdaeaa615f9fbf05ab1319f95ded96e644a33b",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2021-02.jsonl": "af34ada270176fa63d49cc38b09270bacdc2f1adbafd63e6bd82cd5105f973c4",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2021-03.jsonl": "2789945f435d3d9d85324fad033b3d7b1369934cc75f26c89f2b667e3d8f49e8",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2021-04.jsonl": "4786f26ab0105e37d0f156507d29959e31283d45eb7db0873a858d47d08ba833",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2021-05.jsonl": "791df64e0fdacdcced6426ba2141cb8d68f606fc83d703ae4bd88dfd2d4db6e0",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2021-06.jsonl": "7f1a3f4979a83467eb7e40b0ace9c90945afbaf4eabf7afb25eb856776c62317",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2021-07.jsonl": "00e2d32ba46a272dad5dda6b49e4669680e65f9a832a7f90b42d65a9804ae45e",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2021-08.jsonl": "5139e4ae3078f8630da2f4d96a7f4333c2968f124e73a2403b5b41138ade09f1",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2021-09.jsonl": "2a91f1df836d4f3e6d195b46a95eba725842435c24e902539c55f8d979364e83",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2021-10.jsonl": "ceb3df2b784e417f003ed81c536dda94afe75685a768260c02b5a8f5c5961e96",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2021-11.jsonl": "cdf7209c59264b3cb29a4a6363d1dac5fa7c43474f70f98ec520f0f4e0287f0e",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2021-12.jsonl": "c9570248a64b2fff344443add83e40bc16208bb1ba1184e747f1f15a15884bcd",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2022-01.jsonl": "cd37d2193951a6f4728ad1631949a486aac4f31e0776cdc8511bacd8bb54e696",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2022-02.jsonl": "f0ff4489e321937239a8cc126e44b649aae0b84a085a23c5f4700550fa764b3e",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2022-03.jsonl": "88c1e33883d3cd1b5579489416f7fb7b6f8c652c599e18b1bbdba701e5d19981",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2022-04.jsonl": "230b2bbdf954063566553aa487b27794175d1d1e7be4bc119685a6d7d933a861",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2022-05.jsonl": "4e8dc2c0988dbb423b7cb6b54eae10f02c40de27110350f2d3f701ed1b0b65bf",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2022-06.jsonl": "0e83649bf07cdf38143cacc73d5ee37a457c70a19983ec44a0b40ede55042568",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2022-07.jsonl": "109a6b9adc1aebd7be701caa265408a28aa9113e4e1a3b5d35135abdd3e615ec",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2022-08.jsonl": "0b9cdf2ad8d76e86745941c1f7a9bdbc79448dfbd231f9b182aac6929927d0e1",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2022-09.jsonl": "c48c079f508d8e1a24fffcd7a67d4a7b506c6f4b278c47b62ea3dac50883932a",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2022-10.jsonl": "aee6b616c8c4622fd324e0083c4ce8b31bb8d6676ab75c16e0fb6be09711279b",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2022-11.jsonl": "7a74f43d963e7d21114c7fbf4dcae8d5240f1cc77965b9b53adc6f431c01542b",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2022-12.jsonl": "dcb499a4bf55d4554a7f11e06736b7168b03f1acef78578138341ece9678becd",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2023-01.jsonl": "77988a520711974c36d43ceea5670724357c1834a07975eb8b281d1014b5dc07",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2023-02.jsonl": "0894daa49f619170aa60ab9e3a8e42a039025433811b37557a5ae698060eb7f3",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2023-03.jsonl": "40cb1ff13c824e8130fa3741ec633e688a89ebb4d884f80f5121028af6fa3bf3",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2023-04.jsonl": "6c00db741c8f7bdd53d1e6981ce40dee48a9bdbb09f10e0892545cdedf16379d",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2023-05.jsonl": "6e2799e3a4a079f9697d9aef24148bdc25b9cbce5d5adfcc3527f08b700eb6ea",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2023-06.jsonl": "d99b87dbe1e9dc1c1c3bc18a7ba9f1553f87db0afa3ad4a1fd1c6793c2e50e68",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2023-07.jsonl": "10d0334aaaadc358822b0cbdbc40a7479ed1f20f66cc690fa762d589a6c3832a",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2023-08.jsonl": "32bfbeb016deb3bfab1761096b692e8abcc0511616ebaba3b5b1657d6544b0bb",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2023-09.jsonl": "8321f992fb9945e8b22ff524adfe76cdb8a3b198d3ec741a69d4d2f4561926e3",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2023-10.jsonl": "a0537e8f8ff29a07daf0beb12bdc0dea838156d66836876fae71e5d17a489223",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2023-11.jsonl": "33fbb1b6a05530863b87cb8b89f69b26a06106aeaac0d6fad76a7c6e221dbd21",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2023-12.jsonl": "58c0838b0e5b6b64ff63ff49d0808ac62439d964784639720eada1795562bfaa",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2024-01.jsonl": "55d933b0a3cc57c11f5665fe9684e478f4cadb94bd07cf98b32d3237591904f0",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2024-02.jsonl": "5f74a9e9a9b78a31722286e6b526609f00691c7861ea1eb9ee1902b27b3e1648",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2024-03.jsonl": "3930ce43d0b800af0b633d637d3124eeb8664d378ffa305ce4eff9075d823ba6",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2024-04.jsonl": "f4fa117186f92d5e6a89ab22295fbd0894883447d7385a5b73bffc5f25378acd",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2024-05.jsonl": "4e74b0be4f7ae6da7eb446e11d095bb0faece0d912acb6e782f0e6f3296152d4",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2024-06.jsonl": "c0c3b62033ac2fa42f489cf4a521481813bb85e9e3937772b5e8d6e64860ed06",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2024-07.jsonl": "087d510fdaa3fae9e103580b3684065d0260eacbde70bc41ec172ddec3f7c65d",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2024-08.jsonl": "658d908a7a97d0fd51e46e87148084f2ee1786bdc927050d8562fcea3f152e30",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2024-09.jsonl": "167119a4fdcfef05e968f758751001a93472ac8a4328a1db95e4ea97c6b6fbf5",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2024-10.jsonl": "f06b4fa9626b0acd6b5113fe7da910e6e9cf663b9a0107c40c9a7fae55d2b7e2",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2024-11.jsonl": "ea1b9762972c18c68e00787a7776538d43548536aae81c24310aca322ba188be",
+    "$AWR_DATA_DIR/phase8/sat_extract/manifest/dev/2024-12.jsonl": "99ced5c4847521fc15345286bbe9112677b74b971ce29381eb4548447cacd08d",
+    "$AWR_DATA_DIR/static/etopo/etopo2022_60s_panel_domain.npz": "611fbadecbde87988475f3ef376e9ad6ef0e862677ae11b3ce58cb28c20bf53d",
+    "awr/data/runways_spain.json": "38eafc3f9dc0de6f853332ed25065a673e43f553ca873331d8a3578ecbb5f6dc",
+    "results/phase7/g0/event_assignment.csv": "714a7343a2078c1601fc4f4774527ae28a0965b9b6e5d22de6b2610499b919b9",
+    "results/phase8/artefacts.json": "0a6117cd9445a2c2958d08f1aac2ba443a8b35a9a251039c6ef6f03cc09a4f29",
+    "results/phase8/fit_inventory.csv": "64fe579c92b4e69dada7bd7b0880c045a39b475cf4fe53748dd61dad392d1286",
+    "results/phase8/g0/annex.json": "a17fc757f236f87c8abf6a212e2fe1a4c1a4d8f0e561e6a50e98a7fdad9bdc2d",
+    "results/phase8/g0/fog_a0.json": "168f4cf7170dc73afe541074d017cd184b87c42ab4ccb0476600e51a201b8fae",
+    "results/phase8/models/artefact_fog.json": "7845127796d60c9d426e2ccf08b2360d3ec27044eee815131360618642e76daf",
+    "results/phase8/models/artefact_wind.json": "958a0995af499ce1bbe678a9a95bf4353bfb44223af6d9b8c4d612d213308e75",
+    "results/phase8/refs/cut_2025-01-01/climatology.csv": "e087af0c86a1ee9cf6d7e914b07ce7d5077bf7921823571de6242c48620a1b9e",
+    "results/phase8/refs/cut_2025-01-01/manifest.json": "bed406979417e83189a76607fc54efe94eb5a2536098a0db30dd943512773ea5",
+    "results/phase8/refs/cut_2025-01-01/maps.json": "f2f84dd63e67a135502ec536efc3bff7daafb8985a01a493db671964dc6ffca2",
+    "results/phase8/refs/cut_2025-01-01/persistence.csv": "4e02f1913dbc1381d7e46ce61f76c75c5a3fe92f6ccd450b7676b4ab7c983ca2"
+  },
+  "gru_live_history": "built",
+  "input_manifests": {
+    "aip_runways": {
+      "path": "awr/data/runways_spain.json",
+      "sha256": "38eafc3f9dc0de6f853332ed25065a673e43f553ca873331d8a3578ecbb5f6dc"
+    },
+    "base_table": {
+      "path": "$AWR_DATA_DIR/phase8/dev/base_table/manifest.json",
+      "sha256": "b7bf6cd291a0260cd8461344564fd899cdf985a9e9d5529e6a7c622b83934436"
+    },
+    "daily_series": {
+      "path": "results/phase8/g0/daily_series.csv",
+      "sha256": "ae929fe706c7ce37f04dbc11419d652766fbfd8cb9994ac8e13712419082894a"
+    },
+    "etopo": {
+      "path": "$AWR_DATA_DIR/static/etopo/etopo2022_60s_panel_domain.npz",
+      "sha256": "611fbadecbde87988475f3ef376e9ad6ef0e862677ae11b3ce58cb28c20bf53d"
+    },
+    "event_assignment": {
+      "path": "results/phase7/g0/event_assignment.csv",
+      "sha256": "714a7343a2078c1601fc4f4774527ae28a0965b9b6e5d22de6b2610499b919b9"
+    },
+    "fit_inventory": {
+      "path": "results/phase8/fit_inventory.csv",
+      "sha256": "64fe579c92b4e69dada7bd7b0880c045a39b475cf4fe53748dd61dad392d1286"
+    },
+    "fog_a0": {
+      "path": "results/phase8/g0/fog_a0.json",
+      "sha256": "168f4cf7170dc73afe541074d017cd184b87c42ab4ccb0476600e51a201b8fae"
+    },
+    "g0_annex": {
+      "path": "results/phase8/g0/annex.json",
+      "sha256": "a17fc757f236f87c8abf6a212e2fe1a4c1a4d8f0e561e6a50e98a7fdad9bdc2d"
+    },
+    "gru_dataset": {
+      "path": "$AWR_DATA_DIR/phase8/dev/ladder/gru_dataset.json",
+      "sha256": "b8a0878a1ecd2ef4ad1719b08635779718f91d260ce81a6de5e489849c81be39"
+    },
+    "references": {
+      "2023-01-01": {
+        "path": "results/phase8/refs/cut_2023-01-01/manifest.json",
+        "sha256": "03854fc436d44f89a3cf0cbc1977303b4214423e70c1438d1fa8216fa217e3af"
+      },
+      "2024-01-01": {
+        "path": "results/phase8/refs/cut_2024-01-01/manifest.json",
+        "sha256": "6783670b91245500202f21147e0b8a4f43572c1567d6fd841cc2640dd53119c4"
+      },
+      "2025-01-01": {
+        "path": "results/phase8/refs/cut_2025-01-01/manifest.json",
+        "sha256": "bed406979417e83189a76607fc54efe94eb5a2536098a0db30dd943512773ea5"
+      }
+    }
+  },
+  "live_artifact": "awr.nowcast.artefact:live_factory",
+  "mode": "final",
+  "models": {
+    "fog": {
+      "N": [
+        "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_fog_b/models.joblib",
+        "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_fog_c/models.joblib",
+        "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_fog_d/models.joblib"
+      ],
+      "N_V1500": [
+        "$AWR_DATA_DIR/phase8/dev/ladder/refit/v1500_fog_b/models.joblib",
+        "$AWR_DATA_DIR/phase8/dev/ladder/refit/v1500_fog_c/models.joblib",
+        "$AWR_DATA_DIR/phase8/dev/ladder/refit/v1500_fog_d/models.joblib"
+      ],
+      "N_noL2": [
+        "$AWR_DATA_DIR/phase8/dev/ladder/refit/without_l2_fog_b/models.joblib",
+        "$AWR_DATA_DIR/phase8/dev/ladder/refit/without_l2_fog_c/models.joblib",
+        "$AWR_DATA_DIR/phase8/dev/ladder/refit/without_l2_fog_d/models.joblib"
+      ],
+      "N_sens": [
+        "$AWR_DATA_DIR/phase8/dev/ladder/refit/since_2020_10_fog_b/models.joblib",
+        "$AWR_DATA_DIR/phase8/dev/ladder/refit/since_2020_10_fog_c/models.joblib",
+        "$AWR_DATA_DIR/phase8/dev/ladder/refit/since_2020_10_fog_d/models.joblib"
+      ]
+    },
+    "wind": {
+      "N": [
+        "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_wind_c/models.joblib"
+      ],
+      "N_3h": [
+        "$AWR_DATA_DIR/phase8/dev/ladder/refit/wind3h_wind_c/models.joblib"
+      ],
+      "N_noL2": [
+        "$AWR_DATA_DIR/phase8/dev/ladder/refit/without_l2_wind_c/models.joblib"
+      ],
+      "N_sens": [
+        "$AWR_DATA_DIR/phase8/dev/ladder/refit/since_2020_10_wind_c/models.joblib"
+      ]
+    }
+  },
+  "n_star_rung": {
+    "fog": "e",
+    "wind": "c"
+  },
+  "not_applicable": {
+    "S3.D_B": "B predicts V800 only",
+    "seal.fog.LEMD.D_B": "D_B does not exist here",
+    "seal.fog.LEMG.D_B": "D_B does not exist here",
+    "seal.fog.LEZL.C": "LEZL is descriptive in fog",
+    "seal.fog.LEZL.D_B": "LEZL is descriptive in fog",
+    "seal.fog.LEZL.P": "LEZL is descriptive in fog",
+    "seal.wind.LEMD.D_B": "D_B does not exist here",
+    "seal.wind.LEMG.D_B": "D_B does not exist here"
+  },
+  "power": {
+    "path": "results/phase8/selection/power.csv",
+    "sha256": "9b4904207f37b0633bb45cfb2086fd0f737eb6da8143fec1084e3cb1b5539ae9"
+  },
+  "power_inputs": {
+    "path": "results/phase8/selection/power_inputs.json",
+    "sha256": "721cb5c97cb2d369348528147f8920f54cf4846b648b2a35d439e96160e70222"
+  },
+  "predictor": "awr.nowcast.artefact:opening_factory",
+  "protocol_sha256": "d3c2253137a7a274e1d92b454f573211c4707e7834475db734799440131ad4e8",
+  "references": {
+    "climatology": "results/phase8/refs/cut_2025-01-01/climatology.csv",
+    "maps": "results/phase8/refs/cut_2025-01-01/maps.json",
+    "persistence": "results/phase8/refs/cut_2025-01-01/persistence.csv"
+  },
+  "rival": {
+    "fog": "D_B",
+    "wind": "D_B"
+  },
+  "sat_dev_parts": [
+    "2020-10/part-20201015T003000Z-1796661474608280098.npz",
+    "2020-10/part-20201021T233000Z-1796662698013684516.npz",
+    "2020-10/part-20201029T000000Z-1796663239185940527.npz",
+    "2020-11/part-20201101T000000Z-1796664839675023641.npz",
+    "2020-11/part-20201108T003000Z-1796666099949004986.npz",
+    "2020-11/part-20201115T003000Z-1796667359704086254.npz",
+    "2020-11/part-20201122T003000Z-1796668625992372066.npz",
+    "2020-11/part-20201129T013000Z-1796668967557795558.npz",
+    "2020-12/part-20201201T003000Z-1796670443418170405.npz",
+    "2020-12/part-20201208T003000Z-1796671721614004000.npz",
+    "2020-12/part-20201215T003000Z-1796672928310188216.npz",
+    "2020-12/part-20201222T003000Z-1796674122863023798.npz",
+    "2020-12/part-20201229T010000Z-1796674671136839499.npz",
+    "2021-01/part-20210101T003000Z-1796676150447954413.npz",
+    "2021-01/part-20210108T000000Z-1796677430071120770.npz",
+    "2021-01/part-20210115T003000Z-1796678705652668300.npz",
+    "2021-01/part-20210121T220000Z-1796680154410111340.npz",
+    "2021-01/part-20210129T003000Z-1796680715323736033.npz",
+    "2021-02/part-20210201T000000Z-1796682193358644432.npz",
+    "2021-02/part-20210208T003000Z-1796683450644946387.npz",
+    "2021-02/part-20210215T003000Z-1796684780892386724.npz",
+    "2021-02/part-20210222T010000Z-1796686187922831696.npz",
+    "2021-03/part-20210301T003000Z-1796687649153092015.npz",
+    "2021-03/part-20210308T003000Z-1796688902320117722.npz",
+    "2021-03/part-20210315T010000Z-1796690238766511702.npz",
+    "2021-03/part-20210322T010000Z-1796691510601003387.npz",
+    "2021-03/part-20210329T010000Z-1796692102462906026.npz",
+    "2021-04/part-20210401T003000Z-1796693660609619752.npz",
+    "2021-04/part-20210408T003000Z-1796694935677117057.npz",
+    "2021-04/part-20210415T003000Z-1796696313326523566.npz",
+    "2021-04/part-20210422T000000Z-1796697451142844527.npz",
+    "2021-04/part-20210429T000000Z-1796697771671927606.npz",
+    "2021-05/part-20210501T000000Z-1796699254316734831.npz",
+    "2021-05/part-20210508T000000Z-1796699526086073045.npz",
+    "2021-05/part-20210509T130000Z-1796701387344976195.npz",
+    "2021-05/part-20210516T070000Z-1796701953365264738.npz",
+    "2021-05/part-20210523T110000Z-1796702464201445306.npz",
+    "2021-05/part-20210530T080000Z-1796702617230247571.npz",
+    "2021-06/part-20210601T003000Z-1796703590038068191.npz",
+    "2021-06/part-20210608T010000Z-1796704165308204218.npz",
+    "2021-06/part-20210615T010000Z-1796704681301979412.npz",
+    "2021-06/part-20210621T233000Z-1796705261537129248.npz",
+    "2021-06/part-20210629T010000Z-1796705436913074130.npz",
+    "2021-07/part-20210701T010000Z-1796706208152351183.npz",
+    "2021-07/part-20210708T020000Z-1796706792369009518.npz",
+    "2021-07/part-20210715T010000Z-1796707439761371665.npz",
+    "2021-07/part-20210722T023000Z-1796707970524931430.npz",
+    "2021-07/part-20210729T023000Z-1796708243265981442.npz",
+    "2021-08/part-20210801T013000Z-1796708983843069599.npz",
+    "2021-08/part-20210808T013000Z-1796709542822435475.npz",
+    "2021-08/part-20210815T010000Z-1796710083862511023.npz",
+    "2021-08/part-20210821T223000Z-1796710704492678186.npz",
+    "2021-08/part-20210829T003000Z-1796710954365472770.npz",
+    "2021-09/part-20210901T010000Z-1796711805344205195.npz",
+    "2021-09/part-20210908T003000Z-1796712310308377160.npz",
+    "2021-09/part-20210915T010000Z-1796712860992354419.npz",
+    "2021-09/part-20210922T013000Z-1796713447378844891.npz",
+    "2021-09/part-20210929T010000Z-1796713636028716274.npz",
+    "2021-10/part-20211001T000000Z-1796714425538864187.npz",
+    "2021-10/part-20211008T003000Z-1796715052463376095.npz",
+    "2021-10/part-20211015T000000Z-1796715619124009653.npz",
+    "2021-10/part-20211022T003000Z-1796716261181832654.npz",
+    "2021-10/part-20211029T003000Z-1796716506765669742.npz",
+    "2021-11/part-20211101T003000Z-1796717269570381679.npz",
+    "2021-11/part-20211107T223000Z-1796717916323875294.npz",
+    "2021-11/part-20211115T003000Z-1796718380657423656.npz",
+    "2021-11/part-20211120T063000Z-1796725814228744731.npz",
+    "2021-11/part-20211122T013000Z-1796718778029182914.npz",
+    "2021-11/part-20211129T013000Z-1796718891591412525.npz",
+    "2021-12/part-20211201T000000Z-1796719361789518078.npz",
+    "2021-12/part-20211208T003000Z-1796719789878268793.npz",
+    "2021-12/part-20211215T000000Z-1796720194433431007.npz",
+    "2021-12/part-20211219T073000Z-1796725842746223729.npz",
+    "2021-12/part-20211222T020000Z-1796720635277052045.npz",
+    "2021-12/part-20211229T013000Z-1796720844847073449.npz",
+    "2022-01/part-20220101T003000Z-1796721536425001339.npz",
+    "2022-01/part-20220108T000000Z-1796721954846286535.npz",
+    "2022-01/part-20220115T000000Z-1796722411259343885.npz",
+    "2022-01/part-20220121T213000Z-1796722831924227240.npz",
+    "2022-01/part-20220128T233000Z-1796723002514196196.npz",
+    "2022-02/part-20220201T000000Z-1796723593910936817.npz",
+    "2022-02/part-20220208T010000Z-1796724049914562941.npz",
+    "2022-02/part-20220215T003000Z-1796724519096113542.npz",
+    "2022-02/part-20220222T000000Z-1796724964219922502.npz",
+    "2022-03/part-20220301T003000Z-1796725500970402113.npz",
+    "2022-03/part-20220308T010000Z-1796725770314335593.npz",
+    "2022-03/part-20220312T000000Z-1796660966070025926.npz",
+    "2022-03/part-20220319T003000Z-1796661678637689029.npz",
+    "2022-03/part-20220326T000000Z-1796662242767653381.npz",
+    "2022-04/part-20220401T003000Z-1796663044417352263.npz",
+    "2022-04/part-20220408T003000Z-1796663901158027570.npz",
+    "2022-04/part-20220415T000000Z-1796664668472193486.npz",
+    "2022-04/part-20220421T233000Z-1796665623537667124.npz",
+    "2022-04/part-20220429T003000Z-1796665800156820474.npz",
+    "2022-05/part-20220501T000000Z-1796666812925368804.npz",
+    "2022-05/part-20220508T000000Z-1796667775979523492.npz",
+    "2022-05/part-20220515T003000Z-1796668601450061570.npz",
+    "2022-05/part-20220522T010000Z-1796669426108901535.npz",
+    "2022-05/part-20220529T003000Z-1796669714255840555.npz",
+    "2022-06/part-20220601T003000Z-1796670564354132308.npz",
+    "2022-06/part-20220607T233000Z-1796671292515038699.npz",
+    "2022-06/part-20220615T010000Z-1796671999789796257.npz",
+    "2022-06/part-20220622T010000Z-1796672737648389941.npz",
+    "2022-06/part-20220629T010000Z-1796672997730056969.npz",
+    "2022-07/part-20220701T003000Z-1796673910968984780.npz",
+    "2022-07/part-20220707T220000Z-1796674606876570041.npz",
+    "2022-07/part-20220715T003000Z-1796675482059766009.npz",
+    "2022-07/part-20220722T003000Z-1796676134051794207.npz",
+    "2022-07/part-20220729T003000Z-1796676417573274875.npz",
+    "2022-08/part-20220801T003000Z-1796677445191213706.npz",
+    "2022-08/part-20220808T000000Z-1796678245275102411.npz",
+    "2022-08/part-20220815T010000Z-1796678987453965430.npz",
+    "2022-08/part-20220818T130000Z-1796701011930391461.npz",
+    "2022-08/part-20220822T003000Z-1796679944124072539.npz",
+    "2022-08/part-20220829T003000Z-1796680365637278467.npz",
+    "2022-09/part-20220901T003000Z-1796681399252372149.npz",
+    "2022-09/part-20220907T233000Z-1796682061805541482.npz",
+    "2022-09/part-20220915T003000Z-1796682766156898925.npz",
+    "2022-09/part-20220922T003000Z-1796683518500461036.npz",
+    "2022-09/part-20220929T000000Z-1796683771687283401.npz",
+    "2022-10/part-20221001T003000Z-1796684643663898534.npz",
+    "2022-10/part-20221008T003000Z-1796685489629844566.npz",
+    "2022-10/part-20221015T000000Z-1796686273966288208.npz",
+    "2022-10/part-20221022T000000Z-1796686921220210813.npz",
+    "2022-10/part-20221029T003000Z-1796687159325019862.npz",
+    "2022-11/part-20221101T000000Z-1796687884923403861.npz",
+    "2022-11/part-20221107T233000Z-1796688605776815185.npz",
+    "2022-11/part-20221115T003000Z-1796689385923828398.npz",
+    "2022-11/part-20221116T110000Z-1796701019316780447.npz",
+    "2022-11/part-20221121T213000Z-1796690128559290829.npz",
+    "2022-11/part-20221129T003000Z-1796690303500557030.npz",
+    "2022-12/part-20221201T000000Z-1796691148492321632.npz",
+    "2022-12/part-20221208T003000Z-1796691995224375611.npz",
+    "2022-12/part-20221215T000000Z-1796692843737338729.npz",
+    "2022-12/part-20221222T000000Z-1796693512969686295.npz",
+    "2022-12/part-20221229T003000Z-1796693825551663720.npz",
+    "2023-01/part-20230101T000000Z-1796694752710197658.npz",
+    "2023-01/part-20230108T000000Z-1796695614256779652.npz",
+    "2023-01/part-20230115T003000Z-1796696392661137515.npz",
+    "2023-01/part-20230122T003000Z-1796696960088204992.npz",
+    "2023-01/part-20230128T223000Z-1796697325584559882.npz",
+    "2023-02/part-20230201T000000Z-1796698141133698301.npz",
+    "2023-02/part-20230208T003000Z-1796699009413446787.npz",
+    "2023-02/part-20230215T000000Z-1796699562881460657.npz",
+    "2023-02/part-20230221T000000Z-1796701554271879762.npz",
+    "2023-02/part-20230228T000000Z-1796701662332675996.npz",
+    "2023-03/part-20230301T003000Z-1796702259175786356.npz",
+    "2023-03/part-20230308T003000Z-1796702998274032575.npz",
+    "2023-03/part-20230315T003000Z-1796703564107624016.npz",
+    "2023-03/part-20230322T013000Z-1796704087071487037.npz",
+    "2023-03/part-20230329T023000Z-1796704352863033236.npz",
+    "2023-04/part-20230401T003000Z-1796705164998655331.npz",
+    "2023-04/part-20230408T010000Z-1796705764725438417.npz",
+    "2023-04/part-20230415T010000Z-1796706398045297489.npz",
+    "2023-04/part-20230421T230000Z-1796706949316518111.npz",
+    "2023-04/part-20230429T003000Z-1796707186499503777.npz",
+    "2023-05/part-20230501T010000Z-1796707922201413278.npz",
+    "2023-05/part-20230508T000000Z-1796708475547535411.npz",
+    "2023-05/part-20230515T003000Z-1796709072672472960.npz",
+    "2023-05/part-20230522T000000Z-1796709545908122202.npz",
+    "2023-05/part-20230529T000000Z-1796709809791471683.npz",
+    "2023-06/part-20230601T010000Z-1796710568631560079.npz",
+    "2023-06/part-20230608T010000Z-1796711216637120753.npz",
+    "2023-06/part-20230615T000000Z-1796711738983648006.npz",
+    "2023-06/part-20230622T003000Z-1796712289554503859.npz",
+    "2023-06/part-20230629T003000Z-1796712458405932119.npz",
+    "2023-07/part-20230701T010000Z-1796713156049326697.npz",
+    "2023-07/part-20230707T203000Z-1796713755296572183.npz",
+    "2023-07/part-20230715T003000Z-1796714343362647513.npz",
+    "2023-07/part-20230722T003000Z-1796714913515544107.npz",
+    "2023-07/part-20230729T003000Z-1796715178028034180.npz",
+    "2023-08/part-20230801T003000Z-1796715636285971904.npz",
+    "2023-08/part-20230807T000000Z-1796661399579111118.npz",
+    "2023-08/part-20230814T000000Z-1796662431081894748.npz",
+    "2023-08/part-20230821T000000Z-1796663479539975199.npz",
+    "2023-08/part-20230828T000000Z-1796664118233587457.npz",
+    "2023-09/part-20230901T003000Z-1796665407480028857.npz",
+    "2023-09/part-20230908T000000Z-1796666535039574881.npz",
+    "2023-09/part-20230915T000000Z-1796667693627661202.npz",
+    "2023-09/part-20230922T000000Z-1796668780596219612.npz",
+    "2023-09/part-20230927T103000Z-1796701054425068350.npz",
+    "2023-09/part-20230928T230000Z-1796669052169131741.npz",
+    "2023-10/part-20231001T003000Z-1796670379217765769.npz",
+    "2023-10/part-20231008T000000Z-1796671543159346583.npz",
+    "2023-10/part-20231015T000000Z-1796672536030803297.npz",
+    "2023-10/part-20231022T000000Z-1796673549729300658.npz",
+    "2023-10/part-20231029T000000Z-1796673991808797648.npz",
+    "2023-11/part-20231101T000000Z-1796675269230502709.npz",
+    "2023-11/part-20231108T000000Z-1796676324632658028.npz",
+    "2023-11/part-20231114T233000Z-1796677340866052554.npz",
+    "2023-11/part-20231122T003000Z-1796678316625888462.npz",
+    "2023-11/part-20231129T003000Z-1796678702336341459.npz",
+    "2023-12/part-20231201T000000Z-1796680161029603246.npz",
+    "2023-12/part-20231208T000000Z-1796681191341601280.npz",
+    "2023-12/part-20231215T000000Z-1796682241004881081.npz",
+    "2023-12/part-20231222T000000Z-1796683388741327077.npz",
+    "2023-12/part-20231229T003000Z-1796683824431042464.npz",
+    "2024-01/part-20240101T000000Z-1796685058575070356.npz",
+    "2024-01/part-20240108T000000Z-1796686214423896176.npz",
+    "2024-01/part-20240115T000000Z-1796687175153973507.npz",
+    "2024-01/part-20240122T000000Z-1796688095796902842.npz",
+    "2024-01/part-20240129T000000Z-1796688494924352085.npz",
+    "2024-02/part-20240201T000000Z-1796689801335211381.npz",
+    "2024-02/part-20240208T000000Z-1796690748629542510.npz",
+    "2024-02/part-20240215T003000Z-1796691773827774284.npz",
+    "2024-02/part-20240222T003000Z-1796692894207332242.npz",
+    "2024-02/part-20240229T003000Z-1796693045368235038.npz",
+    "2024-03/part-20240301T003000Z-1796694207424523257.npz",
+    "2024-03/part-20240308T000000Z-1796695232661243783.npz",
+    "2024-03/part-20240315T003000Z-1796696371370689571.npz",
+    "2024-03/part-20240322T003000Z-1796697318376708906.npz",
+    "2024-03/part-20240329T003000Z-1796697716261778938.npz",
+    "2024-04/part-20240401T000000Z-1796698843166691569.npz",
+    "2024-04/part-20240408T000000Z-1796699603990774783.npz",
+    "2024-04/part-20240413T220000Z-1796701785274517946.npz",
+    "2024-04/part-20240420T210000Z-1796702356062166809.npz",
+    "2024-04/part-20240427T193000Z-1796702626320929337.npz",
+    "2024-05/part-20240501T010000Z-1796703635776191307.npz",
+    "2024-05/part-20240508T010000Z-1796704168653379307.npz",
+    "2024-05/part-20240515T010000Z-1796704700739715409.npz",
+    "2024-05/part-20240522T013000Z-1796705217859906909.npz",
+    "2024-05/part-20240529T003000Z-1796705445090688281.npz",
+    "2024-06/part-20240601T000000Z-1796706187381461162.npz",
+    "2024-06/part-20240608T010000Z-1796706800745656311.npz",
+    "2024-06/part-20240615T003000Z-1796707400192459360.npz",
+    "2024-06/part-20240622T010000Z-1796707971626446175.npz",
+    "2024-06/part-20240629T010000Z-1796708137878978291.npz",
+    "2024-07/part-20240701T003000Z-1796708990701870751.npz",
+    "2024-07/part-20240708T000000Z-1796709441329375912.npz",
+    "2024-07/part-20240715T000000Z-1796710007851005969.npz",
+    "2024-07/part-20240722T013000Z-1796710537828711148.npz",
+    "2024-07/part-20240729T070000Z-1796710792788440029.npz",
+    "2024-08/part-20240801T013000Z-1796711587864786461.npz",
+    "2024-08/part-20240808T003000Z-1796712153708748540.npz",
+    "2024-08/part-20240814T203000Z-1796712681479143029.npz",
+    "2024-08/part-20240822T050000Z-1796713191223130170.npz",
+    "2024-08/part-20240829T053000Z-1796713463092446775.npz",
+    "2024-09/part-20240901T010000Z-1796714300571329318.npz",
+    "2024-09/part-20240904T073000Z-1796722921598198600.npz",
+    "2024-09/part-20240908T013000Z-1796714914133073046.npz",
+    "2024-09/part-20240915T010000Z-1796715506624643856.npz",
+    "2024-09/part-20240922T020000Z-1796716123234324346.npz",
+    "2024-09/part-20240929T013000Z-1796716282728052614.npz",
+    "2024-10/part-20241001T003000Z-1796716989069338560.npz",
+    "2024-10/part-20241008T000000Z-1796717667094331987.npz",
+    "2024-10/part-20241014T203000Z-1796718179948953108.npz",
+    "2024-10/part-20241022T000000Z-1796718588983241300.npz",
+    "2024-10/part-20241023T093000Z-1796722928204670645.npz",
+    "2024-10/part-20241029T010000Z-1796718777060681976.npz",
+    "2024-11/part-20241101T010000Z-1796719315232375629.npz",
+    "2024-11/part-20241108T000000Z-1796719774935704901.npz",
+    "2024-11/part-20241115T003000Z-1796720173973028305.npz",
+    "2024-11/part-20241122T003000Z-1796720603132355887.npz",
+    "2024-11/part-20241129T010000Z-1796720730998034813.npz",
+    "2024-12/part-20241201T010000Z-1796721385112266727.npz",
+    "2024-12/part-20241208T010000Z-1796721843845192187.npz",
+    "2024-12/part-20241215T003000Z-1796722298317919720.npz",
+    "2024-12/part-20241222T003000Z-1796722737211363929.npz",
+    "2024-12/part-20241229T000000Z-1796722903078767715.npz"
+  ],
+  "satellite": {
+    "branch": "mixed",
+    "factory": "awr.nowcast.sat_features:CropSource",
+    "slot_anchor": "2026-12-01T00:12:30Z"
+  },
+  "schema": "awr-phase8-frozen-v1",
+  "seeds": {
+    "bootstrap": 20261201,
+    "fit": 20261201,
+    "gru": [
+      20261201,
+      20261202,
+      20261203
+    ]
+  },
+  "selection": {
+    "path": "results/phase8/selection/selection.json",
+    "sha256": "5d931c35c442a47f82529a3a132e1dc68c2ebea6f75fce77087ef3e08e001722"
+  }
+}

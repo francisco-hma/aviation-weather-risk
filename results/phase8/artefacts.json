@@ -1,0 +1,201 @@
+{
+  "artefacts": [
+    {
+      "config": {
+        "learning_rate": 0.05,
+        "max_leaf_nodes": 31,
+        "min_samples_leaf": 200
+      },
+      "cut": "2025-01-01",
+      "hazard": "wind",
+      "key": "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_wind_c/models.joblib",
+      "rung": "c",
+      "sha256": "771642143bc0da181691f9f8c3f50cfacc0404f9cce68fa605899f90ef063e3e",
+      "variant": "main"
+    },
+    {
+      "config": {
+        "learning_rate": 0.05,
+        "max_leaf_nodes": 31,
+        "min_samples_leaf": 200
+      },
+      "cut": "2025-01-01",
+      "hazard": "wind",
+      "key": "$AWR_DATA_DIR/phase8/dev/ladder/refit/without_l2_wind_c/models.joblib",
+      "rung": "c",
+      "sha256": "33a5601aa6062f7a9054b7cb02944b4e6c03fd1568be847cd020abc8a044b94e",
+      "variant": "without_l2"
+    },
+    {
+      "config": {
+        "learning_rate": 0.05,
+        "max_leaf_nodes": 31,
+        "min_samples_leaf": 200
+      },
+      "cut": "2025-01-01",
+      "hazard": "wind",
+      "key": "$AWR_DATA_DIR/phase8/dev/ladder/refit/wind3h_wind_c/models.joblib",
+      "rung": "c",
+      "sha256": "498c1d713fd1af38fe80f420e6323fad0f8a67146c7c6c45aebbc37bf45dc11a",
+      "variant": "wind3h"
+    },
+    {
+      "config": {
+        "learning_rate": 0.05,
+        "max_leaf_nodes": 31,
+        "min_samples_leaf": 200
+      },
+      "cut": "2025-01-01",
+      "hazard": "wind",
+      "key": "$AWR_DATA_DIR/phase8/dev/ladder/refit/since_2020_10_wind_c/models.joblib",
+      "rung": "c",
+      "sha256": "19af51f96c4fcf078a33a88dc9764d76fb88419bf94b77ebf6138ef8e880005c",
+      "variant": "since_2020_10"
+    },
+    {
+      "config": {
+        "C": 10.0
+      },
+      "cut": "2025-01-01",
+      "hazard": "fog",
+      "key": "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_fog_b/models.joblib",
+      "rung": "b",
+      "sha256": "01e7379c799ed2cbd40a0ff1f853fec7f77b8a58cf420a666fdd95dd27b24676",
+      "variant": "main"
+    },
+    {
+      "config": {
+        "learning_rate": 0.05,
+        "max_leaf_nodes": 15,
+        "min_samples_leaf": 200
+      },
+      "cut": "2025-01-01",
+      "hazard": "fog",
+      "key": "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_fog_c/models.joblib",
+      "rung": "c",
+      "sha256": "235b28de93f3bc339bb36d39b75f86047cb70a1cf65e776bdc0dbd57f535b633",
+      "variant": "main"
+    },
+    {
+      "config": {
+        "dropout": 0.0,
+        "hidden": 32
+      },
+      "cut": "2025-01-01",
+      "hazard": "fog",
+      "key": "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_fog_d/models.joblib",
+      "rung": "d",
+      "sha256": "35ecf19bfb5249d6bb3f02f18481517f32c11a95ab0dff2b8993458efd6b4840",
+      "variant": "main"
+    },
+    {
+      "config": {
+        "C": 10.0
+      },
+      "cut": "2025-01-01",
+      "hazard": "fog",
+      "key": "$AWR_DATA_DIR/phase8/dev/ladder/refit/without_l2_fog_b/models.joblib",
+      "rung": "b",
+      "sha256": "a80c67e2816110e795eb69d15804cab3f7a720202c7916968a07f62915c581d1",
+      "variant": "without_l2"
+    },
+    {
+      "config": {
+        "learning_rate": 0.05,
+        "max_leaf_nodes": 15,
+        "min_samples_leaf": 200
+      },
+      "cut": "2025-01-01",
+      "hazard": "fog",
+      "key": "$AWR_DATA_DIR/phase8/dev/ladder/refit/without_l2_fog_c/models.joblib",
+      "rung": "c",
+      "sha256": "1bb14bcae9f4f82f1fe43f3b9c179689f2a28e1d2c330058df0f37dc389e9735",
+      "variant": "without_l2"
+    },
+    {
+      "config": {
+        "dropout": 0.0,
+        "hidden": 32
+      },
+      "cut": "2025-01-01",
+      "hazard": "fog",
+      "key": "$AWR_DATA_DIR/phase8/dev/ladder/refit/without_l2_fog_d/models.joblib",
+      "rung": "d",
+      "sha256": "624ac557cf4fe089b144ef89b08449fa1cabc29fb10589529035b5447a248bb9",
+      "variant": "without_l2"
+    },
+    {
+      "config": {
+        "C": 10.0
+      },
+      "cut": "2025-01-01",
+      "hazard": "fog",
+      "key": "$AWR_DATA_DIR/phase8/dev/ladder/refit/v1500_fog_b/models.joblib",
+      "rung": "b",
+      "sha256": "c0dd6a1ac3224e118d7f25339547cd2dd7cd36389d3eee70e77482d3e34a87d8",
+      "variant": "v1500"
+    },
+    {
+      "config": {
+        "learning_rate": 0.05,
+        "max_leaf_nodes": 15,
+        "min_samples_leaf": 200
+      },
+      "cut": "2025-01-01",
+      "hazard": "fog",
+      "key": "$AWR_DATA_DIR/phase8/dev/ladder/refit/v1500_fog_c/models.joblib",
+      "rung": "c",
+      "sha256": "0d3fd9a47afc4666b50239cf942a0eeaf9f7732e5fac85b2c1580ea59d072560",
+      "variant": "v1500"
+    },
+    {
+      "config": {
+        "dropout": 0.0,
+        "hidden": 32
+      },
+      "cut": "2025-01-01",
+      "hazard": "fog",
+      "key": "$AWR_DATA_DIR/phase8/dev/ladder/refit/v1500_fog_d/models.joblib",
+      "rung": "d",
+      "sha256": "2aa36a66ed6963e3cca2f7b73b3f3df4e1f8353b1472fd604b775502fc6653fe",
+      "variant": "v1500"
+    },
+    {
+      "config": {
+        "C": 10.0
+      },
+      "cut": "2025-01-01",
+      "hazard": "fog",
+      "key": "$AWR_DATA_DIR/phase8/dev/ladder/refit/since_2020_10_fog_b/models.joblib",
+      "rung": "b",
+      "sha256": "efec9f5596d19540bf824ba2ac76cc7afee25db48862141060cc5ed60a0b908c",
+      "variant": "since_2020_10"
+    },
+    {
+      "config": {
+        "learning_rate": 0.05,
+        "max_leaf_nodes": 15,
+        "min_samples_leaf": 200
+      },
+      "cut": "2025-01-01",
+      "hazard": "fog",
+      "key": "$AWR_DATA_DIR/phase8/dev/ladder/refit/since_2020_10_fog_c/models.joblib",
+      "rung": "c",
+      "sha256": "977d6b3850efc200904cb7953c686433e0e95695248d79c8d1ae4c840c143c5a",
+      "variant": "since_2020_10"
+    },
+    {
+      "config": {
+        "dropout": 0.0,
+        "hidden": 32
+      },
+      "cut": "2025-01-01",
+      "hazard": "fog",
+      "key": "$AWR_DATA_DIR/phase8/dev/ladder/refit/since_2020_10_fog_d/models.joblib",
+      "rung": "d",
+      "sha256": "10eec1a7416d91d6ca30ba2a5746c73b99a85554e7ea873a11c729ae914cb23f",
+      "variant": "since_2020_10"
+    }
+  ],
+  "schema": "awr-phase8-artefacts-v1"
+}
