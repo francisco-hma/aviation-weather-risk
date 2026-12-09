@@ -243,10 +243,18 @@ def pins(paths: Paths, cfg: nc.Config) -> dict:
     }
 
 
+def _check_rules_artefact(paths: Paths, content: Mapping) -> None:
+    frozen = opening.read_json(paths.frozen, "frozen_choices.json")
+    if (content.get("artifact_spec") != frozen.get("live_artifact")
+            or content.get("artefact_sha256") != opening.sha(paths.frozen)):
+        raise OpeningRefused("the rules name an artefact other than the live artefact of the freeze")
+
+
 def seal_rules(paths: Paths, cfg: nc.Config, content: Mapping, *, post=None) -> list[str]:
     """Write the rules record in the receipts working copy and ask every authority for its stamp, over those bytes.
     Returns the files the coordinator commits and pushes.  The only function here that sends anything."""
     path = paths.receipts / RULES
+    _check_rules_artefact(paths, content)
     data = live._bytes(dict(content))
     if not path.is_file():
         live._write(path, data, immutable=True)
@@ -365,6 +373,8 @@ def check_rules(paths: Paths, cfg: nc.Config) -> tuple[dict, dict, str, pd.Times
             bad.append("fog_descriptive (P5) is not decided")
         if not rules["artifact_spec"] or not rules["artefact_sha256"]:
             bad.append("artefact")
+        elif rules["artifact_spec"] != frozen["live_artifact"] or rules["artefact_sha256"] != frozen_sha:
+            bad.append("artefact is not the live artefact of the freeze")
         if any(not str(rules["providers"][name]).strip() for name in PROVIDERS):
             bad.append("providers")
         bad += [key for key, name in DOCUMENTS.items() if rules[key] != opening.sha(paths.repo / name)]

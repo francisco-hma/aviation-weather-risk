@@ -49,6 +49,21 @@ class Taf(Artifact):
         return out
 
 
+FROZEN_FACTORY = "awr.nowcast.provisional:factory"
+
+
+def rehearsal_frozen() -> dict:
+    return {**script.REHEARSAL_CHOICES, "live_artifact": FROZEN_FACTORY, "amendments_sha256": {
+        name: opening.sha(ROOT / name) for name in opening.AMENDMENTS}}
+
+
+def _frozen_sha() -> str:
+    return opening.sha_bytes((json.dumps(rehearsal_frozen(), indent=2, sort_keys=True, default=str) + "\n").encode())
+
+
+Taf.sha256 = _frozen_sha()  # the live artefact is identified by the hash of frozen_choices.json
+
+
 def shifted(by):
     artifact = Taf()
     artifact.shift = by
@@ -161,11 +176,10 @@ class World:
         nc.git(self.repo, "push", "-q", "origin", "HEAD:refs/heads/main")
 
     def records(self, *, sealed=BEFORE_DAY0, day0=DAY0, push=True, **changes):
-        self.write("frozen_choices.json", {**script.REHEARSAL_CHOICES, "amendments_sha256": {
-            name: opening.sha(self.code / name) for name in opening.AMENDMENTS}})
+        self.write("frozen_choices.json", rehearsal_frozen())
         self.write("g3.json", {"gate": "G3", "passed": True, "frozen_sha256": opening.sha(self.paths.frozen)})
-        content = {**window.pins(self.paths, self.cfg), "artifact_spec": "awr.nowcast.provisional:factory",
-                   "artefact_sha256": Artifact.sha256, "fog_descriptive": False,
+        content = {**window.pins(self.paths, self.cfg), "artifact_spec": FROZEN_FACTORY,
+                   "artefact_sha256": Taf.sha256, "fog_descriptive": False,
                    "providers": dict(script.UNKNOWN_PROVIDERS), **changes}
         shutil.rmtree(self.repo / "window", ignore_errors=True)
         self.clock.now = utc(sealed)
@@ -273,6 +287,23 @@ def test_without_a_record_of_authorisation_or_of_day_0_nothing_opens(w):
 def test_the_rules_are_those_sealed_before_day_0(w, change, match):
     w.records(**change)
     w.refused(match)
+
+
+@pytest.mark.parametrize("change", [{"artifact_spec": "awr.nowcast.other:factory"}, {"artefact_sha256": "b" * 64}])
+def test_rules_naming_another_artefact_are_refused_even_with_valid_stamps(w, monkeypatch, change):
+    monkeypatch.setattr(window, "_check_rules_artefact", lambda paths, content: None)  # a forged record, stamped
+    w.records(**change)
+    w.refused("artefact is not the live artefact of the freeze")
+
+
+@pytest.mark.parametrize("change", [{"artifact_spec": "awr.nowcast.other:factory"}, {"artefact_sha256": "b" * 64}])
+def test_seal_rules_refuses_another_artefact_before_writing_anything(w, change):
+    shutil.rmtree(w.repo / "window", ignore_errors=True)
+    content = {**window.pins(w.paths, w.cfg), "artifact_spec": FROZEN_FACTORY, "artefact_sha256": Taf.sha256,
+               "fog_descriptive": False, "providers": dict(script.UNKNOWN_PROVIDERS), **change}
+    with pytest.raises(OpeningRefused, match="other than the live artefact"):
+        window.seal_rules(w.paths, w.cfg, content, post=w.tsas.post)
+    assert not (w.repo / "window").exists()
 
 
 def test_a_day_0_dated_back_to_an_authentic_manifest_is_refused(w):
@@ -432,7 +463,7 @@ def test_inputs_that_no_index_lists_are_not_used_even_with_the_right_hash(w):
     with pytest.raises(OpeningRefused, match="not part of the verified batch"):
         without.read(relative)
     assert "not in the batch" in window.rerun(without, DAY0, shifted(0.0)())
-    row = next(window.status(emissions, {"reconstructed": {}}, Artifact.sha256).itertuples())
+    row = next(window.status(emissions, {"reconstructed": {}}, Taf.sha256).itertuples())
     cases, _ = script._emission(without, row, REGISTER, True)
     assert {c["receipt"] for c in cases} == {"inputs_not_sealed"} and all(np.isnan(c["state"]) for c in cases)
 
@@ -504,7 +535,7 @@ def test_the_audit_reconstructs_only_a_difference_above_the_tolerance(w):
     assert not window.audit(snapshot, emissions, shifted(5e-7)())["reconstructed"]
     off = window.audit(snapshot, emissions, shifted(2e-6)())
     assert sorted(off["reconstructed"]) == sorted(off["sample"]) and off["not_reproducible"]
-    status = window.status(emissions, off, Artifact.sha256).set_index("slot")["status"]
+    status = window.status(emissions, off, Taf.sha256).set_index("slot")["status"]
     assert status[off["sample"][0]] == "reconstructed" and status[live.slot_key(UNSTAMPED)] == "unsealed"
     other = window.status(emissions, honest, "b" * 64)["status"]
     assert set(other) == {"other_artefact", "unsealed"}
@@ -523,7 +554,7 @@ def test_the_audit_refuses_a_tool_that_fails_everywhere(w):
 
 def test_the_raw_daily_value_of_s5_is_the_sealed_logit(w):
     emissions, _, snapshot = w.receipts()
-    row = next(window.status(emissions, {"reconstructed": {}}, Artifact.sha256).itertuples())
+    row = next(window.status(emissions, {"reconstructed": {}}, Taf.sha256).itertuples())
     relative, manifest_rel = (live._relative(kind, row.slot) for kind in ("inputs", "manifest"))
     inputs = json.loads(snapshot.read(relative))
     inputs["daily"] = [[*r[:4], 1.0 if r[3] == "B" else None] for r in inputs["daily"]]
@@ -678,7 +709,7 @@ def test_one_opening_end_to_end(w):
     coverage = pd.read_csv(out / "coverage.csv")
     h1 = coverage[(coverage["contrast_id"] == "H1") & (coverage["scope"] == "all")]
     assert set(h1["version"]) == {"no daily; MSG L2", "no daily; FCI L2"}  # the window crosses a change
-    assert set(h1["event"]) == {"wind"} and set(h1["artefact"]) == {Artifact.sha256} and set(h1["lead"]) == set(range(1, 7))
+    assert set(h1["event"]) == {"wind"} and set(h1["artefact"]) == {Taf.sha256} and set(h1["lead"]) == set(range(1, 7))
     assert (out / "window_opened.json").is_file()
     before = len(w.fetched)
     with pytest.raises(OpeningRefused, match="already opened"):
@@ -787,7 +818,7 @@ def test_the_sensitivities_are_read_from_the_sealed_text_only(w):
     emissions, _, snapshot = w.receipts()
     slot = live.slot_key(SLOTS[1])
     relative = live._relative("manifest", slot)
-    row = next(r for r in window.status(emissions, {"reconstructed": {}}, Artifact.sha256).itertuples()
+    row = next(r for r in window.status(emissions, {"reconstructed": {}}, Taf.sha256).itertuples()
                if r.slot == slot)
     previous = live._relative("inputs", DAY0)
     text = json.dumps([{"icaoId": icao, "issueTime": "2027-01-12T08:00:00Z",
@@ -911,7 +942,7 @@ def test_the_rehearsal_verifies_and_audits_with_synthetic_labels_only(tmp_path, 
     shutil.copytree(tmp_path / "built/repo", root / "receipts_repo")
     opening.write_json(root / "attempt.json", {
         "branch": "ensayo/x", "started_at": "2027-01-12T00:00:00Z", "artifact_spec": "unused:factory",
-        "artefact": Artifact.sha256, "config_path": "unused"})
+        "artefact": Taf.sha256, "config_path": "unused"})
     monkeypatch.setattr(nc, "timestamp_time", lambda response, openssl="openssl": times[response])
     bare = tmp_path / "built/remote.git"
 
