@@ -70,7 +70,11 @@ PROVIDERS = ("ifs", "gefs", "satellite")
 OPEN_STATUSES = ("reserved", "cases_sealed", "labels_read")
 DOCUMENTS = {"protocol_sha256": "docs/nowcast_protocol.md",
              "amendment_01_sha256": "docs/nowcast_protocol_amendment_01.md",
-             "amendment_02_sha256": "docs/nowcast_protocol_amendment_02.md"}
+             "amendment_02_sha256": "docs/nowcast_protocol_amendment_02.md",
+             "amendment_03_sha256": "docs/nowcast_protocol_amendment_03.md",
+             "amendment_04_sha256": "docs/nowcast_protocol_amendment_04.md",
+             "annex_t10_sha256": "docs/nowcast_protocol_annex_t10.md",
+             "annex_g0_sha256": "docs/nowcast_protocol_annex_g0.md"}
 REQUIRED_CODE = (
     "awr/nowcast/window.py", "scripts/phase8_open_window.py", "scripts/phase8_open_test.py",
     "awr/nowcast/evaluate.py", "awr/nowcast/opening.py", "awr/nowcast/verification.py", "awr/significance.py",

@@ -161,8 +161,8 @@ def test_f1_what_is_written_passes_the_check_of_the_opening(tmp_path, rungs, bra
     assert frozen["predictor"] == "awr.nowcast.artefact:opening_factory"
     assert frozen["live_artifact"] == "awr.nowcast.artefact:live_factory"
     assert frozen["gru_live_history"] == ("built" if "d" in rungs else "not_needed")
-    assert set(frozen["amendments_sha256"]) == {"docs/nowcast_protocol_amendment_01.md",
-                                                "docs/nowcast_protocol_amendment_02.md"}
+    assert set(frozen["amendments_sha256"]) == set(opening.AMENDMENTS) and len(opening.AMENDMENTS) == 6
+    assert "awr/nowcast/taf.py" in frozen["code_sha256"]
     assert len(frozen["contrast_inventory"]) == 131
     satellite = branch != "none"
     wind, fog = frozen["models"]["wind"], frozen["models"]["fog"]
@@ -492,3 +492,41 @@ def test_the_power_needs_its_record_and_the_six_principal_rows(tmp_path, spoil):
     with pytest.raises(sr.Refused, match="power"):
         freeze.write(world.paths)
     assert _nothing_published(world)
+
+
+def _frozen_edit(world, edit):
+    raw = json.loads(world.paths.frozen.read_text())
+    edit(raw)
+    world.paths.frozen.write_text(json.dumps(raw))
+
+
+@pytest.mark.parametrize("name", ["docs/nowcast_protocol_amendment_03.md", "docs/nowcast_protocol_annex_t10.md"])
+def test_f_a_changed_amendment_or_annex_stops_the_opening(tmp_path, name):
+    world = World(tmp_path)
+    freeze.write(world.paths)
+    (world.paths.repo / name).write_text((world.paths.repo / name).read_text() + " ")
+    with pytest.raises(opening.OpeningRefused, match="amendment"):
+        opening.check_frozen(world.paths)
+
+
+def test_f_an_incomplete_amendment_map_stops_the_opening(tmp_path):
+    world = World(tmp_path)
+    freeze.write(world.paths)
+    _frozen_edit(world, lambda raw: raw["amendments_sha256"].pop("docs/nowcast_protocol_annex_g0.md"))
+    with pytest.raises(opening.OpeningRefused, match="full set"):
+        opening.check_frozen(world.paths)
+
+
+def test_f_taf_is_pinned_and_its_omission_or_change_stops_the_opening(tmp_path):
+    world = World(tmp_path)
+    freeze.write(world.paths)
+    assert "awr/nowcast/taf.py" in freeze.EXTRA_CODE + opening.FREEZE_CODE
+    taf = world.paths.repo / "awr/nowcast/taf.py"
+    original = taf.read_text()
+    taf.write_text(original + "\n# changed\n")
+    with pytest.raises(opening.OpeningRefused, match="taf.py"):
+        opening.check_frozen(world.paths)
+    taf.write_text(original)
+    _frozen_edit(world, lambda raw: raw["code_sha256"].pop("awr/nowcast/taf.py"))
+    with pytest.raises(opening.OpeningRefused, match="taf.py"):
+        opening.check_frozen(world.paths)

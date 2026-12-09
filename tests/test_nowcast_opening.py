@@ -195,7 +195,10 @@ class World:
                 opening.ARTEFACTS_KEY, opening.FOG_A0_KEY,
                 opening.AIP_KEY, opening.ETOPO_KEY, opening.E4_KEY, *(k for by_model in models.values() for ks in by_model.values() for k in ks)]
         files = {key: _digest(self.paths.file(key)) for key in keys}
-        self.freeze(**opening.pins(self.paths, (ENTRY,)), mode="synthetic", files=files,
+        pins = opening.pins(self.paths, (ENTRY,))
+        pins["code_sha256"] |= {n: _digest(self.paths.repo / n) for n in opening.FREEZE_CODE}
+        self.freeze(**pins, amendments_sha256={n: _digest(self.paths.repo / n) for n in opening.AMENDMENTS},
+                    mode="synthetic", files=files,
                     n_star_rung={"wind": "c", "fog": "b"}, rival={"wind": "D_B", "fog": "D_B"}, models=models,
                     references=references, predictor=ENTRY, satellite={"branch": "none"})
         TOUCHED.clear()
@@ -231,7 +234,7 @@ class World:
 def template(tmp_path_factory):
     root = tmp_path_factory.mktemp("template")
     repo, data, results = root / "repo", root / "data", root / "repo/results/phase8"
-    for name in (*opening.REQUIRED_CODE, opening.PROTOCOL, opening.AMENDMENT):
+    for name in (*opening.REQUIRED_CODE, *opening.FREEZE_CODE, opening.PROTOCOL, *opening.AMENDMENTS):
         (repo / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / name, repo / name)
     (repo / "scripts/t11_fakes.py").write_text(FAKES)

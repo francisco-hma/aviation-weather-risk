@@ -265,7 +265,9 @@ def test_without_a_record_of_authorisation_or_of_day_0_nothing_opens(w):
     ({"fog_descriptive": None}, "P5"), ({"frozen_sha256": "0" * 64}, "frozen_choices"),
     ({"g3_sha256": "0" * 64}, "G3"), ({"taf_protocol_sha256": "0" * 64}, "TAF protocol"),
     ({"inventory_sha256": "0" * 64}, "inventory"), ({"providers": {"ifs": " ", "gefs": "x", "satellite": "y"}}, "providers"),
-    ({"amendment_02_sha256": "0" * 64}, "amendment_02"), ({"code_sha256": {}}, "code awr/nowcast/window.py"),
+    ({"amendment_02_sha256": "0" * 64}, "amendment_02"),
+    ({"amendment_03_sha256": "0" * 64}, "amendment_03"), ({"amendment_04_sha256": "0" * 64}, "amendment_04"),
+    ({"annex_t10_sha256": "0" * 64}, "annex_t10"), ({"annex_g0_sha256": "0" * 64}, "annex_g0"), ({"code_sha256": {}}, "code awr/nowcast/window.py"),
 ])
 def test_the_rules_are_those_sealed_before_day_0(w, change, match):
     w.records(**change)

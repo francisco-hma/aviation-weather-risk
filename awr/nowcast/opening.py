@@ -47,6 +47,11 @@ from awr.nowcast.tramo import utc
 SCHEMA = "awr-phase8-frozen-v1"
 PROTOCOL = "docs/nowcast_protocol.md"
 AMENDMENT = "docs/nowcast_protocol_amendment_01.md"
+# documents and live code the freeze pins beyond A1 / REQUIRED_CODE; check_frozen demands all of them
+AMENDMENTS = (AMENDMENT, "docs/nowcast_protocol_amendment_02.md", "docs/nowcast_protocol_amendment_03.md",
+              "docs/nowcast_protocol_amendment_04.md", "docs/nowcast_protocol_annex_t10.md",
+              "docs/nowcast_protocol_annex_g0.md")
+FREEZE_CODE = ("awr/nowcast/taf.py",)  # run by live.py
 LAT_METAR_MIN, LAT_SAT_MIN = 10, 20  # amendment A1.1
 MODEL_IDS = {"wind": ("N", "N_noL2", "N_3h", "N_sens"), "fog": ("N", "N_noL2", "N_V1500", "N_sens")}
 REFERENCES = ("climatology", "persistence", "maps")
@@ -277,7 +282,7 @@ def pins(paths: Paths, entries: tuple[str, ...] = ()) -> dict:
 
 _KEYS = ("schema", "mode", "protocol_sha256", "amendment_sha256", "code_sha256", "files", "custody_manifest_sha256",
          "allowlist_sha256", "contrast_inventory_sha256", "bootstrap", "environment", "LAT_METAR_min",
-         "LAT_SAT_min", "n_star_rung", "rival", "models", "references", "predictor", "satellite")
+         "LAT_SAT_min", "n_star_rung", "rival", "models", "references", "predictor", "satellite", "amendments_sha256")
 
 
 def allowed_key(key) -> bool:
@@ -302,7 +307,7 @@ def check_keys(paths: Paths, frozen: dict) -> None:
     bad += [f"file path {key!r} not allowed" for key in frozen["files"] if not allowed_key(key)]
     if bad:
         raise OpeningRefused(f"opening refused; {sorted(bad)}")
-    for name in dict.fromkeys([*REQUIRED_CODE, PROTOCOL, AMENDMENT, *code]):
+    for name in dict.fromkeys([*REQUIRED_CODE, PROTOCOL, *AMENDMENTS, *code]):
         plain_file(paths.repo, name)
     for key in frozen["files"]:
         if key.startswith("$AWR_DATA_DIR/"):
@@ -356,7 +361,13 @@ def check_frozen(paths: Paths) -> tuple[dict, bytes]:
             if frozen[key] != current[key]:
                 bad.append(key)
         code = frozen["code_sha256"]
-        required = [*REQUIRED_CODE, *(entry_file(e) for e in entries)]
+        required = [*REQUIRED_CODE, *FREEZE_CODE, *(entry_file(e) for e in entries)]
+        pinned = frozen["amendments_sha256"]
+        if not isinstance(pinned, dict) or set(pinned) != set(AMENDMENTS):
+            bad.append("amendments_sha256 is not the full set of amendments and annexes")
+        else:
+            bad += [f"amendment {name}" for name, digest in pinned.items()
+                    if not (paths.repo / name).is_file() or sha(paths.repo / name) != digest]
         bad += [f"code {name} not pinned" for name in required if name not in code]
         bad += [f"code {name}" for name, digest in code.items()
                 if not (paths.repo / name).is_file() or sha(paths.repo / name) != digest]

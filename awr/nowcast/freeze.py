@@ -29,13 +29,13 @@ from awr.nowcast.select_rung import (
 )
 
 ARTEFACT_SCHEMA = "awr-phase8-artefact-v1"
-AMENDMENTS = (opening.AMENDMENT, "docs/nowcast_protocol_amendment_02.md")
+AMENDMENTS = opening.AMENDMENTS
 SATELLITE_FACTORY = "awr.nowcast.sat_features:CropSource"
 # pinned beside ``opening.REQUIRED_CODE``
 EXTRA_CODE = (
     "awr/nowcast/ladder.py", "awr/nowcast/gru.py", "awr/nowcast/gru_data.py", "awr/nowcast/ensemble.py",
     "awr/nowcast/live.py", "awr/nowcast/live_daily.py", "awr/nowcast/select_rung.py", "awr/nowcast/artefact.py",
-    "awr/nowcast/freeze.py", "awr/nowcast/replay.py", "scripts/phase8_select.py", "scripts/phase8_freeze.py",
+    "awr/nowcast/freeze.py", "awr/nowcast/replay.py", *opening.FREEZE_CODE, "scripts/phase8_select.py", "scripts/phase8_freeze.py",
     "scripts/phase8_emit.py", "awr/nowcast/live_sources.py",
 )
 ARTEFACT_CODE = ("metar_text.py", "asof.py", "features.py", "satellite.py")
