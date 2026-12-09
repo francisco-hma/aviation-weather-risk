@@ -113,15 +113,16 @@
     const go = (id) => (ev) => { ev.preventDefault(); const el = document.getElementById(id); if (el) el.scrollIntoView(); };
     const link = (id, text) => h('li', {}, h('a', { href: '#' + id, onclick: go(id) }, text));
     return h('nav', { class: 'vindex', 'aria-label': t('tab.verification') }, h('ul', {},
-      link('v-figures', t('verif.idx_figures')), link('v-wind', t('risk.wind')), link('v-fog', t('risk.fog')), link('v-alt', t('verif.idx_alt')), link('v-reliability', t('perf.idx')), link('v-notes', t('verif.notes'))));
+      link('v-figures', t('verif.idx_figures')), link('v-wind', t('risk.wind')), link('v-fog', t('risk.fog')), link('v-alt', t('verif.idx_alt')), link('v-reliability', t('perf.idx')), link('v-nowcast', t('nowverif.idx')), link('v-notes', t('verif.notes'))));
   }
 
   async function paint(view, g) {
     if (!AWR.data['static/perf']) await AWR.tryLoad('static/perf'); // the reliability and the skill by lead window (results/phase7/panel/perf_final.json)
+    if (!AWR.data['static/nowverif']) await AWR.tryLoad('static/nowverif'); // the 0-6 h block (nowverif.js)
     if (g !== gen) return;
     view.replaceChildren(h('div', { class: 'verification' },
       h('h1', { class: 'screen-title', text: t('tab.verification') }), indexEl(),
-      AWR.compareSection ? AWR.compareSection() : null, AWR.perfSection ? AWR.perfSection() : null, notesEl(),
+      AWR.compareSection ? AWR.compareSection() : null, AWR.perfSection ? AWR.perfSection() : null, AWR.nowVerifSection ? AWR.nowVerifSection() : null, notesEl(),
       h('p', { class: 'small muted vdocs', text: t('verif.docs_line') })));
   }
 

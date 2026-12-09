@@ -28,6 +28,7 @@
   };
   let mapState = null;
   let gen = 0;
+  let mapWatch = null; // the reloader of nowcast/latest while the Summary is mounted
   let lastP = {}; // probability shown in each cell before the last redraw: the numbers count from it to the new one
 
   AWR.verifStatus = statusOf;
@@ -241,10 +242,35 @@
   }
 
   // ------------------------------------------------------------------ map
+  /**
+   * The nowcast behind the map at the slider hour, or ``null`` (then the map is the daily model, exactly as before).  Only when the last emission
+   * is at most 90 min old (browser clock) and the hour of the slider is one of its six leads, t0+1 h..t0+6 h by whole hours.  The two models are
+   * never blended: with this view every mark takes its numbers from the emission, ``null`` included.
+   */
+  const NC_HOUR = 3600000, NC_MAX_AGE_MIN = 90;
+  function nowcastView(now) {
+    const p = AWR.data['nowcast/latest'], d = AWR.day();
+    if (!p || !p.airports || !d || !d.init_time) return null;
+    const t0 = Date.parse(p.t0), valid = Date.parse(d.init_time) + AWR.state.h * NC_HOUR;
+    if (!Number.isFinite(t0) || !Number.isFinite(valid)) return null;
+    const age = ((now === undefined ? Date.now() : now) - t0) / 60000;
+    if (!(age <= NC_MAX_AGE_MIN)) return null;
+    const lead = (Math.floor(valid / NC_HOUR) - Math.floor(t0 / NC_HOUR));
+    if (lead < 1 || lead > 6) return null;
+    return { p, t0, lead, valid, age, level: AWR.nowcast.freshness(age) };
+  }
+  AWR.mapNowcast = nowcastView;
+
   /** What the map shows for one airport at the slider hour: the wind cell of the day and the fog cell of the next night, and the surface wind. */
   function markState(icao) {
     const d = AWR.day(), day = dayOfSlider();
+    const nv = nowcastView();
     const cell = (risk, dayIdx) => {
+      if (nv) { // the nowcast of that lead: a missing case is no data, never filled from the daily model
+        const a = nv.p.airports[icao], e = a && a[risk] ? a[risk][nv.lead - 1] : null;
+        if (!e || e.p === null || e.p === undefined) return { cls: 'none', p: null, x: null, src: e ? e.served : null, valid: e ? e.valid : null };
+        return { cls: AWR.sem(e.p), p: e.p, x: e.x_clim === undefined ? null : e.x_clim, src: e.served, valid: e.valid };
+      }
       const cv = AWR.cellView(icao, risk);
       if (!cv) return { cls: 'none', p: null, x: null };
       const tl = AWR.tileOf(cv.block, cv.arm, dayIdx, d.leads);
@@ -257,8 +283,13 @@
     const cv = AWR.cellView(icao, 'wind');
     const idx = AWR.leadIndex(d.leads, AWR.state.h);
     if (cv && cv.block.members && idx >= 0) arrow = { dir: cv.block.members.dir_deg[idx], kt: cv.block.members.speed_kt.med[idx] };
-    return { wind, fog, worst, arrow };
+    return { wind, fog, worst, arrow, nowcast: nv };
   }
+  AWR.mapMark = markState;
+
+  const hhmm = (ms) => new Date(ms).toISOString().slice(11, 16);
+  /** Where a nowcast value comes from, for the tooltips and the card: N* or persistence, and the valid hour. */
+  const ncSource = (c, nv) => (nv && c.src ? t('summary.nowcast.map_src', { src: t('summary.nowcast.src.' + c.src), time: hhmm(c.valid ? Date.parse(c.valid) : nv.valid) }) : '');
 
   const HEX = (c) => { const n = parseInt(String(c).slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   /** The halo: its size and colour follow the higher of the two risks. */
@@ -285,18 +316,28 @@
     return el;
   }
 
-  function fillHalf(half, c, label) {
+  function fillHalf(half, c, label, nv) {
     half.className = 'half ' + half.className.split(' ').filter((x) => x === 'hw' || x === 'hf').join(' ') + ` sem-${c.cls}`;
     half.innerHTML = AWR.shapeSvg(c.cls, 12) + `<b class="pp">${c.p === null ? '' : AWR.esc(AWR.pct(c.p))}</b>`;
-    half.title = `${label}: ${c.p === null ? t('app.no_data') : AWR.pct(c.p) + ' %' + (AWR.pctExact(c.p) ? ' (' + AWR.pctExact(c.p) + ')' : '')}`;
+    half.title = `${label}: ${c.p === null ? t('app.no_data') : AWR.pct(c.p) + ' %' + (AWR.pctExact(c.p) ? ' (' + AWR.pctExact(c.p) + ')' : '')}` + (nv && c.src ? ' · ' + ncSource(c, nv) : '');
+  }
+
+  /** The small label over the map while the marks show the nowcast (hidden otherwise). */
+  function paintNowcastLabel(nv) {
+    const el = document.getElementById('map-nowcast');
+    if (!el) return;
+    el.hidden = !nv;
+    el.className = 'map-nowcast small' + (nv ? ' age-' + nv.level : '');
+    el.textContent = nv ? t('nowcast.label.line', { time: hhmm(nv.t0) }) : '';
   }
 
   function refreshMarkers(animate) {
+    paintNowcastLabel(nowcastView());
     if (!mapState) return;
     for (const [icao, el] of Object.entries(mapState.markers)) {
       const st = markState(icao);
-      fillHalf(el.querySelector('.hw'), st.wind, t('risk.wind'));
-      fillHalf(el.querySelector('.hf'), st.fog, t('risk.fog'));
+      fillHalf(el.querySelector('.hw'), st.wind, t('risk.wind'), st.nowcast);
+      fillHalf(el.querySelector('.hf'), st.fog, t('risk.fog'), st.nowcast);
       el.querySelector('.arrow').innerHTML = arrowSvg(st.arrow);
       const halo = el.querySelector('.halo'), hv = haloOf(st);
       el.classList.toggle('pulse', st.worst.cls === 'red');
@@ -304,7 +345,8 @@
       else if (root.gsap) root.gsap.set(halo, { scale: hv.scale, backgroundColor: hv.color });
       el.querySelector('.mk-hover').innerHTML = `<b>${AWR.esc(icao)}</b>`
         + `<span>${AWR.esc(t('risk.wind'))}: ${st.wind.p === null ? '–' : AWR.esc(AWR.pct(st.wind.p)) + ' %'}</span>`
-        + `<span>${AWR.esc(t('risk.fog'))}: ${st.fog.p === null ? '–' : AWR.esc(AWR.pct(st.fog.p)) + ' %'}</span>`;
+        + `<span>${AWR.esc(t('risk.fog'))}: ${st.fog.p === null ? '–' : AWR.esc(AWR.pct(st.fog.p)) + ' %'}</span>`
+        + (st.nowcast ? `<span class="muted">${AWR.esc(ncSource(st.wind.src ? st.wind : st.fog, st.nowcast))}</span>` : '');
       el.setAttribute('aria-label', `${icao}: ${t('risk.wind')} ${st.wind.p === null ? t('app.no_data') : AWR.pct(st.wind.p) + ' %'}; ${t('risk.fog')} ${st.fog.p === null ? t('app.no_data') : AWR.pct(st.fog.p) + ' %'}`);
     }
   }
@@ -317,13 +359,14 @@
   /** The floating card of an airport: both percentages and the link to its sheet. */
   function openCard(icao) {
     if (!mapState) return;
+    mapState.cardIcao = icao;
     if (mapState.popup) { mapState.popup.remove(); mapState.popup = null; }
     const m = AWR.airportMeta(icao), st = markState(icao);
-    const row = (risk, c, whenKey) => h('div', { class: 'crow' }, h('span', { class: `tile small sem-${c.cls}`, html: AWR.shapeSvg(c.cls, 12) + `<b>${c.p === null ? '–' : AWR.esc(AWR.pct(c.p))}</b>${c.p === null ? '' : '<span class="t-pc">%</span>'}` }),
-      h('span', { class: 'ct' }, h('b', { text: t('risk.' + risk) }), h('span', { class: 'muted small', text: t(whenKey) + (c.band ? ' · ' + t('tile.clim.' + c.band) : '') })));
+    const row = (risk, c, whenKey, nv) => h('div', { class: 'crow' }, h('span', { class: `tile small sem-${c.cls}`, html: AWR.shapeSvg(c.cls, 12) + `<b>${c.p === null ? '–' : AWR.esc(AWR.pct(c.p))}</b>${c.p === null ? '' : '<span class="t-pc">%</span>'}` }),
+      h('span', { class: 'ct' }, h('b', { text: t('risk.' + risk) }), h('span', { class: 'muted small', text: nv ? (ncSource(c, nv) || t('app.no_data')) : t(whenKey) + (c.band ? ' · ' + t('tile.clim.' + c.band) : '') })));
     const body = h('div', { class: 'mk-card' }, h('p', { class: 'ch' }, h('b', { text: icao }), h('span', { class: 'muted', text: ' ' + m.name })),
-      row('wind', st.wind, DAY_KEYS[dayOfSlider()]), row('fog', st.fog, 'night.next'),
-      ...cardExtras(icao),
+      row('wind', st.wind, st.nowcast ? null : DAY_KEYS[dayOfSlider()], st.nowcast), row('fog', st.fog, st.nowcast ? null : 'night.next', st.nowcast),
+      ...(st.nowcast ? [] : cardExtras(icao)),
       st.arrow ? h('p', { class: 'muted small', text: t('airport.wind_arrow', { speed: AWR.num(st.arrow.kt, 0), dir: AWR.num(st.arrow.dir, 0) }) }) : null,
       h('button', { type: 'button', class: 'open', onclick: () => AWR.setState({ screen: 'airport', ap: icao }, true) }, t('summary.card.open'), h('span', { 'aria-hidden': 'true', text: ' →' })));
     const map = AWR.airportMeta(icao).zone === 'canarias' && mapState.inset ? mapState.inset : mapState.map;
@@ -417,6 +460,8 @@
     if (lg) lg.replaceChildren(h('p', { text: t('summary.legend.marks') }),
       cr.available && cr.on ? h('p', { text: t(cr.risk === 'icing' ? 'summary.legend.bg_icing' : 'summary.legend.bg_turb', { fl }) }) : null,
       cr.available && cr.on ? AWR.expBadge(cr.risk) : null);
+    const note = cr.available && cr.on && AWR.up.refreshNote(AWR.upper());
+    if (lg && note) lg.appendChild(h('p', { class: 'up-refresh', text: note }));
   }
 
   function cruiseControl(box) {
@@ -483,7 +528,7 @@
         c.style.top = Math.max(8, Math.min(el.clientHeight - 300, p.y + 20)) + 'px';
         el.appendChild(c);
         card = c;
-        return { remove() { c.remove(); } };
+        return { remove() { c.remove(); }, isOpen: () => c.isConnected };
       },
       remove() { if (ro) ro.disconnect(); },
     };
@@ -491,6 +536,7 @@
 
   function buildMap(box) {
     const el = h('div', { class: 'map big', id: 'sum-map', role: 'region', 'aria-label': t('a11y.map') });
+    box.appendChild(h('p', { class: 'map-nowcast small', id: 'map-nowcast', hidden: true, role: 'status' }));
     box.appendChild(el);
     box.appendChild(AWR.attribution());
     let map = AWR.makeMap(el, { center: [-3.5, 40], zoom: 5 }, () => {});
@@ -557,6 +603,84 @@
     AWR.load('days/' + AWR.state.day + '/upper').then(() => { if (my === gen) fillStrip(AWR.upper()); }).catch(() => {});
   }
 
+  /**
+   * The 0-6 h closed test in the Summary tab (compact): the overall reading of each hazard and the six principal contrasts, literally those of
+   * ``static/nowverif`` (the block the Verification tab draws in full); nothing is computed here.  ``null`` for anything but opened / pending /
+   * unavailable.  The formats are those of nowverif.js (``AWR.nowverif.fmt``).
+   */
+  AWR.nowSummarySection = function () {
+    const data = AWR.data['static/nowverif'];
+    if (!data || !['opened', 'pending', 'unavailable'].includes(data.state)) return null;
+    const f = (AWR.nowverif && AWR.nowverif.fmt) || {};
+    const fin = (v) => typeof v === 'number' && Number.isFinite(v);
+    const num = f.num || ((v, d) => (fin(v) ? AWR.num(v, d) : '–'));
+    const interval = f.interval || ((lo, hi, d) => (fin(lo) && fin(hi) ? `${AWR.num(lo, d)} … ${AWR.num(hi, d)}` : '–'));
+    const verdict = f.verdict || ((v) => String(v));
+    const sec = h('section', { class: 'sum-nowcast', 'data-state': data.state }, h('h2', { text: t('summary.nowcast.title') }));
+    if (data.state !== 'opened') {
+      sec.appendChild(h('p', { class: 'small muted', text: t(data.state === 'pending' ? 'nowcast.label.pending' : 'summary.nowcast.unavailable') }));
+      return sec;
+    }
+    const success = data.success || {};
+    const readings = ['wind', 'fog'].filter((hz) => success[hz]).map((hz) => {
+      const s = success[hz];
+      return h('li', { text: `${t('risk.' + hz)}: ${t('nowverif.success.' + s.reading)} · ${t('nowverif.col.bss_p')}: ${num(s.bss_vs_P, 3)} · ${t('summary.nowcast.vs_p')}: ${verdict(s.against_P)} · ${t('summary.nowcast.vs_rival')}: ${verdict(s.against_rival)}` });
+    });
+    const rows = (data.principal || []).map((r) => h('tr', {},
+      h('th', { scope: 'row', text: `${r.contrast_id} · ${t('risk.' + r.hazard)}: ${t('nowverif.series.N')} − ${t('nowverif.series.' + r.comparator)}` }),
+      h('td', { text: num(r.estimate, 5) }), h('td', { text: interval(r.ci_lo, r.ci_hi, 5) }), h('td', { text: num(r.p_adj, 4) }), h('td', { text: verdict(r.verdict) })));
+    const go = (ev) => {
+      ev.preventDefault();
+      AWR.setState({ screen: 'verification' }, true);
+      setTimeout(() => { const el = document.getElementById('v-nowcast'); if (el) el.scrollIntoView(); }, 250);
+    };
+    sec.append(
+      h('p', { class: 'small', text: t('nowcast.label.test') }),
+      h('p', { class: 'small muted', text: t('nowcast.label.research') }),
+      h('ul', { class: 'labels' }, readings),
+      h('div', { class: 'nv-scroll' }, h('table', { class: 'grid vtable nv-principal' },
+        h('thead', {}, h('tr', {}, ['nowverif.col.contrast', 'nowverif.col.diff', 'perf.interval', 'nowverif.col.p_adj', 'nowverif.col.verdict'].map((k) => h('th', { scope: 'col', text: t(k) })))),
+        h('tbody', {}, rows))),
+      h('p', { class: 'small' }, h('a', { href: '#v-nowcast', onclick: go, text: t('summary.nowcast.open') })));
+    return sec;
+  };
+
+  function fillNowcast(sum, my) {
+    AWR.tryLoad('static/nowverif').then(() => {
+      if (my !== gen) return;
+      const old = sum.querySelector('.sum-nowcast');
+      if (old) old.remove();
+      const el = AWR.nowSummarySection();
+      if (el) sum.appendChild(el);
+    });
+  }
+
+  /**
+   * While the Summary is mounted: ``latest.js`` again every minute (the reloader of the nowcast screen), then the marks, the label and the open card
+   * are redrawn, so an emission that arrives, or one that passes 90 min, changes the map without any interaction.  ``env`` as the reloader's, less ``paint``.
+   */
+  const CLOCK_MS = 30000;
+  function watchNowcast(env, my) {
+    const paint = () => {
+      if (my !== gen) return;
+      refreshMarkers(false);
+      if (mapState && mapState.popup && mapState.popup.isOpen && mapState.popup.isOpen() && mapState.cardIcao) openCard(mapState.cardIcao);
+    };
+    let pending = null; // one download at a time: a poll that finds one in flight waits for it
+    const insert = (url) => {
+      if (!pending) pending = env.insert(url).finally(() => { pending = null; });
+      return pending;
+    };
+    const loader = AWR.nowcast.reloader({
+      ...env, insert, paint, reloadPage: () => {}, // a stale emission is shown as such; the map never reloads the page
+      t0: () => { const p = AWR.data['nowcast/latest']; return p ? Date.parse(p.t0) : null; },
+    });
+    const clock = env.setInterval(paint, CLOCK_MS); // the 90 min expiry follows the clock, not the download
+    loader.start();
+    return { refresh: loader.refresh, stop() { env.clearInterval(clock); loader.stop(); } };
+  }
+  AWR.mapNowcastWatch = watchNowcast;
+
   AWR.registerScreen('summary', {
     render(view) {
       gen += 1;
@@ -566,6 +690,9 @@
       buildMap(sum.querySelector('.sum-right'));
       loadUpper(gen);
       const my = gen;
+      fillNowcast(sum, my);
+      if (mapWatch) mapWatch.stop(); // no emission yet: the map stays the daily model until one arrives
+      mapWatch = watchNowcast({ setInterval: (fn, ms) => root.setInterval(fn, ms), clearInterval: (id) => root.clearInterval(id), insert: (url) => AWR.nowcast.insert(url), now: () => Date.now() }, my);
       AWR.load('static/models').then(() => { if (my === gen) { const ml = sum.querySelector('.modelline'); if (ml) ml.replaceWith(modelLine()); } }).catch(() => {});
     },
     update(view, changed) {
@@ -579,6 +706,8 @@
     },
     destroy() {
       gen += 1;
+      if (mapWatch) mapWatch.stop();
+      mapWatch = null;
       lastP = {};
       if (mapState) {
         dropBackground();
