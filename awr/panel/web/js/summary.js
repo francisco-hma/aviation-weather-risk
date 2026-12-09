@@ -28,6 +28,7 @@
   };
   let mapState = null;
   let gen = 0;
+  let mapWatch = null; // the reloader of nowcast/latest while the Summary is mounted
   let lastP = {}; // probability shown in each cell before the last redraw: the numbers count from it to the new one
 
   AWR.verifStatus = statusOf;
@@ -358,6 +359,7 @@
   /** The floating card of an airport: both percentages and the link to its sheet. */
   function openCard(icao) {
     if (!mapState) return;
+    mapState.cardIcao = icao;
     if (mapState.popup) { mapState.popup.remove(); mapState.popup = null; }
     const m = AWR.airportMeta(icao), st = markState(icao);
     const row = (risk, c, whenKey, nv) => h('div', { class: 'crow' }, h('span', { class: `tile small sem-${c.cls}`, html: AWR.shapeSvg(c.cls, 12) + `<b>${c.p === null ? '–' : AWR.esc(AWR.pct(c.p))}</b>${c.p === null ? '' : '<span class="t-pc">%</span>'}` }),
@@ -526,7 +528,7 @@
         c.style.top = Math.max(8, Math.min(el.clientHeight - 300, p.y + 20)) + 'px';
         el.appendChild(c);
         card = c;
-        return { remove() { c.remove(); } };
+        return { remove() { c.remove(); }, isOpen: () => c.isConnected };
       },
       remove() { if (ro) ro.disconnect(); },
     };
@@ -653,6 +655,25 @@
     });
   }
 
+  /**
+   * While the Summary is mounted: ``latest.js`` again every minute (the reloader of the nowcast screen), then the marks, the label and the open card
+   * are redrawn, so an emission that arrives, or one that passes 90 min, changes the map without any interaction.  ``env`` as the reloader's, less ``paint``.
+   */
+  function watchNowcast(env, my) {
+    const paint = () => {
+      if (my !== gen) return;
+      refreshMarkers(false);
+      if (mapState && mapState.popup && mapState.popup.isOpen && mapState.popup.isOpen() && mapState.cardIcao) openCard(mapState.cardIcao);
+    };
+    const loader = AWR.nowcast.reloader({
+      ...env, paint, reloadPage: () => {}, // a stale emission is shown as such; the map never reloads the page
+      t0: () => { const p = AWR.data['nowcast/latest']; return p ? Date.parse(p.t0) : null; },
+    });
+    loader.start();
+    return loader;
+  }
+  AWR.mapNowcastWatch = watchNowcast;
+
   AWR.registerScreen('summary', {
     render(view) {
       gen += 1;
@@ -663,7 +684,8 @@
       loadUpper(gen);
       const my = gen;
       fillNowcast(sum, my);
-      AWR.tryLoad('nowcast/latest').then(() => { if (my === gen) refreshMarkers(false); }); // no emission yet: the map stays the daily model
+      if (mapWatch) mapWatch.stop(); // no emission yet: the map stays the daily model until one arrives
+      mapWatch = watchNowcast({ setInterval: (fn, ms) => root.setInterval(fn, ms), clearInterval: (id) => root.clearInterval(id), insert: (url) => AWR.nowcast.insert(url), now: () => Date.now() }, my);
       AWR.load('static/models').then(() => { if (my === gen) { const ml = sum.querySelector('.modelline'); if (ml) ml.replaceWith(modelLine()); } }).catch(() => {});
     },
     update(view, changed) {
@@ -677,6 +699,8 @@
     },
     destroy() {
       gen += 1;
+      if (mapWatch) mapWatch.stop();
+      mapWatch = null;
       lastP = {};
       if (mapState) {
         dropBackground();

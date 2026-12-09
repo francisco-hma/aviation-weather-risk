@@ -13,7 +13,7 @@ const LATEST = () => ({
   airports: { LEMD: { wind: [E(1, 0.11, 'N'), E(2, 0.22, 'P'), null, E(4, 0.4, 'N'), E(5, 0.5, 'N'), E(6, 0.6, 'N')], fog: [E(1, 0.05, 'N'), E(2, 0.7, 'N'), E(3, 0.05, 'N'), null, null, null] } },
 });
 
-function load(latest, nowIso, h) {
+function load(latest, nowIso, h, clock, document = {}) {
   const AWR = {
     data: latest ? { 'nowcast/latest': latest } : {}, state: { h }, registerScreen: () => {},
     h: () => ({}), t: (k) => k, num: String, pct: (p) => String(Math.round(p * 100)), sem,
@@ -21,10 +21,10 @@ function load(latest, nowIso, h) {
     cellView: () => ({ block: {}, arm: 'B' }), tileOf: () => ({ max_p: 0.03, x_clim: null }),
   };
   const FakeDate = function (...a) { return new Date(...a); };
-  FakeDate.now = () => Date.parse(nowIso); FakeDate.parse = Date.parse;
+  FakeDate.now = () => (clock ? clock.now : Date.parse(nowIso)); FakeDate.parse = Date.parse;
   const win = { AWR }, base = { window: win, Date: FakeDate, Math, Number, Object, Array, String };
   vm.runInNewContext(fs.readFileSync(path.join(JS, 'nowcast.js'), 'utf8'), { ...base }); // no document: the pure half only
-  vm.runInNewContext(fs.readFileSync(path.join(JS, 'summary.js'), 'utf8'), { ...base, document: {} });
+  vm.runInNewContext(fs.readFileSync(path.join(JS, 'summary.js'), 'utf8'), { ...base, document });
   return AWR;
 }
 const NOW_OK = '2026-12-09T11:00:00Z'; // 40 min after t0
@@ -84,4 +84,74 @@ test('(e) the served series (N or P) and the valid time are carried', () => {
   assert.strictEqual(st.fog.src, 'N');
   assert.strictEqual(st.wind.valid, '2026-12-09T12:20:00Z');
   assert.strictEqual(load(LATEST(), NOW_OK, 11).mapMark('LEMD').wind.src, 'N');
+});
+
+// ---- while the Summary is mounted: the map follows the clock and the emissions without any interaction
+const MIN = 60000;
+function mounted(h = 12) {
+  const clock = { now: Date.parse(NOW_OK) };
+  const label = { className: '', textContent: '' };
+  const document = { getElementById: (id) => (id === 'map-nowcast' ? label : null) };
+  const AWR = load(LATEST(), NOW_OK, h, clock, document);
+  const timers = new Map(), cleared = [], inserted = [];
+  let next = 1, serve = null;
+  const env = {
+    setInterval: (fn, ms) => { timers.set(next, { fn, ms }); return next++; },
+    clearInterval: (id) => { cleared.push(id); timers.delete(id); },
+    insert: (url) => { inserted.push(url); if (serve) AWR.data['nowcast/latest'] = serve(); return Promise.resolve(AWR.data['nowcast/latest']); },
+    now: () => clock.now,
+  };
+  const tick = async (minutes) => {
+    clock.now += minutes * MIN;
+    for (const t of [...timers.values()]) t.fn();
+    await new Promise((r) => setImmediate(r));
+  };
+  const watch = AWR.mapNowcastWatch(env, 0); // gen is 0 at load: the screen is the current one
+  return { AWR, clock, label, timers, cleared, inserted, tick, watch, serveWith: (f) => { serve = f; } };
+}
+
+test('(f) an emission that passes 90 min with the Summary open: the marks go back to the daily model', async () => {
+  const m = mounted();
+  await m.tick(0);
+  assert.ok(m.label.textContent.includes('nowcast.label.line')); // fresh: the label is on
+  assert.ok(m.AWR.mapMark('LEMD').nowcast);
+  await m.tick(45); // 11:45, 85 min
+  assert.ok(m.label.textContent.includes('nowcast.label.line'));
+  await m.tick(6); // 11:51, 91 min: nobody touched anything
+  assert.strictEqual(m.label.textContent, '');
+  assert.strictEqual(m.AWR.mapMark('LEMD').nowcast, null);
+  assert.strictEqual(m.AWR.mapMark('LEMD').wind.p, 0.03);
+  m.watch.stop();
+});
+
+test('(g) a new emission arrives with the Summary open: the marks use it', async () => {
+  const m = mounted();
+  await m.tick(60); // 12:00, the emission of 10:20 is 100 min old
+  assert.strictEqual(m.label.textContent, '');
+  assert.strictEqual(m.AWR.mapMark('LEMD').nowcast, null);
+  const newer = LATEST();
+  newer.t0 = '2026-12-09T11:20:00Z'; // leads +1..+6 = 12:20..17:20; the slider (12 h from INIT) is 12:00 -> lead 0 -> no; take 13:00 -> lead +2
+  newer.airports.LEMD.wind = [0.01, 0.02, 0.9, 0.9, 0.9, 0.9].map((p, i) => E(i + 1, p, 'N'));
+  newer.airports.LEMD.wind.forEach((e, i) => { e.valid = new Date(Date.parse(newer.t0) + (i + 1) * 3600000).toISOString().slice(0, 19) + 'Z'; });
+  m.AWR.state.h = 13; // lead +2 of the new emission
+  m.serveWith(() => newer);
+  await m.tick(1);
+  const st = m.AWR.mapMark('LEMD');
+  assert.ok(st.nowcast);
+  assert.strictEqual(st.wind.p, 0.02);
+  assert.ok(m.label.textContent.includes('nowcast.label.line'));
+  m.watch.stop();
+});
+
+test('(h) the timer reloads latest.js every minute and stop() leaves nothing running', async () => {
+  const m = mounted();
+  await m.tick(0);
+  assert.ok(m.inserted.length >= 1 && m.inserted.every((u) => u.startsWith('data/nowcast/latest.js?v=')));
+  const reload = [...m.timers.values()].find((t) => t.ms === 60000);
+  assert.ok(reload, 'a one-minute timer');
+  const before = m.inserted.length;
+  m.watch.stop();
+  assert.strictEqual(m.timers.size, 0, 'every timer cleared');
+  await m.tick(5);
+  assert.strictEqual(m.inserted.length, before, 'nothing loads after stop');
 });

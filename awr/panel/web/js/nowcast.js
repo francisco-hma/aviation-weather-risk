@@ -134,6 +134,8 @@
     });
   }
 
+  nowcast.insert = insert; // the one loader of ``latest.js``; the map of the Summary reuses it
+
   // ------------------------------------------------------------------ header
   function header(p, model) {
     const sat = p.satellite === 'msg_l2';
