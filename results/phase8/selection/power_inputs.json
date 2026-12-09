@@ -1,0 +1,11 @@
+{
+  "g0_annex_sha256": "a17fc757f236f87c8abf6a212e2fe1a4c1a4d8f0e561e6a50e98a7fdad9bdc2d",
+  "power_sha256": "9b4904207f37b0633bb45cfb2086fd0f737eb6da8143fec1084e3cb1b5539ae9",
+  "references_sha256": {
+    "climatology.csv": "c296625c037ee38b6874af5eed12f58230a011d50c2b887d101131954997f810",
+    "manifest.json": "6783670b91245500202f21147e0b8a4f43572c1567d6fd841cc2640dd53119c4",
+    "maps.json": "8953d6bb9b6ed8be8868a4281364cfd4e20ab0f401030c32c1684fdec5eb761a",
+    "persistence.csv": "58aac017b9681ea2b84a07fb7b1f5658449780a5d6d4d01e65ffbc88d5702fbe"
+  },
+  "selection_sha256": "5d931c35c442a47f82529a3a132e1dc68c2ebea6f75fce77087ef3e08e001722"
+}
