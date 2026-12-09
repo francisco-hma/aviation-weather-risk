@@ -88,7 +88,7 @@ test('(e) the served series (N or P) and the valid time are carried', () => {
 
 // ---- while the Summary is mounted: the map follows the clock and the emissions without any interaction
 const MIN = 60000;
-function mounted(h = 12) {
+function mounted(h = 12, hang = false) {
   const clock = { now: Date.parse(NOW_OK) };
   const label = { className: '', textContent: '' };
   const document = { getElementById: (id) => (id === 'map-nowcast' ? label : null) };
@@ -98,7 +98,7 @@ function mounted(h = 12) {
   const env = {
     setInterval: (fn, ms) => { timers.set(next, { fn, ms }); return next++; },
     clearInterval: (id) => { cleared.push(id); timers.delete(id); },
-    insert: (url) => { inserted.push(url); if (serve) AWR.data['nowcast/latest'] = serve(); return Promise.resolve(AWR.data['nowcast/latest']); },
+    insert: (url) => { inserted.push(url); if (hang) return new Promise(() => {}); if (serve) AWR.data['nowcast/latest'] = serve(); return Promise.resolve(AWR.data['nowcast/latest']); },
     now: () => clock.now,
   };
   const tick = async (minutes) => {
@@ -154,4 +154,16 @@ test('(h) the timer reloads latest.js every minute and stop() leaves nothing run
   assert.strictEqual(m.timers.size, 0, 'every timer cleared');
   await m.tick(5);
   assert.strictEqual(m.inserted.length, before, 'nothing loads after stop');
+});
+
+test('(i) a download that never ends: the 90 min expiry still repaints, and only one download is in flight', async () => {
+  const m = mounted(12, true);
+  await m.tick(0);
+  assert.ok(m.label.textContent.includes('nowcast.label.line'));
+  await m.tick(30); // 11:30
+  await m.tick(30); // 12:00, 100 min: the clock repaints although nothing was downloaded
+  assert.strictEqual(m.label.textContent, '');
+  assert.strictEqual(m.inserted.length, 1, 'polls found the first download still pending and made no others');
+  m.watch.stop();
+  assert.strictEqual(m.timers.size, 0);
 });

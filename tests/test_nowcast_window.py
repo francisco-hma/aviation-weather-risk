@@ -306,6 +306,17 @@ def test_seal_rules_refuses_another_artefact_before_writing_anything(w, change):
     assert not (w.repo / "window").exists()
 
 
+def test_an_artefact_missing_in_both_the_freeze_and_the_rules_is_refused(w):
+    w.records()
+    frozen = json.loads(w.paths.frozen.read_bytes())
+    frozen.pop("live_artifact")
+    w.paths.frozen.write_text(json.dumps(frozen))
+    for content in ({"artefact_sha256": opening.sha(w.paths.frozen)},
+                    {"artifact_spec": None, "artefact_sha256": opening.sha(w.paths.frozen)}):
+        with pytest.raises(OpeningRefused, match="other than the live artefact"):
+            window._check_rules_artefact(w.paths, content)
+
+
 def test_a_day_0_dated_back_to_an_authentic_manifest_is_refused(w):
     # sealed after the first two emissions: day 0 is the third, whatever the record says
     w.records(sealed=at(SLOTS[2], -9), day0=DAY0)

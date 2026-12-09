@@ -659,18 +659,25 @@
    * While the Summary is mounted: ``latest.js`` again every minute (the reloader of the nowcast screen), then the marks, the label and the open card
    * are redrawn, so an emission that arrives, or one that passes 90 min, changes the map without any interaction.  ``env`` as the reloader's, less ``paint``.
    */
+  const CLOCK_MS = 30000;
   function watchNowcast(env, my) {
     const paint = () => {
       if (my !== gen) return;
       refreshMarkers(false);
       if (mapState && mapState.popup && mapState.popup.isOpen && mapState.popup.isOpen() && mapState.cardIcao) openCard(mapState.cardIcao);
     };
+    let pending = null; // one download at a time: a poll that finds one in flight waits for it
+    const insert = (url) => {
+      if (!pending) pending = env.insert(url).finally(() => { pending = null; });
+      return pending;
+    };
     const loader = AWR.nowcast.reloader({
-      ...env, paint, reloadPage: () => {}, // a stale emission is shown as such; the map never reloads the page
+      ...env, insert, paint, reloadPage: () => {}, // a stale emission is shown as such; the map never reloads the page
       t0: () => { const p = AWR.data['nowcast/latest']; return p ? Date.parse(p.t0) : null; },
     });
+    const clock = env.setInterval(paint, CLOCK_MS); // the 90 min expiry follows the clock, not the download
     loader.start();
-    return loader;
+    return { refresh: loader.refresh, stop() { env.clearInterval(clock); loader.stop(); } };
   }
   AWR.mapNowcastWatch = watchNowcast;
 

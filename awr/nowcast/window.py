@@ -244,9 +244,10 @@ def pins(paths: Paths, cfg: nc.Config) -> dict:
 
 
 def _check_rules_artefact(paths: Paths, content: Mapping) -> None:
-    frozen = opening.read_json(paths.frozen, "frozen_choices.json")
-    if (content.get("artifact_spec") != frozen.get("live_artifact")
-            or content.get("artefact_sha256") != opening.sha(paths.frozen)):
+    frozen, frozen_sha = opening._record(paths.frozen, "frozen_choices.json")
+    spec = frozen.get("live_artifact")
+    if (not isinstance(spec, str) or not spec or content.get("artifact_spec") != spec
+            or content.get("artefact_sha256") != frozen_sha):
         raise OpeningRefused("the rules name an artefact other than the live artefact of the freeze")
 
 
