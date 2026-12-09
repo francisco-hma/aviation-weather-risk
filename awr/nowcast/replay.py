@@ -151,9 +151,57 @@ def emit_day(day: pd.Timestamp, inputs, artifact, folder: Path) -> tuple[pd.Data
 
 
 # --------------------------------------------------------------------------- the historical side
+class GapTolerant:
+    """The predictor of the opening, but an emission without its 11 earlier half hours in the table has no N* of (d) or
+    (e): NaN, never a fill, as in the live artefact (``live.lacking_history``).  The opening refuses a pinned model
+    that lacks a case, so ``predict`` hands it a placeholder there and :meth:`blank` puts the NaN back in the cases."""
+
+    PLACEHOLDER = 0.5
+
+    def __init__(self, inner, frozen: dict):
+        self.inner, self.frozen, self.gaps = inner, frozen, []
+
+    def predict(self, site: str, table: pd.DataFrame) -> pd.DataFrame:
+        out = self.inner.predict(site, table)
+        ot = open_test()
+        leads = {event: tuple(found) for _, event, _, found in ot.EVENTS}
+        t0 = pd.DatetimeIndex(table["t0"]).as_unit("ns")
+        extra = []
+        for hazard, by_model in ot.MODEL_OUTPUT.items():
+            if self.frozen["n_star_rung"][hazard] not in ("d", "e"):
+                continue
+            for model, (event, series) in by_model.items():
+                if model not in self.frozen["models"][hazard]:
+                    continue
+                full = pd.MultiIndex.from_product([[site], t0, leads[event]], names=["icao", "t0", "lead"])
+                mine = out.loc[(out["event"] == event) & (out["series"] == series)]
+                have = pd.MultiIndex.from_frame(mine.assign(t0=pd.to_datetime(mine["t0"], utc=True).dt.as_unit("ns"))
+                                                [["icao", "t0", "lead"]])
+                gap = full.difference(have).to_frame(index=False).assign(event=event, series=series)
+                self.gaps.append(gap)
+                extra.append(gap.assign(p=self.PLACEHOLDER))
+        return pd.concat([out, *extra], ignore_index=True)[["icao", "t0", "lead", "event", "series", "p"]]
+
+    def blank(self, cases: pd.DataFrame) -> pd.DataFrame:
+        """``cases`` of the opening with NaN in the N* of every case the model could not reach."""
+        if not self.gaps:
+            return cases
+        gaps = pd.concat(self.gaps, ignore_index=True)
+        self.gaps = []
+        keys = pd.MultiIndex.from_frame(cases[KEY].assign(t0=pd.to_datetime(cases["t0"], utc=True).dt.as_unit("ns")))
+        out = cases.copy()
+        for series, mine in gaps.groupby("series"):
+            hit = keys.isin(pd.MultiIndex.from_frame(mine[KEY]))
+            out.loc[hit, f"p_{series}"] = np.nan
+        return out
+
+
 def historical_day(day: pd.Timestamp, inputs) -> pd.DataFrame:
     """The same probabilities by the path of the opening."""
     ot = open_test()
+    network = any(rung in ("d", "e") for rung in inputs.frozen["n_star_rung"].values())
+    if network:
+        inputs = replace(inputs, predictor=(tolerant := GapTolerant(inputs.predictor, inputs.frozen)))
     satellite = None
     if inputs.frozen["satellite"]["branch"] != "none":
         satellite = ot.resolve(inputs.frozen["satellite"]["factory"])(inputs.sat_dev, inputs.elevations)
@@ -164,6 +212,8 @@ def historical_day(day: pd.Timestamp, inputs) -> pd.DataFrame:
         cases = ot.site_cases(inputs.period, site, reports, table)
         cases = cases.join(ot.reference_columns(inputs, site, cases))
         cases = cases.join(ot.model_columns(inputs, site, table, cases))
+        if network:
+            cases = tolerant.blank(cases)
         parts.append(cases.loc[(cases["t0"] >= day) & (cases["t0"] < day + pd.Timedelta(days=1))])
     out = pd.concat(parts, ignore_index=True)
     out = out.rename(columns={f"p_{s}": s for s in SERIES})[[*KEY, *SERIES]]
@@ -233,8 +283,6 @@ def reproduce(paths: opening.Paths, hooks=None, artifact=None) -> dict:
         raise Refused("the real layout reproduces with the real sources and the frozen artefact only")
     hooks = hooks or ot.Hooks()
     frozen, raw = opening.check_frozen(paths)
-    if any(rung in ("d", "e") for rung in frozen["n_star_rung"].values()):
-        raise Refused("N* uses the GRU: its live history is not built, pendiente T10-GRU")
     days = choose_days(paths)
     artifact = artifact or artefact.live_artifact(paths)
     found, parities = [], {}

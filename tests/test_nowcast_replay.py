@@ -5,12 +5,13 @@ import json
 import sys
 from pathlib import Path
 
+import joblib
 import numpy as np
 import pandas as pd
 import pytest
 
 from awr.custody import PHASE7_AIRPORTS
-from awr.nowcast import artefact, freeze, replay, sat_extract
+from awr.nowcast import artefact, freeze, live, replay, sat_extract
 from awr.nowcast import select_rung as sr
 from awr.nowcast.custody import _metar_path
 from awr.nowcast.sat_latency import iso
@@ -236,13 +237,147 @@ def test_q2_a_missing_value_or_key_is_never_ignored():
 
 
 # --------------------------------------------------------------------------- Q3 and the days
-@pytest.mark.parametrize("rungs", [("e", "b"), ("c", "d")])
-def test_q3_with_the_network_the_reproduction_is_refused(tmp_path, rungs):
-    world = worlds.World(tmp_path, rungs, power=False)
-    freeze.write(world.paths)
-    with pytest.raises(sr.Refused, match="pendiente T10-GRU"):
-        replay.reproduce(world.paths, _hooks())
-    assert not (world.paths.results / "reproduction.json").exists()
+@pytest.fixture(scope="module")
+def gru_world(tmp_path_factory):
+    """Wind with (d), fog with (e), no satellite."""
+    return _world(tmp_path_factory.mktemp("gru"), ("d", "e"), "none")
+
+
+def test_q3_with_the_network_the_reproduction_passes(gru_world, monkeypatch):
+    _only(monkeypatch, DAYS[0])
+    result = replay.reproduce(gru_world.paths, _hooks())
+    assert result["pass"], result
+    assert result["key_mismatches"] == {"only_live": 0, "only_historical": 0}
+    assert not any(result["nan_mismatches"].values())
+    assert result["keys"]["N"] > 0 and result["max_abs_diff"]["N"] <= replay.TOLERANCE
+
+
+def _capture(monkeypatch):
+    """Both sides of the next reproduction, as ``emit_day`` and ``historical_day`` hand them over."""
+    seen, emit, historical = {}, replay.emit_day, replay.historical_day
+
+    def emitted(*args, **kwargs):
+        seen["live"] = (out := emit(*args, **kwargs))[0]
+        return out
+
+    def old(*args, **kwargs):
+        seen["historical"] = (out := historical(*args, **kwargs))
+        return out
+
+    monkeypatch.setattr(replay, "emit_day", emitted)
+    monkeypatch.setattr(replay, "historical_day", old)
+    return seen
+
+
+def test_q3_the_two_sides_leave_the_same_airport_without_network_when_a_step_is_missing(
+        gru_world, monkeypatch):
+    """One step of LEMD is missing on both sides: no N* of (d) or (e) for its 11 emissions, null on both sides and
+    never a fill; everything else is reproduced."""
+    gone = DAYS[0] + pd.Timedelta(hours=9, minutes=20)
+    first, last = gone + live.STEP, gone + 11 * live.STEP
+    original = live.history_rows
+
+    def live_without_it(icao, t0, reader, **kwargs):
+        rows = original(icao, t0, reader, **kwargs)
+        return [(t, None, "RuntimeError: gone") if icao == "LEMD" and t == gone else (t, f, c) for t, f, c in rows]
+
+    def historical_without_it(model, table):
+        from awr.nowcast import gru
+
+        keep = np.ones(len(table), bool)
+        have = pd.MultiIndex.from_arrays([table["icao"], table["t0"]])
+        for step in range(1, artefact.STEPS_BEFORE + 1):
+            keep &= pd.MultiIndex.from_arrays([table["icao"], table["t0"] - step * live.STEP]).isin(have)
+        hit = (table["icao"] == "LEMD") & (table["t0"] >= first) & (table["t0"] <= last)
+        keep &= ~hit.to_numpy()
+        return gru.predict(model, table, table.loc[keep, ["icao", "t0"]])
+
+    monkeypatch.setattr(live, "history_rows", live_without_it)
+    monkeypatch.setattr(artefact.OpeningPredictor, "_network", staticmethod(historical_without_it))
+    _only(monkeypatch, DAYS[0])
+    seen = _capture(monkeypatch)
+    result = replay.reproduce(gru_world.paths, _hooks())
+    assert result["pass"], result
+    assert result["key_mismatches"] == {"only_live": 0, "only_historical": 0}
+    assert not any(result["nan_mismatches"].values()) and result["max_abs_diff"]["N"] <= replay.TOLERANCE
+    for name in ("live", "historical"):
+        frame = seen[name].loc[seen[name]["icao"] == "LEMD"]
+        inside = (frame["t0"] >= first) & (frame["t0"] <= last)
+        assert inside.any() and frame.loc[inside, ["N", "N_noL2"]].isna().all().all(), name
+        headline = inside & frame["event"].isin(["wind", "v800"])
+        assert frame.loc[headline, "C"].notna().all(), name  # only the network is lost
+        assert frame.loc[~inside, "N"].notna().any(), name
+        other = seen[name].loc[seen[name]["icao"] != "LEMD"]
+        assert other.loc[other["event"].isin(["wind", "v800"]), "N"].notna().any(), name
+
+
+def test_q3_a_step_that_differs_between_live_and_historical_fails(gru_world, monkeypatch):
+    original = live.history_rows
+
+    def other_step(icao, t0, reader, **kwargs):
+        rows = original(icao, t0, reader, **kwargs)
+        if icao != "LEMD":
+            return rows
+        t, found, cause = rows[3]
+        return [*rows[:3], (t, {n: v + 0.7 for n, v in found.items()}, cause), *rows[4:]]
+
+    monkeypatch.setattr(live, "history_rows", other_step)
+    _only(monkeypatch, DAYS[0])
+    result = replay.reproduce(gru_world.paths, _hooks())
+    assert not result["pass"] and result["max_abs_diff"]["N"] > replay.TOLERANCE
+    assert result["max_abs_diff"]["C"] <= replay.TOLERANCE and not any(result["nan_mismatches"].values())
+
+
+def test_q3_the_history_steps_see_nothing_after_their_own_cut(gru_world):
+    """A report that arrives after the cut of every step changes none of them; one that arrives before the cut of
+    t0 but after that of the last step changes the row of t0 only; and one after the cut of t0 changes no p."""
+    import re
+
+    from awr.nowcast import features as ft
+    from awr.nowcast import gru
+    from awr.nowcast.asof import LAT_METAR, LAT_SAT, AsofReader
+    from awr.nowcast.metar_text import Report, from_iem
+    from awr.nowcast.tramo import CUT_DELAY
+
+    t0 = DAYS[0] + pd.Timedelta(hours=9, minutes=20)
+    cut = t0 - CUT_DELAY
+    reports = list(from_iem("LEMD", units.metar_frame("LEMD", "2024-06-09", "2024-06-11")))
+
+    def versions(altered=None):
+        out = []
+        for r in reports:
+            raw = re.sub(r" \d{5}(G\d{2})?KT", " 36040G60KT", r.raw) if r.observed_at == altered else r.raw
+            out.append(Report("LEMD", r.observed_at, raw, None, (r.observed_at + LAT_METAR).isoformat(),
+                              r.observed_at + LAT_METAR))
+        return out
+
+    reader = AsofReader(live=True, lat_metar=LAT_METAR, lat_sat=LAT_SAT, slot_calendar=None)
+    model = joblib.load(gru_world.unit("main_wind_d") / "models.joblib")
+
+    def run(altered=None):
+        mine = versions(altered)
+        steps = live.history_rows("LEMD", t0, reader, versions=mine, elevation_m=10.0, satellite=None)
+        assert all(found is not None for _, found, _ in steps)
+        issue = ft.emission_features("LEMD", t0, reader, versions=mine, daily={}, elevation_m=10.0,
+                                     satellite=None).features
+        history = pd.DataFrame([["LEMD", t, *[f[n] for n in live.HISTORY_COLUMNS]] for t, f, _ in steps],
+                               columns=["icao", "t0", *live.HISTORY_COLUMNS])
+        rows = pd.concat([history, pd.DataFrame([{"icao": "LEMD", "t0": t0, **issue}])], ignore_index=True)
+        rows["t0"] = pd.to_datetime(rows["t0"], utc=True).dt.as_unit("ns")
+        p = gru.predict(model, rows, rows.iloc[-1:][["icao", "t0"]])
+        return history, issue, p["p"].to_numpy()
+
+    base_history, base_issue, base_p = run()
+    mid = max(r.observed_at for r in reports if r.observed_at + LAT_METAR <= cut)
+    late = min(r.observed_at for r in reports if r.observed_at + LAT_METAR > cut)
+    assert mid + LAT_METAR > cut - live.STEP  # after the cut of the last step, before that of t0
+    history, issue, p = run(mid)
+    pd.testing.assert_frame_equal(history, base_history)  # no step has it
+    assert not np.array_equal(p, base_p)  # but t0 does: this test would notice
+    history, issue, p = run(late)
+    pd.testing.assert_frame_equal(history, base_history)
+    np.testing.assert_array_equal(p, base_p)
+    assert all(np.array_equal(issue[n], base_issue[n], equal_nan=True) for n in ft.FEATURE_COLUMNS)
 
 
 def test_the_days_are_the_busiest_ones_the_earliest_in_a_tie_and_never_twice(tmp_path):
