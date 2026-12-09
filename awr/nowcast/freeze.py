@@ -278,7 +278,7 @@ def _prepare(paths: opening.Paths, staged: dict) -> dict:
         "input_manifests": input_manifests,
         "artefacts": {h: opening.sha(view.file(artefact_key(h))) for h in evaluate.HAZARDS},
         "live_artifact": artefact.LIVE,
-        "gru_live_history": "pending" if any(r in ("d", "e") for r in rungs.values()) else "not_needed",
+        "gru_live_history": "built" if any(r in ("d", "e") for r in rungs.values()) else "not_needed",
     }
     _check_dev_parts(view, frozen)
     opening.write_json(view.frozen, frozen)

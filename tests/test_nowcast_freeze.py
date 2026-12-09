@@ -160,7 +160,7 @@ def test_f1_what_is_written_passes_the_check_of_the_opening(tmp_path, rungs, bra
     assert frozen["mode"] == "synthetic" and frozen["n_star_rung"] == world.rungs
     assert frozen["predictor"] == "awr.nowcast.artefact:opening_factory"
     assert frozen["live_artifact"] == "awr.nowcast.artefact:live_factory"
-    assert frozen["gru_live_history"] == ("pending" if "d" in rungs else "not_needed")
+    assert frozen["gru_live_history"] == ("built" if "d" in rungs else "not_needed")
     assert set(frozen["amendments_sha256"]) == {"docs/nowcast_protocol_amendment_01.md",
                                                 "docs/nowcast_protocol_amendment_02.md"}
     assert len(frozen["contrast_inventory"]) == 131
