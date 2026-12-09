@@ -197,8 +197,10 @@ def test_plain_results_bullets_carry_reference_scope_and_figures_from_the_result
     assert "walk-forward test 2022-2026, no sealed holdout" in en and "closed test 2025-26" in en
     assert "Beats conditioned persistence for wind (BSS " + bw + ") and, modestly, for fog (BSS " + bf + ")" in en
     assert "Supera a la persistencia condicionada en viento (BSS " + bw.replace(".", ",") + ")" in es
-    assert "mean gain over the previous model A0, taken over the reportable airports (8 of 10 evaluated), concentrated in Gran Canaria and Tenerife Norte" in en
-    assert "ganancia media sobre el modelo anterior A0, calculada sobre los aeropuertos informables (8 de 10 evaluados), concentrada en Gran Canaria y Tenerife Norte" in es
+    assert ("mean gain over the previous model, taken over the 8 of 10 that are evaluable (not 8 airports with an individual "
+            "improvement); that mean gain is concentrated in Gran Canaria and Tenerife Norte") in en
+    assert ("ganancia media sobre el modelo anterior, calculada sobre los 8 de 10 que son evaluables (no son 8 aeropuertos con "
+            "una mejora individual); esa ganancia media se concentra en Gran Canaria y Tenerife Norte") in es
     assert "Runway wind" in en and "Viento en pista" in es
     for lang in ("en", "es"):  # the two prospective windows are separate, each with its receipts repository; phase 8 has no invented date
         short = exp[lang][1]["verification-short"]
@@ -212,14 +214,20 @@ def test_plain_results_bullets_carry_reference_scope_and_figures_from_the_result
     assert "under way" not in en.split("Nowcast 0-6 h")[1] and "está en curso" not in es.split("Nowcasting de 0-6 h")[1]
     assert "These are conditions, not observed contrails" in en and "Son condiciones, no estelas observadas" in es
     assert "US pilot reports only; experimental over Spain" in en
-    # B4: the L2 cloud products only, never «the satellite» in general; read from the secondary contrast
-    for txt in (en, es, exp["en"][1]["key-results"], exp["es"][1]["key-results"], exp["en"][1]["roadmap"], exp["es"][1]["roadmap"]):
+    # B4: the plain-words bullets and the roadmap say it in words (no S2, CLM, CTH or A0); the technical note stays under the table
+    plain_en = "No additional predictive benefit was demonstrated from the satellite cloud products used"
+    plain_es = "No se demostró una mejora predictiva adicional con los productos satelitales utilizados"
+    for txt in (en, exp["en"][1]["roadmap"]):
+        assert plain_en in txt and "does not come from them" not in txt
+    for txt in (es, exp["es"][1]["roadmap"]):
+        assert plain_es in txt
+    for txt in (en, es, exp["en"][1]["roadmap"], exp["es"][1]["roadmap"]):
+        assert not any(re.search(rf"\b{w}\b", txt) for w in ("S2", "CLM", "CTH", "A0"))
+    for txt in (exp["en"][1]["key-results"], exp["es"][1]["key-results"]):
         assert "CLM" in txt and "L2" in txt
-    for txt in (en, exp["en"][1]["key-results"], exp["en"][1]["roadmap"]):
-        assert "S2 showed no demonstrated contribution of the CLM/CTH L2 cloud products on the archive evaluated" in txt
-        assert "does not come from them" not in txt
+    assert "S2 showed no demonstrated contribution of the CLM/CTH L2 cloud products on the archive evaluated" in exp["en"][1]["key-results"]
+    assert "S2 no mostró una contribución demostrada de los productos L2 de nubes CLM/CTH en el archivo evaluado" in exp["es"][1]["key-results"]
     for txt in (es, exp["es"][1]["key-results"], exp["es"][1]["roadmap"]):
-        assert "S2 no mostró una contribución demostrada de los productos L2 de nubes CLM/CTH en el archivo evaluado" in txt
         assert "no viene de ellos" not in txt
     c = pd.read_csv(R.REPO / "results" / "phase8" / "test" / "contrasts.csv").set_index("contrast_id")
     for cid in ("S2.wind", "S2.fog"):

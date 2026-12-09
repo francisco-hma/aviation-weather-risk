@@ -38,11 +38,11 @@ AWR turns them into risk estimates tied to real operating limits, and tests with
 ## Results in plain words
 
 <!-- BEGIN plain-results -->
-- 🌬️ **Runway wind.** Madrid-Barajas: 30 % lower Brier score than the raw ECMWF + NOAA ensemble, and Málaga 16 % (retrospective: walk-forward test 2022-2026, no sealed holdout). The other 10 airports: mean gain over the previous model A0, taken over the reportable airports (8 of 10 evaluated), concentrated in Gran Canaria and Tenerife Norte (closed test 2025-26).
+- 🌬️ **Runway wind.** Madrid-Barajas: 30 % lower Brier score than the raw ECMWF + NOAA ensemble, and Málaga 16 % (retrospective: walk-forward test 2022-2026, no sealed holdout). The other 10 airports: mean gain over the previous model, taken over the 8 of 10 that are evaluable (not 8 airports with an individual improvement); that mean gain is concentrated in Gran Canaria and Tenerife Norte (closed test 2025-26).
 - 🌫️ **Fog.** Madrid: Brier skill score +0.20 against climatology (retrospective: Oct-Mar nights 2022-2026). The other 9 airports: a demonstrated but small gain over the previous model, and only 2 of 9 can be reported (closed test 2025-26).
 - 🧊 **Icing and turbulence.** AUC 0.82 for icing and 0.77 for turbulence, against 0.72 and 0.64 for climatology (retrospective, US pilot reports only; experimental over Spain).
 - ✈️ **Conditions favourable to persistent contrails.** Brier skill score +0.31 with Madrid soundings and +0.48 with IAGOS airliner humidity, against climatology (retrospective). These are conditions, not observed contrails.
-- ⏱️ **Nowcast 0-6 h.** Beats conditioned persistence for wind (BSS 0.29) and, modestly, for fog (BSS 0.06), in a closed test 2025-26, out of sample and pre-registered; the blind (prospective) confirmation is a separate window that has produced no results yet. The secondary contrast S2 showed no demonstrated contribution of the CLM/CTH L2 cloud products on the archive evaluated.
+- ⏱️ **Nowcast 0-6 h.** Beats conditioned persistence for wind (BSS 0.29) and, modestly, for fog (BSS 0.06), in a closed test 2025-26, out of sample and pre-registered; the blind (prospective) confirmation is a separate window that has produced no results yet. No additional predictive benefit was demonstrated from the satellite cloud products used.
 <!-- END plain-results -->
 
 ![Key results: Brier score against the raw ensemble for runway wind, icing and turbulence AUC against US pilot reports, and skill for conditions favourable to persistent contrails; retrospective results](docs/img/key_results.png)
@@ -72,7 +72,7 @@ flowchart LR
 
 <!-- BEGIN roadmap -->
 - **Running:** the prospective window (wind to 2027-10-20, fog to 2028-03-31), which decides whether the final model becomes the served model at every airport, and the official TAF capture, for the comparison with the model from 2027.
-- **Running: phase 8**, nowcasting from 0 to 6 hours for wind and fog at 12 airports, from METAR and the MSG satellite cloud products (cloud mask and cloud-top height; no night-fog infrared channel). Closed test done and opened once: 6 of the 6 principal comparisons are demonstrated; BSS against conditioned persistence 0.290 for wind and 0.061 for fog (a small gain in fog). Labels are not blind; the blind confirmation is the prospective window of phase 8, which has produced no results yet. The secondary contrast S2 showed no demonstrated contribution of the CLM/CTH L2 cloud products on the archive evaluated. Method and limits: [`docs/nowcast.md`](docs/nowcast.md).
+- **Running: phase 8**, nowcasting from 0 to 6 hours for wind and fog at 12 airports, from METAR and the MSG satellite cloud products (cloud mask and cloud-top height; no night-fog infrared channel). Closed test done and opened once: 6 of the 6 principal comparisons are demonstrated; BSS against conditioned persistence 0.290 for wind and 0.061 for fog (a small gain in fog). Labels are not blind; the blind confirmation is the prospective window of phase 8, which has produced no results yet. No additional predictive benefit was demonstrated from the satellite cloud products used. Method and limits: [`docs/nowcast.md`](docs/nowcast.md).
 - **After v1.0 (phase 8 and publication): v2.0, a verified probability of persistent-contrail regions (ISSR).** Not started. Scope: [`docs/v2-contrails-scope.md`](docs/v2-contrails-scope.md).
   - Calibration of the IFS ENS ISSR probability, raw against humidity-corrected, with IAGOS 2023-24 as truth.
   - Published satellite detections used only to check discrimination (AUC), with a visibility filter (OpenSky traffic and MSG cloud mask) and the detection-rate range declared beforehand.
@@ -89,7 +89,7 @@ directed, funded or endorsed by UPM.
 Research interests: computational engineering, aviation, atmospheric modelling, machine learning and probabilistic
 forecasting.
 
-Design, decisions and scientific judgement are the author's. How it was built in a short time: the author wrote the
+Design, decisions and scientific judgement are the author's. How it was built: the author wrote the
 protocols and took the decisions, and phases ran in parallel; implementation was assisted by AI tools (Claude), plus AI-assisted code review with OpenAI Codex; heavy computation ran on Kaggle notebooks alongside a laptop.
 
 <!-- BEGIN contact -->
