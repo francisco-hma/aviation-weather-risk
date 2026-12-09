@@ -7,6 +7,8 @@
 <!-- END badges -->
 
 <!-- BEGIN opener -->
+**En resumen.** El proyecto calcula probabilidades de riesgo meteorológico para la aviación en 12 aeropuertos españoles a partir de previsiones de conjunto. Con un 30 % menos de error que las previsiones en bruto en viento cruzado, y en el nowcasting de 0 a 6 horas mejora a la persistencia (suponer que nada cambia) en viento y, de forma modesta, en niebla, en un test cerrado de 2025-26. Falta la confirmación prospectiva sellada, que está en curso.
+
 **Qué es.** Un proyecto de investigación que convierte pronósticos meteorológicos de conjunto europeos y estadounidenses en estimaciones de riesgo para la aviación en 12 aeropuertos españoles y en el espacio aéreo español: viento cruzado en pista, niebla, engelamiento en vuelo y turbulencia (estos dos, experimental sobre España — verificado solo con reportes de piloto de EE. UU.) y condiciones para estelas persistentes.
 
 **Para qué sirve.** Para comprobar con honestidad si esos pronósticos se pueden hacer más fiables que la salida en bruto de los modelos. Es un proyecto de investigación y divulgación: no sirve para planificar vuelos.
@@ -15,7 +17,7 @@
 <!-- END opener -->
 
 <!-- BEGIN demo -->
-**Demo en vivo:** llegará cuando el repositorio se haga público.
+**Demo en vivo:** <https://francisco-hma.github.io/aviation-weather-risk/>
 <!-- END demo -->
 
 ![Recorrido por el panel de 72 horas: mapa resumen, la línea de tiempo de 72 horas, la ficha de un aeropuerto, la ruta LEMD a GCLP con su perfil vertical y el rendimiento del modelo](docs/img/panel_tour.es.gif)
@@ -41,10 +43,12 @@
 | Turbulencia en aire claro | climatología (AUC 0,637) | 0,766 [0,747, 0,782] | éxito | solo reportes de piloto de EE. UU. (experimental sobre España) |
 | Condiciones para estelas persistentes, sondeos de Madrid | climatología (BSS) | +0,307 [+0,265, +0,347] | éxito | humedad, no estelas observadas |
 | Condiciones para estelas persistentes, aviones IAGOS | climatología (BSS) | +0,475 [+0,376, +0,552] | éxito | humedad, no estelas observadas |
+| Viento en pista, nowcasting 0-6 h, 12 aeropuertos | persistencia (BSS; diferencia de Brier) | BSS +0,290; diferencia de Brier -0,0102 [-0,0111, -0,0094] | demostrado (Holm) | METAR + productos de nubes MSG; test cerrado 2025-26, fuera de muestra y preregistrado; etiquetas no ciegas (la confirmación ciega es la ventana prospectiva) |
+| Niebla (V800), nowcasting 0-6 h, 11 aeropuertos | persistencia (BSS; diferencia de Brier) | BSS +0,061; diferencia de Brier -0,00017 [-0,00026, -0,00010] | demostrado (Holm), ganancia pequeña | METAR + productos de nubes MSG; test cerrado 2025-26, preregistrado; etiquetas no ciegas; solo 2 de 11 aeropuertos reportables, y GCXO concentra el 56,5 % de los eventos |
 
 ¹ La media la dominan Gran Canaria (GCLP) y Tenerife Norte (GCXO), donde A0 era mucho peor que la climatología (BSS -1,70 y -2,69): suman el 91 % de la ganancia; sin ellos, la media descriptiva de los otros 6 es +0,07.
 
-BSS: Brier skill score (0 = no mejora a la referencia, 1 = perfecto). AUC: habilidad de ordenación (0,5 = azar).
+BSS: Brier skill score (0 = no mejora a la referencia, 1 = perfecto). AUC: habilidad de ordenación (0,5 = azar). Filas de nowcasting: BSS frente a la persistencia (la última observación mantenida), sin intervalo propio en los resultados; el intervalo mostrado es el de la diferencia de Brier, nowcasting menos persistencia (negativa = menos error).
 <!-- END key-results -->
 
 <img src="docs/img/phase2_reliability_readme.es.png" width="640" alt="Fiabilidad de la probabilidad de que el viento supere el criterio AIP de configuración de pistas en Madrid y Málaga: conjunto bruto frente a modelos post-procesados, años de test de la fase 2">
@@ -63,6 +67,9 @@ flowchart LR
   D --> E["Panel de 72 h"]
   O["Observaciones<br/>METAR, reportes de pilotos de EE. UU.,<br/>radiosondeos, aviones IAGOS"] -.-> V["Verificación<br/>walk-forward, tests congelados,<br/>ventana prospectiva sellada"]
   D -.-> V
+  M["METAR en tiempo real + nubes MSG (nivel 2)"] --> N["Nowcast 0-6 h"]
+  N --> E
+  N -.-> V
 ```
 
 ## Aportaciones
@@ -102,11 +109,11 @@ Todas las limitaciones, con sus cifras: [`docs/phases.es.md`](docs/phases.es.md#
 ## Cómo se verifica
 
 <!-- BEGIN verification-short -->
-- **Qué es y qué no es esta evidencia.** El proyecto se construyó en pocos días, con implementación asistida por IA. Los tests históricos son una verificación retrospectiva, con los modelos fijados antes de cada apertura de sus datos de test; no son un preregistro a ciegas. La única evidencia realmente a ciegas es la ventana prospectiva que empieza el 2026-12-03: sus recibos permiten comprobarlo.
+- **Qué es y qué no es esta evidencia.** El proyecto se construyó en unas semanas, con implementación asistida por IA. Los tests históricos son una verificación retrospectiva, con los modelos fijados antes de cada apertura de sus datos de test; no son un preregistro a ciegas. La única evidencia realmente a ciegas es la ventana prospectiva que empieza el 2026-12-03: sus recibos permiten comprobarlo.
 - **Congelado antes de puntuar.** Cada modelo, su referencia y su regla de éxito se fijaron, con su SHA-256, antes de mirar el periodo de test, salvo en las fases 1 y 2. Los tests reabiertos se declaran, con su motivo.
 - **Fuera de muestra, frente a referencias.** Madrid y Málaga: test walk-forward por años (2022-2026). Los otros diez aeropuertos: un test cerrado del 2025-01-01 al 2026-11-30, abierto una sola vez. Referencias: climatología walk-forward, persistencia, conjunto en bruto y modelo anterior.
 - **Incertidumbre.** Bootstrap por bloques de 7 días, corrección de Holm en los titulares del test cerrado; por debajo de la muestra mínima declarada, «n/r», sin p-valor.
-- **Ventana prospectiva** (desde el 2026-12-03). Viento hasta el 2027-10-20; niebla hasta el 2028-03-31. Cada pasada diaria se sella con un recibo antes de que exista su observación.
+- **Ventana prospectiva** (desde el 2026-12-03). Viento hasta el 2027-10-20; niebla hasta el 2028-03-31. Cada pasada diaria se sella con un recibo antes de que exista su observación. Los registros públicos de lo que se declaró y se emitió antes de ver los resultados están en [`awr-receipts`](https://github.com/francisco-hma/awr-receipts) (fase 7: manifiestos diarios de viento y niebla con sellos RFC 3161 y recibos de push) y en [`awr-receipts-nowcast`](https://github.com/francisco-hma/awr-receipts-nowcast) (fase 8: preregistro, enmiendas A1-A4, protocolo TAF, sellos DigiCert/Sectigo y, en la ventana, un manifiesto sellado por emisión).
 - **Frente a los predictores.** Se captura cada hora el TAF oficial de los 12 aeropuertos; el protocolo de comparación se fijó antes de comparar nada.
 
 El diseño completo y las veces que se abrió cada test: [`docs/phases.es.md`](docs/phases.es.md#cómo-se-verifica).
@@ -171,12 +178,13 @@ Atribución exacta de cada fuente: [`docs/DATA_LICENSES.md`](docs/DATA_LICENSES.
 
 <!-- BEGIN roadmap -->
 - **En marcha:** la ventana prospectiva (viento hasta el 2027-10-20, niebla hasta el 2028-03-31), que decide si el modelo final pasa a ser el servido en todos los aeropuertos, y la captura del TAF oficial, para compararlo con el modelo a partir de 2027.
-- **Hecha: fase 8**, nowcasting de 0 a 6 horas de viento y niebla en 12 aeropuertos con METAR y nubes de satélite MSG. En el test cerrado de 2025, 6 de 6 comparaciones principales salen demostradas; BSS frente a la persistencia 0.290 en viento y 0.061 en niebla (pequeña). Etiquetas no ciegas; la confirmación ciega es la ventana prospectiva, aún sin abrir. Método y límites: [`docs/nowcast.md`](docs/nowcast.md).
-- **Después de la v1.0 (fase 8 y publicación): v2.0, estelas verificadas con estelas observadas.** Sin empezar.
-  - Verdad: detecciones publicadas de Meteosat FCI (candidata: Contrails API de Google; no comercial, fuera del repositorio MIT, en instantáneas con fecha y hash). Plan B: OpenContrails adaptado a FCI.
-  - Atribución vuelo-estela por advección (paso del avión en OpenSky → imagen FCI).
-  - Sesgo de RHi del IFS ENS corregido con IAGOS 2025+ antes de alimentar CoCiP.
-  - Referencia a batir: las rejillas de probabilidad de formación de la misma API.
+- **En marcha: fase 8**, nowcasting de 0 a 6 horas de viento y niebla en 12 aeropuertos con METAR y nubes de satélite MSG. Test cerrado hecho y abierto una vez: 6 de 6 comparaciones principales salen demostradas; BSS frente a la persistencia 0.290 en viento y 0.061 en niebla (pequeña). Etiquetas no ciegas; la confirmación ciega es la ventana prospectiva, aún no cerrada. Método y límites: [`docs/nowcast.md`](docs/nowcast.md).
+- **Después de la v1.0 (fase 8 y publicación): v2.0, probabilidad de regiones de estelas persistentes (ISSR) verificada.** Sin empezar. Alcance: [`docs/v2-contrails-scope.md`](docs/v2-contrails-scope.md).
+  - Calibración de la probabilidad de ISSR del IFS ENS, cruda frente a corregida de humedad, con IAGOS 2023-24 como verdad.
+  - Detecciones de satélite publicadas solo para comprobar la discriminación (AUC), con filtro de visibilidad (tráfico OpenSky y máscara de nubes MSG) y el rango de la tasa de detección declarado antes.
+  - Globos sonda Vaisala RS41 en la ventana prospectiva sellada, como métrica secundaria y con su sesgo seco declarado.
+  - Persistencia (análisis del IFS 24 h antes) como referencia.
+  - Fuera de v2.0: atribución vuelo-estela, detector propio, CoCiP salvo como contexto, producto operativo.
 <!-- END roadmap -->
 
 ## Sobre el autor
@@ -193,7 +201,7 @@ herramientas de IA (Claude), con revisión independiente de OpenAI Codex; el cá
 Kaggle, junto a un portátil.
 
 <!-- BEGIN contact -->
-**Contacto:** [GitHub](https://github.com/francisco-hma) · [LinkedIn](https://www.linkedin.com/in/francisco-heras-mart%C3%ADnez-amo-4069b93b8)
+**Contacto:** [GitHub](https://github.com/francisco-hma) · [LinkedIn](https://www.linkedin.com/in/francisco-heras-martinez-amo)
 <!-- END contact -->
 
 ## Referencias

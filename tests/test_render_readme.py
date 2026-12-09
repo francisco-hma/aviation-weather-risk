@@ -131,7 +131,7 @@ def test_front_page_is_about_half_as_long_and_the_tour_gif_is_within_budget():
     """The README front page is short (the long tables and sections live in docs/phases*.md) and carries the panel tour."""
     from PIL import Image
 
-    for path, limit in ((READMES["en"], 3200), (READMES["es"], 3500)):  # the old front page had 4,953 and 5,603 words
+    for path, limit in ((READMES["en"], 3500), (READMES["es"], 3800)):  # the old front page had 4,953 and 5,603 words
         assert len(path.read_text().split()) <= limit, path.name
     for name in ("panel_tour.gif", "panel_tour.es.gif"):
         gif = R.REPO / "docs" / "img" / name
@@ -154,8 +154,13 @@ def test_opener_is_plain_and_its_number_comes_from_the_results():
     en, es = exp["en"][1]["opener"], exp["es"][1]["opener"]
     assert f"with {less} % less error than the raw European and American ensemble forecasts" in en and "walk-forward" in en
     assert f"con un {less} % menos de error" in es and "walk-forward" in es
+    # the summary comes first, with the same figure, the nowcast result and what is missing
+    assert en.startswith("**In short.**") and es.startswith("**En resumen.**")
+    assert f"it has {less} % less error than the raw forecasts" in en and f"Con un {less} % menos de error" in es
+    assert "beats persistence" in en and "sealed prospective confirmation" in en
+    assert "mejora a la persistencia" in es and "confirmación prospectiva sellada" in es
     for blk in (en, es):
-        assert blk.count("\n\n") == 2  # three short paragraphs
+        assert blk.count("\n\n") == 3  # a plain-language summary and the three short paragraphs
         for jargon in ("BSS", "AUC", "EMOS", "Brier", "CI"):
             assert jargon not in blk, jargon
     assert R.EXPERIMENTAL["en"].lower() in en.lower() and R.EXPERIMENTAL["es"].lower() in es.lower()
@@ -167,15 +172,28 @@ def test_opener_is_plain_and_its_number_comes_from_the_results():
 
 def test_honest_framing_experimental_label_and_one_line_receipts():
     exp = R.expected(R.load())
-    for lang, needles in (("en", ("built in a few days, with AI-assisted implementation", "not a blind pre-registration", "only truly blind evidence", "its receipts make that checkable")),
-                          ("es", ("se construyó en pocos días, con implementación asistida por IA", "no son un preregistro a ciegas", "única evidencia realmente a ciegas", "sus recibos permiten comprobarlo"))):
+    for lang, needles in (("en", ("built in a few {d}, with AI-assisted implementation", "not a blind pre-registration", "only truly blind evidence", "its receipts make that checkable")),
+                          ("es", ("se construyó en {d}, con implementación asistida por IA", "no son un preregistro a ciegas", "única evidencia realmente a ciegas", "sus recibos permiten comprobarlo"))):
         for name in ("verification", "verification-short"):  # the README's six lines and the full design in docs/phases*.md
             ver = exp[lang][1][name]
+            # README: «a few weeks». The full block also feeds docs/phases*.md, which this change does not touch, so it keeps «days»
+            span = {"en": "weeks" if name == "verification-short" else "days",
+                    "es": "unas semanas" if name == "verification-short" else "pocos días"}[lang]
             for n in needles:
-                assert n in ver, (lang, name, n)
-            assert "RFC 3161" not in ver  # the stamps are in docs/phases*.md, one line of receipts here
+                assert n.format(d=span) in ver, (lang, name, n)
+            if name == "verification":
+                assert "RFC 3161" not in ver  # the stamps are in docs/phases*.md, one line of receipts here
             assert sum(1 for line in ver.splitlines() if "recibo" in line.lower() or "receipt" in line.lower()) == 2  # the framing line and the one receipts line
         short = exp[lang][1]["verification-short"]
+        assert "few days" not in short and "pocos días" not in short
+        # the two public receipts repositories, linked from «How it is verified», worded so that it holds once they are public
+        for url in (R.RECEIPTS_URL, R.RECEIPTS_NOWCAST_URL):
+            assert f"]({url})" in short, (lang, url)
+        assert R.RECEIPTS_URL == "https://github.com/francisco-hma/awr-receipts"
+        assert R.RECEIPTS_NOWCAST_URL == "https://github.com/francisco-hma/awr-receipts-nowcast"
+        assert "RFC 3161" in short and "A1-A4" in short and "DigiCert/Sectigo" in short
+        assert ("are in" in short) if lang == "en" else ("están en" in short)
+        assert "are public" not in short and "ya son públicos" not in short
         assert len([ln for ln in short.splitlines() if ln.startswith("- ")]) == 6 and "Not every test" not in short  # five or six lines and a link
         assert exp[lang][1]["limitations"].count("\n- ") == 5  # six bullets; the full list is in limitations-full
         assert exp[lang][1]["limitations-full"].count("\n- ") == 9  # ten bullets
@@ -246,8 +264,10 @@ def test_overview_blocks_carry_final_models_and_openings():
     ap = en["airports-skill"]
     assert ap.count("| ") >= 12 and "not evaluable (0 events); climatology shown" in ap and "Sevilla (LEZL)" in ap
     assert "Descriptive" in ap and "descriptivo" in es["airports-skill"]
-    # demo line is a placeholder until DEMO_URL is set; no invented address
-    assert "coming when the repository is made public" in en["demo"] and "http" not in en["demo"]
+    # the demo line links the Pages demo from the start (PAGES_LIVE); the placeholder text is kept for live=False
+    assert R.PAGES_LIVE is True and R.PAGES_URL in en["demo"] and es["demo"].startswith("**Demo en vivo:** <")
+    assert "coming when the repository is made public" in R.overview_demo("en", live=False)
+    assert "llegará cuando el repositorio se haga público" in R.overview_demo("es", live=False)
 
 
 def test_references_are_the_checked_list():
@@ -278,21 +298,91 @@ def test_spanish_number_format():
     assert "python3.12 -m venv" in text and "docs/img/key_results.es.png" in text
 
 
-def test_roadmap_has_four_contrail_points():
+def test_roadmap_v2_scope_and_phase8_running():
     exp = R.expected(R.load())
-    for lang, terms in (("en", (("Meteosat FCI", "Google's Contrails API", "non-commercial", "MIT repository", "dated, hashed snapshots", "OpenContrails"),
-                               ("advecting", "OpenSky", "FCI image time"), ("IFS ENS", "RHi", "IAGOS 2025+", "before feeding CoCiP"),
-                               ("same API", "formation probability grids", "Baseline to beat"))),
-                        ("es", (("Meteosat FCI", "Contrails API de Google", "no comercial", "repositorio MIT", "fecha y hash", "OpenContrails"),
-                               ("advección", "OpenSky", "imagen FCI"), ("IFS ENS", "RHi", "IAGOS 2025+", "antes de alimentar CoCiP"),
-                               ("misma API", "rejillas de probabilidad de formación", "Referencia a batir")))):
+    assert (R.REPO / "docs" / "v2-contrails-scope.md").is_file()
+    for lang, terms, out in (("en", (("IFS ENS", "ISSR", "raw against humidity-corrected", "IAGOS 2023-24"),
+                                     ("satellite detections", "AUC", "OpenSky", "MSG cloud mask", "declared beforehand"),
+                                     ("Vaisala RS41", "sealed prospective window", "secondary", "dry bias"),
+                                     ("Persistence", "IFS analysis 24 h earlier", "reference")),
+                             ("flight-to-contrail attribution", "own detector", "CoCiP except as context", "operational product")),
+                            ("es", (("IFS ENS", "ISSR", "cruda frente a corregida de humedad", "IAGOS 2023-24"),
+                                    ("Detecciones de satélite", "AUC", "OpenSky", "máscara de nubes MSG", "declarado antes"),
+                                    ("Vaisala RS41", "ventana prospectiva sellada", "secundaria", "sesgo seco"),
+                                    ("Persistencia", "análisis del IFS 24 h antes", "referencia")),
+                             ("atribución vuelo-estela", "detector propio", "CoCiP salvo como contexto", "producto operativo"))):
         roadmap = exp[lang][1]["roadmap"]
         heading, points = roadmap.split("v2.0", 1)[1].split("\n", 1)
-        assert heading.endswith("Sin empezar." if lang == "es" else "Not started.")
+        assert "docs/v2-contrails-scope.md" in heading
+        assert "Not started." in heading if lang == "en" else "Sin empezar." in heading
         bullets = points.splitlines()
-        assert len(bullets) == 4
-        for line, needles in zip(bullets, terms, strict=True):
+        assert len(bullets) == 5
+        for line, needles in zip(bullets, (*terms, out), strict=True):
             assert line.startswith("  - ") and all(needle in line for needle in needles), (lang, line)
+        # the old plan is gone
+        low = roadmap.lower()
+        for gone in ("contrail attribution", "plan b", "opencontrails", "google's contrails api", "advecting",
+                     "atribución vuelo-estela por", "contrails api de google"):
+            assert gone not in low.replace("flight-to-contrail attribution", ""), (lang, gone)
+        # phase 8 is running, not done
+        p8 = next(ln for ln in roadmap.splitlines() if "docs/nowcast.md" in ln)
+        assert p8.startswith("- **Running: phase 8**" if lang == "en" else "- **En marcha: fase 8**")
+        assert "Done" not in roadmap and "Hecha" not in roadmap
+        assert ("not yet closed" in p8) if lang == "en" else ("aún no cerrada" in p8)
+
+
+def test_front_table_has_the_phase8_rows_with_the_same_figures_in_both_languages():
+    import json
+
+    import pandas as pd
+
+    t8 = R.REPO / "results" / "phase8" / "test"
+    s = json.loads((t8 / "summary.json").read_text())
+    c = pd.read_csv(t8 / "contrasts.csv").set_index("contrast_id")
+    exp = R.expected(R.load())
+    fog_top = max((a for a in s["airports"] if a["hazard"] == "fog"), key=lambda a: a["event_share"])
+    for lang in ("en", "es"):
+        front = exp[lang][1]["key-results"]
+        rows = [ln for ln in front.splitlines() if "0-6 h" in ln and ln.startswith("|")]
+        assert len(rows) == 2, lang
+        wind, fog = rows
+        loc = (lambda x: x.replace(".", ",")) if lang == "es" else (lambda x: x)
+        # wind: H1; fog: H2; the BSS has no interval of its own and none is shown for it
+        assert loc(f"{s['success']['wind']['bss_vs_P']:+.3f}") == ("+0,290" if lang == "es" else "+0.290")
+        for row, hz, cid, dec in ((wind, "wind", "H1", 4), (fog, "fog", "H2", 5)):
+            r = c.loc[cid]
+            assert f"BSS {loc(format(s['success'][hz]['bss_vs_P'], '+.3f'))};" in row, (lang, hz)
+            assert (f"{loc(format(r['estimate'], f'.{dec}f'))} [{loc(format(r['ci_lo'], f'.{dec}f'))}, "
+                    f"{loc(format(r['ci_hi'], f'.{dec}f'))}]") in row, (lang, hz)
+            assert "(Holm)" in row and ("demonstrated" if lang == "en" else "demostrado") in row
+            assert "METAR + " in row and "2025-26" in row
+        assert (f"only {s['reportable_airports']['fog']} of 11" if lang == "en" else f"solo {s['reportable_airports']['fog']} de 11") in fog
+        assert f"{fog_top['icao']} holds {loc(format(100 * fog_top['event_share'], '.1f'))} %" in fog if lang == "en" else \
+            f"{fog_top['icao']} concentra el {loc(format(100 * fog_top['event_share'], '.1f'))} %" in fog
+        assert fog_top["icao"] == "GCXO" and round(100 * fog_top["event_share"], 1) == 56.5
+        assert ("small gain" in fog) if lang == "en" else ("ganancia pequeña" in fog)
+        assert ("blind confirmation is the prospective window" in wind) if lang == "en" else ("confirmación ciega es la ventana prospectiva" in wind)
+        assert ("no interval of its own" in front) if lang == "en" else ("sin intervalo propio" in front)
+    # the same digits in both languages (decimal comma in Spanish)
+    assert decimals(exp["en"][1]["key-results"]) == decimals(exp["es"][1]["key-results"], decimal_comma=True)
+
+
+def test_phase8_is_in_the_diagram_of_both_readmes():
+    for path, label in ((READMES["en"], "METAR in real time + MSG clouds (level 2)"), (READMES["es"], "METAR en tiempo real + nubes MSG (nivel 2)")):
+        text = path.read_text()
+        diagram = text.split("```mermaid", 1)[1].split("```", 1)[0]
+        assert f'M["{label}"] --> N["Nowcast 0-6 h"]' in diagram and "N --> E" in diagram and "N -.-> V" in diagram, path.name
+
+
+def test_pages_link_and_linkedin_address():
+    assert R.PAGES_LIVE is True and R.PAGES_URL == "https://francisco-hma.github.io/aviation-weather-risk/"
+    assert R.LINKEDIN_URL == "https://www.linkedin.com/in/francisco-heras-martinez-amo"
+    for path in READMES.values():
+        text = path.read_text()
+        assert R.PAGES_URL in text and R.LINKEDIN_URL in text
+    header = (R.REPO / ".github" / "workflows" / "pages.yml").read_text().split("name: Pages demo")[0]
+    assert "DISABLED" not in header and "PAGES_LIVE = True" in header
+    assert (R.REPO / "docs" / "demo" / "index.html").is_file()
 
 
 def test_phase5_status_row_is_done_with_headline():
