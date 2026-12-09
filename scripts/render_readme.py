@@ -2003,7 +2003,7 @@ FRONT = {
                         "(the blind confirmation is the prospective window)",
            "p8_fscope": "METAR + MSG cloud products; closed test {t}, pre-registered; labels not blind; only {k} of {n} "
                         "airports reportable, and {top} holds {sh} % of the events",
-           "p8_legend": "Nowcast rows: BSS against conditioned persistence (the frequency of the event at each lead, given whether it was present in the last two reports), with no interval of its "
+           "p8_legend": "Nowcast rows: BSS against conditioned persistence (the frequency of the event at each lead, given whether it was present in either of the last two usable reports), with no interval of its "
                         "own in the results; the interval shown is for the Brier difference, nowcast minus persistence "
                         "(negative = less error).",
            "legend": "BSS: Brier skill score (0 = no better than the reference, 1 = perfect). AUC: ranking skill ({chance} = chance)."},
@@ -2029,7 +2029,7 @@ FRONT = {
                         "ciegas (la confirmación ciega es la ventana prospectiva)",
            "p8_fscope": "METAR + productos de nubes MSG; test cerrado {t}, preregistrado; etiquetas no ciegas; solo {k} de "
                         "{n} aeropuertos reportables, y {top} concentra el {sh} % de los eventos",
-           "p8_legend": "Filas de nowcasting: BSS frente a la persistencia condicionada (la frecuencia del evento en cada plazo, dado que estuviera presente en los dos últimos informes), sin intervalo "
+           "p8_legend": "Filas de nowcasting: BSS frente a la persistencia condicionada (la frecuencia del evento en cada plazo, dado que estuviera presente en cualquiera de los dos últimos informes utilizables), sin intervalo "
                         "propio en los resultados; el intervalo mostrado es el de la diferencia de Brier, nowcasting menos "
                         "persistencia (negativa = menos error).",
            "legend": "BSS: Brier skill score (0 = no mejora a la referencia, 1 = perfecto). AUC: habilidad de ordenación ({chance} = azar)."},
@@ -2224,8 +2224,9 @@ def overview_opener(d: dict, lang: str = "en") -> str:
     if lang == "es":
         return (
             "**En resumen.** El proyecto calcula probabilidades de riesgo meteorológico para la aviación en 12 aeropuertos "
-            f"españoles a partir de previsiones de conjunto. Con un {less} % menos de error que las previsiones en bruto en "
-            "viento cruzado, y en el nowcasting de 0 a 6 horas mejora a la persistencia (suponer que nada cambia) en viento "
+            f"españoles a partir de previsiones de conjunto. En Madrid-Barajas tiene un {less} % menos de error que las "
+            f"previsiones en bruto en viento cruzado (test walk-forward {yrs}), y en el nowcasting de 0 a 6 horas mejora "
+            "a la persistencia condicionada (la frecuencia habitual del evento dados los últimos informes) en viento "
             "y, de forma modesta, en niebla, en un test cerrado de "
             f"{ty8}. Falta la confirmación prospectiva sellada, que está en curso.\n\n"
             "**Qué es.** Un proyecto de investigación que convierte pronósticos meteorológicos de conjunto europeos y "
@@ -2239,8 +2240,9 @@ def overview_opener(d: dict, lang: str = "en") -> str:
             f"walk-forward de {yrs}: cada año se predice usando solo los anteriores).\n")
     return (
         "**In short.** The project estimates weather risks for aviation at 12 Spanish airports from ensemble forecasts. "
-        f"For runway crosswind it has {less} % less error than the raw forecasts, and in the 0-6 hour nowcast it beats "
-        "persistence (assuming nothing changes) for wind and, modestly, for fog, in a closed test of "
+        f"At Madrid-Barajas it has {less} % less error than the raw forecasts for runway crosswind (walk-forward test "
+        f"{yrs}), and in the 0-6 hour nowcast it beats conditioned persistence (the usual frequency of the event given the "
+        "latest reports) for wind and, modestly, for fog, in a closed test of "
         f"{ty8}. What is still missing is the sealed prospective confirmation, which is under way.\n\n"
         "**What it is.** A research project that turns European and American ensemble weather forecasts into risk estimates "
         "for aviation at 12 Spanish airports and in Spanish airspace: runway crosswind, fog, in-flight icing and turbulence "
@@ -2346,7 +2348,7 @@ def overview_verification_short(d: dict, lang: str = "en") -> str:
             f"- **Incertidumbre.** Bootstrap por bloques de {f['block']} días, corrección de Holm en los titulares del test "
             "cerrado; por debajo de la muestra mínima declarada, «n/r», sin p-valor.\n"
             f"- **Ventana prospectiva** (desde el {f['day0']}). Viento hasta el {f['wind_end']}; niebla hasta el "
-            f"{f['fog_end']}. Cada pasada diaria se sella con un recibo antes de que exista su observación. Los registros públicos de "
+            f"{f['fog_end']}. Cada pasada diaria se sella con un recibo antes de que exista su observación. Los registros de "
             f"lo que se declaró y se emitió antes de ver los resultados están en [`awr-receipts`]({RECEIPTS_URL}) (fase 7: "
             "manifiestos diarios de viento y niebla con sellos RFC 3161 y recibos de push) y en "
             f"[`awr-receipts-nowcast`]({RECEIPTS_NOWCAST_URL}) (fase 8: preregistro, enmiendas A1-A4, protocolo TAF, sellos "
@@ -2367,7 +2369,7 @@ def overview_verification_short(d: dict, lang: str = "en") -> str:
         f"- **Uncertainty.** {f['block']}-day block bootstrap, Holm correction on the headlines of the closed test; below the "
         "declared minimum sample a cell is «n/r», with no p-value.\n"
         f"- **Prospective window** (since {f['day0']}). Wind to {f['wind_end']}; fog to {f['fog_end']}. Each daily pass is "
-        "sealed with a receipt before its observation exists. The public records of what was declared and issued before the "
+        "sealed with a receipt before its observation exists. The records of what was declared and issued before the "
         f"results were seen are in [`awr-receipts`]({RECEIPTS_URL}) (phase 7: daily wind and fog manifests with RFC 3161 "
         f"stamps and push receipts) and in [`awr-receipts-nowcast`]({RECEIPTS_NOWCAST_URL}) (phase 8: pre-registration, "
         "amendments A1-A4, TAF protocol, DigiCert/Sectigo stamps and, in the window, one sealed manifest per issue).\n"

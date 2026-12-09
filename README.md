@@ -7,7 +7,7 @@ English | [Español](README.es.md)
 <!-- END badges -->
 
 <!-- BEGIN opener -->
-**In short.** The project estimates weather risks for aviation at 12 Spanish airports from ensemble forecasts. For runway crosswind it has 30 % less error than the raw forecasts, and in the 0-6 hour nowcast it beats persistence (assuming nothing changes) for wind and, modestly, for fog, in a closed test of 2025-26. What is still missing is the sealed prospective confirmation, which is under way.
+**In short.** The project estimates weather risks for aviation at 12 Spanish airports from ensemble forecasts. At Madrid-Barajas it has 30 % less error than the raw forecasts for runway crosswind (walk-forward test 2022-2026), and in the 0-6 hour nowcast it beats conditioned persistence (the usual frequency of the event given the latest reports) for wind and, modestly, for fog, in a closed test of 2025-26. What is still missing is the sealed prospective confirmation, which is under way.
 
 **What it is.** A research project that turns European and American ensemble weather forecasts into risk estimates for aviation at 12 Spanish airports and in Spanish airspace: runway crosswind, fog, in-flight icing and turbulence (these two, experimental over Spain — verified only with US pilot reports) and conditions for persistent contrails.
 
@@ -48,7 +48,7 @@ English | [Español](README.es.md)
 
 ¹ The mean is dominated by Gran Canaria (GCLP) and Tenerife Norte (GCXO), where A0 was much worse than climatology (BSS -1.70 and -2.69): they make 91 % of the gain; without them the descriptive mean of the other 6 is +0.07.
 
-BSS: Brier skill score (0 = no better than the reference, 1 = perfect). AUC: ranking skill (0.5 = chance). Nowcast rows: BSS against conditioned persistence (the frequency of the event at each lead, given whether it was present in the last two reports), with no interval of its own in the results; the interval shown is for the Brier difference, nowcast minus persistence (negative = less error).
+BSS: Brier skill score (0 = no better than the reference, 1 = perfect). AUC: ranking skill (0.5 = chance). Nowcast rows: BSS against conditioned persistence (the frequency of the event at each lead, given whether it was present in either of the last two usable reports), with no interval of its own in the results; the interval shown is for the Brier difference, nowcast minus persistence (negative = less error).
 <!-- END key-results -->
 
 <img src="docs/img/phase2_reliability_readme.png" width="640" alt="Reliability of the probability that the wind exceeds the AIP runway-configuration criterion at Madrid and Málaga: raw ensemble against post-processed models, phase-2 test years">
@@ -112,7 +112,7 @@ Every limitation, with its figures: [`docs/phases.md`](docs/phases.md#limitation
 - **Frozen before scoring.** Each model, its reference and its success rule were fixed, with their SHA-256, before the test period was looked at, except in phases 1 and 2. Reopened tests are declared, with the reason.
 - **Out of sample, against references.** Madrid and Málaga: walk-forward test by year (2022-2026). The other ten airports: a closed test from 2025-01-01 to 2026-11-30, opened once. References: walk-forward climatology, persistence, the raw ensemble and the previous model.
 - **Uncertainty.** 7-day block bootstrap, Holm correction on the headlines of the closed test; below the declared minimum sample a cell is «n/r», with no p-value.
-- **Prospective window** (since 2026-12-03). Wind to 2027-10-20; fog to 2028-03-31. Each daily pass is sealed with a receipt before its observation exists. The public records of what was declared and issued before the results were seen are in [`awr-receipts`](https://github.com/francisco-hma/awr-receipts) (phase 7: daily wind and fog manifests with RFC 3161 stamps and push receipts) and in [`awr-receipts-nowcast`](https://github.com/francisco-hma/awr-receipts-nowcast) (phase 8: pre-registration, amendments A1-A4, TAF protocol, DigiCert/Sectigo stamps and, in the window, one sealed manifest per issue).
+- **Prospective window** (since 2026-12-03). Wind to 2027-10-20; fog to 2028-03-31. Each daily pass is sealed with a receipt before its observation exists. The records of what was declared and issued before the results were seen are in [`awr-receipts`](https://github.com/francisco-hma/awr-receipts) (phase 7: daily wind and fog manifests with RFC 3161 stamps and push receipts) and in [`awr-receipts-nowcast`](https://github.com/francisco-hma/awr-receipts-nowcast) (phase 8: pre-registration, amendments A1-A4, TAF protocol, DigiCert/Sectigo stamps and, in the window, one sealed manifest per issue).
 - **Against forecasters.** The official TAF of the 12 airports is captured every hour; the comparison protocol was fixed before any comparison.
 
 The full design and the times each test was opened: [`docs/phases.md`](docs/phases.md#how-it-is-verified).

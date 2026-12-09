@@ -7,7 +7,7 @@
 <!-- END badges -->
 
 <!-- BEGIN opener -->
-**En resumen.** El proyecto calcula probabilidades de riesgo meteorológico para la aviación en 12 aeropuertos españoles a partir de previsiones de conjunto. Con un 30 % menos de error que las previsiones en bruto en viento cruzado, y en el nowcasting de 0 a 6 horas mejora a la persistencia (suponer que nada cambia) en viento y, de forma modesta, en niebla, en un test cerrado de 2025-26. Falta la confirmación prospectiva sellada, que está en curso.
+**En resumen.** El proyecto calcula probabilidades de riesgo meteorológico para la aviación en 12 aeropuertos españoles a partir de previsiones de conjunto. En Madrid-Barajas tiene un 30 % menos de error que las previsiones en bruto en viento cruzado (test walk-forward 2022-2026), y en el nowcasting de 0 a 6 horas mejora a la persistencia condicionada (la frecuencia habitual del evento dados los últimos informes) en viento y, de forma modesta, en niebla, en un test cerrado de 2025-26. Falta la confirmación prospectiva sellada, que está en curso.
 
 **Qué es.** Un proyecto de investigación que convierte pronósticos meteorológicos de conjunto europeos y estadounidenses en estimaciones de riesgo para la aviación en 12 aeropuertos españoles y en el espacio aéreo español: viento cruzado en pista, niebla, engelamiento en vuelo y turbulencia (estos dos, experimental sobre España — verificado solo con reportes de piloto de EE. UU.) y condiciones para estelas persistentes.
 
@@ -48,7 +48,7 @@
 
 ¹ La media la dominan Gran Canaria (GCLP) y Tenerife Norte (GCXO), donde A0 era mucho peor que la climatología (BSS -1,70 y -2,69): suman el 91 % de la ganancia; sin ellos, la media descriptiva de los otros 6 es +0,07.
 
-BSS: Brier skill score (0 = no mejora a la referencia, 1 = perfecto). AUC: habilidad de ordenación (0,5 = azar). Filas de nowcasting: BSS frente a la persistencia condicionada (la frecuencia del evento en cada plazo, dado que estuviera presente en los dos últimos informes), sin intervalo propio en los resultados; el intervalo mostrado es el de la diferencia de Brier, nowcasting menos persistencia (negativa = menos error).
+BSS: Brier skill score (0 = no mejora a la referencia, 1 = perfecto). AUC: habilidad de ordenación (0,5 = azar). Filas de nowcasting: BSS frente a la persistencia condicionada (la frecuencia del evento en cada plazo, dado que estuviera presente en cualquiera de los dos últimos informes utilizables), sin intervalo propio en los resultados; el intervalo mostrado es el de la diferencia de Brier, nowcasting menos persistencia (negativa = menos error).
 <!-- END key-results -->
 
 <img src="docs/img/phase2_reliability_readme.es.png" width="640" alt="Fiabilidad de la probabilidad de que el viento supere el criterio AIP de configuración de pistas en Madrid y Málaga: conjunto bruto frente a modelos post-procesados, años de test de la fase 2">
@@ -113,7 +113,7 @@ Todas las limitaciones, con sus cifras: [`docs/phases.es.md`](docs/phases.es.md#
 - **Congelado antes de puntuar.** Cada modelo, su referencia y su regla de éxito se fijaron, con su SHA-256, antes de mirar el periodo de test, salvo en las fases 1 y 2. Los tests reabiertos se declaran, con su motivo.
 - **Fuera de muestra, frente a referencias.** Madrid y Málaga: test walk-forward por años (2022-2026). Los otros diez aeropuertos: un test cerrado del 2025-01-01 al 2026-11-30, abierto una sola vez. Referencias: climatología walk-forward, persistencia, conjunto en bruto y modelo anterior.
 - **Incertidumbre.** Bootstrap por bloques de 7 días, corrección de Holm en los titulares del test cerrado; por debajo de la muestra mínima declarada, «n/r», sin p-valor.
-- **Ventana prospectiva** (desde el 2026-12-03). Viento hasta el 2027-10-20; niebla hasta el 2028-03-31. Cada pasada diaria se sella con un recibo antes de que exista su observación. Los registros públicos de lo que se declaró y se emitió antes de ver los resultados están en [`awr-receipts`](https://github.com/francisco-hma/awr-receipts) (fase 7: manifiestos diarios de viento y niebla con sellos RFC 3161 y recibos de push) y en [`awr-receipts-nowcast`](https://github.com/francisco-hma/awr-receipts-nowcast) (fase 8: preregistro, enmiendas A1-A4, protocolo TAF, sellos DigiCert/Sectigo y, en la ventana, un manifiesto sellado por emisión).
+- **Ventana prospectiva** (desde el 2026-12-03). Viento hasta el 2027-10-20; niebla hasta el 2028-03-31. Cada pasada diaria se sella con un recibo antes de que exista su observación. Los registros de lo que se declaró y se emitió antes de ver los resultados están en [`awr-receipts`](https://github.com/francisco-hma/awr-receipts) (fase 7: manifiestos diarios de viento y niebla con sellos RFC 3161 y recibos de push) y en [`awr-receipts-nowcast`](https://github.com/francisco-hma/awr-receipts-nowcast) (fase 8: preregistro, enmiendas A1-A4, protocolo TAF, sellos DigiCert/Sectigo y, en la ventana, un manifiesto sellado por emisión).
 - **Frente a los predictores.** Se captura cada hora el TAF oficial de los 12 aeropuertos; el protocolo de comparación se fijó antes de comparar nada.
 
 El diseño completo y las veces que se abrió cada test: [`docs/phases.es.md`](docs/phases.es.md#cómo-se-verifica).

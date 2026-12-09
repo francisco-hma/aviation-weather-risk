@@ -156,9 +156,10 @@ def test_opener_is_plain_and_its_number_comes_from_the_results():
     assert f"con un {less} % menos de error" in es and "walk-forward" in es
     # the summary comes first, with the same figure, the nowcast result and what is missing
     assert en.startswith("**In short.**") and es.startswith("**En resumen.**")
-    assert f"it has {less} % less error than the raw forecasts" in en and f"Con un {less} % menos de error" in es
-    assert "beats persistence" in en and "sealed prospective confirmation" in en
-    assert "mejora a la persistencia" in es and "confirmación prospectiva sellada" in es
+    assert f"At Madrid-Barajas it has {less} % less error than the raw forecasts" in en
+    assert f"En Madrid-Barajas tiene un {less} % menos de error" in es
+    assert "beats conditioned persistence" in en and "sealed prospective confirmation" in en
+    assert "mejora a la persistencia condicionada" in es and "confirmación prospectiva sellada" in es
     for blk in (en, es):
         assert blk.count("\n\n") == 3  # a plain-language summary and the three short paragraphs
         for jargon in ("BSS", "AUC", "EMOS", "Brier", "CI"):
@@ -192,6 +193,8 @@ def test_honest_framing_experimental_label_and_one_line_receipts():
         assert "RFC 3161" in short and "A1-A4" in short and "DigiCert/Sectigo" in short
         assert ("are in" in short) if lang == "en" else ("están en" in short)
         assert "are public" not in short and "ya son públicos" not in short
+        receipts_line = next(ln for ln in short.splitlines() if R.RECEIPTS_URL in ln)
+        assert "public" not in receipts_line.lower() and "públic" not in receipts_line.lower()  # no claim about their visibility
         assert len([ln for ln in short.splitlines() if ln.startswith("- ")]) == 6 and "Not every test" not in short  # five or six lines and a link
         assert exp[lang][1]["limitations"].count("\n- ") == 5  # six bullets; the full list is in limitations-full
         assert exp[lang][1]["limitations-full"].count("\n- ") == 9  # ten bullets
@@ -604,3 +607,16 @@ def test_author_section_and_contact_slot(monkeypatch):
     monkeypatch.setattr(R, "LINKEDIN_URL", "https://www.linkedin.com/in/example")
     assert "[LinkedIn](https://www.linkedin.com/in/example)" in R.overview_contact("en")
     assert "[LinkedIn](https://www.linkedin.com/in/example)" in R.overview_contact("es")
+
+
+def test_the_summary_names_madrid_and_the_conditioned_persistence_and_the_legend_says_either_report():
+    exp = R.expected(R.load())
+    for lang in ("en", "es"):
+        opener = exp[lang][1]["opener"]
+        summary = opener.split("\n\n")[0]
+        assert "Madrid-Barajas" in summary and "walk-forward" in summary, lang  # the 30 % is Madrid's, not the closed test's
+        assert "nothing changes" not in summary and "nada cambia" not in summary
+        assert ("conditioned persistence" if lang == "en" else "persistencia condicionada") in summary
+    legend = R.FRONT["en"]["p8_legend"], R.FRONT["es"]["p8_legend"]
+    assert "either of the last two usable reports" in legend[0]
+    assert "cualquiera de los dos últimos informes utilizables" in legend[1]
