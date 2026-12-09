@@ -559,6 +559,58 @@
     AWR.load('days/' + AWR.state.day + '/upper').then(() => { if (my === gen) fillStrip(AWR.upper()); }).catch(() => {});
   }
 
+  /**
+   * The 0-6 h closed test in the Summary tab (compact): the overall reading of each hazard and the six principal contrasts, literally those of
+   * ``static/nowverif`` (the block the Verification tab draws in full); nothing is computed here.  ``null`` for anything but opened / pending /
+   * unavailable.  The formats are those of nowverif.js (``AWR.nowverif.fmt``).
+   */
+  AWR.nowSummarySection = function () {
+    const data = AWR.data['static/nowverif'];
+    if (!data || !['opened', 'pending', 'unavailable'].includes(data.state)) return null;
+    const f = (AWR.nowverif && AWR.nowverif.fmt) || {};
+    const fin = (v) => typeof v === 'number' && Number.isFinite(v);
+    const num = f.num || ((v, d) => (fin(v) ? AWR.num(v, d) : '–'));
+    const interval = f.interval || ((lo, hi, d) => (fin(lo) && fin(hi) ? `${AWR.num(lo, d)} … ${AWR.num(hi, d)}` : '–'));
+    const verdict = f.verdict || ((v) => String(v));
+    const sec = h('section', { class: 'sum-nowcast', 'data-state': data.state }, h('h2', { text: t('summary.nowcast.title') }));
+    if (data.state !== 'opened') {
+      sec.appendChild(h('p', { class: 'small muted', text: t(data.state === 'pending' ? 'nowcast.label.pending' : 'summary.nowcast.unavailable') }));
+      return sec;
+    }
+    const success = data.success || {};
+    const readings = ['wind', 'fog'].filter((hz) => success[hz]).map((hz) => {
+      const s = success[hz];
+      return h('li', { text: `${t('risk.' + hz)}: ${t('nowverif.success.' + s.reading)} · ${t('nowverif.col.bss_p')}: ${num(s.bss_vs_P, 3)} · ${t('summary.nowcast.vs_p')}: ${verdict(s.against_P)} · ${t('summary.nowcast.vs_rival')}: ${verdict(s.against_rival)}` });
+    });
+    const rows = (data.principal || []).map((r) => h('tr', {},
+      h('th', { scope: 'row', text: `${r.contrast_id} · ${t('risk.' + r.hazard)}: ${t('nowverif.series.N')} − ${t('nowverif.series.' + r.comparator)}` }),
+      h('td', { text: num(r.estimate, 5) }), h('td', { text: interval(r.ci_lo, r.ci_hi, 5) }), h('td', { text: num(r.p_adj, 4) }), h('td', { text: verdict(r.verdict) })));
+    const go = (ev) => {
+      ev.preventDefault();
+      AWR.setState({ screen: 'verification' }, true);
+      setTimeout(() => { const el = document.getElementById('v-nowcast'); if (el) el.scrollIntoView(); }, 250);
+    };
+    sec.append(
+      h('p', { class: 'small', text: t('nowcast.label.test') }),
+      h('p', { class: 'small muted', text: t('nowcast.label.research') }),
+      h('ul', { class: 'labels' }, readings),
+      h('div', { class: 'nv-scroll' }, h('table', { class: 'grid vtable nv-principal' },
+        h('thead', {}, h('tr', {}, ['nowverif.col.contrast', 'nowverif.col.diff', 'perf.interval', 'nowverif.col.p_adj', 'nowverif.col.verdict'].map((k) => h('th', { scope: 'col', text: t(k) })))),
+        h('tbody', {}, rows))),
+      h('p', { class: 'small' }, h('a', { href: '#v-nowcast', onclick: go, text: t('summary.nowcast.open') })));
+    return sec;
+  };
+
+  function fillNowcast(sum, my) {
+    AWR.tryLoad('static/nowverif').then(() => {
+      if (my !== gen) return;
+      const old = sum.querySelector('.sum-nowcast');
+      if (old) old.remove();
+      const el = AWR.nowSummarySection();
+      if (el) sum.appendChild(el);
+    });
+  }
+
   AWR.registerScreen('summary', {
     render(view) {
       gen += 1;
@@ -568,6 +620,7 @@
       buildMap(sum.querySelector('.sum-right'));
       loadUpper(gen);
       const my = gen;
+      fillNowcast(sum, my);
       AWR.load('static/models').then(() => { if (my === gen) { const ml = sum.querySelector('.modelline'); if (ml) ml.replaceWith(modelLine()); } }).catch(() => {});
     },
     update(view, changed) {

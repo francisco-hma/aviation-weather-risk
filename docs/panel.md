@@ -194,3 +194,7 @@ embedded coastline is drawn instead.
 
 The weather inputs (IFS ENS, GEFS, METAR, PIREP, IGRA, IAGOS, ERA5, OpenSky) and their attributions are in
 [`DATA_LICENSES.md`](DATA_LICENSES.md); the AIP runway data are credited on every airport screen.
+
+### 0-6 h closed test in the Summary tab
+
+The Summary tab ends with a compact block, "Nowcasting 0-6 h · closed test 2025", that reads the same `static/nowverif` block as the Verification tab (`summary.js`, `AWR.nowSummarySection`). Only when the state is `opened` it shows, per hazard (wind and fog), the overall reading (`success[hazard].reading`, `bss_vs_P`, `against_P`, `against_rival`) and the six principal contrasts H1-H6 as the block gives them, with the labels `nowcast.label.test` and `nowcast.label.research` and a link to the full block in Verification. `pending` shows the pending label, `unavailable` a neutral notice, anything else nothing. No figure is computed in the browser.

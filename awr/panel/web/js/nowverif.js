@@ -68,6 +68,7 @@
   const name = (series) => t('nowverif.series.' + series);
   const VERDICTS = { demostrado: 'demonstrated', peor: 'worse', 'no demostrado': 'not_demonstrated', 'n/r': 'nr', 'no aplica': 'not_applicable' };
   const verdict = (v) => (VERDICTS[v] ? t('nowverif.verdict.' + VERDICTS[v]) : '–');
+  nowverif.fmt = { num, interval, verdict, name }; // the same formats for the 0-6 h block of the Summary tab (summary.js)
 
   function table(heads, rows, cls) {
     return h('div', { class: 'nv-scroll' }, h('table', { class: 'grid vtable ' + (cls || '') },

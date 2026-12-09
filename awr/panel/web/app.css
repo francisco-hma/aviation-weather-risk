@@ -574,3 +574,8 @@ svg .ln.refline { stroke-width: 1.4; stroke-dasharray: 6 4; opacity: .9; }
 .rel-key.pt { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
 .rel-key.few { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--accent); box-sizing: border-box; }
 .rel-table { margin-top: var(--sp-2); font-size: var(--fs-sm); }
+
+/* the 0-6 h closed test in the Summary tab (summary.js, AWR.nowSummarySection) */
+.summary .sum-nowcast { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: var(--sp-4); min-width: 0; }
+.sum-nowcast h2 { margin-top: 0; }
+.sum-nowcast .nv-scroll { overflow-x: auto; max-width: 100%; }
