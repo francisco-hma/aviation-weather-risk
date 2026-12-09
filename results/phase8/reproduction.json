@@ -1,0 +1,104 @@
+{
+  "coverage": {
+    "v1500/C": 10368,
+    "v1500/N": 10368,
+    "v1500/P": 10368,
+    "v800/C": 10368,
+    "v800/D_A0": 4752,
+    "v800/D_B": 3564,
+    "v800/N": 10368,
+    "v800/N_noL2": 10368,
+    "v800/P": 10368,
+    "wind/C": 9786,
+    "wind/N": 9786,
+    "wind/N_noL2": 9786,
+    "wind/P": 9786,
+    "wind3h/N": 6524
+  },
+  "days": {
+    "D1": "2024-07-11",
+    "D2": "2024-10-29",
+    "D3": "2024-04-02"
+  },
+  "declared_absent": [
+    "wind/D_A0",
+    "wind/D_B"
+  ],
+  "environment": {
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "pyarrow": "26.0.1",
+    "python": "3.12.13",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.18.1",
+    "torch": "2.15.0"
+  },
+  "frozen_sha256": "4023af9b588adbb30227115553a5b93064e79ef64a1e9501431dcaceccfc8020",
+  "infinite": {
+    "C": 0,
+    "D_A0": 0,
+    "D_B": 0,
+    "N": 0,
+    "N_noL2": 0,
+    "P": 0
+  },
+  "key_examples": {},
+  "key_mismatches": {
+    "only_historical": 0,
+    "only_live": 0
+  },
+  "keys": {
+    "C": 30522,
+    "D_A0": 4752,
+    "D_B": 3564,
+    "N": 37046,
+    "N_noL2": 20154,
+    "P": 30522
+  },
+  "label": "validation, not evidence",
+  "max_abs_diff": {
+    "C": 0.0,
+    "D_A0": 0.0,
+    "D_B": 0.0,
+    "N": 3.3306690738754696e-16,
+    "N_noL2": 3.3306690738754696e-16,
+    "P": 0.0
+  },
+  "metar_parity": {
+    "D1": {
+      "cases": 576,
+      "columns": {},
+      "differing": 0,
+      "share": 0.0
+    },
+    "D2": {
+      "cases": 576,
+      "columns": {},
+      "differing": 0,
+      "share": 0.0
+    },
+    "D3": {
+      "cases": 576,
+      "columns": {},
+      "differing": 0,
+      "share": 0.0
+    }
+  },
+  "nan_mismatches": {
+    "C": 0,
+    "D_A0": 0,
+    "D_B": 0,
+    "N": 0,
+    "N_noL2": 0,
+    "P": 0
+  },
+  "pass": true,
+  "rule": {
+    "D1": "date of t0 with most V800 = 1 labels, without LEZL",
+    "D2": "date of t0 with most wind = 1 labels",
+    "D3": "date of t0 with most cases without the daily input, both hazards",
+    "window": "2024-01-02..2024-12-29; ties: the earliest; a date already taken: the next one"
+  },
+  "tolerance": 1e-09,
+  "uncovered": []
+}

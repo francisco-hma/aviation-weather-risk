@@ -1,0 +1,32 @@
+{
+  "cases": 4513520,
+  "frozen_sha256": "4023af9b588adbb30227115553a5b93064e79ef64a1e9501431dcaceccfc8020",
+  "models": {
+    "fog": [
+      "N",
+      "N_V1500",
+      "N_noL2",
+      "N_sens"
+    ],
+    "wind": [
+      "N",
+      "N_3h",
+      "N_noL2",
+      "N_sens"
+    ]
+  },
+  "note": "validation, not evidence",
+  "peak_rss_bytes": 1640415232,
+  "period": "validation",
+  "run_utc": "2026-12-09T16:56:09+00:00",
+  "satellite": "mixed",
+  "seconds": {
+    "blind_counter": 19.4,
+    "contrasts": 13.41,
+    "features_and_predictions": 1015.0,
+    "inputs": 3.48,
+    "labels": 9.78
+  },
+  "status": "completed",
+  "total_seconds": 1061.07
+}

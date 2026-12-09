@@ -1,0 +1,30 @@
+{
+ "date": "2026-12-09",
+ "deviations": [
+  "The operational 24 h rehearsal of amendment A1.3 (consecutive valid hours, AWC-IEM parity of that stretch, index of the late stamps) was dropped by the author on 2026-12-09; the satellite rule of G0 was read on 24 emissions (docs/nowcast_protocol_annex_g0.md section 11). The historical opening rehearsal on 2024 (results/phase8/rehearsal.json) and the live reproduction on 3 days of 2024 (results/phase8/reproduction.json) passed.",
+  "reproduction.json declares absent the D series of wind (wind/D_A0, wind/D_B) on the 3 dates: the daily input has no finite probability there (IFS gap of 2024, April to October).",
+  "The rehearsal reads the phase 1 A0 forecast probabilities of LEMD and LEMG up to 2026 before filtering to validation (forecasts, not labels or observations).",
+  "The single-opening reservation lives under the checkout results folder; the opening runs only from the awr-fase8 checkout.",
+  "The freeze was written more than once on 2026-12-09 before G3 (annex T10 says written once): each rewrite followed a blocking finding of the double review or a rule of the reproduction check, and the previous file was deleted by hand before any G3 record existed; the last one is the pinned frozen_sha256 (docs/CHANGELOG-ops.md, 2026-12-09).",
+  "G0 annex section 11 says G3 reads the full check of the clean 48-slot stretch (ends 2026-12-10 08:50 UTC): it was not read. The satellite branch (data and models) rests on the 24 emissions read in partial mode (p95 44.49 s against the 90 s limit).",
+  "The dated annex comparing 48 archive and live slots (protocol 4.8, required by A1.1 before G3) was not found in the repository: it was not written. It decides only the label of S2.",
+  "Sol finding on G3: the operational rehearsal of A1.3 is not tied to g3.json. Adjudication: dropped by the author (deviation 1); the opening of 2025 is historical and no number depends on it."
+ ],
+ "frozen_sha256": "4023af9b588adbb30227115553a5b93064e79ef64a1e9501431dcaceccfc8020",
+ "gate": "G3",
+ "p5": "B (the Mac also covers the nights; fog is not declared descriptive), decided by the author on 2026-12-09",
+ "passed": true,
+ "rehearsal_sha256": "e2b88ace3e06d9e84c02613e85b19f930fb4e675d18d049f8082a48e4862380d",
+ "reproduction_sha256": "265b8eab5585a2f3e14a3f0488f43bc98cebda6744e8f1b4e7bc1660c1626fa2",
+ "reviews": {
+  "freeze_round_1": "Sol and Opus: blocked, fixed (taf.py, the full set of amendments and annexes, weights read-only)",
+  "freeze_round_2": "Opus: approved; Sol: one finding on the day-0 rules, fixed (window.py)",
+  "g3_pass": "Sol: needs-attention, three findings adjudicated in deviations 4, 5 and 6; Opus pre-flight: open, after completing these deviations"
+ },
+ "underpowered": [
+  "H2",
+  "H3",
+  "H4",
+  "H6"
+ ]
+}

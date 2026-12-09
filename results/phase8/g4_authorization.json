@@ -1,0 +1,8 @@
+{
+ "authorization": "the author asked on 2026-12-09 to run 2025 once G3 was done ('cuando corremos ya 2025 para terminar'), after having authorised the --final of every phase",
+ "authorized": true,
+ "authorized_by": "Francisco Heras Mart\u00ednez-Amo",
+ "date": "2026-12-09",
+ "frozen_sha256": "4023af9b588adbb30227115553a5b93064e79ef64a1e9501431dcaceccfc8020",
+ "gate": "G4"
+}
