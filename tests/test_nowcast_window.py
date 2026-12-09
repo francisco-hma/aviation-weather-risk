@@ -161,7 +161,8 @@ class World:
         nc.git(self.repo, "push", "-q", "origin", "HEAD:refs/heads/main")
 
     def records(self, *, sealed=BEFORE_DAY0, day0=DAY0, push=True, **changes):
-        self.write("frozen_choices.json", script.REHEARSAL_CHOICES)
+        self.write("frozen_choices.json", {**script.REHEARSAL_CHOICES, "amendments_sha256": {
+            name: opening.sha(self.code / name) for name in opening.AMENDMENTS}})
         self.write("g3.json", {"gate": "G3", "passed": True, "frozen_sha256": opening.sha(self.paths.frozen)})
         content = {**window.pins(self.paths, self.cfg), "artifact_spec": "awr.nowcast.provisional:factory",
                    "artefact_sha256": Artifact.sha256, "fog_descriptive": False,
@@ -923,3 +924,24 @@ def test_the_rehearsal_verifies_and_audits_with_synthetic_labels_only(tmp_path, 
     assert summary["emissions"] == {"sealed": 22, "unsealed": 2} and not summary["audit"]["reconstructed"]
     assert "synthetic" in summary["note"] and (root / "opening/contrasts.csv").is_file()
     assert not (data / "phase8/receipts_repo").exists()
+
+
+def test_a_document_that_is_not_the_one_of_the_freeze_is_listed(tmp_path):
+    names = window.opening.AMENDMENTS
+    for name in names:
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_bytes(name.encode())
+    paths = type("P", (), {"repo": tmp_path})()
+    frozen = {"amendments_sha256": {name: window.opening.sha(tmp_path / name) for name in names}}
+    assert window._documents_off_the_freeze(paths, frozen) == []
+    (tmp_path / names[2]).write_bytes(b"one byte more")
+    assert window._documents_off_the_freeze(paths, frozen) == [f"document {names[2]} is not the one of the freeze"]
+    assert window._documents_off_the_freeze(paths, {"amendments_sha256": {}})
+
+
+def test_rules_are_not_written_over_a_document_that_changed_after_the_freeze(w):
+    window.pins(w.paths, w.cfg)
+    third = w.code / "docs/nowcast_protocol_amendment_03.md"
+    third.write_bytes(third.read_bytes() + b"x")
+    with pytest.raises(window.OpeningRefused, match="not the one of the freeze"):
+        window.pins(w.paths, w.cfg)

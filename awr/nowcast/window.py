@@ -216,6 +216,13 @@ def receipts_binding(cfg: nc.Config) -> dict:
                               **{k: getattr(t, k) for k in CHAIN_FIELDS}} for t in cfg.tsas}}
 
 
+def _documents_off_the_freeze(paths: Paths, frozen: dict) -> list[str]:
+    """The amendments and annexes of this checkout that are not the ones the freeze (and so G3) pinned."""
+    pinned = frozen["amendments_sha256"]
+    return [f"document {name} is not the one of the freeze" for name in opening.AMENDMENTS
+            if pinned.get(name) != opening.sha(paths.repo / name)]
+
+
 def inventory_sha256(rivals: dict) -> str:
     return hashlib.sha256(json.dumps([inventory(rivals), FAMILIES], sort_keys=True).encode()).hexdigest()
 
@@ -224,6 +231,8 @@ def pins(paths: Paths, cfg: nc.Config) -> dict:
     """The rules record as this checkout gives it.  The coordinator adds ``artifact_spec``, ``artefact_sha256``,
     ``fog_descriptive`` (P5) and ``providers`` {ifs, gefs, satellite: version}."""
     frozen = opening.read_json(paths.frozen, "frozen_choices.json")
+    if off := _documents_off_the_freeze(paths, frozen):
+        raise OpeningRefused(f"the rules cannot be written; {off}")
     return {
         "schema": RULES_SCHEMA, "frozen_sha256": opening.sha(paths.frozen), "g3_sha256": opening.sha(paths.g3),
         "taf_protocol_sha256": opening.sha(paths.repo / TAF_PROTOCOL),
@@ -359,6 +368,7 @@ def check_rules(paths: Paths, cfg: nc.Config) -> tuple[dict, dict, str, pd.Times
         if any(not str(rules["providers"][name]).strip() for name in PROVIDERS):
             bad.append("providers")
         bad += [key for key, name in DOCUMENTS.items() if rules[key] != opening.sha(paths.repo / name)]
+        bad += _documents_off_the_freeze(paths, frozen)
         bad += [f"code {name}" for name in REQUIRED_CODE
                 if rules["code_sha256"].get(name) != opening.sha(paths.repo / name)]
         if not bad:
