@@ -165,7 +165,7 @@ class GapTolerant:
         out = self.inner.predict(site, table)
         ot = open_test()
         leads = {event: tuple(found) for _, event, _, found in ot.EVENTS}
-        t0 = pd.DatetimeIndex(table["t0"]).as_unit("ns")
+        lacking = self.lacking(table)
         extra = []
         for hazard, by_model in ot.MODEL_OUTPUT.items():
             if self.frozen["n_star_rung"][hazard] not in ("d", "e"):
@@ -173,7 +173,7 @@ class GapTolerant:
             for model, (event, series) in by_model.items():
                 if model not in self.frozen["models"][hazard]:
                     continue
-                full = pd.MultiIndex.from_product([[site], t0, leads[event]], names=["icao", "t0", "lead"])
+                full = pd.MultiIndex.from_product([[site], lacking, leads[event]], names=["icao", "t0", "lead"])
                 mine = out.loc[(out["event"] == event) & (out["series"] == series)]
                 have = pd.MultiIndex.from_frame(mine.assign(t0=pd.to_datetime(mine["t0"], utc=True).dt.as_unit("ns"))
                                                 [["icao", "t0", "lead"]])
@@ -181,6 +181,19 @@ class GapTolerant:
                 self.gaps.append(gap)
                 extra.append(gap.assign(p=self.PLACEHOLDER))
         return pd.concat([out, *extra], ignore_index=True)[["icao", "t0", "lead", "event", "series", "p"]]
+
+    @staticmethod
+    def lacking(table: pd.DataFrame) -> pd.DatetimeIndex:
+        """The half hours of the airport, between the first and the last of ``table``, that lack their own row or any of
+        the 11 before it: the only emissions allowed to be without N*.  Any other omission of the predictor is refused."""
+        t0 = pd.DatetimeIndex(table["t0"]).as_unit("ns")
+        if not len(t0):
+            return t0[:0]
+        grid = pd.date_range(t0.min(), t0.max(), freq=live.STEP).as_unit("ns")
+        keep = np.ones(len(grid), bool)
+        for step in range(artefact.STEPS_BEFORE + 1):
+            keep &= (grid - step * live.STEP).isin(t0)
+        return grid[~keep]
 
     def blank(self, cases: pd.DataFrame) -> pd.DataFrame:
         """``cases`` of the opening with NaN in the N* of every case the model could not reach."""
