@@ -56,7 +56,7 @@
     "awr/nowcast/metar_text.py": "958b8d8adafafa33a41f16c99d1db650985d2f3f4de196412bdc630422c7465e",
     "awr/nowcast/opening.py": "6e81045bfe2f648408748abb780596132a8233219ac3bd382437d6bfbba71244",
     "awr/nowcast/refs.py": "38bfe09486b5bfa767e4427365065b730c4855de61475b0e31ddd297ef156825",
-    "awr/nowcast/replay.py": "c4862cceb0d1d30a26f576e812c4e43cfae9867fe963c43947509c10bb8ec49d",
+    "awr/nowcast/replay.py": "94862ba031a37f957a5aa743540980b3a1978cb3895b6279886d4d696f154a1b",
     "awr/nowcast/sat_extract.py": "99452e1aa29b64781f715f4e2cbf624eb488a8c88c9799ab6fd81769a238fbdc",
     "awr/nowcast/sat_features.py": "be6e9f06f8c628d5289ca825e67fae2e0304d6c1ac4fb3c902fc9117e7e5c2c9",
     "awr/nowcast/sat_latency.py": "575e78d91659e0ed39a81801007d22463f125955e8b74a751c78003371f01194",
