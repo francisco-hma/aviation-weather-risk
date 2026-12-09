@@ -241,10 +241,35 @@
   }
 
   // ------------------------------------------------------------------ map
+  /**
+   * The nowcast behind the map at the slider hour, or ``null`` (then the map is the daily model, exactly as before).  Only when the last emission
+   * is at most 90 min old (browser clock) and the hour of the slider is one of its six leads, t0+1 h..t0+6 h by whole hours.  The two models are
+   * never blended: with this view every mark takes its numbers from the emission, ``null`` included.
+   */
+  const NC_HOUR = 3600000, NC_MAX_AGE_MIN = 90;
+  function nowcastView(now) {
+    const p = AWR.data['nowcast/latest'], d = AWR.day();
+    if (!p || !p.airports || !d || !d.init_time) return null;
+    const t0 = Date.parse(p.t0), valid = Date.parse(d.init_time) + AWR.state.h * NC_HOUR;
+    if (!Number.isFinite(t0) || !Number.isFinite(valid)) return null;
+    const age = ((now === undefined ? Date.now() : now) - t0) / 60000;
+    if (!(age <= NC_MAX_AGE_MIN)) return null;
+    const lead = (Math.floor(valid / NC_HOUR) - Math.floor(t0 / NC_HOUR));
+    if (lead < 1 || lead > 6) return null;
+    return { p, t0, lead, valid, age, level: AWR.nowcast.freshness(age) };
+  }
+  AWR.mapNowcast = nowcastView;
+
   /** What the map shows for one airport at the slider hour: the wind cell of the day and the fog cell of the next night, and the surface wind. */
   function markState(icao) {
     const d = AWR.day(), day = dayOfSlider();
+    const nv = nowcastView();
     const cell = (risk, dayIdx) => {
+      if (nv) { // the nowcast of that lead: a missing case is no data, never filled from the daily model
+        const a = nv.p.airports[icao], e = a && a[risk] ? a[risk][nv.lead - 1] : null;
+        if (!e || e.p === null || e.p === undefined) return { cls: 'none', p: null, x: null, src: e ? e.served : null, valid: e ? e.valid : null };
+        return { cls: AWR.sem(e.p), p: e.p, x: e.x_clim === undefined ? null : e.x_clim, src: e.served, valid: e.valid };
+      }
       const cv = AWR.cellView(icao, risk);
       if (!cv) return { cls: 'none', p: null, x: null };
       const tl = AWR.tileOf(cv.block, cv.arm, dayIdx, d.leads);
@@ -257,8 +282,13 @@
     const cv = AWR.cellView(icao, 'wind');
     const idx = AWR.leadIndex(d.leads, AWR.state.h);
     if (cv && cv.block.members && idx >= 0) arrow = { dir: cv.block.members.dir_deg[idx], kt: cv.block.members.speed_kt.med[idx] };
-    return { wind, fog, worst, arrow };
+    return { wind, fog, worst, arrow, nowcast: nv };
   }
+  AWR.mapMark = markState;
+
+  const hhmm = (ms) => new Date(ms).toISOString().slice(11, 16);
+  /** Where a nowcast value comes from, for the tooltips and the card: N* or persistence, and the valid hour. */
+  const ncSource = (c, nv) => (nv && c.src ? t('summary.nowcast.map_src', { src: t('summary.nowcast.src.' + c.src), time: hhmm(c.valid ? Date.parse(c.valid) : nv.valid) }) : '');
 
   const HEX = (c) => { const n = parseInt(String(c).slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   /** The halo: its size and colour follow the higher of the two risks. */
@@ -285,18 +315,28 @@
     return el;
   }
 
-  function fillHalf(half, c, label) {
+  function fillHalf(half, c, label, nv) {
     half.className = 'half ' + half.className.split(' ').filter((x) => x === 'hw' || x === 'hf').join(' ') + ` sem-${c.cls}`;
     half.innerHTML = AWR.shapeSvg(c.cls, 12) + `<b class="pp">${c.p === null ? '' : AWR.esc(AWR.pct(c.p))}</b>`;
-    half.title = `${label}: ${c.p === null ? t('app.no_data') : AWR.pct(c.p) + ' %' + (AWR.pctExact(c.p) ? ' (' + AWR.pctExact(c.p) + ')' : '')}`;
+    half.title = `${label}: ${c.p === null ? t('app.no_data') : AWR.pct(c.p) + ' %' + (AWR.pctExact(c.p) ? ' (' + AWR.pctExact(c.p) + ')' : '')}` + (nv && c.src ? ' · ' + ncSource(c, nv) : '');
+  }
+
+  /** The small label over the map while the marks show the nowcast (hidden otherwise). */
+  function paintNowcastLabel(nv) {
+    const el = document.getElementById('map-nowcast');
+    if (!el) return;
+    el.hidden = !nv;
+    el.className = 'map-nowcast small' + (nv ? ' age-' + nv.level : '');
+    el.textContent = nv ? t('nowcast.label.line', { time: hhmm(nv.t0) }) : '';
   }
 
   function refreshMarkers(animate) {
+    paintNowcastLabel(nowcastView());
     if (!mapState) return;
     for (const [icao, el] of Object.entries(mapState.markers)) {
       const st = markState(icao);
-      fillHalf(el.querySelector('.hw'), st.wind, t('risk.wind'));
-      fillHalf(el.querySelector('.hf'), st.fog, t('risk.fog'));
+      fillHalf(el.querySelector('.hw'), st.wind, t('risk.wind'), st.nowcast);
+      fillHalf(el.querySelector('.hf'), st.fog, t('risk.fog'), st.nowcast);
       el.querySelector('.arrow').innerHTML = arrowSvg(st.arrow);
       const halo = el.querySelector('.halo'), hv = haloOf(st);
       el.classList.toggle('pulse', st.worst.cls === 'red');
@@ -304,7 +344,8 @@
       else if (root.gsap) root.gsap.set(halo, { scale: hv.scale, backgroundColor: hv.color });
       el.querySelector('.mk-hover').innerHTML = `<b>${AWR.esc(icao)}</b>`
         + `<span>${AWR.esc(t('risk.wind'))}: ${st.wind.p === null ? '–' : AWR.esc(AWR.pct(st.wind.p)) + ' %'}</span>`
-        + `<span>${AWR.esc(t('risk.fog'))}: ${st.fog.p === null ? '–' : AWR.esc(AWR.pct(st.fog.p)) + ' %'}</span>`;
+        + `<span>${AWR.esc(t('risk.fog'))}: ${st.fog.p === null ? '–' : AWR.esc(AWR.pct(st.fog.p)) + ' %'}</span>`
+        + (st.nowcast ? `<span class="muted">${AWR.esc(ncSource(st.wind.src ? st.wind : st.fog, st.nowcast))}</span>` : '');
       el.setAttribute('aria-label', `${icao}: ${t('risk.wind')} ${st.wind.p === null ? t('app.no_data') : AWR.pct(st.wind.p) + ' %'}; ${t('risk.fog')} ${st.fog.p === null ? t('app.no_data') : AWR.pct(st.fog.p) + ' %'}`);
     }
   }
@@ -319,11 +360,11 @@
     if (!mapState) return;
     if (mapState.popup) { mapState.popup.remove(); mapState.popup = null; }
     const m = AWR.airportMeta(icao), st = markState(icao);
-    const row = (risk, c, whenKey) => h('div', { class: 'crow' }, h('span', { class: `tile small sem-${c.cls}`, html: AWR.shapeSvg(c.cls, 12) + `<b>${c.p === null ? '–' : AWR.esc(AWR.pct(c.p))}</b>${c.p === null ? '' : '<span class="t-pc">%</span>'}` }),
-      h('span', { class: 'ct' }, h('b', { text: t('risk.' + risk) }), h('span', { class: 'muted small', text: t(whenKey) + (c.band ? ' · ' + t('tile.clim.' + c.band) : '') })));
+    const row = (risk, c, whenKey, nv) => h('div', { class: 'crow' }, h('span', { class: `tile small sem-${c.cls}`, html: AWR.shapeSvg(c.cls, 12) + `<b>${c.p === null ? '–' : AWR.esc(AWR.pct(c.p))}</b>${c.p === null ? '' : '<span class="t-pc">%</span>'}` }),
+      h('span', { class: 'ct' }, h('b', { text: t('risk.' + risk) }), h('span', { class: 'muted small', text: nv ? (ncSource(c, nv) || t('app.no_data')) : t(whenKey) + (c.band ? ' · ' + t('tile.clim.' + c.band) : '') })));
     const body = h('div', { class: 'mk-card' }, h('p', { class: 'ch' }, h('b', { text: icao }), h('span', { class: 'muted', text: ' ' + m.name })),
-      row('wind', st.wind, DAY_KEYS[dayOfSlider()]), row('fog', st.fog, 'night.next'),
-      ...cardExtras(icao),
+      row('wind', st.wind, st.nowcast ? null : DAY_KEYS[dayOfSlider()], st.nowcast), row('fog', st.fog, st.nowcast ? null : 'night.next', st.nowcast),
+      ...(st.nowcast ? [] : cardExtras(icao)),
       st.arrow ? h('p', { class: 'muted small', text: t('airport.wind_arrow', { speed: AWR.num(st.arrow.kt, 0), dir: AWR.num(st.arrow.dir, 0) }) }) : null,
       h('button', { type: 'button', class: 'open', onclick: () => AWR.setState({ screen: 'airport', ap: icao }, true) }, t('summary.card.open'), h('span', { 'aria-hidden': 'true', text: ' →' })));
     const map = AWR.airportMeta(icao).zone === 'canarias' && mapState.inset ? mapState.inset : mapState.map;
@@ -493,6 +534,7 @@
 
   function buildMap(box) {
     const el = h('div', { class: 'map big', id: 'sum-map', role: 'region', 'aria-label': t('a11y.map') });
+    box.appendChild(h('p', { class: 'map-nowcast small', id: 'map-nowcast', hidden: true, role: 'status' }));
     box.appendChild(el);
     box.appendChild(AWR.attribution());
     let map = AWR.makeMap(el, { center: [-3.5, 40], zoom: 5 }, () => {});
@@ -621,6 +663,7 @@
       loadUpper(gen);
       const my = gen;
       fillNowcast(sum, my);
+      AWR.tryLoad('nowcast/latest').then(() => { if (my === gen) refreshMarkers(false); }); // no emission yet: the map stays the daily model
       AWR.load('static/models').then(() => { if (my === gen) { const ml = sum.querySelector('.modelline'); if (ml) ml.replaceWith(modelLine()); } }).catch(() => {});
     },
     update(view, changed) {

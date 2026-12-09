@@ -230,3 +230,7 @@ body.nc-open .sliderbar { display: none; }
 .nv-key.nv-N_noL2 { border-top: 2px dashed var(--accent); }
 .nv-key.nv-D_A0 { border-top-style: dashed; }
 .nv-key.nv-P { border-top: 2px dotted var(--text-muted); }
+
+/* Summary map: label while the marks show the 0-6 h nowcast */
+.map-nowcast { margin: 0 0 6px; font-weight: 600; }
+.map-nowcast.age-amber { color: var(--sem-amber); }
