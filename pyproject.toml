@@ -46,6 +46,7 @@ include = ["awr*"]
 testpaths = ["tests"]
 markers = [
     "data: needs local data or network (skipped in CI)",
+    "slow: over 10 minutes on a laptop (phase 8 replay and rehearsal); run locally with pytest -q -m \"not data\", skipped in CI",
 ]
 
 [tool.ruff]

@@ -24,4 +24,4 @@ jobs:
       - name: Lint
         run: ruff check .
       - name: Tests (offline; tests needing local data are marked `data` and skipped)
-        run: pytest -q -m "not data"
+        run: pytest -q -m "not data and not slow"

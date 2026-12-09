@@ -25,6 +25,9 @@ from awr.nowcast.sat_latency import iso
 from awr.nowcast.sat_store import Item
 from awr.nowcast.tramo import utc
 
+# 49 min (replay) and 14 min (rehearsal) of the 88 min of the offline suite: run locally, skipped in CI (-m "not slow")
+pytestmark = pytest.mark.slow
+
 ROOT = Path(__file__).resolve().parent.parent
 HALF = pd.Timedelta(minutes=30)
 
