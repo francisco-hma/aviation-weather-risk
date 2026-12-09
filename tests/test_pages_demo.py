@@ -103,4 +103,4 @@ def test_citation_cff_agrees_with_pyproject():
     assert cff["cff-version"] == "1.2.0" and cff["license"] == "MIT" and cff["version"] == proj["version"]
     assert cff["authors"] == [{"family-names": "Heras Martínez-Amo", "given-names": "Francisco"}]
     assert cff["repository-code"] == "https://github.com/francisco-hma/aviation-weather-risk"
-    assert str(cff["date-released"]) == "2026-12-02" and "email" not in cff["authors"][0]
+    assert str(cff["date-released"]) == "2026-12-09" and "email" not in cff["authors"][0]

@@ -19,6 +19,7 @@ import re
 import sys
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 REPO = Path(__file__).resolve().parent.parent
@@ -88,33 +89,49 @@ def test_language_switch_lines():
 
 
 def test_readme_layout_and_footer():
-    """The front page, in order: title and badges, the three-line opener, the demo line, the animated tour and the key-results
-    figure, Key results (with the wind reliability figure), How it works (one Mermaid diagram), Research contributions, Limitations, How it is verified, Run it, Data and licences, Roadmap, About the
-    author, References and the closing line. Everything else (by airport, test openings, how it works, the panel, the layout)
-    is in docs/phases*.md."""
-    for path, footer, heads, tour, fig in (
+    """The front page has two levels. Level 1, visible and in this order: title, the one-sentence what-it-is, «At a glance», the big
+    demo link, the panel tour, Why it matters, the five hazards, Results in plain words (five bullets and the key-results figure),
+    How it works (one Mermaid diagram) and Key limitations; then Roadmap and About the author. Level 2, folded in <details>: the full
+    results table, how it is verified, the full limitations, contributions and conclusions, data, references and Run it."""
+    for path, footer, level1, level2, tour, fig, glance in (
             (READMES["en"], "Developed with the assistance of AI tools.",
-             ["Key results", "How it works", "Research contributions", "Limitations", "How it is verified", "Run it", "Data and licences",
-              "Conclusions and future work", "Roadmap", "About the author", "References"], "docs/img/panel_tour.gif", "docs/img/key_results.png"),
+             ["Why it matters", "The five hazards", "Results in plain words", "How it works", "Key limitations", "Roadmap", "About the author"],
+             ["Key results", "How it is verified", "Limitations", "Research contributions", "Conclusions and future work", "Data and licences",
+              "References", "Run it"], "docs/img/panel_tour.gif", "docs/img/key_results.png", "**At a glance:**"),
             (READMES["es"], "Desarrollado con la ayuda de herramientas de IA.",
-             ["Resultados principales", "Cómo funciona", "Aportaciones", "Limitaciones", "Cómo se verifica", "Cómo ejecutarlo", "Datos y licencias",
-              "Conclusiones y trabajo futuro", "Hoja de ruta", "Sobre el autor", "Referencias"], "docs/img/panel_tour.es.gif", "docs/img/key_results.es.png")):
+             ["Por qué importa", "Los cinco peligros", "Resultados en palabras llanas", "Cómo funciona", "Limitaciones clave", "Hoja de ruta", "Sobre el autor"],
+             ["Resultados principales", "Cómo se verifica", "Limitaciones", "Aportaciones", "Conclusiones y trabajo futuro", "Datos y licencias",
+              "Referencias", "Cómo ejecutarlo"], "docs/img/panel_tour.es.gif", "docs/img/key_results.es.png", "**De un vistazo:**")):
         text = path.read_text()
         assert text.rstrip().splitlines()[-1] == footer
         h2 = [x[3:] for x in text.splitlines() if x.startswith("## ")]
-        assert h2 == heads, h2
-        assert text.rstrip().splitlines()[-2] == "" and text.rstrip().splitlines()[-3] == "---"
-        top = text.split("\n## ")[0]
-        assert "<!-- BEGIN demo -->" in top and "<!-- BEGIN badges -->" in top
-        assert top.index("<!-- END demo -->") < top.index(tour) < top.index(fig), "demo line, then the tour, then the key-results figure"
+        assert h2[0].split(":")[0] in ("Live demo", "Demo en vivo") and R.PAGES_URL in h2[0]  # the big demo link is a heading
+        assert h2[1:] == level1 + level2, h2
+        # the order of level 1
+        order = ["<!-- BEGIN badges -->", glance, "<!-- BEGIN demo -->", tour, f"## {level1[0]}", f"## {level1[1]}", f"## {level1[2]}",
+                 "<!-- BEGIN plain-results -->", fig, f"## {level1[3]}", "```mermaid", f"## {level1[4]}", f"## {level1[5]}", f"## {level1[6]}"]
+        pos = [text.index(x) for x in order]
+        assert pos == sorted(pos) and len(set(pos)) == len(pos), order
+        first_details = text.index("<details>")
+        assert first_details > text.index(f"## {level1[6]}") and "<!-- BEGIN key-results -->" not in text[:first_details]
+        # level 2: one <details> per topic, a blank line after </summary>, the headings inside so that docs/ links keep working
+        assert text.count("<details>") == text.count("</details>") == 7
+        assert all(m.group(0).endswith("</summary>\n\n") for m in re.finditer(r"<summary>.*?</summary>\n*", text))
+        inside = [b for b in re.split(r"<details>", text)[1:]]
+        folded = [x[3:] for b in inside for x in b.split("</details>")[0].splitlines() if x.startswith("## ")]
+        assert folded == level2, folded
+        for blockname, in_details in (("key-results", 0), ("verification-short", 1), ("limitations", 2), ("conclusions", 3), ("data", 4), ("references", 5)):
+            assert f"<!-- BEGIN {blockname} -->" in inside[in_details].split("</details>")[0], blockname
+        assert "```bash" in inside[6].split("</details>")[0] and "docs/img/phase2_reliability_readme" in inside[0]
+        # Roadmap and About the author stay visible
+        assert "<!-- BEGIN roadmap -->" in text[:first_details] and "<!-- BEGIN contact -->" in text[:first_details]
         assert "docs/img/phase7_panel_summary.png" not in text  # the tour replaces the static summary image
-        assert text.count("```mermaid") == 1 and "docs/img/phase2_reliability_readme" in text  # one diagram, one reliability figure
+        assert text.count("```mermaid") == 1
         assert "What is original here" not in text and "Qué es aportación propia" not in text
         # the sections that left the front page are linked, not lost
         assert "docs/phases" in text and ("#how-it-is-verified" in text or "#cómo-se-verifica" in text)
-        # the short sections are short: the folded ones (data, references) are the only long blocks
         short = R.strip_generated(text)
-        assert len(short.split()) < 900, (path.name, len(short.split()))
+        assert len(short.split()) < 1200, (path.name, len(short.split()))
     for path, heads in ((R.PHASES, ["What it does", "How it works", "Results by hazard", "Results by airport", "How it is verified", "Limitations in full",
                                     "The panel", "What comes from others", "Repository layout", "Reproduce each phase"]),
                         (R.PHASES_ES, ["Qué hace", "Cómo funciona", "Resultados por peligro", "Resultados por aeropuerto", "Cómo se verifica", "Limitaciones completas",
@@ -131,7 +148,7 @@ def test_front_page_is_about_half_as_long_and_the_tour_gif_is_within_budget():
     """The README front page is short (the long tables and sections live in docs/phases*.md) and carries the panel tour."""
     from PIL import Image
 
-    for path, limit in ((READMES["en"], 3500), (READMES["es"], 3800)):  # the old front page had 4,953 and 5,603 words
+    for path, limit in ((READMES["en"], 4200), (READMES["es"], 4500)):  # the old front page had 4,953 and 5,603 words; level 2 is folded
         assert len(path.read_text().split()) <= limit, path.name
     for name in ("panel_tour.gif", "panel_tour.es.gif"):
         gif = R.REPO / "docs" / "img" / name
@@ -147,28 +164,135 @@ def test_front_page_is_about_half_as_long_and_the_tour_gif_is_within_budget():
     assert (R.REPO / "scripts" / "render_panel_tour.py").is_file()
 
 
-def test_opener_is_plain_and_its_number_comes_from_the_results():
+def test_glance_line_and_the_demo_heading():
     d = R.load()
     exp = R.expected(d)
-    less = round(R.figure_values(d)["wind_vs_raw"]["values"]["LEMD"][0])
-    en, es = exp["en"][1]["opener"], exp["es"][1]["opener"]
-    assert f"with {less} % less error than the raw European and American ensemble forecasts" in en and "walk-forward" in en
-    assert f"con un {less} % menos de error" in es and "walk-forward" in es
-    # the summary comes first, with the same figure, the nowcast result and what is missing
-    assert en.startswith("**In short.**") and es.startswith("**En resumen.**")
-    assert f"At Madrid-Barajas it has {less} % less error than the raw forecasts" in en
-    assert f"En Madrid-Barajas tiene un {less} % menos de error" in es
-    assert "beats conditioned persistence" in en and "sealed prospective confirmation" in en
-    assert "mejora a la persistencia condicionada" in es and "confirmación prospectiva sellada" in es
-    for blk in (en, es):
-        assert blk.count("\n\n") == 3  # a plain-language summary and the three short paragraphs
-        for jargon in ("BSS", "AUC", "EMOS", "Brier", "CI"):
-            assert jargon not in blk, jargon
-    assert R.EXPERIMENTAL["en"].lower() in en.lower() and R.EXPERIMENTAL["es"].lower() in es.lower()
-    # the opener sits right under the badges, before the demo line and the panel tour
+    assert exp["en"][1]["glance"] == ("**At a glance:** 12 airports · 5 hazards · ECMWF + NOAA ensembles · closed tests with sealed "
+                                      "protocols · live 0-6 h nowcast every 30 min\n")
+    assert exp["es"][1]["glance"] == ("**De un vistazo:** 12 aeropuertos · 5 peligros · conjuntos ECMWF + NOAA · tests cerrados con "
+                                      "protocolos sellados · nowcasting en vivo de 0-6 h cada 30 min\n")
+    for lang in ("en", "es"):
+        on = R.overview_demo(lang, live=True)
+        assert on.startswith("## ") and f"<{R.PAGES_URL}>" in on  # a heading: the link is big
+
+
+def test_plain_results_bullets_carry_reference_scope_and_figures_from_the_results():
+    d = R.load()
+    exp = R.expected(d)
+    less = [round(R.figure_values(d)["wind_vs_raw"]["values"][k][0]) for k in ("LEMD", "LEMG")]
+    s8 = json.loads((R.REPO / "results" / "phase8" / "test" / "summary.json").read_text())["success"]
+    bw, bf = (f"{s8[h]['bss_vs_P']:.2f}" for h in ("wind", "fog"))
+    en, es = exp["en"][1]["plain-results"], exp["es"][1]["plain-results"]
+    for blk, emojis, scope in ((en, "🌬️🌫️🧊✈️⏱️", ("retrospective", "closed test", "prospective")),
+                               (es, "🌬️🌫️🧊✈️⏱️", ("retrospectivo", "test cerrado", "prospectiva"))):
+        bullets = blk.strip().split("\n")
+        assert len(bullets) == 5 and all(b.startswith("- ") for b in bullets)
+        assert [b[2:].split()[0] for b in bullets] == ["🌬️", "🌫️", "🧊", "✈️", "⏱️"]
+        assert not any("[" in b and "]" in b for b in bullets), "no intervals"
+        for b in bullets:  # every bullet names its scope
+            assert any(w in b for w in scope), b
+        assert "retrospective" in bullets[0] + bullets[1] + bullets[2] + bullets[3] or "retrospectivo" in bullets[0]
+    assert f"{less[0]} % lower Brier score than the raw ECMWF + NOAA ensemble, and Málaga {less[1]} %" in en
+    assert f"un {less[0]} % menos de Brier score que el conjunto ECMWF + NOAA en bruto, y Málaga un {less[1]} %" in es
+    assert "walk-forward test 2022-2026, no sealed holdout" in en and "closed test 2025-26" in en
+    assert "Beats conditioned persistence for wind (BSS " + bw + ") and, modestly, for fog (BSS " + bf + ")" in en
+    assert "Supera a la persistencia condicionada en viento (BSS " + bw.replace(".", ",") + ")" in es
+    assert "blind (prospective) confirmation is under way" in en and "confirmación ciega (prospectiva) está en curso" in es
+    assert "These are conditions, not observed contrails" in en and "Son condiciones, no estelas observadas" in es
+    assert "US pilot reports only; experimental over Spain" in en
+    # B4: the L2 cloud products only, never «the satellite» in general; read from the secondary contrast
+    for txt in (en, es, exp["en"][1]["key-results"], exp["es"][1]["key-results"], exp["en"][1]["roadmap"], exp["es"][1]["roadmap"]):
+        assert "CLM" in txt and "L2" in txt
+    for txt in (en, exp["en"][1]["key-results"], exp["en"][1]["roadmap"]):
+        assert "no demonstrated contribution of the satellite" in txt and "does not come from them" in txt
+        assert "L2 cloud products" in txt
+    for txt in (es, exp["es"][1]["key-results"], exp["es"][1]["roadmap"]):
+        assert "no muestra contribución demostrada de los productos" in txt and "no viene de ellos" in txt
+    c = pd.read_csv(R.REPO / "results" / "phase8" / "test" / "contrasts.csv").set_index("contrast_id")
+    for cid in ("S2.wind", "S2.fog"):
+        assert not bool(c.loc[cid, "rejected"]) and c.loc[cid, "ci_lo"] < 0 < c.loc[cid, "ci_hi"]
+    for lang in ("en", "es"):  # none of the figures of that contrast is printed
+        assert "0.0000002" not in exp[lang][1]["plain-results"] and "0,0000002" not in exp[lang][1]["plain-results"]
+    # the old wording is gone, in the README and in the figure
     for path in READMES.values():
-        text = path.read_text()
-        assert text.index("<!-- END badges -->") < text.index("<!-- BEGIN opener -->") < text.index("<!-- BEGIN demo -->") < text.index("panel_tour")
+        low = path.read_text().lower()
+        for gone in ("less error", "menos de error", "menos error", "independent review", "revisión independiente"):
+            assert gone not in low, (path.name, gone)
+    figtxt = (R.REPO / "scripts" / "render_key_results_figure.py").read_text()
+    assert "less error" not in figtxt and "menos error" not in figtxt
+
+
+def test_lower_brier_score_and_ai_assisted_review_wording():
+    text = READMES["en"].read_text()
+    assert "lower Brier score" in text and "AI-assisted code review with OpenAI Codex" in text
+    text = READMES["es"].read_text()
+    assert "menos de Brier score" in text and "revisión de código asistida por IA con OpenAI Codex" in text
+    figtxt = (R.REPO / "scripts" / "render_key_results_figure.py").read_text()
+    assert "lower Brier score" in figtxt and "menos de Brier score" in figtxt
+
+
+def test_contrail_conclusion_separates_literature_from_what_awr_measured_and_cites_teoh():
+    exp = R.expected(R.load())
+    en, es = exp["en"][1]["conclusions"], exp["es"][1]["conclusions"]
+    lit = ("Published studies estimate that small altitude changes for a few percent of flights could remove most of the contrail "
+           "climate forcing in the region studied (Teoh et al. 2020, Japanese airspace).")
+    mine = ("AWR measured only the skill of the conditions favourable to persistent contrails (not contrails observed, not climate "
+            "impact, not avoidance).")
+    assert lit in en and mine in en and en.index(lit) < en.index(mine)
+    assert "low-cost lever" not in en and "bajo coste" not in es
+    assert "Teoh et al. 2020, espacio aéreo japonés" in es and "AWR solo midió la habilidad" in es
+    assert [ln for ln in en.splitlines() if lit in ln] != [ln for ln in en.splitlines() if mine in ln], "two separate lines"
+    for lang in ("en", "es"):
+        refs = exp[lang][1]["references"]
+        assert ("Teoh, R., Schumann, U., Majumdar, A. and Stettler, M. E. J. (2020). Mitigating the climate forcing of aircraft "
+                "contrails by small-scale diversions and technology adoption. *Environmental Science & Technology*, 54(5), "
+                "2941-2950. <https://doi.org/10.1021/acs.est.9b05608>") in refs
+    for path in READMES.values():
+        assert "10.1021/acs.est.9b05608" in path.read_text()
+
+
+def test_phase8_deviations_line_in_the_limitations_with_a_working_link():
+    exp = R.expected(R.load())
+    anchor = "docs/nowcast.md#51-deviations-from-the-written-plan"
+    heading = next(ln for ln in (R.REPO / "docs" / "nowcast.md").read_text().splitlines() if ln.startswith("### 5.1 "))
+    assert heading == "### 5.1 Deviations from the written plan"  # GitHub anchor: 51-deviations-from-the-written-plan
+    for lang, needles in (("en", ("24-hour operational rehearsal was dropped", "24 emissions instead of 48")),
+                          ("es", ("ensayo operativo de 24 h se descartó", "24 emisiones en vez de 48"))):
+        for name in ("limitations", "limitations-full"):
+            blk = exp[lang][1][name]
+            line = next(ln for ln in blk.splitlines() if "nowcast.md" in ln)
+            assert all(n in line for n in needles) and (anchor in line), (lang, name)
+    assert "](nowcast.md#51-deviations-from-the-written-plan)" in R.render_target(R.PHASES, "<!-- BEGIN limitations-full -->\n<!-- END limitations-full -->", exp)
+
+
+def test_scope_labels_in_the_front_table_and_the_legend():
+    exp = R.expected(R.load())
+    for lang, words in (("en", ("retrospective walk-forward test", "descriptive, retrospective", "retrospective (experimental over Spain)")),
+                        ("es", ("test walk-forward retrospectivo", "descriptivo, retrospectivo", "retrospectivo (experimental sobre España)"))):
+        front = exp[lang][1]["key-results"]
+        assert all(w in front for w in words), (lang, words)
+        assert front.count("closed test" if lang == "en" else "test cerrado") >= 3
+        for line in front.splitlines():
+            if line.startswith("|") and not line.startswith("|---") and not line.startswith("| Hazard") and not line.startswith("| Peligro"):
+                cells = [c.strip() for c in line.strip("|").split("|")]
+                text = " ".join(cells[3:]).lower()
+                assert any(w in text for w in ("retrospective", "retrospectivo", "closed test", "test cerrado")), line
+
+
+def test_release_files_version_and_social_preview():
+    import tomllib
+
+    assert tomllib.loads((R.REPO / "pyproject.toml").read_text())["project"]["version"] == "1.0.0"
+    cff = (R.REPO / "CITATION.cff").read_text()
+    assert 'version: "1.0.0"' in cff and 'date-released: "2026-12-09"' in cff
+    notes = R.DOCS / "release-notes-v1.0.md"
+    assert notes.is_file() and 20 <= len(notes.read_text().splitlines()) <= 45
+    assert not R.static_numbers(notes.read_text()), "release notes: no hand-copied figures"
+    from PIL import Image
+
+    with Image.open(R.DOCS / "img" / "social_preview.png") as im:
+        assert im.size == (1280, 640)
+    assert (R.REPO / "scripts" / "render_social_preview.py").is_file()
 
 
 def test_honest_framing_experimental_label_and_one_line_receipts():
@@ -196,8 +320,8 @@ def test_honest_framing_experimental_label_and_one_line_receipts():
         receipts_line = next(ln for ln in short.splitlines() if R.RECEIPTS_URL in ln)
         assert "public" not in receipts_line.lower() and "públic" not in receipts_line.lower()  # no claim about their visibility
         assert len([ln for ln in short.splitlines() if ln.startswith("- ")]) == 6 and "Not every test" not in short  # five or six lines and a link
-        assert exp[lang][1]["limitations"].count("\n- ") == 5  # six bullets; the full list is in limitations-full
-        assert exp[lang][1]["limitations-full"].count("\n- ") == 9  # ten bullets
+        assert exp[lang][1]["limitations"].count("\n- ") == 6  # seven bullets (the last one: phase 8 deviations); the full list is in limitations-full
+        assert exp[lang][1]["limitations-full"].count("\n- ") == 10  # eleven bullets
         assert ("48r1" in exp[lang][1]["limitations"] and "50r1" in exp[lang][1]["limitations"]
                 and "walk-forward" in exp[lang][1]["limitations"]), lang  # model upgrades and how the walk-forward mitigates them
         assert exp[lang][1]["key-results-table"].count(R.EXPERIMENTAL[lang]) == 2, lang  # the two rows of the full table
@@ -234,7 +358,7 @@ def test_overview_blocks_carry_final_models_and_openings():
                    "Conditions favourable to persistent contrails"):
         assert needle in k, needle
     # the front table: one metric per row, both fog figures, the verdict words, the footnote on the wind mean
-    for needle in ("30.0 % [27.4, 32.4]", "16.4 % [13.8, 19.1]", "less error at 11 of 12", "declared L1 +0.169 [+0.081, +0.240]",
+    for needle in ("30.0 % [27.4, 32.4]", "16.4 % [13.8, 19.1]", "lower Brier score at 11 of 12", "declared L1 +0.169 [+0.081, +0.240]",
                    "delivered +0.200 [+0.081, +0.299]", "| partial success |", "humidity, not observed contrails",
                    "+0.63 [+0.35, +1.30]; without GCLP and GCXO, about +0.07¹",
                    "¹ The mean is dominated by Gran Canaria (GCLP) and Tenerife Norte (GCXO)", "91 % of the gain"):
@@ -247,8 +371,8 @@ def test_overview_blocks_carry_final_models_and_openings():
     assert "| Peligro |" in es["key-results-table"] and "Veredictos de las reglas" in es["key-results-table"]
     # on disk: the compact table is on the README front pages, the full table and the verdicts in docs/phases*.md
     for path, nxt, kr, anchor in (
-            (READMES["en"], "## How it works", "## Key results", "docs/phases.md#results-by-hazard"),
-            (READMES["es"], "## Cómo funciona", "## Resultados principales", "docs/phases.es.md#resultados-por-peligro")):
+            (READMES["en"], "## How it is verified", "## Key results", "docs/phases.md#results-by-hazard"),
+            (READMES["es"], "## Cómo se verifica", "## Resultados principales", "docs/phases.es.md#resultados-por-peligro")):
         front = path.read_text().split(nxt)[0].split(kr)[-1]
         assert front.count("|---|---|---|---|---|") == 1 and "<!-- BEGIN key-results-table -->" not in front, path.name
         assert front.count(anchor) == 1 and front.index(anchor) > front.index("docs/img/phase2_reliability_readme"), path.name
@@ -266,7 +390,7 @@ def test_overview_blocks_carry_final_models_and_openings():
     assert ap.count("| ") >= 12 and "not evaluable (0 events); climatology shown" in ap and "Sevilla (LEZL)" in ap
     assert "Descriptive" in ap and "descriptivo" in es["airports-skill"]
     # the demo line links the Pages demo from the start (PAGES_LIVE); the placeholder text is kept for live=False
-    assert R.PAGES_LIVE is True and R.PAGES_URL in en["demo"] and es["demo"].startswith("**Demo en vivo:** <")
+    assert R.PAGES_LIVE is True and R.PAGES_URL in en["demo"] and es["demo"].startswith("## Demo en vivo: <")
     assert "coming when the repository is made public" in R.overview_demo("en", live=False)
     assert "llegará cuando el repositorio se haga público" in R.overview_demo("es", live=False)
 
@@ -561,7 +685,7 @@ def test_hazards_wording():
                   if c["risk"] == "wind" and c["status"] == "ok")
         top_s = f"{top:.1f}"
         b = exp[lang][1]
-        assert top_s not in b["key-results"] and top_s not in b["opener"], (lang, "the outlier is not a highlight")
+        assert top_s not in b["key-results"] and top_s not in b["plain-results"], (lang, "the outlier is not a highlight")
         # the front table gives a count (less error at 11 of 12), not a range, so no figure of GCXO and no note there
         assert top_s in b["airports-skill"] and "⁴ " in b["airports-skill"] and note in b["airports-skill"], lang
         assert top_s in b["panel"] and note in b["panel"] and ("descriptive retrospective" in b["panel"] or "descriptivas" in b["panel"]), lang
@@ -590,11 +714,11 @@ def test_badges_state_only_checkable_facts():
 def test_author_section_and_contact_slot(monkeypatch):
     for path, needles in ((READMES["en"], ("Universidad Politécnica de Madrid (UPM)", "not directed, funded or endorsed by UPM",
                                            "Design, decisions and scientific judgement are the author's.",
-                                           "implementation was assisted by AI tools (Claude), with independent review by OpenAI Codex",
+                                           "implementation was assisted by AI tools (Claude), plus AI-assisted code review with OpenAI Codex",
                                            "**Contact:** [GitHub](https://github.com/francisco-hma)")),
                           (READMES["es"], ("Universidad Politécnica de Madrid (UPM)", "no lo dirige, no lo financia ni lo respalda",
                                            "El diseño, las decisiones y el criterio científico son del autor.",
-                                           "la implementación se hizo con ayuda de herramientas de IA (Claude), con revisión independiente de OpenAI Codex",
+                                           "la implementación se hizo con ayuda de herramientas de IA (Claude), más revisión de código asistida por IA con OpenAI Codex",
                                            "**Contacto:** [GitHub](https://github.com/francisco-hma)"))):
         text = path.read_text()
         tail = text[text.index("\n## About the author" if path.name == "README.md" else "\n## Sobre el autor"):]
@@ -612,11 +736,9 @@ def test_author_section_and_contact_slot(monkeypatch):
 def test_the_summary_names_madrid_and_the_conditioned_persistence_and_the_legend_says_either_report():
     exp = R.expected(R.load())
     for lang in ("en", "es"):
-        opener = exp[lang][1]["opener"]
-        summary = opener.split("\n\n")[0]
-        assert "Madrid-Barajas" in summary and "walk-forward" in summary, lang  # the 30 % is Madrid's, not the closed test's
-        assert "nothing changes" not in summary and "nada cambia" not in summary
-        assert ("conditioned persistence" if lang == "en" else "persistencia condicionada") in summary
+        plain = exp[lang][1]["plain-results"].splitlines()
+        assert "Madrid-Barajas" in plain[0] and "walk-forward" in plain[0]  # the wind figure is Madrid's, not the closed test's
+        assert ("conditioned persistence" if lang == "en" else "persistencia condicionada") in plain[4]
     legend = R.FRONT["en"]["p8_legend"], R.FRONT["es"]["p8_legend"]
     assert "either of the last two usable reports" in legend[0]
     assert "cualquiera de los dos últimos informes utilizables" in legend[1]

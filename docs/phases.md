@@ -100,7 +100,7 @@ BSS: Brier skill score against the reference (0 = no better than the reference, 
 <!-- BEGIN airports-skill -->
 The model the panel shows today, cell by cell, 2025-01-01 to 2026-11-30. Descriptive: computed after the closed test was opened, not a contrast declared in advance; the confirmatory check is the prospective window. A cell with fewer than 5 events in the period reads «not evaluable».
 
-| Airport | Wind: BSS vs climatology | Wind: less error than the raw ensemble | Fog (visibility < 800 m, next night): BSS vs climatology |
+| Airport | Wind: BSS vs climatology | Wind: lower Brier score than the raw ensemble | Fog (visibility < 800 m, next night): BSS vs climatology |
 |---|---|---|---|
 | Madrid-Barajas (LEMD) ¹ | +0.27 [+0.19, +0.34] | 30.0 % [27.3, 32.4] ² | +0.08 [-0.14, +0.26] (10 events) |
 | Málaga-Costa del Sol (LEMG) ¹ | +0.35 [+0.30, +0.41] | 16.4 % [13.8, 19.1] ² | +0.00 [-0.11, +0.05] (6 events) |
@@ -159,6 +159,7 @@ from its section below.
 - **Wind depends on the IFS gust.** The IFS ENS archive has no gust for runs 2024-04-01 to 2024-11-12; those cases are left out.
 - **Model upgrades during the period.** The IFS ENS changed cycle three times: 48r1 on 2023-06-27 (ENS 18 → 9 km), 49r1 on 2024-11-12 and 50r1 on 2026-05-12, so the link between forecasts and observations may not be stationary; the walk-forward mitigates it by refitting every year on the earlier years only, which follows an upgrade with a lag of up to one year. The frozen models of the closed test (trained before 2025) never saw 50r1: in that test the wind gain B - A0 was +0.48 [+0.25, +1.08] before 50r1 and +0.07 [+0.01, +0.11] after it, a descriptive split that also changes season, so it is not attributed to the cycle alone. At Madrid, refitting fog on the seasons after 48r1 only gave no gain ([`docs/fog.md`](fog.md)).
 - **Panel limits.** Aloft it covers 24 to 48 h only; wind aloft starts at FL240; the scoreboard is provisional, not confirmatory.
+- **Phase 8 deviations.** The 24-hour operational rehearsal was dropped and the satellite criterion was read on 24 emissions instead of 48: [`docs/nowcast.md`](nowcast.md#51-deviations-from-the-written-plan).
 <!-- END limitations-full -->
 
 ## The panel
