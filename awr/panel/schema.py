@@ -688,10 +688,10 @@ def _validate_switch(o: dict, w: str) -> None:
                 _closed(ph["texts"].get(lang), ("default", "switch"), ("frozen_rule", "title"), f"{ww}.posthoc.texts.{lang}")
         for j, old in enumerate(c.get("superseded", [])):  # earlier decisions kept as history (E-3)
             wo = f"{ww}.superseded[{j}]"
-            _closed(old, ("amendment", "date", "default_arm", "status", "superseded_by", "superseded_date", "texts"), (), wo)
+            _closed(old, ("amendment", "date", "default_arm", "status", "superseded_by", "superseded_date"), ("texts",), wo)  # the texts stay in posthoc.json
             _enum(old["default_arm"], ARMS, f"{wo}.default_arm")
             _enum(old["status"], ("superseded",), f"{wo}.status")
-            for lang in ("en", "es"):
+            for lang in ("en", "es") if "texts" in old else ():
                 _closed(old["texts"].get(lang), ("default", "switch"), ("frozen_rule", "title"), f"{wo}.texts.{lang}")
         ids.append(c["cell"])
     if len(set(ids)) != len(ids):

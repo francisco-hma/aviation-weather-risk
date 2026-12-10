@@ -724,6 +724,13 @@ def check_site(ctx: Ctx) -> list[str]:
             except (sch.PanelSchemaError, ValueError, OSError) as e:
                 problems.append(f"{rel}: {e}")
     problems += nowcast_problems(ctx)
+    # the «How it works» tab: its files are those of the document of the repository
+    for lang in site.LANGS:
+        try:
+            if read_key(ctx, f"static/how_{lang}") != site.how_static(lang):
+                problems.append(f"static/how_{lang}: not the file the generator writes (run rebuild-static)")
+        except (sch.PanelSchemaError, PanelRefusal, ValueError, OSError) as e:
+            problems.append(f"static/how_{lang}: {e}")
     # the page and its scripts are those of the repository
     try:
         want = {"index.html": site.index_html().encode(), "assets/app.css": site.app_css().encode()}

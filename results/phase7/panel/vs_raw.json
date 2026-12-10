@@ -8,7 +8,7 @@
     "es": "No se compara: los modelos en bruto no dan una probabilidad de visibilidad menor de 800 m. La única referencia en bruto de la fase 3 (L0, proporción de miembros con humedad del 95 % o más y viento de 3 m/s o menos) es una regla nuestra, juzgada por discriminación y nunca puntuada como probabilidad del evento."
    },
    "risk": "fog",
-   "shown_arm": "C",
+   "shown_arm": "A0",
    "status": "not_comparable",
    "vs_raw": null,
    "zone": "GCLP"
@@ -96,7 +96,7 @@
     "es": "No se compara: los modelos en bruto no dan una probabilidad de visibilidad menor de 800 m. La única referencia en bruto de la fase 3 (L0, proporción de miembros con humedad del 95 % o más y viento de 3 m/s o menos) es una regla nuestra, juzgada por discriminación y nunca puntuada como probabilidad del evento."
    },
    "risk": "fog",
-   "shown_arm": "B",
+   "shown_arm": "A0",
    "status": "not_comparable",
    "vs_raw": null,
    "zone": "GCTS"
@@ -272,7 +272,7 @@
     "es": "No se compara: los modelos en bruto no dan una probabilidad de visibilidad menor de 800 m. La única referencia en bruto de la fase 3 (L0, proporción de miembros con humedad del 95 % o más y viento de 3 m/s o menos) es una regla nuestra, juzgada por discriminación y nunca puntuada como probabilidad del evento."
    },
    "risk": "fog",
-   "shown_arm": "B",
+   "shown_arm": "A0",
    "status": "not_comparable",
    "vs_raw": null,
    "zone": "LEAL"
@@ -360,7 +360,7 @@
     "es": "No se compara: los modelos en bruto no dan una probabilidad de visibilidad menor de 800 m. La única referencia en bruto de la fase 3 (L0, proporción de miembros con humedad del 95 % o más y viento de 3 m/s o menos) es una regla nuestra, juzgada por discriminación y nunca puntuada como probabilidad del evento."
    },
    "risk": "fog",
-   "shown_arm": "B",
+   "shown_arm": "A0",
    "status": "not_comparable",
    "vs_raw": null,
    "zone": "LEBB"
@@ -448,7 +448,7 @@
     "es": "No se compara: los modelos en bruto no dan una probabilidad de visibilidad menor de 800 m. La única referencia en bruto de la fase 3 (L0, proporción de miembros con humedad del 95 % o más y viento de 3 m/s o menos) es una regla nuestra, juzgada por discriminación y nunca puntuada como probabilidad del evento."
    },
    "risk": "fog",
-   "shown_arm": "B",
+   "shown_arm": "A0",
    "status": "not_comparable",
    "vs_raw": null,
    "zone": "LEBL"
@@ -536,7 +536,7 @@
     "es": "No se compara: los modelos en bruto no dan una probabilidad de visibilidad menor de 800 m. La única referencia en bruto de la fase 3 (L0, proporción de miembros con humedad del 95 % o más y viento de 3 m/s o menos) es una regla nuestra, juzgada por discriminación y nunca puntuada como probabilidad del evento."
    },
    "risk": "fog",
-   "shown_arm": "B",
+   "shown_arm": "A0",
    "status": "not_comparable",
    "vs_raw": null,
    "zone": "LEIB"
@@ -706,7 +706,7 @@
     "es": "No se compara: los modelos en bruto no dan una probabilidad de visibilidad menor de 800 m. La única referencia en bruto de la fase 3 (L0, proporción de miembros con humedad del 95 % o más y viento de 3 m/s o menos) es una regla nuestra, juzgada por discriminación y nunca puntuada como probabilidad del evento."
    },
    "risk": "fog",
-   "shown_arm": "B",
+   "shown_arm": "A0",
    "status": "not_comparable",
    "vs_raw": null,
    "zone": "LEPA"
@@ -794,7 +794,7 @@
     "es": "No se compara: los modelos en bruto no dan una probabilidad de visibilidad menor de 800 m. La única referencia en bruto de la fase 3 (L0, proporción de miembros con humedad del 95 % o más y viento de 3 m/s o menos) es una regla nuestra, juzgada por discriminación y nunca puntuada como probabilidad del evento."
    },
    "risk": "fog",
-   "shown_arm": "B",
+   "shown_arm": "A0",
    "status": "not_comparable",
    "vs_raw": null,
    "zone": "LEVC"

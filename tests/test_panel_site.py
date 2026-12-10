@@ -488,13 +488,14 @@ def test_the_verification_has_the_third_column_against_the_raw_ensemble_and_the_
 
 
 @needs_chrome
-def test_the_verification_shows_only_the_final_model_two_columns_and_marks_where_climatology_is_shown(real_pages):
+def test_the_verification_shows_only_the_final_model_two_columns_and_no_cell_shows_climatology_any_more(real_pages):
     dom, _ = real_pages("s=verification&l=es")
     es = site.i18n_bundle()["es"]
     plain = re.sub(r"\s+", " ", " ".join(re.findall(r">([^<]+)<", dom)))
     assert es["cmp.vs_clim"] in plain and es["cmp.vs_raw"] in plain and es["cmp.vs_prev"] not in plain  # no column against the previous model
     gclp = re.search(r'<tr data-icao="GCLP">(.*?)</tr>', dom.split('data-risk="fog"', 1)[1], re.S).group(1)
-    assert es["cmp.shows_clim_nofog"] in gclp and es["cmp.noeval_fog"].format(n=0) in gclp  # no fog nights in the test: climatology is shown and the cell is not evaluable
+    assert es["cmp.noeval_fog"].format(n=0) in gclp  # no fog nights in the test: the cell is not evaluable
+    assert es["cmp.shows_clim_nofog"] not in gclp and 'class="mx-chip clim"' not in dom  # since 2026-12-10 the panel opens on the served model there, not on climatology
     assert "\u2212198" not in gclp and "mx-bar" not in gclp.split("</th>", 1)[1].split("</td>", 1)[0]  # no -198 % and no bar
     gcts = re.search(r'<tr data-icao="GCTS">(.*?)</tr>', dom.split('data-risk="fog"', 1)[1], re.S).group(1)
     assert es["cmp.noeval_fog_one"] in gcts  # one night

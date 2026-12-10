@@ -15,7 +15,7 @@ EN, ES = i18n.raw("en"), i18n.raw("es")
 # Keys whose text is the same in both languages on purpose (proper names, symbols, a licence line).
 SAME_IN_BOTH = {"app.lang.en", "app.lang.es", "seal.nr", "seal.provisional", "seal.post_hoc", "label.post_hoc", "cmp.where_iagos", "tile.prob",
                 "unit.kt", "unit.km", "unit.h", "route.distance", "enroute.hover", "map.basemap",
-                "members.by_model.ifs", "members.by_model.gefs"}
+                "members.by_model.ifs", "members.by_model.gefs", "how.col.var", "how.g.lead"}
 
 
 def _flat(text: str) -> str:

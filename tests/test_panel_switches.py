@@ -301,3 +301,51 @@ def test_the_verification_shows_only_the_final_model_and_carries_its_labels_in_t
     for b in built[1]["static/verification"]["blocks"]:  # the protocol blocks (static/verification still exists for the repository) are not drawn
         assert f'data-block="{b["id"]}"' not in dom, b["id"]
     assert "**" not in re.sub(r"<[^>]+>", "", dom)
+
+
+# =========================================================================== fog: the same criterion as wind (decision of 2026-12-10)
+def _served_fog_arms():
+    return {c["scope"]: c["served"]["arm"] for c in json.loads((PANEL / "served.json").read_text())["cells"] if c["risk"] == "fog"}
+
+
+def _closed_test_fog_b_vs_a0(icao):
+    import pandas as pd
+
+    df = pd.read_csv(REPO / "results" / "phase7" / "test" / "contrasts.csv")
+    return df.loc[df["contrast_id"] == f"seal.fog.{icao}.B-A0", "verdict"].iloc[0]
+
+
+FOG_RULE_A0 = ("LEBL", "LEPA", "LEAL", "GCLP", "GCTS", "LEVC", "LEBB", "LEIB")
+
+
+@needs_results
+def test_the_fog_alternative_label_is_derived_from_the_closed_test_and_never_better_where_it_is_not_demonstrated():
+    served = _served_fog_arms()
+    assert {i for i, a in served.items() if a == "A0" and i not in ("LEMD", "LEMG")} == set(FOG_RULE_A0) and served["GCXO"] == "B"
+    sw = {c["cell"]: c for c in json.loads((PANEL / "seals.json").read_text())["switch"]["cells"]}
+    for i in FOG_RULE_A0:
+        b = {o["arm"]: o for o in sw[f"{i}|fog"]["options"]}["B"]
+        assert b["improvement_vs_A0"] == seals.normalize_verdict(_closed_test_fog_b_vs_a0(i)), i
+        assert b["improvement_vs_A0"] != "demostrada", i  # so no fog alternative may say «better in the closed test»
+
+
+@needs_chrome
+@needs_results
+@pytest.mark.parametrize("lang", ["en", "es"])
+def test_fog_opens_on_the_sealed_rule_with_n7_one_click_away_and_the_note_is_true_in_each_case(pages, lang):
+    ui = _ui(lang)
+    shown = lambda arm: ui["arm.shown"].format(arm=ui[arm])  # noqa: E731
+    # LEBL (the rule serves A0): A0 by default, N7 (B) as a neutral alternative; the note under the chart says A0 is the default
+    dom, text = pages(f"s=airport&ap=LEBL&r=fog&l={lang}")
+    assert _squash(shown("summary.model.a0fog")) in text and 'data-arm="B"' in dom and 'data-alt="neutral"' in dom and _squash(ui["alt.n7"]) in text
+    assert _squash(ui["model.note.a0_fog"]) in text and _squash(ui["model.note.a0_fog_alt"]) not in text and _squash(ui["alt.better"]) not in text
+    dom_alt, text_alt = pages(f"s=airport&ap=LEBL&r=fog&l={lang}&m=alt")  # one click: B (N7), said to be a chosen alternative
+    assert _squash(shown("summary.model.improved")) in text_alt and _squash(ui["model.note.b_fog_alt"]) in text_alt and _squash(ui["model.note.b_fog"]) not in text_alt
+    # GCXO (the rule serves B): B by default, the alternative is the previous model A0
+    dom, text = pages(f"s=airport&ap=GCXO&r=fog&l={lang}")
+    assert _squash(shown("summary.model.improved")) in text and _squash(ui["model.note.b_fog"]) in text and 'data-alt="previous"' in dom
+    # GCLP: the served A0 with its seal «n/r» printed next to the value, not climatology
+    dom, text = pages(f"s=airport&ap=GCLP&r=fog&l={lang}")
+    m = re.search(r'<div class="value-seal[^"]*"[^>]*>(.*?)</div>', dom, re.S)
+    assert m and _squash(shown("summary.model.a0fog")) in _squash(re.sub(r"<[^>]+>", " ", m.group(1)))
+    assert dom.index('class="fog"') < dom.index('class="value-seal')

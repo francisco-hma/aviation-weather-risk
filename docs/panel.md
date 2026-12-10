@@ -17,7 +17,7 @@ The interface is in English by default, with a switch to Spanish.
 
 ## 1. The screens
 
-The page has eight tabs. The lead-time slider (hours after the 00 UTC run) is shared by the screens; its state is kept in the URL
+The page has nine tabs (the ninth, «How it works», is section 7c). The lead-time slider (hours after the 00 UTC run) is shared by the screens; its state is kept in the URL
 (the probability shown is always the final model's, section 3: the old `m=` and `f=` keys of the address are ignored).
 
 | Tab | What it shows |
@@ -81,12 +81,28 @@ elsewhere; where the rule serves B the alternative is the previous model A0, for
 «worse than climatology in the test» of the A0 shown is printed right under the value, not in a tooltip. LEMD and LEMG wind
 (the phase-2 model that is already served) have no selector and did not change.
 
-**Fog and the other cells (decision of 2 December 2026, `latest_model`).** The probability shown is the final model's: B
-(fog: N7) at every airport where it exists (LEMG under E-6, LEMD as V800 on night N1). There is no selector for fog; the
-comparison with the previous model A0 and with climatology C lives in the «Model performance» screen, as «X % less error». The
-one exception is **GCLP, fog**, where climatology is shown: the 2025-26 test had no fog event there, so skill cannot be
-judged («not evaluable»). Each model carries its own seal, so a B without proven improvement keeps the seal «not
-demonstrated» (full colour, thin dashed border) and an «n/r» tile is slightly dimmed, both with their label.
+**Fog, the airports of phase 7 (decision of Francisco, 10 December 2026, `frozen_rule_default`, same criterion as wind).**
+The airport screen opens on the model the sealed rule serves in each fog cell (`served.json`): A0 at LEBL, LEPA, LEAL, GCLP,
+GCTS, LEVC, LEBB and LEIB; B (N7, the new fog model) at GCXO. Showing by default the model that did better in the closed test
+would be choosing with the test after seeing it. The other model is one click away (`m=alt`), labelled as a post hoc
+alternative, not verified blind; the stronger label «post hoc: better in the closed test, not verified blind» appears only
+where the contrast B minus A0 of the closed test is demonstrated (derived from `contrasts.csv`, never typed; in fog it holds
+at no airport where the rule serves A0), and where the rule serves B (GCXO) the alternative is the previous model A0. The
+note under the chart says whether the model on screen is the default or a chosen alternative. A test reads the table against
+`served.json` and fails if they disagree. Exceptions, derived from the data and left as they were:
+
+- **LEMG, fog: B under E-6** (see below): the rule, fixed before it was computed, was met only there.
+- **LEMD, fog: B, left as it was.** E-6 was not met, so B does not move in by E-6, but the A0 evidence at LEMD is the phase-3
+  LVP event while the panel shows V800 on night N1: the served model and the event shown do not match, so the choice is left
+  to the author. The selector offers the served A0.
+- **GCLP, fog** showed climatology until 10 December (a choice made seeing the test, which had no fog event there). It now
+  shows the served A0 with its seal «n/r» (not evaluable) printed next to the value; the earlier choice is kept as history.
+
+The seal of the model shown is printed next to the value in every case. The comparison with A0 and with climatology C is also
+in the «Model performance» screen, as «X % less error». A B without proven improvement keeps the seal «not demonstrated» (full
+colour, thin dashed border) and an «n/r» tile is slightly dimmed, both with their label. The earlier fog decision of
+2 December (`latest_model`: B, N7, at every airport where it exists; climatology at GCLP) is kept as history (`superseded`
+in `posthoc.json`) and survives only at LEMD, fog.
 
 Both decisions are presentation only: the capture still seals every arm, `served.csv` is unchanged and the frozen rule of
 the closed test is not modified. The 2027 prospective window decides whether B becomes the served model. The 2 December
@@ -166,6 +182,26 @@ published in phases 4 to 6, unchanged. A cell with fewer than 5 events in the te
 with the raw ensemble: it gives no probability of visibility. Sources: `results/phase7/panel/perf_final.json` and
 `vs_raw.json`, built by `scripts/phase7_panel_perf_final.py` and `scripts/phase7_panel_vs_raw.py` from
 `results/phase7/descriptive_final/` and `results/phase7/descriptive_raw_ens/`.
+
+## 7c. How it works
+
+A ninth tab, **How it works** (`#s=how`), draws the whole system in three depths: the overview (one row per hazard: data, variables, model,
+output, what it is verified with, verdict), the step-by-step path of one hazard (`#s=how&v=wind`) and the architecture of one model
+(`#s=how&v=wind/v5`), with breadcrumbs and the browser's back button. A model is drawn from its real parameters (trees, depth, layers, GRU
+steps and widths, inputs); a parameter the data does not carry is not drawn. The tab is **presentation only**: it computes nothing and
+changes no figure, metric, model, protocol or result. Every sentence, number and verdict comes from `awr/panel/data/how_it_works.json`
+(EN and ES), written by `scripts/render_how_it_works.py` from `results/how_it_works/architecture.json` (frozen artefacts read with their
+SHA-256 checked) and from the same functions as the README «Key results»; the script `web/js/howitworks.js` only draws and navigates.
+The site carries one file per language (`data/static/how_en.js`, `how_es.js`) and loads only the one in use; the page asks for nothing
+from the network. The colours follow the theme of the panel, the letters in the drawings are 12 px or more, and `phase7_panel.py check`
+compares both files with the generator.
+
+Each verdict badge of the overview has a short subject in front of it («Madrid (phase 3): success», «10 airports vs A0: demonstrated (Holm),
+8 of 10 reportable»), generated from a closed vocabulary whose words are checked against the first column (or the scope column) of the
+README «Key results» row it describes; the full sentence of the README stays on the second level. The Spanish tab says «reportable(s)»,
+as the README and the protocol of phase 7, with the legend «reportable: con eventos suficientes para evaluarse». The caution of the
+fog row reads `served.json` and `posthoc.json`: it says that the panel opens on the model the sealed rule serves and names the two cells
+that do not (LEMG under E-6, LEMD as it was).
 
 ## 8. How to run it
 

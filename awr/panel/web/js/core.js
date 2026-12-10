@@ -17,14 +17,14 @@
   AWR.screens = AWR.screens || {};
   AWR.SCHEMA = 1;
 
-  const SCREENS = ['summary', 'nowcast', 'airport', 'enroute', 'route', 'history', 'scoreboard', 'verification'];
+  const SCREENS = ['summary', 'nowcast', 'airport', 'enroute', 'route', 'history', 'scoreboard', 'verification', 'how'];
   const AIRPORTS = ['LEMD', 'LEMG', 'LEBL', 'LEPA', 'LEAL', 'GCLP', 'GCTS', 'GCXO', 'LEVC', 'LEZL', 'LEBB', 'LEIB'];
   const RISKS = ['wind', 'fog'];
   const LANGS = ['en', 'es'];
   const MAX_H = 72;
   const NBSP = ' ';
   const DEFAULTS = { screen: 'summary', ap: 'LEBL', risk: 'wind', h: 24, lang: 'en', day: null, model: 'default', cand: 0, pres: 0, map: 1 };
-  const HASH_KEYS = { s: 'screen', ap: 'ap', r: 'risk', h: 'h', l: 'lang', d: 'day', m: 'model', c: 'cand', p: 'pres', map: 'map', nh: 'at' }; // ``nh``: the hour chosen on the 0-6 h screen (no default: it follows the clock)
+  const HASH_KEYS = { s: 'screen', ap: 'ap', r: 'risk', h: 'h', l: 'lang', d: 'day', m: 'model', c: 'cand', p: 'pres', map: 'map', nh: 'at', v: 'view' }; // ``nh``: the hour chosen on the 0-6 h screen (no default: it follows the clock); ``v``: the route inside «How it works» (no default either: its screen follows it with ``AWR.onHash``)
   // long names that people type are accepted too: ``#lang=es&tab=route`` is ``#l=es&s=route`` (the page writes the short ones)
   const HASH_ALIASES = { lang: 'l', tab: 's', screen: 's', airport: 'ap', risk: 'r', hour: 'h', day: 'd', model: 'm', compare: 'm' };
   const THRESHOLDS = { greenBelow: 0.1, redFrom: 0.4, zoneGreenBelow: 0.05, zoneRedFrom: 0.25 };
@@ -65,6 +65,7 @@
       else if (name === 'lang' && LANGS.includes(v)) st.lang = v;
       else if (name === 'day' && /^\d{8}$/.test(v)) st.day = v;
       else if (name === 'at') { if (/^\d{8}T\d{4}$/.test(v)) st.at = v; }
+      else if (name === 'view') { if (/^[a-z0-9_]+(\/[a-z0-9_]+)?$/.test(v)) st.view = v; } // the route inside the «How it works» screen (``wind``, ``wind/v5``); the screen checks it against its file
       else if (name === 'model') st.model = v === 'alt' ? 'alt' : 'default'; // ``m=alt``: the other model of the airport screen (one click); older links with m=A0, m=C, m=new or f=<cell>: ignored (f is no key any more)
       else if (name === 'cand' || name === 'pres' || name === 'map') st[name] = v === '1' ? 1 : 0;
     }
@@ -77,6 +78,7 @@
     for (const [k, name] of Object.entries(HASH_KEYS)) {
       const v = state[name];
       if (v === undefined || v === null || v === DEFAULTS[name]) continue;
+      if (name === 'view' && (!v || state.screen !== 'how')) continue; // the route belongs to that screen only
       out.push(k + '=' + encodeURIComponent(String(v)));
     }
     return out.join('&');
@@ -555,13 +557,13 @@
   };
   /** The state of one cell at the slider hour: shown arm, seal, probability series. */
   /**
-   * The alternative model of a wind cell, from the declared table (``switch_arm`` of ``posthoc.json`` through ``seals.switch``): V5 (B) where the sealed rule
+   * The alternative model of a wind or fog cell, from the declared table (``switch_arm`` of ``posthoc.json`` through ``seals.switch``): V5 (B) where the sealed rule
    * serves A0, the previous model A0 where it serves B.  ``null`` where the cell has no entry (LEMD, LEMG) or the arm is not in the file.
    */
   AWR.altArm = (icao, risk, block) => {
-    if (risk !== 'wind') return null;
     const row = AWR.switchRow(icao, risk);
     const alt = row && row.posthoc ? row.posthoc.switch_arm : null;
+    if (alt === 'C') return null; // climatology is no model: the E-6 entry of LEMG fog (default B) offers no selector
     const b = block || AWR.block(icao, risk);
     return alt && b && b.arms.includes(alt) && alt !== b.default_arm ? alt : null;
   };
@@ -592,6 +594,7 @@
 
   /** ``AWR.setState({h: 30})``: merge, write the URL, and update what depends on it.  ``push`` adds a history entry (screens). */
   AWR.setState = function (patch, push) {
+    if (patch.screen && patch.screen !== 'how' && patch.view === undefined && state.view) patch = Object.assign({}, patch, { view: '' }); // leaving «How it works» drops its route
     const before = Object.assign({}, state);
     if (state.model === 'alt' && patch.model === undefined && ((patch.ap !== undefined && patch.ap !== state.ap) || (patch.risk !== undefined && patch.risk !== state.risk) || (patch.screen !== undefined && patch.screen !== state.screen))) patch = Object.assign({}, patch, { model: 'default' }); // the alternative is chosen for the cell on screen: another cell or screen opens on its default
     Object.assign(state, patch);

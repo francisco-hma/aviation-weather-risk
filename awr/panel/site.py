@@ -26,7 +26,7 @@ VENDOR_DIR = Path(__file__).resolve().parent / "vendor"
 VENDOR_FILES = ("maplibre-gl.js", "maplibre-gl.css", "Geist-Variable.woff2", "GeistMono-Variable.woff2", "OFL-Geist.txt", "gsap.min.js",
                 "LICENSES.md", "SHA256SUMS")
 # The screens, in loading order; a screen whose file does not exist yet (T11, T12) is simply not loaded.
-JS_ORDER = ("core", "motion", "summary", "compare", "perf", "nowverif", "airfield", "airport", "wind", "enroute", "layers", "route", "history", "score", "verification", "nowcast")
+JS_ORDER = ("core", "motion", "summary", "compare", "perf", "nowverif", "airfield", "airport", "wind", "enroute", "layers", "route", "history", "score", "verification", "nowcast", "howitworks")
 COAST_BOX = (-20.0, 25.5, 6.0, 46.0)  # lon_min, lat_min, lon_max, lat_max of the embedded coast: the display domain with a margin
 COAST_FILE = "ne_50m_coastline.geojson"
 
@@ -205,8 +205,13 @@ UI_EXTRA: dict[str, dict[str, str]] = {
         "airport.event.fog": "Visibility below 800 m",
         "model.note.phase2": "Model of phase 2: post-processing of the IFS and GEFS ensembles (logistic, EMOS and network), delivered by the previous phase.",
         "model.note.b": "Model B of phase 7 (V5 for wind), shown here by default; what is known of it is in the seal and in the Model performance tab.",
-        "model.note.b_alt": "Model B of phase 7 (V5 for wind), chosen as an alternative: it is not the model shown by default here; what is known of it is in the seal and in the Model performance tab.",
+        "model.note.b_alt": "Model B of phase 7 (V5 for wind), chosen as an alternative: not the model shown by default here; see the seal and the Model performance tab.",
+        "model.note.b_fog": "Model B of phase 7 (N7 for fog), shown here by default; what is known of it is in the seal and in the Model performance tab.",
+        "model.note.b_fog_alt": "Model B of phase 7 (N7 for fog), chosen as an alternative: not the model shown by default here; see the seal and the Model performance tab.",
+        "model.note.a0_fog": "Model A0 (the frozen fog model of phase 3), shown here by default; what is known of it is in the seal and in the Model performance tab.",
+        "model.note.a0_fog_alt": "Model A0 (the frozen fog model of phase 3), chosen for comparison: not the model shown by default here; see the seal and the Model performance tab.",
         "model.note.clim": "Climatology: how often the event happened in the past; it is not a forecast.",
+        "seal.headline.nr": "Not evaluable in the closed test: too few events",
         "seal.headline.verified": "Verified: better than climatology",
         "seal.headline.procedure": "Procedure verified; this exact fit awaits 2027 data",
         "seal.headline.pending": "Pending verification with 2027 data",
@@ -382,8 +387,13 @@ UI_EXTRA: dict[str, dict[str, str]] = {
         "airport.event.fog": "Visibilidad inferior a 800 m",
         "model.note.phase2": "Modelo de la fase 2: posproceso de los conjuntos IFS y GEFS (logístico, EMOS y red), entregado por la fase anterior.",
         "model.note.b": "Modelo B de la fase 7 (V5 en viento), el que se muestra aquí por defecto; lo que se sabe de él está en el sello y en la pestaña Rendimiento del modelo.",
-        "model.note.b_alt": "Modelo B de la fase 7 (V5 en viento), elegido como alternativa: no es el modelo que se muestra por defecto aquí; lo que se sabe de él está en el sello y en la pestaña Rendimiento del modelo.",
+        "model.note.b_alt": "Modelo B de la fase 7 (V5 en viento), elegido como alternativa: no es el que se muestra por defecto aquí; véase el sello y la pestaña Rendimiento del modelo.",
+        "model.note.b_fog": "Modelo B de la fase 7 (N7 en niebla), el que se muestra aquí por defecto; lo que se sabe de él está en el sello y en la pestaña Rendimiento del modelo.",
+        "model.note.b_fog_alt": "Modelo B de la fase 7 (N7 en niebla), elegido como alternativa: no es el que se muestra por defecto aquí; véase el sello y la pestaña Rendimiento del modelo.",
+        "model.note.a0_fog": "Modelo A0 (el modelo congelado de niebla de la fase 3), el que se muestra aquí por defecto; lo que se sabe de él está en el sello y en la pestaña Rendimiento del modelo.",
+        "model.note.a0_fog_alt": "Modelo A0 (el modelo congelado de niebla de la fase 3), elegido para comparar: no es el que se muestra por defecto aquí; véase el sello y la pestaña Rendimiento del modelo.",
         "model.note.clim": "Climatología: con qué frecuencia ocurrió el suceso en el pasado; no es un pronóstico.",
+        "seal.headline.nr": "No evaluable en el test cerrado: pocos eventos",
         "seal.headline.verified": "Verificado: mejora a la climatología",
         "seal.headline.procedure": "Procedimiento verificado; este ajuste, pendiente de datos de 2027",
         "seal.headline.pending": "Pendiente de verificar con datos de 2027",
@@ -624,6 +634,19 @@ def nowverif_static(paths=None) -> dict:
     return nowverif.build(repo / "results" / "phase8")
 
 
+HOW_FILE = Path(__file__).resolve().parent / "data" / "how_it_works.json"
+
+
+def how_static(lang: str) -> dict:
+    """The «How it works» tab for one language: the language's part of ``data/how_it_works.json`` (made by ``scripts/render_how_it_works.py``) as it is,
+    in the envelope of the site files (``schema`` is the panel's, the document's own is ``source_schema``).  One file per language: the page loads only
+    the one in use."""
+    if lang not in LANGS:
+        raise SiteError(f"unknown language {lang!r}")
+    src = json.loads(HOW_FILE.read_text(encoding="utf-8"))
+    return {"schema": 1, "kind": "how_it_works", "lang": lang, "source_schema": src["schema"], "doc": src[lang]}
+
+
 def days_index(keys, lost=None) -> dict:
     """What the site has: the days with a ``meta``, the latest, the months of observation per airport and, when the capture
     registered passes it lost (``lost``: ``[{"pass_date", "cause"}]``), those days with their cause (the history shows them
@@ -700,6 +723,7 @@ def write_site(out: Path | str, files: Mapping[str, dict], *, paths=None, data_d
         "static/palette": json.loads(palette.palette_json()), "static/coast": coast_static(data_dir),
         "days/index": days_index(files, lost), "static/models": models_static(served), "static/devfigs": dev_static(paths), "static/testfigs": testfigs_static(paths), "static/vsraw": vsraw_static(paths), "static/perf": perf_static(paths),
         "static/nowverif": nowverif_static(paths),
+        **{f"static/how_{lang}": how_static(lang) for lang in LANGS},
     }
     from awr.panel import terrain
 
