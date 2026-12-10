@@ -299,3 +299,50 @@ def test_architecture_is_what_the_frozen_artefacts_say():
         pytest.skip("no $AWR_DATA_DIR")
     fresh = json.loads(json.dumps(X.build()))
     assert fresh == ARCH
+
+
+# ------------------------------------------------------------------------------------------------ 6. wind: panel = sealed rule
+def _wind_sets():
+    sv = json.loads((REPO / "results/phase7/panel/served.json").read_text())["cells"]
+    ph = json.loads((REPO / "awr/panel/data/posthoc.json").read_text())["cells"]
+    served = {c["scope"]: c["served"]["arm"] for c in sv if c["risk"] == "wind" and c["scope"] not in ("LEMD", "LEMG")}
+    shown = {c["cell"].split("|")[0]: c["default_arm"] for c in ph if c["cell"].endswith("|wind")}
+    return served, shown
+
+
+def test_wind_panel_opens_on_the_model_the_sealed_rule_serves():
+    served, shown = _wind_sets()
+    assert {k: ("B" if v == "B" else "A0") for k, v in shown.items()} == served
+    for lang in ("en", "es"):
+        caution = next(r for r in DOC[lang]["rows"] if r["id"] == "wind")["caution"]
+        assert caution == DOC[lang]["pipelines"]["wind"]["caution"]
+        for a in sorted(a for a, v in served.items() if v == "A0") + sorted(a for a, v in served.items() if v == "B"):
+            assert a in caution
+        assert ("no discrepancy" in caution) if lang == "en" else ("no hay discrepancia" in caution)
+        assert "GCLP, GCXO" in caution and ("worse than climatology" in caution or "peor que la climatología" in caution)
+        assert "V5 only at" not in caution and "V5 solo en" not in caution
+
+
+def test_wind_caution_falls_back_to_the_discrepant_text_if_they_disagree():
+    facts = H.Facts(R.load())
+    assert facts.wind_agrees and H.caution_of("wind", facts) is H.ROWS["wind"]["caution"]
+    facts.wind_agrees = False
+    assert H.caution_of("wind", facts) is H.ROWS["wind"]["caution_discrepant"]
+    assert H.caution_of("fog", facts) is H.ROWS["fog"]["caution"]
+
+
+def test_no_footnote_mark_without_its_note():
+    for lang in ("en", "es"):
+        assert "¹" not in json.dumps(DOC[lang], ensure_ascii=False)
+
+
+# ------------------------------------------------------------------------------------------------ 7. one word for «reportable»
+def test_spanish_text_does_not_mix_informable_and_reportable():
+    """Only the README's own cells and badges (copied literally) keep «reportables»; the rest says «informable»."""
+    literal = re.compile(r"/(badges\[\d+\]/text|detail\[\d+\]/(what|against|result|verdict|scope)|verdict/(line|badges.*))$")
+    for path, s in strings(DOC["es"]):
+        if path.endswith("/key") or literal.search(path) or path.startswith("/pipelines/") and re.search(r"/detail\[\d+\]/(verdict|scope|result)$", path):
+            continue
+        assert "reportabl" not in s.lower(), (path, s)
+    for path, s in strings(DOC["en"]):
+        assert "informabl" not in s.lower(), (path, s)

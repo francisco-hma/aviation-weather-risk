@@ -158,7 +158,7 @@
      ],
      "line": "previous model A0 (mean BSS gain) · METAR, closed test 2025-26"
     },
-    "caution": "The panel default and the frozen rule are drawn apart. What the panel shows by default: phase-2 model at LEMD and LEMG, V5 at the other 10 airports. The frozen serving rule of the seals: V5 only at LEBB, LEPA, LEZL, A0 at the other 7."
+    "caution": "The panel opens on the model that the sealed rule serves at each airport: V5 at LEBB, LEPA, LEZL, A0 at GCLP, GCTS, GCXO, LEAL, LEBL, LEIB, LEVC; LEMD and LEMG belong to phase 2. The other model (V5 or A0) is one click away and labelled. In wind there is no discrepancy between what the panel shows and the sealed rule at those 10 airports. At GCLP, GCXO the A0 served carries the seal «worse than climatology» in the panel."
    },
    {
     "id": "fog",
@@ -502,7 +502,7 @@
       "lanes": [
        {
         "title": "A0 procedure",
-        "sub": "frozen rule of the seals: GCLP, GCTS, GCXO, LEAL, LEBL, LEIB, LEVC",
+        "sub": "served by the sealed rule at GCLP, GCTS, GCXO, LEAL, LEBL, LEIB, LEVC",
         "dashed": false,
         "dotted": false,
         "steps": [
@@ -573,7 +573,7 @@
        },
        {
         "title": "Phase 7: the other airports",
-        "sub": "V5: the panel shows it at 10; the frozen rule serves it at LEBB, LEPA, LEZL",
+        "sub": "V5: served by the sealed rule at LEBB, LEPA, LEZL; the panel opens on it at LEBB, LEPA, LEZL",
         "dashed": false,
         "dotted": false,
         "steps": [
@@ -634,7 +634,7 @@
        "row": "wind10",
        "what": "Runway wind, 10 more airports",
        "against": "previous model A0 (mean BSS gain)",
-       "result": "+0.63 [+0.35, +1.30]; without GCLP and GCXO, about +0.07¹",
+       "result": "+0.63 [+0.35, +1.30]; without GCLP and GCXO, about +0.07",
        "verdict": "demonstrated (Holm), 8 of 10 reportable",
        "scope": "METAR, closed test 2025-26"
       },
@@ -668,7 +668,7 @@
       }
      ]
     },
-    "caution": "The panel default and the frozen rule are drawn apart. What the panel shows by default: phase-2 model at LEMD and LEMG, V5 at the other 10 airports. The frozen serving rule of the seals: V5 only at LEBB, LEPA, LEZL, A0 at the other 7."
+    "caution": "The panel opens on the model that the sealed rule serves at each airport: V5 at LEBB, LEPA, LEZL, A0 at GCLP, GCTS, GCXO, LEAL, LEBL, LEIB, LEVC; LEMD and LEMG belong to phase 2. The other model (V5 or A0) is one click away and labelled. In wind there is no discrepancy between what the panel shows and the sealed rule at those 10 airports. At GCLP, GCXO the A0 served carries the seal «worse than climatology» in the panel."
    },
    "fog": {
     "intro": "Every morning, per airport: the probability for the following night. The models run in parallel and are averaged.",
@@ -1662,7 +1662,7 @@
     "hazard": "wind",
     "type": "boost",
     "title": "Wind · V5: global boosting (phase 7)",
-    "sub": "One tree classifier for all those airports and all leads. Each tree corrects the error of the previous ones and the sum goes through a sigmoid. The panel shows it by default at 10 airports; the frozen rule of the seals serves it only at LEBB, LEPA, LEZL.",
+    "sub": "One tree classifier for all those airports and all leads. Each tree corrects the error of the previous ones and the sum goes through a sigmoid. The sealed rule serves it at LEBB, LEPA, LEZL, where the panel opens on it; at the other wind airports it is one click away.",
     "arch": {
      "inputs": {
       "ref": "v5.inputs",
@@ -1733,7 +1733,7 @@
     "hazard": "wind",
     "type": "proc",
     "title": "Wind · A0: correction procedure (no learned model)",
-    "sub": "There is no network or trees: it is a fixed rule. Each member's speed is multiplied by a factor computed with the previous days. The frozen rule of the seals serves it at GCLP, GCTS, GCXO, LEAL, LEBL, LEIB, LEVC.",
+    "sub": "There is no network or trees: it is a fixed rule. Each member's speed is multiplied by a factor computed with the previous days. The sealed rule serves it at GCLP, GCTS, GCXO, LEAL, LEBL, LEIB, LEVC, where the panel opens on it; at LEBB, LEPA, LEZL it is one click away.",
     "arch": {
      "window_days": {
       "ref": "a0.window_days",
@@ -2595,7 +2595,7 @@
      ],
      "line": "modelo anterior A0 (ganancia media de BSS) · METAR, test cerrado 2025-26"
     },
-    "caution": "Se dibujan aparte el valor por defecto del panel y la regla congelada. Lo que el panel muestra por defecto: modelo de la fase 2 en LEMD y LEMG, V5 en los otros 10 aeropuertos. La regla congelada de los sellos: V5 solo en LEBB, LEPA, LEZL, A0 en los otros 7."
+    "caution": "El panel abre en el modelo que sirve la regla sellada en cada aeropuerto: V5 en LEBB, LEPA, LEZL, A0 en GCLP, GCTS, GCXO, LEAL, LEBL, LEIB, LEVC; LEMD y LEMG son de la fase 2. El otro modelo (V5 o A0) está a un clic y rotulado. En viento no hay discrepancia entre lo que muestra el panel y la regla sellada en esos 10 aeropuertos. En GCLP, GCXO el A0 servido lleva en el panel el sello «peor que la climatología»."
    },
    {
     "id": "fog",
@@ -2939,7 +2939,7 @@
       "lanes": [
        {
         "title": "Procedimiento A0",
-        "sub": "regla congelada de los sellos: GCLP, GCTS, GCXO, LEAL, LEBL, LEIB, LEVC",
+        "sub": "servido por la regla sellada en GCLP, GCTS, GCXO, LEAL, LEBL, LEIB, LEVC",
         "dashed": false,
         "dotted": false,
         "steps": [
@@ -3010,7 +3010,7 @@
        },
        {
         "title": "Fase 7: los otros aeropuertos",
-        "sub": "V5: el panel lo muestra en 10; la regla congelada lo sirve en LEBB, LEPA, LEZL",
+        "sub": "V5: servido por la regla sellada en LEBB, LEPA, LEZL; el panel abre en él en LEBB, LEPA, LEZL",
         "dashed": false,
         "dotted": false,
         "steps": [
@@ -3071,7 +3071,7 @@
        "row": "wind10",
        "what": "Viento en pista, otros 10 aeropuertos",
        "against": "modelo anterior A0 (ganancia media de BSS)",
-       "result": "+0,63 [+0,35, +1,30]; sin GCLP y GCXO, unos +0,07¹",
+       "result": "+0,63 [+0,35, +1,30]; sin GCLP y GCXO, unos +0,07",
        "verdict": "demostrada (Holm), 8 de 10 reportables",
        "scope": "METAR, test cerrado 2025-26"
       },
@@ -3105,7 +3105,7 @@
       }
      ]
     },
-    "caution": "Se dibujan aparte el valor por defecto del panel y la regla congelada. Lo que el panel muestra por defecto: modelo de la fase 2 en LEMD y LEMG, V5 en los otros 10 aeropuertos. La regla congelada de los sellos: V5 solo en LEBB, LEPA, LEZL, A0 en los otros 7."
+    "caution": "El panel abre en el modelo que sirve la regla sellada en cada aeropuerto: V5 en LEBB, LEPA, LEZL, A0 en GCLP, GCTS, GCXO, LEAL, LEBL, LEIB, LEVC; LEMD y LEMG son de la fase 2. El otro modelo (V5 o A0) está a un clic y rotulado. En viento no hay discrepancia entre lo que muestra el panel y la regla sellada en esos 10 aeropuertos. En GCLP, GCXO el A0 servido lleva en el panel el sello «peor que la climatología»."
    },
    "fog": {
     "intro": "Cada mañana, por aeropuerto: la probabilidad de la noche siguiente. Los modelos corren en paralelo y se promedian.",
@@ -4099,7 +4099,7 @@
     "hazard": "wind",
     "type": "boost",
     "title": "Viento · V5: boosting global (fase 7)",
-    "sub": "Un solo clasificador de árboles para todos esos aeropuertos y todos los plazos. Cada árbol corrige el error de los anteriores y la suma pasa por una sigmoide. El panel lo muestra por defecto en 10 aeropuertos; la regla congelada de los sellos solo lo sirve en LEBB, LEPA, LEZL.",
+    "sub": "Un solo clasificador de árboles para todos esos aeropuertos y todos los plazos. Cada árbol corrige el error de los anteriores y la suma pasa por una sigmoide. La regla sellada lo sirve en LEBB, LEPA, LEZL, donde el panel abre en él; en los demás aeropuertos de viento está a un clic.",
     "arch": {
      "inputs": {
       "ref": "v5.inputs",
@@ -4170,7 +4170,7 @@
     "hazard": "wind",
     "type": "proc",
     "title": "Viento · A0: procedimiento de corrección (sin modelo aprendido)",
-    "sub": "No hay red ni árboles: es una regla fija. Se multiplica la velocidad de cada miembro por un factor calculado con los días anteriores. La regla congelada de los sellos lo sirve en GCLP, GCTS, GCXO, LEAL, LEBL, LEIB, LEVC.",
+    "sub": "No hay red ni árboles: es una regla fija. Se multiplica la velocidad de cada miembro por un factor calculado con los días anteriores. La regla sellada lo sirve en GCLP, GCTS, GCXO, LEAL, LEBL, LEIB, LEVC, donde el panel abre en él; en LEBB, LEPA, LEZL está a un clic.",
     "arch": {
      "window_days": {
       "ref": "a0.window_days",

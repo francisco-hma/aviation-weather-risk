@@ -83,12 +83,17 @@ class Facts:
         self.derived["wind.reportable_n"] = (int(n), ["results/phase7/test/summary.json :: reportable.wind"])
         sv = json.loads((REPO / "results/phase7/panel/served.json").read_text())["cells"]
         ph = json.loads((REPO / "awr/panel/data/posthoc.json").read_text())["cells"]
+        seals = json.loads((REPO / "results/phase7/panel/seals.json").read_text())["cells"]
         self.served = {(c["risk"], c["scope"]): c["served"]["arm"] for c in sv}
         self.default = {tuple(c["cell"].split("|")[::-1]): c["default_arm"] for c in ph}
         self.sets = {
             "wind_v5_panel": sorted(s for (h, s), a in self.default.items() if h == "wind" and a == "B"),
             "wind_v5_rule": sorted(s for (h, s), a in self.served.items() if h == "wind" and a == "B" and s not in ("LEMD", "LEMG")),
             "wind_a0_rule": sorted(s for (h, s), a in self.served.items() if h == "wind" and a == "A0"),
+            "wind_a0_panel": sorted(s for (h, s), a in self.default.items() if h == "wind" and a == "A0"),
+            "wind_a0_worse": sorted(c["cell"].split("|")[0] for c in seals
+                                    if c["cell"].endswith("|wind") and c["field1"] == "peor que la climatología"
+                                    and self.served.get(("wind", c["cell"].split("|")[0])) == "A0"),
             "fog_n7_panel": sorted(s for (h, s), a in self.default.items() if h == "fog" and a == "B"),
             "fog_clim_panel": sorted(s for (h, s), a in self.default.items() if h == "fog" and a == "C"),
             "fog_a0_rule": sorted(s for (h, s), a in self.served.items() if h == "fog" and a == "A0"),
@@ -96,6 +101,11 @@ class Facts:
         }
         for k2, v in self.sets.items():
             self._derive(f"count.{k2}", len(v), [f"served.json/posthoc.json :: {k2}"])
+        # the panel opens on the model the sealed rule serves in the wind of the 10 airports (LEMD, LEMG: phase 2)
+        self.wind_agrees = (self.sets["wind_v5_panel"] == self.sets["wind_v5_rule"]
+                            and self.sets["wind_a0_panel"] == self.sets["wind_a0_rule"])
+        self._derive("count.wind_airports", len(self.sets["wind_v5_rule"]) + len(self.sets["wind_a0_rule"]),
+                     ["served.json :: wind"])
         bl = f["phase2.best_level"]
         self.l1c = sorted(f"{s} {t}" for s, tt in bl.items() for t, lv in tt.items() if lv == "L1c")
         self.l2 = sorted(f"{s} {t}" for s, tt in bl.items() for t, lv in tt.items() if lv == "L2")
@@ -190,7 +200,7 @@ def verdicts(d: dict, lang: str) -> dict:
         return badge(cls_ or cls[rid], rows[rid][col], f"front:{rid}:{col}")
 
     def detail(rid):
-        c = rows[rid]
+        c = [x.replace("¹", "") for x in rows[rid]]  # the footnote mark is the README's; its note is not in the tab
         return {"row": rid, "what": c[0], "against": c[1], "result": c[2], "verdict": c[3], "scope": c[4]}
 
     def line(rid):
@@ -287,6 +297,14 @@ ROWS = {
         "output": ("grid", pair("hourly probability", "probabilidad horaria"), pair("one probability per hour over the whole forecast horizon", "una probabilidad por hora en todo el horizonte de pronóstico")),
         "verify": [pair("METAR", "METAR")],
         "caution": pair(
+            "The panel opens on the model that the sealed rule serves at each airport: V5 at {set.wind_v5_panel}, A0 at {set.wind_a0_panel}; LEMD and LEMG belong to phase 2. "
+            "The other model (V5 or A0) is one click away and labelled. In wind there is no discrepancy between what the panel shows and the sealed rule at those {count.wind_airports} airports. "
+            "At {set.wind_a0_worse} the A0 served carries the seal «worse than climatology» in the panel.",
+            "El panel abre en el modelo que sirve la regla sellada en cada aeropuerto: V5 en {set.wind_v5_panel}, A0 en {set.wind_a0_panel}; LEMD y LEMG son de la fase 2. "
+            "El otro modelo (V5 o A0) está a un clic y rotulado. En viento no hay discrepancia entre lo que muestra el panel y la regla sellada en esos {count.wind_airports} aeropuertos. "
+            "En {set.wind_a0_worse} el A0 servido lleva en el panel el sello «peor que la climatología»."),
+        # only if the panel and the rule ever disagree again in wind
+        "caution_discrepant": pair(
             "The panel default and the frozen rule are drawn apart. What the panel shows by default: phase-2 model at LEMD and LEMG, V5 at the other {count.wind_v5_panel} airports. "
             "The frozen serving rule of the seals: V5 only at {set.wind_v5_rule}, A0 at the other {count.wind_a0_rule}.",
             "Se dibujan aparte el valor por defecto del panel y la regla congelada. Lo que el panel muestra por defecto: modelo de la fase 2 en LEMD y LEMG, V5 en los otros {count.wind_v5_panel} aeropuertos. "
@@ -393,7 +411,7 @@ FLOWS = {
                     "Fracción de los miembros de IFS y GEFS juntos, con el mismo peso, que cumplen el evento. Es la referencia cruda.")),
             {"lanes": [
                 {"title": pair("A0 procedure", "Procedimiento A0"),
-                 "sub": pair("frozen rule of the seals: {set.wind_a0_rule}", "regla congelada de los sellos: {set.wind_a0_rule}"),
+                 "sub": pair("served by the sealed rule at {set.wind_a0_rule}", "servido por la regla sellada en {set.wind_a0_rule}"),
                  "steps": [st(pair("Correction over the previous days", "Corrección de los días previos"),
                               pair("Factor: mean METAR over mean ensemble in the previous days, by airport and lead block; it multiplies each member's speed.",
                                    "Factor: media METAR entre media del conjunto en los días previos, por aeropuerto y bloque de plazo; multiplica la velocidad de cada miembro."),
@@ -405,8 +423,8 @@ FLOWS = {
                                    "Estadísticos del conjunto y calendario alimentan un modelo lineal (L1c, una cabeza en LEMD) o una red MLP (L2, todas las demás); P(E3) se limita por la probabilidad de una racha igual o superior al umbral de racha."),
                               ["{phase2.L2.columns} + {phase2.L2.embedding_dim} inputs", "L2 {phase2.L2.hidden:x}"], ["wind/l2", "wind/l1c"])]},
                 {"title": pair("Phase 7: the other airports", "Fase 7: los otros aeropuertos"),
-                 "sub": pair("V5: the panel shows it at {count.wind_v5_panel}; the frozen rule serves it at {set.wind_v5_rule}",
-                             "V5: el panel lo muestra en {count.wind_v5_panel}; la regla congelada lo sirve en {set.wind_v5_rule}"),
+                 "sub": pair("V5: served by the sealed rule at {set.wind_v5_rule}; the panel opens on it at {set.wind_v5_panel}",
+                             "V5: servido por la regla sellada en {set.wind_v5_rule}; el panel abre en él en {set.wind_v5_panel}"),
                  "steps": [st(pair("Building the inputs", "Construcción de las entradas"),
                               pair("Uncorrected IFS and GEFS fractions, crosswind and tailwind statistics, wind sector, fog ensemble variables, last METAR and airport indicators.",
                                    "Fracciones IFS y GEFS sin corregir, estadísticos de cruzado y cola, sector del viento, variables del ensemble de niebla, último METAR e indicadores de aeropuerto."),
@@ -669,8 +687,8 @@ MODELS = {
         "mlp", {"inputs": "phase2.L1c.columns", "embedding": "phase2.L1c.embedding_dim", "hidden": "phase2.L1c.hidden",
                 "outputs": "phase2.L1c.outputs", "seeds": "phase2.L1c.seeds"}),
     "wind/v5": M("wind", pair("Wind · V5: global boosting (phase 7)", "Viento · V5: boosting global (fase 7)"),
-        pair("One tree classifier for all those airports and all leads. Each tree corrects the error of the previous ones and the sum goes through a sigmoid. The panel shows it by default at {count.wind_v5_panel} airports; the frozen rule of the seals serves it only at {set.wind_v5_rule}.",
-             "Un solo clasificador de árboles para todos esos aeropuertos y todos los plazos. Cada árbol corrige el error de los anteriores y la suma pasa por una sigmoide. El panel lo muestra por defecto en {count.wind_v5_panel} aeropuertos; la regla congelada de los sellos solo lo sirve en {set.wind_v5_rule}."),
+        pair("One tree classifier for all those airports and all leads. Each tree corrects the error of the previous ones and the sum goes through a sigmoid. The sealed rule serves it at {set.wind_v5_rule}, where the panel opens on it; at the other wind airports it is one click away.",
+             "Un solo clasificador de árboles para todos esos aeropuertos y todos los plazos. Cada árbol corrige el error de los anteriores y la suma pasa por una sigmoide. La regla sellada lo sirve en {set.wind_v5_rule}, donde el panel abre en él; en los demás aeropuertos de viento está a un clic."),
         [row("Inputs", "Entradas", "{v5.inputs}", "{v5.inputs}"), row("Trees", "Árboles", "{v5.trees} (early stopping, cap {v5.tree_cap})", "{v5.trees} (parada temprana, tope {v5.tree_cap})"),
          row("Depth of each tree", "Profundidad de cada árbol", "{v5.depth} (up to {v5.leaves} leaves)", "{v5.depth} (hasta {v5.leaves} hojas)"),
          row("Learning rate", "Tasa de aprendizaje", "{v5.learning_rate}", "{v5.learning_rate}"),
@@ -680,8 +698,8 @@ MODELS = {
              "El dibujo muestra la forma real de los árboles (profundidad), no los árboles entrenados: no enseña qué variable pesa ni qué umbrales usa."),
         "boost", {"inputs": "v5.inputs", "trees": "v5.trees", "depth": "v5.depth", "learning_rate": "v5.learning_rate"}),
     "wind/a0": M("wind", pair("Wind · A0: correction procedure (no learned model)", "Viento · A0: procedimiento de corrección (sin modelo aprendido)"),
-        pair("There is no network or trees: it is a fixed rule. Each member's speed is multiplied by a factor computed with the previous days. The frozen rule of the seals serves it at {set.wind_a0_rule}.",
-             "No hay red ni árboles: es una regla fija. Se multiplica la velocidad de cada miembro por un factor calculado con los días anteriores. La regla congelada de los sellos lo sirve en {set.wind_a0_rule}."),
+        pair("There is no network or trees: it is a fixed rule. Each member's speed is multiplied by a factor computed with the previous days. The sealed rule serves it at {set.wind_a0_rule}, where the panel opens on it; at {set.wind_v5_rule} it is one click away.",
+             "No hay red ni árboles: es una regla fija. Se multiplica la velocidad de cada miembro por un factor calculado con los días anteriores. La regla sellada lo sirve en {set.wind_a0_rule}, donde el panel abre en él; en {set.wind_v5_rule} está a un clic."),
         [row("Window of the factor", "Ventana del factor", "{a0.window_days} previous days", "{a0.window_days} días anteriores"),
          row("Minimum days", "Mínimo de días", "{a0.min_days} (with fewer, factor one)", "{a0.min_days} (con menos, factor uno)"),
          row("Clip of the factor", "Recorte del factor", "between {a0.clip_low} and {a0.clip_high}", "entre {a0.clip_low} y {a0.clip_high}")],
@@ -803,11 +821,18 @@ CAVEATS = {
     "diagram_not_reasoning": HOWTO["fixed"],
     "contrails_conditions": pair("Contrails: the output is «favourable conditions», not observed contrails.",
                                  "Estelas: la salida son «condiciones favorables», no estelas observadas."),
-    "bss_not_same_model": ROWS["fog"]["caution"],
+    "bss_not_same_model": ROWS["fog"]["caution"],  # fog: the panel and the rule do differ
 }
 
 
 # ----------------------------------------------------------------------------------------------- assembly
+def caution_of(hz: str, facts: Facts) -> dict:
+    """The caution of a row; in wind it is the discrepant one only if the panel and the sealed rule disagree."""
+    if hz == "wind" and not facts.wind_agrees:
+        return ROWS["wind"]["caution_discrepant"]
+    return ROWS[hz]["caution"]
+
+
 def windows_doc(facts: Facts, lang: str) -> dict:
     w = facts.arch["windows"]
     t = lambda en, es: es if lang == "es" else en  # noqa: E731
@@ -849,7 +874,7 @@ def build_lang(d: dict, facts: Facts, lang: str) -> dict:
         row_ = {"id": hz, "name": NAME[hz][lang == "es"], "data": [P(x) for x in r["data"]],
                 "variables": [{"big": P(pair(b, b)), "text": P(t)} for b, t in r["vars"]],
                 "models": models, "output": out, "verified_with": [P(x) for x in r["verify"]],
-                "verdict": {"badges": ver[hz]["badges"], "line": ver[hz]["line"]}, "caution": P(r["caution"])}
+                "verdict": {"badges": ver[hz]["badges"], "line": ver[hz]["line"]}, "caution": P(caution_of(hz, facts))}
         if "comb" in r:
             row_["combination"] = {"id": r["comb"][0], "title": P(r["comb"][1]), "sub": P(r["comb"][2])}
         rows.append(row_)
@@ -881,7 +906,7 @@ def build_lang(d: dict, facts: Facts, lang: str) -> dict:
                 n += 1
                 seq.append({"n": n, **step(item)})
         pipelines[hz] = {"intro": P(f["intro"]), "flow": seq, "verdict": {"detail": ver[hz]["detail"]},
-                         "caution": P(ROWS[hz]["caution"])}
+                         "caution": P(caution_of(hz, facts))}
 
     models = {}
     for mid, m in MODELS.items():
