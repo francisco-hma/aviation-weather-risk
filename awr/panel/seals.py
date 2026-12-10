@@ -300,9 +300,9 @@ _T = {
         "opened": "Opened {d}",
         "posthoc": "Post-hoc ({w}, {d}): {a}; {b}",
         "default_note": "Shown by default ({d}): {a}; switch: {b}",
-        "latest": "Shown by default (decision of {who}, {d}): {a} {b}",
-        "superseded": "Earlier decision, superseded on {d} ({a}): climatology was shown by default; {b}",
-        "superseded_arm": "Earlier decision, superseded on {d} ({a}): model {arm} was shown by default; {b}",
+        "latest": "Shown by default (decision of {who}, {d}): {a}",
+        "superseded": "Earlier decision, superseded on {d} ({a}): climatology was shown by default",
+        "superseded_arm": "Earlier decision, superseded on {d} ({a}): model {arm} was shown by default",
         "freq": "Climatological frequency {f} %",
         "rounding": "Figures to " + ROUNDING + "; sources in the file and column of each figure",
         "negative": "a negative difference favours the first model",
@@ -322,9 +322,9 @@ _T = {
         "opened": "Abierto el {d}",
         "posthoc": "Post-hoc ({w}, {d}): {a}; {b}",
         "default_note": "Por defecto ({d}): {a}; interruptor: {b}",
-        "latest": "Por defecto (decisión de {who}, {d}): {a} {b}",
-        "superseded": "Decisión anterior, superada el {d} ({a}): por defecto se mostraba la climatología; {b}",
-        "superseded_arm": "Decisión anterior, superada el {d} ({a}): por defecto se mostraba el modelo {arm}; {b}",
+        "latest": "Por defecto (decisión de {who}, {d}): {a}",
+        "superseded": "Decisión anterior, superada el {d} ({a}): por defecto se mostraba la climatología",
+        "superseded_arm": "Decisión anterior, superada el {d} ({a}): por defecto se mostraba el modelo {arm}",
         "freq": "Frecuencia climatológica {f} %",
         "rounding": "Cifras con " + ROUNDING.replace("significant figures", "cifras significativas") + "; fuente en el fichero y la columna de cada cifra",
         "negative": "una diferencia negativa favorece al primer modelo",
@@ -537,7 +537,8 @@ def model_switch_table(served: dict, evidence: dict, posthoc: dict, root: Path =
                 if ph.get(k):
                     row["posthoc"][k] = ph[k]
         old = [{"amendment": e["amendment"], "date": e["date"], "default_arm": e["default_arm"], "status": e["status"],
-                "superseded_by": e["superseded_by"], "superseded_date": e["superseded_date"], "texts": e["texts"]}
+                "superseded_by": e["superseded_by"], "superseded_date": e["superseded_date"],
+                **({"texts": e["texts"]} if e["default_arm"] == "C" else {})}  # the texts of a model default stay in posthoc.json and in the hover; the climatology ones, here
                for e in posthoc.get("superseded", {}).get(cell_id, [])]
         if old:
             row["superseded"] = old

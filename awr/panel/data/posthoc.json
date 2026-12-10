@@ -269,12 +269,12 @@
    "texts": {
     "en": {
      "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)",
-     "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+     "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B) is the alternative, not served by the rule; the comparison is in the Model performance tab.",
      "switch": "Alternative: N7 (B), the new fog model; not the model served by the sealed rule."
     },
     "es": {
      "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)",
-     "default": "Este es el modelo que sirve la regla sellada aqu\u00ed (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparaci\u00f3n con A0 y con la climatolog\u00eda est\u00e1 en la pesta\u00f1a Rendimiento del modelo.",
+     "default": "Este es el modelo que sirve la regla sellada aqu\u00ed (A0, el modelo congelado de niebla de la fase 3). N7 (B) es la alternativa, no servida por la regla; la comparaci\u00f3n est\u00e1 en la pesta\u00f1a Rendimiento del modelo.",
      "switch": "Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada."
     }
    }
@@ -294,12 +294,12 @@
    "texts": {
     "en": {
      "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)",
-     "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+     "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B) is the alternative, not served by the rule; the comparison is in the Model performance tab.",
      "switch": "Alternative: N7 (B), the new fog model; not the model served by the sealed rule."
     },
     "es": {
      "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)",
-     "default": "Este es el modelo que sirve la regla sellada aqu\u00ed (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparaci\u00f3n con A0 y con la climatolog\u00eda est\u00e1 en la pesta\u00f1a Rendimiento del modelo.",
+     "default": "Este es el modelo que sirve la regla sellada aqu\u00ed (A0, el modelo congelado de niebla de la fase 3). N7 (B) es la alternativa, no servida por la regla; la comparaci\u00f3n est\u00e1 en la pesta\u00f1a Rendimiento del modelo.",
      "switch": "Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada."
     }
    }
@@ -319,12 +319,12 @@
    "texts": {
     "en": {
      "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)",
-     "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+     "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B) is the alternative, not served by the rule; the comparison is in the Model performance tab.",
      "switch": "Alternative: N7 (B), the new fog model; not the model served by the sealed rule."
     },
     "es": {
      "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)",
-     "default": "Este es el modelo que sirve la regla sellada aqu\u00ed (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparaci\u00f3n con A0 y con la climatolog\u00eda est\u00e1 en la pesta\u00f1a Rendimiento del modelo.",
+     "default": "Este es el modelo que sirve la regla sellada aqu\u00ed (A0, el modelo congelado de niebla de la fase 3). N7 (B) es la alternativa, no servida por la regla; la comparaci\u00f3n est\u00e1 en la pesta\u00f1a Rendimiento del modelo.",
      "switch": "Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada."
     }
    }
@@ -344,12 +344,12 @@
    "texts": {
     "en": {
      "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)",
-     "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). No fog event occurred at this airport in the 2025-26 test, so skill cannot be judged (\u00abnot evaluable\u00bb, n/r); the seal printed next to the value says so. N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+     "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). No fog event occurred at this airport in the 2025-26 test, so skill cannot be judged (\u00abnot evaluable\u00bb, n/r); the seal printed next to the value says so. N7 (B) is the alternative, not served by the rule; the comparison is in the Model performance tab.",
      "switch": "Alternative: N7 (B), the new fog model; not the model served by the sealed rule."
     },
     "es": {
      "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)",
-     "default": "Este es el modelo que sirve la regla sellada aqu\u00ed (A0, el modelo congelado de niebla de la fase 3). En el test 2025-26 no hubo ning\u00fan evento de niebla en este aeropuerto, as\u00ed que no se puede juzgar su habilidad (\u00abno evaluable\u00bb, n/r); el sello junto al valor lo dice. N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparaci\u00f3n con A0 y con la climatolog\u00eda est\u00e1 en la pesta\u00f1a Rendimiento del modelo.",
+     "default": "Este es el modelo que sirve la regla sellada aqu\u00ed (A0, el modelo congelado de niebla de la fase 3). En el test 2025-26 no hubo ning\u00fan evento de niebla en este aeropuerto, as\u00ed que no se puede juzgar su habilidad (\u00abno evaluable\u00bb, n/r); el sello junto al valor lo dice. N7 (B) es la alternativa, no servida por la regla; la comparaci\u00f3n est\u00e1 en la pesta\u00f1a Rendimiento del modelo.",
      "switch": "Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada."
     }
    }
@@ -369,12 +369,12 @@
    "texts": {
     "en": {
      "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)",
-     "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+     "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B) is the alternative, not served by the rule; the comparison is in the Model performance tab.",
      "switch": "Alternative: N7 (B), the new fog model; not the model served by the sealed rule."
     },
     "es": {
      "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)",
-     "default": "Este es el modelo que sirve la regla sellada aqu\u00ed (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparaci\u00f3n con A0 y con la climatolog\u00eda est\u00e1 en la pesta\u00f1a Rendimiento del modelo.",
+     "default": "Este es el modelo que sirve la regla sellada aqu\u00ed (A0, el modelo congelado de niebla de la fase 3). N7 (B) es la alternativa, no servida por la regla; la comparaci\u00f3n est\u00e1 en la pesta\u00f1a Rendimiento del modelo.",
      "switch": "Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada."
     }
    }
@@ -419,12 +419,12 @@
    "texts": {
     "en": {
      "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)",
-     "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+     "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B) is the alternative, not served by the rule; the comparison is in the Model performance tab.",
      "switch": "Alternative: N7 (B), the new fog model; not the model served by the sealed rule."
     },
     "es": {
      "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)",
-     "default": "Este es el modelo que sirve la regla sellada aqu\u00ed (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparaci\u00f3n con A0 y con la climatolog\u00eda est\u00e1 en la pesta\u00f1a Rendimiento del modelo.",
+     "default": "Este es el modelo que sirve la regla sellada aqu\u00ed (A0, el modelo congelado de niebla de la fase 3). N7 (B) es la alternativa, no servida por la regla; la comparaci\u00f3n est\u00e1 en la pesta\u00f1a Rendimiento del modelo.",
      "switch": "Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada."
     }
    }
@@ -444,12 +444,12 @@
    "texts": {
     "en": {
      "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)",
-     "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+     "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B) is the alternative, not served by the rule; the comparison is in the Model performance tab.",
      "switch": "Alternative: N7 (B), the new fog model; not the model served by the sealed rule."
     },
     "es": {
      "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)",
-     "default": "Este es el modelo que sirve la regla sellada aqu\u00ed (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparaci\u00f3n con A0 y con la climatolog\u00eda est\u00e1 en la pesta\u00f1a Rendimiento del modelo.",
+     "default": "Este es el modelo que sirve la regla sellada aqu\u00ed (A0, el modelo congelado de niebla de la fase 3). N7 (B) es la alternativa, no servida por la regla; la comparaci\u00f3n est\u00e1 en la pesta\u00f1a Rendimiento del modelo.",
      "switch": "Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada."
     }
    }
@@ -469,12 +469,12 @@
    "texts": {
     "en": {
      "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)",
-     "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+     "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B) is the alternative, not served by the rule; the comparison is in the Model performance tab.",
      "switch": "Alternative: N7 (B), the new fog model; not the model served by the sealed rule."
     },
     "es": {
      "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)",
-     "default": "Este es el modelo que sirve la regla sellada aqu\u00ed (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparaci\u00f3n con A0 y con la climatolog\u00eda est\u00e1 en la pesta\u00f1a Rendimiento del modelo.",
+     "default": "Este es el modelo que sirve la regla sellada aqu\u00ed (A0, el modelo congelado de niebla de la fase 3). N7 (B) es la alternativa, no servida por la regla; la comparaci\u00f3n est\u00e1 en la pesta\u00f1a Rendimiento del modelo.",
      "switch": "Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada."
     }
    }

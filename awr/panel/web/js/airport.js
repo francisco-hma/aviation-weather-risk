@@ -493,7 +493,7 @@
 
   /** The plain headline of a seal.  «n/r» (fewer events than the minimum in the closed test) says so in words instead of «pending»: it is not a verdict and must not read as one. */
   function headlineKey(cv, st) {
-    if (cv.seal && cv.seal.labelKey === 'nr') return 'seal.headline.nr';
+    if (cv.risk === 'fog' && cv.seal && cv.seal.labelKey === 'nr') return 'seal.headline.nr';
     return { 'summary.status.verified': 'seal.headline.verified', 'summary.status.procedure': 'seal.headline.procedure', 'summary.status.pending': 'seal.headline.pending',
       'summary.status.worse': 'seal.headline.worse', 'summary.status.none': 'seal.headline.none' }[st.key];
   }
