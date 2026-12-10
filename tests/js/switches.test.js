@@ -38,8 +38,9 @@ test('the default differs from the frozen rule only in the cells of the declared
   const declared = POSTHOC.cells.filter((c) => c.default_arm !== servedByRule(c.cell)).map((c) => c.cell).sort();
   assert.deepEqual(AWR.switches.differing(SEALS), declared);
   assert.ok(declared.every((id) => id.endsWith('|fog')), 'no wind cell differs from the sealed rule since 2026-12-10');
+  assert.deepEqual(declared, ['LEMD|fog', 'LEMG|fog'], 'fog: only the two documented cells (E-6 at LEMG, LEMD left as it was) differ from the sealed rule');
   // the table is the only source of a different default; none is a post-hoc amendment now, and E-3 stays in the history of its two cells
-  for (const id of declared) assert.equal(AWR.switches.row(SEALS, ...id.split('|')).posthoc.post_hoc, id === 'GCLP|fog', id); // GCLP fog: C, decided knowing the test
+  for (const id of declared) assert.equal(AWR.switches.row(SEALS, ...id.split('|')).posthoc.post_hoc, false, id); // GCLP fog (C, decided knowing the test) is history since 2026-12-10
   // wind: the default of every entry is the arm served.json serves (read from the seals file, which is built from it)
   for (const c of POSTHOC.cells.filter((x) => x.cell.endsWith('|wind'))) assert.equal(c.default_arm, servedByRule(c.cell), c.cell);
   for (const id of ['GCLP|wind', 'GCXO|wind']) {
@@ -60,8 +61,11 @@ test('the arm shown follows the switch: the arm of the sealed rule by default in
   const lepa = AWR.switches.row(SEALS, 'LEPA', 'wind');
   assert.equal(lepa.served_by_rule, 'B');
   assert.equal(AWR.switches.shownArm(lepa, 'default'), 'B');
-  const lemd = AWR.switches.row(SEALS, 'LEMD', 'fog'); // LEMD fog is V800 N1 like the rest: B (N7) by default
+  const lemd = AWR.switches.row(SEALS, 'LEMD', 'fog'); // LEMD fog: left as it was (B), the rule serves A0 but its A0 evidence is the LVP event
   assert.equal(AWR.switches.shownArm(lemd, 'default'), 'B');
+  const gcFog = AWR.switches.row(SEALS, 'GCLP', 'fog'); // fog follows the sealed rule too: A0 (served), not climatology
+  assert.equal(AWR.switches.shownArm(gcFog, 'default'), 'A0');
+  assert.equal(AWR.switches.shownArm(AWR.switches.row(SEALS, 'GCXO', 'fog'), 'default'), 'B'); // the rule serves B at GCXO
   assert.equal(AWR.switches.shownArm(null, 'new'), null);
   // the arm a cell opens on is the one the surface file declares (``default_arm``): the same function core.js uses
   const block = { arms: ['A0', 'B', 'C'], served_arm: 'A0', default_arm: 'A0' };

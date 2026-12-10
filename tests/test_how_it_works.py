@@ -82,7 +82,7 @@ def test_badges_are_the_readme_words(lang):
                 table_lines = [ln for ln in lines if ln.startswith("|") and cells[0] in ln]
                 assert any(b["text"] in ln for ln in table_lines), f"{b['text']!r} is not in the README table row of {rid}"
             elif kind == "plain":
-                assert re.sub(r"\s+", " ", b["text"]) in flat, b
+                assert re.sub(r"\s+", " ", b["full"]) in flat, b  # the README sentence is kept whole; the badge carries a short form of it
             else:
                 assert kind == "glossary" and b["text"] == H.GLOSSARY[rest[0]][lang]
     assert n >= 15
@@ -93,9 +93,10 @@ def test_badges_are_the_readme_words(lang):
     ("es", "No se demostró una mejora predictiva adicional con los productos satelitales utilizados.", "sin habilidad en Málaga")])
 def test_literal_readme_phrases(lang, sat, malaga):
     rows = {r["id"]: r for r in DOC[lang]["rows"]}
-    assert sat in [b["text"] for b in rows["now"]["verdict"]["badges"]]
+    assert sat in [b.get("full") for b in rows["now"]["verdict"]["badges"]]
     fog = {b["text"]: b for b in rows["fog"]["verdict"]["badges"]}
-    assert malaga in fog and fog[malaga]["class"] == "bad"
+    short = [b for b in rows["fog"]["verdict"]["badges"] if b.get("subject") == "Málaga"]
+    assert len(short) == 1 and short[0]["class"] == "bad" and short[0]["text"] in malaga and malaga.endswith("Málaga")
     assert "no demostrado" not in " ".join(fog) and "not demonstrated" not in " ".join(fog)
 
 
@@ -337,12 +338,107 @@ def test_no_footnote_mark_without_its_note():
 
 
 # ------------------------------------------------------------------------------------------------ 7. one word for «reportable»
-def test_spanish_text_does_not_mix_informable_and_reportable():
-    """Only the README's own cells and badges (copied literally) keep «reportables»; the rest says «informable»."""
-    literal = re.compile(r"/(badges\[\d+\]/text|detail\[\d+\]/(what|against|result|verdict|scope)|verdict/(line|badges.*))$")
-    for path, s in strings(DOC["es"]):
-        if path.endswith("/key") or literal.search(path) or path.startswith("/pipelines/") and re.search(r"/detail\[\d+\]/(verdict|scope|result)$", path):
-            continue
-        assert "reportabl" not in s.lower(), (path, s)
-    for path, s in strings(DOC["en"]):
-        assert "informabl" not in s.lower(), (path, s)
+def test_spanish_text_never_says_informable_and_the_legend_is_the_readme_one():
+    """The Spanish tab says «reportable(s)» (as the Spanish README and the protocol of phase 7), never «informable»."""
+    for lang in H.LANGS:
+        for path, s in strings(DOC[lang]):
+            assert "informabl" not in s.lower(), (path, s)
+    assert H.GLOSSARY["reportable_def"]["es"] == "reportable: con eventos suficientes para evaluarse"
+    assert H.GLOSSARY["reportable_def"]["en"] == "reportable: with enough events to be evaluated"
+    for lang in H.LANGS:
+        legend = [t["text"] for t in DOC[lang]["howto"]["terms"] if t["key"] == "reportable"]
+        assert legend == [H.GLOSSARY["reportable_def"][lang]]
+
+
+# ------------------------------------------------------------------------------------------------ 8. the subject of each badge
+def _readme_rows(lang):
+    return {rid: [re.sub(r"\s+", " ", c) for c in cells] for rid, cells in R.front_rows(R.load(), lang)["rows"]}
+
+
+# source of a badge -> key of its subject in the closed vocabulary
+SUBJECT_KEY = {"wind10:3": "wind10", "wind_clim:3": "wind_clim", "fog:3": "fog", "fog:4": "fog_malaga", "fog9:3": "fog9", "ice:3": "ice", "cat:3": "cat",
+               "ct1:3": "ct1", "ct2:3": "ct2", "p8_wind:3": "p8_wind", "p8_fog:3": "p8_fog"}
+
+
+@pytest.mark.parametrize("lang", H.LANGS)
+def test_every_verdict_badge_has_a_subject_that_is_found_in_its_readme_row(lang):
+    """The subject comes from a closed vocabulary and every word it names is in the README row it describes (any column, as declared)."""
+    rows = _readme_rows(lang)
+    i = 0 if lang == "en" else 1
+    n_subjects = 0
+    for r in DOC[lang]["rows"]:
+        for b in r["verdict"]["badges"]:
+            if b["class"] == "neutral":  # «prospective window: no results yet» is a status, not the verdict of a subject
+                assert "subject" not in b
+                continue
+            n_subjects += 1
+            assert b.get("subject") and len(b["subject"]) <= 32, (r["id"], b)
+            kind, *rest = b["source"].split(":")
+            if kind == "front":
+                row = rows[rest[0]]
+                key = SUBJECT_KEY[f"{rest[0]}:{rest[1]}"]
+                tpl = H.SUBJECTS[key]
+                for col, a_en, a_es in tpl[2]:
+                    assert (a_en, a_es)[i] in row[col].lower(), (key, col, row[col])
+                if "{n}" in tpl[i]:
+                    assert b["subject"].startswith(re.search(r"\d+", row[0]).group(0) + " ")
+                if key == "fog_malaga":  # the subject and the short verdict are cut from the README phrase, not retyped
+                    assert b["subject"] in row[4] and b["text"] in row[4]
+            elif kind == "glossary":
+                assert f"{b['subject']}: {b['text']}" == H.GLOSSARY["unverified_spain"][lang]
+            else:  # the satellite sentence of the README stays whole in ``full``
+                assert b["subject"] == H.SUBJECTS["satellite"][i] and b["full"]
+    assert n_subjects == 14
+
+
+def test_badge_subjects_match_the_design_in_both_languages():
+    got = {lang: {r["id"]: [(b.get("subject"), b["text"]) for b in r["verdict"]["badges"]] for r in DOC[lang]["rows"]} for lang in H.LANGS}
+    assert got["es"]["wind"][:2] == [("10 aeropuertos vs A0", "demostrada (Holm), 8 de 10 reportables"), ("Madrid–Málaga vs climatología", "retrospectivo")]
+    assert got["es"]["fog"][:2] == [("Madrid (fase 3)", "éxito"), ("Málaga", "sin habilidad")]
+    assert got["es"]["ice"] == [("EE. UU.", "éxito parcial"), ("España", "sin verificar")]
+    assert got["es"]["con"] == [("Sondeos de Madrid", "éxito"), ("IAGOS", "éxito")]
+    assert got["es"]["now"][:3] == [("Viento", "demostrado (Holm)"), ("Niebla", "demostrado (Holm), ganancia pequeña"), ("Satélite", "sin beneficio demostrado")]
+    assert got["en"]["wind"][:2] == [("10 airports vs A0", "demonstrated (Holm), 8 of 10 reportable"), ("Madrid–Málaga vs climatology", "retrospective")]
+    assert got["en"]["fog"][:2] == [("Madrid (phase 3)", "success"), ("Málaga", "no skill")]
+    assert got["en"]["now"][2] == ("Satellite", "no demonstrated benefit")
+
+
+def test_spanish_verdict_word_agrees_with_its_declared_noun_and_the_normaliser_leaves_the_readme_as_it_is():
+    assert H.agree("demostrado (Holm)", "f") == "demostrada (Holm)" and H.agree("demostrada (Holm)", "m") == "demostrado (Holm)"
+    assert H.agree("éxito", "f") == "éxito" and H.agree("demostrado", None) == "demostrado"
+    rows = _readme_rows("es")
+    for key, g in H.GENDER.items():
+        assert H.agree(rows[key][3], g) == rows[key][3], key  # the README already says it in the form that agrees
+    for r in DOC["es"]["rows"]:
+        for b in r["verdict"]["badges"]:
+            m = re.search(r"demostrad([oa])\b", b["text"])
+            if m and b["source"].startswith("front:"):
+                key = SUBJECT_KEY[b["source"][len("front:"):]]
+                assert {"m": "o", "f": "a"}[H.GENDER[key]] == m.group(1), (r["id"], b)
+
+
+# ------------------------------------------------------------------------------------------------ 9. fog: panel = sealed rule, except the two declared cells
+def test_fog_caution_says_what_the_panel_and_the_sealed_rule_do_with_the_data():
+    sv = json.loads((REPO / "results/phase7/panel/served.json").read_text())["cells"]
+    ph = {c["cell"]: c for c in json.loads((REPO / "awr/panel/data/posthoc.json").read_text())["cells"]}
+    served = {c["scope"]: c["served"]["arm"] for c in sv if c["risk"] == "fog"}
+    shown = {i: ph[f"{i}|fog"]["default_arm"] for i in served}
+    apart = sorted(i for i in served if shown[i] != served[i])
+    assert apart == ["LEMD", "LEMG"] and ph["LEMG|fog"]["reason"] == "E-6" and ph["LEMD|fog"]["reason"] == "latest_model"
+    follow_a0 = sorted(i for i in served if i not in apart and shown[i] == "A0")
+    follow_b = sorted(i for i in served if i not in apart and shown[i] == "B")
+    assert follow_b == ["GCXO"] and "GCLP" in follow_a0
+    for lang in ("en", "es"):
+        caution = next(r for r in DOC[lang]["rows"] if r["id"] == "fog")["caution"]
+        assert caution == DOC[lang]["pipelines"]["fog"]["caution"]
+        assert ", ".join(follow_a0) in caution and ", ".join(follow_b) in caution and ", ".join(apart) in caution
+        assert "E-6" in caution and "LEMG" in caution and "LEMD" in caution
+        assert "climatolog" not in caution.lower()  # no cell shows climatology any more
+        assert ("no discrepancy" not in caution) if lang == "en" else ("no hay discrepancia" not in caution)  # they do not agree everywhere: it says where
+
+
+def test_fog_caution_says_they_agree_if_they_ever_do():
+    facts = H.Facts(R.load())
+    assert not facts.fog_agrees and H.caution_of("fog", facts) is H.ROWS["fog"]["caution"]
+    facts.fog_agrees = True
+    assert H.caution_of("fog", facts) is H.ROWS["fog"]["caution_agrees"]

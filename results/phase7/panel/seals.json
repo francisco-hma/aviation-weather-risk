@@ -51,22 +51,22 @@
     }
    ],
    "hover": {
-    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n698 paired cases; 0 nights with the event, 698 without\nOpened 2026-12-02\nMeasured: METAR, GCLP · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: insufficient sample\nPost-hoc (b_worse_than_climatology_in_test, 2026-12-02): the frozen rule serves A0; decision of 2026-12-02, made knowing the test; No fog event occurred at this airport in the 2025-26 test, and the new model gave fog probability on nights without it: its Brier score was worse than climatology's (BSS -1.97, with no events to judge skill by, n/r). Climatology is shown. / Switch to see the new model (B) or the previous one (A0), both worse than climatology in the test.\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n698 casos emparejados; 0 noches con evento, 698 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, GCLP · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin muestra suficiente\nPost-hoc (b_worse_than_climatology_in_test, 2026-12-02): la regla congelada sirve A0; decisión del 2026-12-02, tomada conociendo el test; En el test 2025-26 no hubo ningún evento de niebla en este aeropuerto, y el modelo nuevo dio probabilidad de niebla en noches sin ella: su Brier fue peor que el de la climatología (BSS -1,97, sin eventos con los que juzgar la habilidad, n/r). Se muestra la climatología. / El interruptor permite ver el modelo nuevo (B) o el anterior (A0), ambos peores que la climatología en el test.\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n698 paired cases; 0 nights with the event, 698 without\nOpened 2026-12-02\nMeasured: METAR, GCLP · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: insufficient sample\nShown by default (decision of Francisco, 2026-12-10): This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). No fog event occurred at this airport in the 2025-26 test, so skill cannot be judged («not evaluable», n/r); the seal printed next to the value says so. N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab. Alternative: N7 (B), the new fog model; not the model served by the sealed rule.\nEarlier decision, superseded on 2026-12-10 (b_worse_than_climatology_in_test): climatology was shown by default; No fog event occurred at this airport in the 2025-26 test, and the new model gave fog probability on nights without it: its Brier score was worse than climatology's (BSS -1.97, with no events to judge skill by, n/r). Climatology is shown. / Switch to see the new model (B) or the previous one (A0), both worse than climatology in the test.\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n698 casos emparejados; 0 noches con evento, 698 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, GCLP · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin muestra suficiente\nPor defecto (decisión de Francisco, 2026-12-10): Este es el modelo que sirve la regla sellada aquí (A0, el modelo congelado de niebla de la fase 3). En el test 2025-26 no hubo ningún evento de niebla en este aeropuerto, así que no se puede juzgar su habilidad («no evaluable», n/r); el sello junto al valor lo dice. N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo. Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada.\nDecisión anterior, superada el 2026-12-10 (b_worse_than_climatology_in_test): por defecto se mostraba la climatología; En el test 2025-26 no hubo ningún evento de niebla en este aeropuerto, y el modelo nuevo dio probabilidad de niebla en noches sin ella: su Brier fue peor que el de la climatología (BSS -1,97, sin eventos con los que juzgar la habilidad, n/r). Se muestra la climatología. / El interruptor permite ver el modelo nuevo (B) o el anterior (A0), ambos peores que la climatología en el test.\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "nr",
    "measured": {
     "en": "METAR, GCLP · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h",
     "es": "METAR, GCLP · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h"
    },
-   "posthoc": true,
+   "posthoc": false,
    "risk": "fog",
    "scope": "GCLP",
    "served_arm": "A0",
    "served_inference_sha256": "ea01890f093074dbf0fde54da2a9b4d4089599c9a1685fce6371986725b04a4a",
    "short": {
-    "en": "n/r + post-hoc",
-    "es": "n/r + post-hoc"
+    "en": "n/r",
+    "es": "n/r"
    },
    "zone": "GCLP"
   },
@@ -215,8 +215,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n698 paired cases; 1 nights with the event, 697 without\nOpened 2026-12-02\nMeasured: METAR, GCTS · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: insufficient sample\nShown by default (decision of Francisco, 2026-12-02): This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n698 casos emparejados; 1 noches con evento, 697 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, GCTS · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin muestra suficiente\nPor defecto (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n698 paired cases; 1 nights with the event, 697 without\nOpened 2026-12-02\nMeasured: METAR, GCTS · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: insufficient sample\nShown by default (decision of Francisco, 2026-12-10): This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab. Alternative: N7 (B), the new fog model; not the model served by the sealed rule.\nEarlier decision, superseded on 2026-12-10 (latest_model): model B was shown by default; This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. / Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n698 casos emparejados; 1 noches con evento, 697 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, GCTS · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin muestra suficiente\nPor defecto (decisión de Francisco, 2026-12-10): Este es el modelo que sirve la regla sellada aquí (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo. Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada.\nDecisión anterior, superada el 2026-12-10 (latest_model): por defecto se mostraba el modelo B; Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. / El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "nr",
    "measured": {
@@ -483,8 +483,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: demonstrated (closed test)\nB - A0: Brier difference -0.0227 (95 % interval -0.0341 to -0.0128, nominal, not corrected); Holm p 0.00270; demonstrated\nOpened 2026-12-02\nB - C: Brier difference -0.0152 (95 % interval -0.0215 to -0.00918, nominal, not corrected); Holm p 0.00270; demonstrated\n697 paired cases; 86 nights with the event, 611 without\nOpened 2026-12-02\nMeasured: METAR, GCXO · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model B, inference hash 23f20a072960dd16\nShown by default (decision of Francisco, 2026-12-02): This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: demostrado (test cerrado)\nB - A0: diferencia de Brier -0,0227 (intervalo del 95 % -0,0341 a -0,0128, nominal, sin corregir); p de Holm 0,00270; demostrado\nAbierto el 2026-12-02\nB - C: diferencia de Brier -0,0152 (intervalo del 95 % -0,0215 a -0,00918, nominal, sin corregir); p de Holm 0,00270; demostrado\n697 casos emparejados; 86 noches con evento, 611 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, GCXO · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido B, hash de inferencia 23f20a072960dd16\nPor defecto (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: demonstrated (closed test)\nB - A0: Brier difference -0.0227 (95 % interval -0.0341 to -0.0128, nominal, not corrected); Holm p 0.00270; demonstrated\nOpened 2026-12-02\nB - C: Brier difference -0.0152 (95 % interval -0.0215 to -0.00918, nominal, not corrected); Holm p 0.00270; demonstrated\n697 paired cases; 86 nights with the event, 611 without\nOpened 2026-12-02\nMeasured: METAR, GCXO · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model B, inference hash 23f20a072960dd16\nShown by default (decision of Francisco, 2026-12-10): This is the model the sealed rule serves here (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Alternative: the previous model (A0) or climatology (C), for comparison.\nEarlier decision, superseded on 2026-12-10 (latest_model): model B was shown by default; This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. / Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: demostrado (test cerrado)\nB - A0: diferencia de Brier -0,0227 (intervalo del 95 % -0,0341 a -0,0128, nominal, sin corregir); p de Holm 0,00270; demostrado\nAbierto el 2026-12-02\nB - C: diferencia de Brier -0,0152 (intervalo del 95 % -0,0215 a -0,00918, nominal, sin corregir); p de Holm 0,00270; demostrado\n697 casos emparejados; 86 noches con evento, 611 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, GCXO · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido B, hash de inferencia 23f20a072960dd16\nPor defecto (decisión de Francisco, 2026-12-10): Este es el modelo que sirve la regla sellada aquí (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. Alternativa: el modelo anterior (A0) o la climatología (C), para comparar.\nDecisión anterior, superada el 2026-12-10 (latest_model): por defecto se mostraba el modelo B; Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. / El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "demonstrated",
    "measured": {
@@ -647,8 +647,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n698 paired cases; 1 nights with the event, 697 without\nOpened 2026-12-02\nMeasured: METAR, LEAL · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: insufficient sample\nShown by default (decision of Francisco, 2026-12-02): This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n698 casos emparejados; 1 noches con evento, 697 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEAL · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin muestra suficiente\nPor defecto (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n698 paired cases; 1 nights with the event, 697 without\nOpened 2026-12-02\nMeasured: METAR, LEAL · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: insufficient sample\nShown by default (decision of Francisco, 2026-12-10): This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab. Alternative: N7 (B), the new fog model; not the model served by the sealed rule.\nEarlier decision, superseded on 2026-12-10 (latest_model): model B was shown by default; This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. / Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n698 casos emparejados; 1 noches con evento, 697 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEAL · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin muestra suficiente\nPor defecto (decisión de Francisco, 2026-12-10): Este es el modelo que sirve la regla sellada aquí (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo. Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada.\nDecisión anterior, superada el 2026-12-10 (latest_model): por defecto se mostraba el modelo B; Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. / El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "nr",
    "measured": {
@@ -811,8 +811,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n694 paired cases; 18 nights with the event, 676 without\nOpened 2026-12-02\nMeasured: METAR, LEBB · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: insufficient sample\nShown by default (decision of Francisco, 2026-12-02): This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n694 casos emparejados; 18 noches con evento, 676 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEBB · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin muestra suficiente\nPor defecto (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n694 paired cases; 18 nights with the event, 676 without\nOpened 2026-12-02\nMeasured: METAR, LEBB · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: insufficient sample\nShown by default (decision of Francisco, 2026-12-10): This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab. Alternative: N7 (B), the new fog model; not the model served by the sealed rule.\nEarlier decision, superseded on 2026-12-10 (latest_model): model B was shown by default; This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. / Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n694 casos emparejados; 18 noches con evento, 676 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEBB · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin muestra suficiente\nPor defecto (decisión de Francisco, 2026-12-10): Este es el modelo que sirve la regla sellada aquí (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo. Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada.\nDecisión anterior, superada el 2026-12-10 (latest_model): por defecto se mostraba el modelo B; Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. / El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "nr",
    "measured": {
@@ -1055,8 +1055,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n698 paired cases; 8 nights with the event, 690 without\nOpened 2026-12-02\nMeasured: METAR, LEBL · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: insufficient sample\nShown by default (decision of Francisco, 2026-12-02): This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n698 casos emparejados; 8 noches con evento, 690 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEBL · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin muestra suficiente\nPor defecto (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n698 paired cases; 8 nights with the event, 690 without\nOpened 2026-12-02\nMeasured: METAR, LEBL · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: insufficient sample\nShown by default (decision of Francisco, 2026-12-10): This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab. Alternative: N7 (B), the new fog model; not the model served by the sealed rule.\nEarlier decision, superseded on 2026-12-10 (latest_model): model B was shown by default; This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. / Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n698 casos emparejados; 8 noches con evento, 690 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEBL · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin muestra suficiente\nPor defecto (decisión de Francisco, 2026-12-10): Este es el modelo que sirve la regla sellada aquí (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo. Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada.\nDecisión anterior, superada el 2026-12-10 (latest_model): por defecto se mostraba el modelo B; Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. / El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "nr",
    "measured": {
@@ -1195,8 +1195,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n698 paired cases; 6 nights with the event, 692 without\nOpened 2026-12-02\nMeasured: METAR, LEIB · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: insufficient sample\nShown by default (decision of Francisco, 2026-12-02): This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n698 casos emparejados; 6 noches con evento, 692 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEIB · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin muestra suficiente\nPor defecto (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n698 paired cases; 6 nights with the event, 692 without\nOpened 2026-12-02\nMeasured: METAR, LEIB · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: insufficient sample\nShown by default (decision of Francisco, 2026-12-10): This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab. Alternative: N7 (B), the new fog model; not the model served by the sealed rule.\nEarlier decision, superseded on 2026-12-10 (latest_model): model B was shown by default; This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. / Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n698 casos emparejados; 6 noches con evento, 692 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEIB · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin muestra suficiente\nPor defecto (decisión de Francisco, 2026-12-10): Este es el modelo que sirve la regla sellada aquí (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo. Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada.\nDecisión anterior, superada el 2026-12-10 (latest_model): por defecto se mostraba el modelo B; Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. / El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "nr",
    "measured": {
@@ -1767,8 +1767,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: not demonstrated\nA0 - C: Brier difference -0.00184 (95 % interval -0.00524 to 0.00106, nominal, not corrected); Holm p 1.00; not demonstrated\n698 paired cases; 20 nights with the event, 678 without\nOpened 2026-12-02\nMeasured: METAR, LEPA · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: demonstrated\nShown by default (decision of Francisco, 2026-12-02): This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: no demostrado\nA0 - C: diferencia de Brier -0,00184 (intervalo del 95 % -0,00524 a 0,00106, nominal, sin corregir); p de Holm 1,00; no demostrado\n698 casos emparejados; 20 noches con evento, 678 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEPA · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: demostrado\nPor defecto (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: not demonstrated\nA0 - C: Brier difference -0.00184 (95 % interval -0.00524 to 0.00106, nominal, not corrected); Holm p 1.00; not demonstrated\n698 paired cases; 20 nights with the event, 678 without\nOpened 2026-12-02\nMeasured: METAR, LEPA · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: demonstrated\nShown by default (decision of Francisco, 2026-12-10): This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab. Alternative: N7 (B), the new fog model; not the model served by the sealed rule.\nEarlier decision, superseded on 2026-12-10 (latest_model): model B was shown by default; This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. / Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: no demostrado\nA0 - C: diferencia de Brier -0,00184 (intervalo del 95 % -0,00524 a 0,00106, nominal, sin corregir); p de Holm 1,00; no demostrado\n698 casos emparejados; 20 noches con evento, 678 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEPA · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: demostrado\nPor defecto (decisión de Francisco, 2026-12-10): Este es el modelo que sirve la regla sellada aquí (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo. Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada.\nDecisión anterior, superada el 2026-12-10 (latest_model): por defecto se mostraba el modelo B; Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. / El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "not_demonstrated",
    "measured": {
@@ -2011,8 +2011,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n698 paired cases; 3 nights with the event, 695 without\nOpened 2026-12-02\nMeasured: METAR, LEVC · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: insufficient sample\nShown by default (decision of Francisco, 2026-12-02): This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n698 casos emparejados; 3 noches con evento, 695 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEVC · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin muestra suficiente\nPor defecto (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n698 paired cases; 3 nights with the event, 695 without\nOpened 2026-12-02\nMeasured: METAR, LEVC · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: insufficient sample\nShown by default (decision of Francisco, 2026-12-10): This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab. Alternative: N7 (B), the new fog model; not the model served by the sealed rule.\nEarlier decision, superseded on 2026-12-10 (latest_model): model B was shown by default; This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. / Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n698 casos emparejados; 3 noches con evento, 695 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEVC · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin muestra suficiente\nPor defecto (decisión de Francisco, 2026-12-10): Este es el modelo que sirve la regla sellada aquí (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo. Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada.\nDecisión anterior, superada el 2026-12-10 (latest_model): por defecto se mostraba el modelo B; Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. / El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "nr",
    "measured": {
@@ -2299,16 +2299,16 @@
    "zone": "LEZL"
   }
  ],
- "cells_sha256": "b8143dbbf36a14e1b88ed3fc37ad7268edd9b83686ed3f205a66a6ae4db4dfc8",
+ "cells_sha256": "1b1021487aa9d32fc358a0f50758276a7adce3971c3a911c97b386a26d3232e1",
  "kind": "seals",
- "posthoc_sha256": "9ef0829a763c6263b6507eb25e4e20ee6a03cf4bce41618eb925f14578e4a5a4",
+ "posthoc_sha256": "ecf637f690082913ed4495337508e981d2bf13879bd450ecc370ff33535f236b",
  "schema": 1,
  "switch": {
   "cells": [
    {
     "cell": "GCLP|fog",
-    "default_arm": "C",
-    "default_reason": "b_worse_than_climatology_in_test",
+    "default_arm": "A0",
+    "default_reason": "frozen_rule_default",
     "options": [
      {
       "arm": "A0",
@@ -2384,32 +2384,54 @@
     ],
     "posthoc": {
      "compare_arms": [
-      "A0",
-      "B"
+      "B",
+      "C"
      ],
-     "date": "2026-12-02",
+     "date": "2026-12-10",
      "decided_by": "Francisco",
-     "post_hoc": true,
-     "reason": "b_worse_than_climatology_in_test",
+     "post_hoc": false,
+     "reason": "frozen_rule_default",
      "switch_arm": "B",
      "texts": {
       "en": {
-       "default": "No fog event occurred at this airport in the 2025-26 test, and the new model gave fog probability on nights without it: its Brier score was worse than climatology's (BSS -1.97, with no events to judge skill by, n/r). Climatology is shown.",
-       "frozen_rule": "the frozen rule serves A0; decision of 2026-12-02, made knowing the test",
-       "switch": "Switch to see the new model (B) or the previous one (A0), both worse than climatology in the test.",
-       "title": "Climatology by default (Francisco, 2026-12-02)"
+       "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). No fog event occurred at this airport in the 2025-26 test, so skill cannot be judged («not evaluable», n/r); the seal printed next to the value says so. N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+       "switch": "Alternative: N7 (B), the new fog model; not the model served by the sealed rule.",
+       "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)"
       },
       "es": {
-       "default": "En el test 2025-26 no hubo ningún evento de niebla en este aeropuerto, y el modelo nuevo dio probabilidad de niebla en noches sin ella: su Brier fue peor que el de la climatología (BSS -1,97, sin eventos con los que juzgar la habilidad, n/r). Se muestra la climatología.",
-       "frozen_rule": "la regla congelada sirve A0; decisión del 2026-12-02, tomada conociendo el test",
-       "switch": "El interruptor permite ver el modelo nuevo (B) o el anterior (A0), ambos peores que la climatología en el test.",
-       "title": "Climatología por defecto (Francisco, 2026-12-02)"
+       "default": "Este es el modelo que sirve la regla sellada aquí (A0, el modelo congelado de niebla de la fase 3). En el test 2025-26 no hubo ningún evento de niebla en este aeropuerto, así que no se puede juzgar su habilidad («no evaluable», n/r); el sello junto al valor lo dice. N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo.",
+       "switch": "Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada.",
+       "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)"
       }
      }
     },
     "risk": "fog",
     "scope": "GCLP",
     "served_by_rule": "A0",
+    "superseded": [
+     {
+      "amendment": "b_worse_than_climatology_in_test",
+      "date": "2026-12-02",
+      "default_arm": "C",
+      "status": "superseded",
+      "superseded_by": "frozen_rule_default",
+      "superseded_date": "2026-12-10",
+      "texts": {
+       "en": {
+        "default": "No fog event occurred at this airport in the 2025-26 test, and the new model gave fog probability on nights without it: its Brier score was worse than climatology's (BSS -1.97, with no events to judge skill by, n/r). Climatology is shown.",
+        "frozen_rule": "the frozen rule serves A0; decision of 2026-12-02, made knowing the test",
+        "switch": "Switch to see the new model (B) or the previous one (A0), both worse than climatology in the test.",
+        "title": "Climatology by default (Francisco, 2026-12-02)"
+       },
+       "es": {
+        "default": "En el test 2025-26 no hubo ningún evento de niebla en este aeropuerto, y el modelo nuevo dio probabilidad de niebla en noches sin ella: su Brier fue peor que el de la climatología (BSS -1,97, sin eventos con los que juzgar la habilidad, n/r). Se muestra la climatología.",
+        "frozen_rule": "la regla congelada sirve A0; decisión del 2026-12-02, tomada conociendo el test",
+        "switch": "El interruptor permite ver el modelo nuevo (B) o el anterior (A0), ambos peores que la climatología en el test.",
+        "title": "Climatología por defecto (Francisco, 2026-12-02)"
+       }
+      }
+     }
+    ],
     "zone": "GCLP"
    },
    {
@@ -2609,8 +2631,8 @@
    },
    {
     "cell": "GCTS|fog",
-    "default_arm": "B",
-    "default_reason": "latest_model",
+    "default_arm": "A0",
+    "default_reason": "frozen_rule_default",
     "options": [
      {
       "arm": "A0",
@@ -2686,30 +2708,52 @@
     ],
     "posthoc": {
      "compare_arms": [
-      "A0",
+      "B",
       "C"
      ],
-     "date": "2026-12-02",
+     "date": "2026-12-10",
      "decided_by": "Francisco",
      "post_hoc": false,
-     "reason": "latest_model",
-     "switch_arm": "A0",
+     "reason": "frozen_rule_default",
+     "switch_arm": "B",
      "texts": {
       "en": {
-       "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
-       "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
-       "title": "Latest model by default (Francisco, 2026-12-02)"
+       "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+       "switch": "Alternative: N7 (B), the new fog model; not the model served by the sealed rule.",
+       "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)"
       },
       "es": {
-       "default": "Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
-       "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
-       "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       "default": "Este es el modelo que sirve la regla sellada aquí (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo.",
+       "switch": "Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada.",
+       "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)"
       }
      }
     },
     "risk": "fog",
     "scope": "GCTS",
     "served_by_rule": "A0",
+    "superseded": [
+     {
+      "amendment": "latest_model",
+      "date": "2026-12-02",
+      "default_arm": "B",
+      "status": "superseded",
+      "superseded_by": "frozen_rule_default",
+      "superseded_date": "2026-12-10",
+      "texts": {
+       "en": {
+        "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+        "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
+        "title": "Latest model by default (Francisco, 2026-12-02)"
+       },
+       "es": {
+        "default": "Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+        "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
+        "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       }
+      }
+     }
+    ],
     "zone": "GCTS"
    },
    {
@@ -2890,7 +2934,7 @@
    {
     "cell": "GCXO|fog",
     "default_arm": "B",
-    "default_reason": "latest_model",
+    "default_reason": "frozen_rule_default",
     "options": [
      {
       "arm": "A0",
@@ -3017,27 +3061,49 @@
       "A0",
       "C"
      ],
-     "date": "2026-12-02",
+     "date": "2026-12-10",
      "decided_by": "Francisco",
      "post_hoc": false,
-     "reason": "latest_model",
+     "reason": "frozen_rule_default",
      "switch_arm": "A0",
      "texts": {
       "en": {
-       "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
-       "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
-       "title": "Latest model by default (Francisco, 2026-12-02)"
+       "default": "This is the model the sealed rule serves here (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+       "switch": "Alternative: the previous model (A0) or climatology (C), for comparison.",
+       "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)"
       },
       "es": {
-       "default": "Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
-       "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
-       "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       "default": "Este es el modelo que sirve la regla sellada aquí (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+       "switch": "Alternativa: el modelo anterior (A0) o la climatología (C), para comparar.",
+       "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)"
       }
      }
     },
     "risk": "fog",
     "scope": "GCXO",
     "served_by_rule": "B",
+    "superseded": [
+     {
+      "amendment": "latest_model",
+      "date": "2026-12-02",
+      "default_arm": "B",
+      "status": "superseded",
+      "superseded_by": "frozen_rule_default",
+      "superseded_date": "2026-12-10",
+      "texts": {
+       "en": {
+        "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+        "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
+        "title": "Latest model by default (Francisco, 2026-12-02)"
+       },
+       "es": {
+        "default": "Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+        "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
+        "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       }
+      }
+     }
+    ],
     "zone": "GCXO"
    },
    {
@@ -3237,8 +3303,8 @@
    },
    {
     "cell": "LEAL|fog",
-    "default_arm": "B",
-    "default_reason": "latest_model",
+    "default_arm": "A0",
+    "default_reason": "frozen_rule_default",
     "options": [
      {
       "arm": "A0",
@@ -3314,30 +3380,52 @@
     ],
     "posthoc": {
      "compare_arms": [
-      "A0",
+      "B",
       "C"
      ],
-     "date": "2026-12-02",
+     "date": "2026-12-10",
      "decided_by": "Francisco",
      "post_hoc": false,
-     "reason": "latest_model",
-     "switch_arm": "A0",
+     "reason": "frozen_rule_default",
+     "switch_arm": "B",
      "texts": {
       "en": {
-       "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
-       "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
-       "title": "Latest model by default (Francisco, 2026-12-02)"
+       "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+       "switch": "Alternative: N7 (B), the new fog model; not the model served by the sealed rule.",
+       "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)"
       },
       "es": {
-       "default": "Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
-       "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
-       "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       "default": "Este es el modelo que sirve la regla sellada aquí (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo.",
+       "switch": "Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada.",
+       "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)"
       }
      }
     },
     "risk": "fog",
     "scope": "LEAL",
     "served_by_rule": "A0",
+    "superseded": [
+     {
+      "amendment": "latest_model",
+      "date": "2026-12-02",
+      "default_arm": "B",
+      "status": "superseded",
+      "superseded_by": "frozen_rule_default",
+      "superseded_date": "2026-12-10",
+      "texts": {
+       "en": {
+        "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+        "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
+        "title": "Latest model by default (Francisco, 2026-12-02)"
+       },
+       "es": {
+        "default": "Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+        "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
+        "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       }
+      }
+     }
+    ],
     "zone": "LEAL"
    },
    {
@@ -3517,8 +3605,8 @@
    },
    {
     "cell": "LEBB|fog",
-    "default_arm": "B",
-    "default_reason": "latest_model",
+    "default_arm": "A0",
+    "default_reason": "frozen_rule_default",
     "options": [
      {
       "arm": "A0",
@@ -3594,30 +3682,52 @@
     ],
     "posthoc": {
      "compare_arms": [
-      "A0",
+      "B",
       "C"
      ],
-     "date": "2026-12-02",
+     "date": "2026-12-10",
      "decided_by": "Francisco",
      "post_hoc": false,
-     "reason": "latest_model",
-     "switch_arm": "A0",
+     "reason": "frozen_rule_default",
+     "switch_arm": "B",
      "texts": {
       "en": {
-       "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
-       "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
-       "title": "Latest model by default (Francisco, 2026-12-02)"
+       "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+       "switch": "Alternative: N7 (B), the new fog model; not the model served by the sealed rule.",
+       "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)"
       },
       "es": {
-       "default": "Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
-       "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
-       "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       "default": "Este es el modelo que sirve la regla sellada aquí (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo.",
+       "switch": "Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada.",
+       "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)"
       }
      }
     },
     "risk": "fog",
     "scope": "LEBB",
     "served_by_rule": "A0",
+    "superseded": [
+     {
+      "amendment": "latest_model",
+      "date": "2026-12-02",
+      "default_arm": "B",
+      "status": "superseded",
+      "superseded_by": "frozen_rule_default",
+      "superseded_date": "2026-12-10",
+      "texts": {
+       "en": {
+        "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+        "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
+        "title": "Latest model by default (Francisco, 2026-12-02)"
+       },
+       "es": {
+        "default": "Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+        "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
+        "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       }
+      }
+     }
+    ],
     "zone": "LEBB"
    },
    {
@@ -3797,8 +3907,8 @@
    },
    {
     "cell": "LEBL|fog",
-    "default_arm": "B",
-    "default_reason": "latest_model",
+    "default_arm": "A0",
+    "default_reason": "frozen_rule_default",
     "options": [
      {
       "arm": "A0",
@@ -3874,30 +3984,52 @@
     ],
     "posthoc": {
      "compare_arms": [
-      "A0",
+      "B",
       "C"
      ],
-     "date": "2026-12-02",
+     "date": "2026-12-10",
      "decided_by": "Francisco",
      "post_hoc": false,
-     "reason": "latest_model",
-     "switch_arm": "A0",
+     "reason": "frozen_rule_default",
+     "switch_arm": "B",
      "texts": {
       "en": {
-       "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
-       "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
-       "title": "Latest model by default (Francisco, 2026-12-02)"
+       "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+       "switch": "Alternative: N7 (B), the new fog model; not the model served by the sealed rule.",
+       "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)"
       },
       "es": {
-       "default": "Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
-       "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
-       "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       "default": "Este es el modelo que sirve la regla sellada aquí (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo.",
+       "switch": "Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada.",
+       "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)"
       }
      }
     },
     "risk": "fog",
     "scope": "LEBL",
     "served_by_rule": "A0",
+    "superseded": [
+     {
+      "amendment": "latest_model",
+      "date": "2026-12-02",
+      "default_arm": "B",
+      "status": "superseded",
+      "superseded_by": "frozen_rule_default",
+      "superseded_date": "2026-12-10",
+      "texts": {
+       "en": {
+        "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+        "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
+        "title": "Latest model by default (Francisco, 2026-12-02)"
+       },
+       "es": {
+        "default": "Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+        "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
+        "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       }
+      }
+     }
+    ],
     "zone": "LEBL"
    },
    {
@@ -4029,8 +4161,8 @@
    },
    {
     "cell": "LEIB|fog",
-    "default_arm": "B",
-    "default_reason": "latest_model",
+    "default_arm": "A0",
+    "default_reason": "frozen_rule_default",
     "options": [
      {
       "arm": "A0",
@@ -4106,30 +4238,52 @@
     ],
     "posthoc": {
      "compare_arms": [
-      "A0",
+      "B",
       "C"
      ],
-     "date": "2026-12-02",
+     "date": "2026-12-10",
      "decided_by": "Francisco",
      "post_hoc": false,
-     "reason": "latest_model",
-     "switch_arm": "A0",
+     "reason": "frozen_rule_default",
+     "switch_arm": "B",
      "texts": {
       "en": {
-       "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
-       "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
-       "title": "Latest model by default (Francisco, 2026-12-02)"
+       "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+       "switch": "Alternative: N7 (B), the new fog model; not the model served by the sealed rule.",
+       "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)"
       },
       "es": {
-       "default": "Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
-       "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
-       "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       "default": "Este es el modelo que sirve la regla sellada aquí (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo.",
+       "switch": "Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada.",
+       "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)"
       }
      }
     },
     "risk": "fog",
     "scope": "LEIB",
     "served_by_rule": "A0",
+    "superseded": [
+     {
+      "amendment": "latest_model",
+      "date": "2026-12-02",
+      "default_arm": "B",
+      "status": "superseded",
+      "superseded_by": "frozen_rule_default",
+      "superseded_date": "2026-12-10",
+      "texts": {
+       "en": {
+        "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+        "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
+        "title": "Latest model by default (Francisco, 2026-12-02)"
+       },
+       "es": {
+        "default": "Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+        "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
+        "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       }
+      }
+     }
+    ],
     "zone": "LEIB"
    },
    {
@@ -4578,8 +4732,8 @@
    },
    {
     "cell": "LEPA|fog",
-    "default_arm": "B",
-    "default_reason": "latest_model",
+    "default_arm": "A0",
+    "default_reason": "frozen_rule_default",
     "options": [
      {
       "arm": "A0",
@@ -4703,30 +4857,52 @@
     ],
     "posthoc": {
      "compare_arms": [
-      "A0",
+      "B",
       "C"
      ],
-     "date": "2026-12-02",
+     "date": "2026-12-10",
      "decided_by": "Francisco",
      "post_hoc": false,
-     "reason": "latest_model",
-     "switch_arm": "A0",
+     "reason": "frozen_rule_default",
+     "switch_arm": "B",
      "texts": {
       "en": {
-       "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
-       "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
-       "title": "Latest model by default (Francisco, 2026-12-02)"
+       "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+       "switch": "Alternative: N7 (B), the new fog model; not the model served by the sealed rule.",
+       "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)"
       },
       "es": {
-       "default": "Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
-       "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
-       "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       "default": "Este es el modelo que sirve la regla sellada aquí (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo.",
+       "switch": "Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada.",
+       "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)"
       }
      }
     },
     "risk": "fog",
     "scope": "LEPA",
     "served_by_rule": "A0",
+    "superseded": [
+     {
+      "amendment": "latest_model",
+      "date": "2026-12-02",
+      "default_arm": "B",
+      "status": "superseded",
+      "superseded_by": "frozen_rule_default",
+      "superseded_date": "2026-12-10",
+      "texts": {
+       "en": {
+        "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+        "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
+        "title": "Latest model by default (Francisco, 2026-12-02)"
+       },
+       "es": {
+        "default": "Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+        "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
+        "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       }
+      }
+     }
+    ],
     "zone": "LEPA"
    },
    {
@@ -4906,8 +5082,8 @@
    },
    {
     "cell": "LEVC|fog",
-    "default_arm": "B",
-    "default_reason": "latest_model",
+    "default_arm": "A0",
+    "default_reason": "frozen_rule_default",
     "options": [
      {
       "arm": "A0",
@@ -4983,30 +5159,52 @@
     ],
     "posthoc": {
      "compare_arms": [
-      "A0",
+      "B",
       "C"
      ],
-     "date": "2026-12-02",
+     "date": "2026-12-10",
      "decided_by": "Francisco",
      "post_hoc": false,
-     "reason": "latest_model",
-     "switch_arm": "A0",
+     "reason": "frozen_rule_default",
+     "switch_arm": "B",
      "texts": {
       "en": {
-       "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
-       "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
-       "title": "Latest model by default (Francisco, 2026-12-02)"
+       "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+       "switch": "Alternative: N7 (B), the new fog model; not the model served by the sealed rule.",
+       "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)"
       },
       "es": {
-       "default": "Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
-       "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
-       "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       "default": "Este es el modelo que sirve la regla sellada aquí (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo.",
+       "switch": "Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada.",
+       "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)"
       }
      }
     },
     "risk": "fog",
     "scope": "LEVC",
     "served_by_rule": "A0",
+    "superseded": [
+     {
+      "amendment": "latest_model",
+      "date": "2026-12-02",
+      "default_arm": "B",
+      "status": "superseded",
+      "superseded_by": "frozen_rule_default",
+      "superseded_date": "2026-12-10",
+      "texts": {
+       "en": {
+        "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+        "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
+        "title": "Latest model by default (Francisco, 2026-12-02)"
+       },
+       "es": {
+        "default": "Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+        "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
+        "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       }
+      }
+     }
+    ],
     "zone": "LEVC"
    },
    {
@@ -5360,7 +5558,7 @@
     "zone": "LEZL"
    }
   ],
-  "posthoc_sha256": "9ef0829a763c6263b6507eb25e4e20ee6a03cf4bce41618eb925f14578e4a5a4",
+  "posthoc_sha256": "ecf637f690082913ed4495337508e981d2bf13879bd450ecc370ff33535f236b",
   "schema": 1
  }
 }

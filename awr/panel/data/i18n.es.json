@@ -22,6 +22,7 @@
  "alt.group": "Modelo mostrado",
  "alt.sealed_rule": "regla sellada",
  "alt.v5": "V5 (B), el nuevo modelo global",
+ "alt.n7": "N7 (B), el nuevo modelo de niebla",
  "alt.better": "post hoc: mejor en el test cerrado, no verificado a ciegas",
  "alt.neutral": "alternativa post hoc, no verificada a ciegas",
  "alt.previous": "modelo anterior, para comparar",

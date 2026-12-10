@@ -314,9 +314,10 @@ FOG9 = ("LEBL", "LEPA", "LEAL", "GCLP", "GCTS", "GCXO", "LEVC", "LEBB", "LEIB")
 
 def test_e3_is_kept_as_history_and_is_exactly_the_a0_worse_cells_of_served_csv(inp):
     ph = seals.load_posthoc()
-    old = {k for k, es in ph["superseded"].items() for e in es if e["post_hoc"]}
+    old = {k for k, es in ph["superseded"].items() for e in es if e["post_hoc"] and e.get("amendment") == "E-3"}
     assert old == {"GCLP|wind", "GCXO|wind"} == seals.derive_posthoc_cells(inp.served)
-    assert {k for k, e in ph["cells"].items() if e["post_hoc"]} == {"GCLP|fog"}  # E-3 is superseded; the only post-hoc entry left is GCLP fog
+    assert {k for k, es in ph["superseded"].items() for e in es if e["post_hoc"]} == {"GCLP|wind", "GCXO|wind", "GCLP|fog"}  # GCLP fog (climatology, made seeing the test) is history too
+    assert not {k for k, e in ph["cells"].items() if e["post_hoc"]}  # E-3 is superseded and no active entry is post hoc
     assert not {k for k, e in ph["cells"].items() if e.get("amendment") == "E-3"}
     seals.check_posthoc(ph, inp.served)
     wrong = inp.served.copy()
@@ -354,7 +355,17 @@ def test_the_wind_default_is_the_arm_the_sealed_rule_serves_with_its_reason_date
                 assert "alternative" in t["default"] + t["switch"] or "alternativa" in t["default"] + t["switch"]
     assert {k for k, v in served.items() if k.endswith("|wind") and v == "A0"} == {f"{i}|wind" for i in ("LEBL", "LEAL", "GCLP", "GCTS", "GCXO", "LEVC", "LEIB")}
     latest = {k for k, c in sw.items() if c["default_reason"] == "latest_model"}
-    assert latest == {f"{i}|fog" for i in FOG9 if i != "GCLP"} | {"LEMD|fog"}  # fog keeps the decision of 2026-12-02; LEMD fog is V800 N1 like the rest
+    assert latest == {"LEMD|fog"}  # fog: the decision of 2026-12-10 (the rule) replaced the one of 2026-12-02 except at LEMD, left as it was (LEMG: E-6)
+    for i in FOG9:  # fog of the nine airports: the arm of the sealed rule, same criterion as wind
+        c = sw[f"{i}|fog"]
+        assert c["default_reason"] == "frozen_rule_default" and c["default_arm"] == served[f"{i}|fog"] == c["served_by_rule"], i
+        assert c["posthoc"]["post_hoc"] is False and c["posthoc"]["date"] == "2026-12-10" and c["posthoc"]["decided_by"] == "Francisco"
+        assert c["posthoc"]["switch_arm"] == ("B" if c["default_arm"] == "A0" else "A0")
+        assert [x["superseded_by"] for x in c["superseded"] if x["amendment"] in ("latest_model", "b_worse_than_climatology_in_test")] == ["frozen_rule_default"]
+        for lang in ("en", "es"):
+            t = c["posthoc"]["texts"][lang]
+            assert "N7" in t["default"] + t["switch"] and "Francisco" in t["title"] and "2026-12-10" in t["title"]
+    assert {k for k, v in served.items() if k.endswith("|fog") and v == "B"} == {"GCXO|fog"} and {k for k, v in served.items() if k.endswith("|fog") and v == "A0"} >= {"GCLP|fog"}
     for k in latest:
         c = sw[k]
         assert c["default_arm"] == "B" and c["posthoc"]["post_hoc"] is False and c["posthoc"]["switch_arm"] == "A0"
@@ -370,12 +381,14 @@ def test_the_wind_default_is_the_arm_the_sealed_rule_serves_with_its_reason_date
         if k not in latest and k not in ("LEMG|fog", "GCLP|fog") and sw[k]["default_reason"] != "frozen_rule_default":
             assert c["default_arm"] == c["served_by_rule"] and c["default_reason"] == "frozen rule"
     assert sw["LEMD|fog"]["default_arm"] == "B" and sw["LEMD|wind"]["default_arm"] == sw["LEMG|wind"]["default_arm"] == "B"  # unchanged
-    assert [k for k, c in sw.items() if c["default_arm"] == "C"] == ["GCLP|fog"]  # climatology is a default in ONE cell (see below)
+    assert [k for k, c in sw.items() if c["default_arm"] == "C"] == []  # climatology is the default of no cell any more (GCLP fog showed it until 2026-12-10)
     g = sw["GCLP|fog"]
-    assert g["default_reason"] == "b_worse_than_climatology_in_test" and g["served_by_rule"] == "A0"
-    assert g["posthoc"]["post_hoc"] is True and g["posthoc"]["decided_by"] == "Francisco" and g["posthoc"]["date"] == "2026-12-02"
-    assert "amendment" not in g["posthoc"] and g["posthoc"]["switch_arm"] == "B" and g["posthoc"]["compare_arms"] == ["A0", "B"]
-    assert "No fog event" in g["posthoc"]["texts"]["en"]["default"] and "ningún evento de niebla" in g["posthoc"]["texts"]["es"]["default"]  # zero events in the test
+    assert g["default_reason"] == "frozen_rule_default" and g["served_by_rule"] == "A0" and g["default_arm"] == "A0"
+    assert g["posthoc"]["post_hoc"] is False and g["posthoc"]["switch_arm"] == "B"
+    assert "No fog event" in g["posthoc"]["texts"]["en"]["default"] and "ningún evento de niebla" in g["posthoc"]["texts"]["es"]["default"]  # zero events in the test: «not evaluable», said next to the value
+    (old_c,) = [x for x in g["superseded"] if x["default_arm"] == "C"]  # the earlier climatology default is history
+    assert old_c["date"] == "2026-12-02" and old_c["superseded_by"] == "frozen_rule_default" and "decision of 2026-12-02" in old_c["texts"]["en"]["frozen_rule"]
+    assert {o["arm"]: o for o in g["options"]}["A0"]["label_key"] == "nr"
     served = pd.read_csv(REPO / "results" / "phase7" / "test" / "served.csv")
     assert float(served[(served.hazard == "fog") & (served.icao == "GCLP")].bss_B.iloc[0]) < -1.9  # the reason is in served.csv
     for k in ("GCLP|wind", "GCXO|wind"):  # the history travels with the cell
@@ -423,7 +436,7 @@ def test_the_seal_of_each_arm_is_the_one_of_its_own_hash(world):
 
 
 def test_the_posthoc_mark_of_a_seal_is_only_for_active_post_hoc_entries_and_the_hover_says_who_decided(world):
-    assert [s["cell"] for s in world["site"]["cells"] if s["posthoc"]] == ["GCLP|fog"]  # E-3 is superseded; the one post-hoc default left
+    assert [s["cell"] for s in world["site"]["cells"] if s["posthoc"]] == []  # E-3 and GCLP fog are superseded: no post-hoc default is left
     s = [x for x in world["site"]["cells"] if x["cell"] == "GCXO|wind"][0]
     assert not s["short"]["en"].endswith("post-hoc")
     assert "decision of Francisco, 2026-12-10" in s["hover"]["en"] and "decisión de Francisco, 2026-12-10" in s["hover"]["es"]

@@ -491,13 +491,19 @@
     setTimeout(() => { if (!tiles && ui && ui.map === map && ui.base === 'pnoa') fall(); }, 9000);
   }
 
+  /** The plain headline of a seal.  «n/r» (fewer events than the minimum in the closed test) says so in words instead of «pending»: it is not a verdict and must not read as one. */
+  function headlineKey(cv, st) {
+    if (cv.seal && cv.seal.labelKey === 'nr') return 'seal.headline.nr';
+    return { 'summary.status.verified': 'seal.headline.verified', 'summary.status.procedure': 'seal.headline.procedure', 'summary.status.pending': 'seal.headline.pending',
+      'summary.status.worse': 'seal.headline.worse', 'summary.status.none': 'seal.headline.none' }[st.key];
+  }
+
   // ------------------------------------------------------------------ the seal panel (simple: the state, what was measured, and the figures on demand)
   function sealPanel(cv) {
     const box = h('aside', { class: 'seal-panel', 'aria-label': t('airport.seal_panel') }, h('h2', { text: t('airport.seal_panel') }));
     if (!cv) { box.appendChild(h('p', { class: 'muted', text: t('seal.no_evidence') })); return box; }
     const st = AWR.verifStatus(cv);
-    const headline = { 'summary.status.verified': 'seal.headline.verified', 'summary.status.procedure': 'seal.headline.procedure', 'summary.status.pending': 'seal.headline.pending',
-      'summary.status.worse': 'seal.headline.worse', 'summary.status.none': 'seal.headline.none' }[st.key];
+    const headline = headlineKey(cv, st);
     // the plain headline and one line (the model shown); the label of the seal, the measured figure, why this model and the evidence are folded
     box.appendChild(h('div', { class: `vs-row vs-${st.cls}` }, h('span', { class: 'vs big', 'aria-hidden': 'true', text: st.icon }), h('div', {},
       h('p', { class: 'vs-title', text: t(headline) }),
@@ -521,6 +527,19 @@
   }
 
   // ------------------------------------------------------------------ labels
+  /**
+   * The line on the model on screen under the value.  Wind: nothing for A0 (its own label ``wind_a0`` follows), one line for B.  Fog: one line for A0 and one
+   * for B; B says whether it is the model shown by default or was chosen as an alternative, so the note is true in each case.
+   */
+  function modelNote(cv, cls, risk) {
+    if (!cv) return null;
+    const alt = cv.arm !== cv.block.default_arm;
+    if (risk === 'wind') return cls !== 'a0' ? h('li', { text: t('model.note.' + cls + (cls === 'b' && alt ? '_alt' : '')) }) : null;
+    if (cls === 'a0fog') return h('li', { text: t('model.note.a0_fog' + (alt ? '_alt' : '')) });
+    if (cls === 'b') return h('li', { text: t('model.note.b_fog' + (alt ? '_alt' : '')) });
+    return null;
+  }
+
   function labelIds(risk, icao, cls) {
     const common = ['runway_sketch'];
     // the note on the model is the one of the model on screen: the frozen procedure A0 has its label, the others have their own line
@@ -564,8 +583,7 @@
   /** The seal of the model shown, next to the value (not in a tooltip): its icon and plain headline, e.g. «Worse than climatology in the test». */
   function valueSealEl(cv) {
     const st = AWR.verifStatus(cv);
-    const headline = { 'summary.status.verified': 'seal.headline.verified', 'summary.status.procedure': 'seal.headline.procedure', 'summary.status.pending': 'seal.headline.pending',
-      'summary.status.worse': 'seal.headline.worse', 'summary.status.none': 'seal.headline.none' }[st.key];
+    const headline = headlineKey(cv, st);
     return h('div', { class: `value-seal vs-${st.cls}`, 'data-seal': st.cls },
       h('span', { class: `vs vs-${st.cls}`, 'aria-hidden': 'true', text: st.icon }),
       h('span', { class: 'vs-title', text: t(headline) }),
@@ -581,13 +599,15 @@
     const alt = AWR.altArm(AWR.state.ap, cv.risk);
     const def = cv.block.default_arm;
     if (!alt) return null;
+    const row = AWR.switchRow(AWR.state.ap, cv.risk);
+    const served = row ? row.served_by_rule : def; // the tag «sealed rule» goes on the arm the rule serves, which is not always the default (LEMD fog)
     const onAlt = cv.arm === alt;
     const kind = AWR.altKind(AWR.state.ap, cv.risk, alt);
-    const nameOf = (arm) => (arm === 'B' ? t('alt.v5') : AWR.armName(AWR.state.ap, cv.risk, arm));
+    const nameOf = (arm) => (arm === 'B' ? t(cv.risk === 'fog' ? 'alt.n7' : 'alt.v5') : AWR.armName(AWR.state.ap, cv.risk, arm));
     const btn = (arm, on, tag) => h('button', { type: 'button', class: 'seg' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-arm': arm,
       text: nameOf(arm) + (tag ? ' · ' + tag : ''), onclick: () => AWR.setState({ model: arm === alt ? 'alt' : 'default' }) });
     return h('div', { class: 'model-toggle', role: 'group', 'aria-label': t('alt.group') },
-      h('div', { class: 'segs' }, btn(def, !onAlt, t('alt.sealed_rule')), btn(alt, onAlt, null)),
+      h('div', { class: 'segs' }, btn(def, !onAlt, def === served ? t('alt.sealed_rule') : null), btn(alt, onAlt, alt === served ? t('alt.sealed_rule') : null)),
       h('p', { class: 'alt-label small', 'data-alt': kind, text: t('alt.' + kind) }));
   }
 
@@ -647,12 +667,14 @@
       colA.appendChild(eventEl(cv));
       colA.appendChild(fogPanel(cv));
       colA.appendChild(valueSealEl(cv));
+      const togFog = modelToggleEl(cv);
+      if (togFog) colA.appendChild(togFog);
       fillPreviousNights(st.ap, ui.gen);
     }
     // labels of this airport and risk
     const cls = cv ? AWR.modelClassOf(st.ap, st.risk, cv.arm) : 'a0';
     const ids = labelIds(st.risk, st.ap, cls);
-    colA.appendChild(h('ul', { class: 'labels' }, cv && cls !== 'a0' && st.risk === 'wind' ? h('li', { text: t('model.note.' + cls + (cls === 'b' && cv.arm !== cv.block.default_arm ? '_alt' : '')) }) : null, ids.filter((i) => i !== 'runway_sketch').map((i) => h('li', { text: t('label.' + i) }))));
+    colA.appendChild(h('ul', { class: 'labels' }, modelNote(cv, cls, st.risk), ids.filter((i) => i !== 'runway_sketch').map((i) => h('li', { text: t('label.' + i) }))));
     paintSketch(cv);
     colC.replaceChildren(sealPanel(cv));
     refreshMap();

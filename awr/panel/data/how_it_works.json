@@ -143,12 +143,14 @@
       {
        "class": "ok",
        "text": "demonstrated (Holm), 8 of 10 reportable",
-       "source": "front:wind10:3"
+       "source": "front:wind10:3",
+       "subject": "10 airports vs A0"
       },
       {
        "class": "retro",
        "text": "retrospective",
-       "source": "front:wind_clim:3"
+       "source": "front:wind_clim:3",
+       "subject": "Madrid–Málaga vs climatology"
       },
       {
        "class": "neutral",
@@ -206,17 +208,20 @@
       {
        "class": "ok",
        "text": "success",
-       "source": "front:fog:3"
+       "source": "front:fog:3",
+       "subject": "Madrid (phase 3)"
       },
       {
        "class": "bad",
-       "text": "no skill at Málaga",
-       "source": "front:fog:4"
+       "text": "no skill",
+       "source": "front:fog:4",
+       "subject": "Málaga"
       },
       {
        "class": "ok",
        "text": "demonstrated (Holm), 2 of 9 reportable",
-       "source": "front:fog9:3"
+       "source": "front:fog9:3",
+       "subject": "9 airports vs A0"
       },
       {
        "class": "neutral",
@@ -226,7 +231,7 @@
      ],
      "line": "climatology (BSS) · METAR, Oct-Mar nights 2022-2026, retrospective; no skill at Málaga"
     },
-    "caution": "The panel shows N7 by default at GCTS, GCXO, LEAL, LEBB, LEBL, LEIB, LEMD, LEMG, LEPA, LEVC (at GCLP it shows climatology). The frozen rule of the seals serves A0 at GCLP, GCTS, LEAL, LEBB, LEBL, LEIB, LEMD, LEMG, LEPA, LEVC and B only at GCXO. The Madrid verdict in the table above (declared and delivered BSS, phase 3) belongs to another model than the N7 that the panel shows: do not read that BSS as N7's.",
+    "caution": "The panel opens on the model that the sealed rule serves in fog: A0 at GCLP, GCTS, LEAL, LEBB, LEBL, LEIB, LEPA, LEVC, N7 (B) at GCXO; the other model is one click away and labelled. At LEMD, LEMG it opens on N7 although the rule serves A0: at LEMG because of E-6 (a rule fixed before it was computed, met only there), and at LEMD because it was left as it was (its A0 evidence is the phase-3 low-visibility-procedures event, while the panel shows V800). The Madrid verdict in the table above (declared and delivered BSS, phase 3) belongs to another model than the N7 that the panel shows at LEMD, LEMG: do not read that BSS as N7's.",
     "combination": {
      "id": "fog/n7",
      "title": "N7 mean",
@@ -275,12 +280,14 @@
       {
        "class": "partial",
        "text": "partial success",
-       "source": "front:ice:3"
+       "source": "front:ice:3",
+       "subject": "US"
       },
       {
        "class": "unverified",
        "text": "unverified",
-       "source": "glossary:unverified"
+       "source": "glossary:unverified",
+       "subject": "Spain"
       }
      ],
      "line": "climatology (AUC 0.720) · US pilot reports only, retrospective (experimental over Spain)"
@@ -328,12 +335,14 @@
       {
        "class": "ok",
        "text": "success",
-       "source": "front:cat:3"
+       "source": "front:cat:3",
+       "subject": "US"
       },
       {
        "class": "unverified",
        "text": "unverified",
-       "source": "glossary:unverified"
+       "source": "glossary:unverified",
+       "subject": "Spain"
       }
      ],
      "line": "climatology (AUC 0.637) · US pilot reports only, retrospective (experimental over Spain)"
@@ -375,12 +384,14 @@
       {
        "class": "ok",
        "text": "success",
-       "source": "front:ct1:3"
+       "source": "front:ct1:3",
+       "subject": "Madrid soundings"
       },
       {
        "class": "ok",
        "text": "success",
-       "source": "front:ct2:3"
+       "source": "front:ct2:3",
+       "subject": "IAGOS"
       }
      ],
      "line": "climatology (BSS) · humidity, not observed contrails; retrospective"
@@ -434,17 +445,21 @@
       {
        "class": "ok",
        "text": "demonstrated (Holm)",
-       "source": "front:p8_wind:3"
+       "source": "front:p8_wind:3",
+       "subject": "Wind"
       },
       {
        "class": "ok",
        "text": "demonstrated (Holm), small gain",
-       "source": "front:p8_fog:3"
+       "source": "front:p8_fog:3",
+       "subject": "Fog"
       },
       {
        "class": "bad",
-       "text": "No additional predictive benefit was demonstrated from the satellite cloud products used.",
-       "source": "plain:nowcast"
+       "text": "no demonstrated benefit",
+       "source": "plain:nowcast",
+       "subject": "Satellite",
+       "full": "No additional predictive benefit was demonstrated from the satellite cloud products used."
       },
       {
        "class": "neutral",
@@ -788,7 +803,7 @@
      {
       "n": 6,
       "name": "Equal mean (N7)",
-      "text": "N7 is the equal-weight mean of the V800 probability of N5 and N6. It is the model the panel shows.",
+      "text": "N7 is the equal-weight mean of the V800 probability of N5 and N6. It is model B of fog: the panel shows it by default only where the sealed rule serves it or the caution of the row says so; elsewhere it is one click away.",
       "chips": [
        {
         "text": "½ N5 + ½ N6",
@@ -829,7 +844,7 @@
       }
      ]
     },
-    "caution": "The panel shows N7 by default at GCTS, GCXO, LEAL, LEBB, LEBL, LEIB, LEMD, LEMG, LEPA, LEVC (at GCLP it shows climatology). The frozen rule of the seals serves A0 at GCLP, GCTS, LEAL, LEBB, LEBL, LEIB, LEMD, LEMG, LEPA, LEVC and B only at GCXO. The Madrid verdict in the table above (declared and delivered BSS, phase 3) belongs to another model than the N7 that the panel shows: do not read that BSS as N7's."
+    "caution": "The panel opens on the model that the sealed rule serves in fog: A0 at GCLP, GCTS, LEAL, LEBB, LEBL, LEIB, LEPA, LEVC, N7 (B) at GCXO; the other model is one click away and labelled. At LEMD, LEMG it opens on N7 although the rule serves A0: at LEMG because of E-6 (a rule fixed before it was computed, met only there), and at LEMD because it was left as it was (its A0 evidence is the phase-3 low-visibility-procedures event, while the panel shows V800). The Madrid verdict in the table above (declared and delivered BSS, phase 3) belongs to another model than the N7 that the panel shows at LEMD, LEMG: do not read that BSS as N7's."
    },
    "ice": {
     "intro": "Verified with US pilot reports (PIREP). After the choice of model, the model and what the panel shows over Spain take different paths.",
@@ -1944,7 +1959,7 @@
     "hazard": "fog",
     "type": "mean",
     "title": "Fog · N7: equal mean of N5 and N6",
-    "sub": "Model B of phase 7 is not a new network: it averages with the same weight the V800 probability of N5 and of N6. It is what the panel shows by default.",
+    "sub": "Model B of phase 7 is not a new network: it averages with the same weight the V800 probability of N5 and of N6. It is what the panel shows by default only where the sealed rule serves it (see the caution of the row); elsewhere it is one click away.",
     "arch": {
      "members": {
       "ref": "n7.members",
@@ -2412,7 +2427,7 @@
    "spain_unverified": "Icing and turbulence over Spain are unverified: they were checked only with US pilot reports.",
    "diagram_not_reasoning": "Diagram of the data flow. It does not explain why the model gives each probability.",
    "contrails_conditions": "Contrails: the output is «favourable conditions», not observed contrails.",
-   "bss_not_same_model": "The panel shows N7 by default at GCTS, GCXO, LEAL, LEBB, LEBL, LEIB, LEMD, LEMG, LEPA, LEVC (at GCLP it shows climatology). The frozen rule of the seals serves A0 at GCLP, GCTS, LEAL, LEBB, LEBL, LEIB, LEMD, LEMG, LEPA, LEVC and B only at GCXO. The Madrid verdict in the table above (declared and delivered BSS, phase 3) belongs to another model than the N7 that the panel shows: do not read that BSS as N7's."
+   "bss_not_same_model": "The panel opens on the model that the sealed rule serves in fog: A0 at GCLP, GCTS, LEAL, LEBB, LEBL, LEIB, LEPA, LEVC, N7 (B) at GCXO; the other model is one click away and labelled. At LEMD, LEMG it opens on N7 although the rule serves A0: at LEMG because of E-6 (a rule fixed before it was computed, met only there), and at LEMD because it was left as it was (its A0 evidence is the phase-3 low-visibility-procedures event, while the panel shows V800). The Madrid verdict in the table above (declared and delivered BSS, phase 3) belongs to another model than the N7 that the panel shows at LEMD, LEMG: do not read that BSS as N7's."
   },
   "windows": {
    "wind": {
@@ -2439,8 +2454,8 @@
  },
  "es": {
   "glossary": {
-   "reportable": "informable",
-   "reportable_def": "informable: con eventos suficientes para evaluarse",
+   "reportable": "reportable",
+   "reportable_def": "reportable: con eventos suficientes para evaluarse",
    "prospective_none": "ventana prospectiva: sin resultados aún",
    "closed_test": "prueba cerrada",
    "retrospective": "retrospectivo",
@@ -2509,7 +2524,7 @@
     },
     {
      "key": "reportable",
-     "text": "informable: con eventos suficientes para evaluarse"
+     "text": "reportable: con eventos suficientes para evaluarse"
     },
     {
      "key": "scores",
@@ -2580,12 +2595,14 @@
       {
        "class": "ok",
        "text": "demostrada (Holm), 8 de 10 reportables",
-       "source": "front:wind10:3"
+       "source": "front:wind10:3",
+       "subject": "10 aeropuertos vs A0"
       },
       {
        "class": "retro",
        "text": "retrospectivo",
-       "source": "front:wind_clim:3"
+       "source": "front:wind_clim:3",
+       "subject": "Madrid–Málaga vs climatología"
       },
       {
        "class": "neutral",
@@ -2643,17 +2660,20 @@
       {
        "class": "ok",
        "text": "éxito",
-       "source": "front:fog:3"
+       "source": "front:fog:3",
+       "subject": "Madrid (fase 3)"
       },
       {
        "class": "bad",
-       "text": "sin habilidad en Málaga",
-       "source": "front:fog:4"
+       "text": "sin habilidad",
+       "source": "front:fog:4",
+       "subject": "Málaga"
       },
       {
        "class": "ok",
        "text": "demostrada (Holm), 2 de 9 reportables",
-       "source": "front:fog9:3"
+       "source": "front:fog9:3",
+       "subject": "9 aeropuertos vs A0"
       },
       {
        "class": "neutral",
@@ -2663,7 +2683,7 @@
      ],
      "line": "climatología (BSS)"
     },
-    "caution": "El panel muestra N7 por defecto en GCTS, GCXO, LEAL, LEBB, LEBL, LEIB, LEMD, LEMG, LEPA, LEVC (en GCLP muestra climatología). La regla congelada de los sellos sirve A0 en GCLP, GCTS, LEAL, LEBB, LEBL, LEIB, LEMD, LEMG, LEPA, LEVC y B solo en GCXO. El veredicto de Madrid de la tabla (BSS declarado y entregado, fase 3) es de otro modelo que el N7 que muestra el panel: no se debe leer ese BSS como el de N7.",
+    "caution": "El panel abre en el modelo que sirve la regla sellada en niebla: A0 en GCLP, GCTS, LEAL, LEBB, LEBL, LEIB, LEPA, LEVC, N7 (B) en GCXO; el otro modelo está a un clic y rotulado. En LEMD, LEMG el panel abre en N7 aunque la regla sirve A0: en LEMG por E-6 (una regla fijada antes de calcularse, cumplida solo allí), y en LEMD porque se dejó como estaba (su evidencia de A0 es el evento de procedimientos de baja visibilidad de la fase 3, mientras que el panel muestra V800). El veredicto de Madrid de la tabla (BSS declarado y entregado, fase 3) es de otro modelo que el N7 que muestra el panel en LEMD, LEMG: no se debe leer ese BSS como el de N7.",
     "combination": {
      "id": "fog/n7",
      "title": "N7 media",
@@ -2712,12 +2732,14 @@
       {
        "class": "partial",
        "text": "éxito parcial",
-       "source": "front:ice:3"
+       "source": "front:ice:3",
+       "subject": "EE. UU."
       },
       {
        "class": "unverified",
        "text": "sin verificar",
-       "source": "glossary:unverified"
+       "source": "glossary:unverified",
+       "subject": "España"
       }
      ],
      "line": "climatología (AUC 0,720)"
@@ -2765,12 +2787,14 @@
       {
        "class": "ok",
        "text": "éxito",
-       "source": "front:cat:3"
+       "source": "front:cat:3",
+       "subject": "EE. UU."
       },
       {
        "class": "unverified",
        "text": "sin verificar",
-       "source": "glossary:unverified"
+       "source": "glossary:unverified",
+       "subject": "España"
       }
      ],
      "line": "climatología (AUC 0,637)"
@@ -2812,12 +2836,14 @@
       {
        "class": "ok",
        "text": "éxito",
-       "source": "front:ct1:3"
+       "source": "front:ct1:3",
+       "subject": "Sondeos de Madrid"
       },
       {
        "class": "ok",
        "text": "éxito",
-       "source": "front:ct2:3"
+       "source": "front:ct2:3",
+       "subject": "IAGOS"
       }
      ],
      "line": "climatología (BSS) · humedad, no estelas observadas; retrospectivo"
@@ -2871,17 +2897,21 @@
       {
        "class": "ok",
        "text": "demostrado (Holm)",
-       "source": "front:p8_wind:3"
+       "source": "front:p8_wind:3",
+       "subject": "Viento"
       },
       {
        "class": "ok",
        "text": "demostrado (Holm), ganancia pequeña",
-       "source": "front:p8_fog:3"
+       "source": "front:p8_fog:3",
+       "subject": "Niebla"
       },
       {
        "class": "bad",
-       "text": "No se demostró una mejora predictiva adicional con los productos satelitales utilizados.",
-       "source": "plain:nowcast"
+       "text": "sin beneficio demostrado",
+       "source": "plain:nowcast",
+       "subject": "Satélite",
+       "full": "No se demostró una mejora predictiva adicional con los productos satelitales utilizados."
       },
       {
        "class": "neutral",
@@ -3101,7 +3131,7 @@
       },
       {
        "row": "plain",
-       "text": "🌬️ **Viento en pista.** Madrid-Barajas: un Brier score un 30 % menor que el conjunto ECMWF + NOAA en bruto, y Málaga un 16 % menor (retrospectivo: test walk-forward 2022-2026, sin reserva sellada). Los otros 10 aeropuertos: de media mejora al modelo anterior (promedio sobre los 8 informables), y la mayor parte de la ganancia viene de Gran Canaria y Tenerife Norte (test cerrado 2025-26)."
+       "text": "🌬️ **Viento en pista.** Madrid-Barajas: un Brier score un 30 % menor que el conjunto ECMWF + NOAA en bruto, y Málaga un 16 % menor (retrospectivo: test walk-forward 2022-2026, sin reserva sellada). Los otros 10 aeropuertos: de media mejora al modelo anterior (promedio sobre los 8 reportables), y la mayor parte de la ganancia viene de Gran Canaria y Tenerife Norte (test cerrado 2025-26)."
       }
      ]
     },
@@ -3225,7 +3255,7 @@
      {
       "n": 6,
       "name": "Media igual (N7)",
-      "text": "N7 es la media con igual peso de la probabilidad V800 de N5 y de N6. Es el modelo que muestra el panel.",
+      "text": "N7 es la media con igual peso de la probabilidad V800 de N5 y de N6. Es el modelo B de niebla: el panel lo muestra por defecto solo donde lo sirve la regla sellada o lo dice la cautela de la fila; en los demás está a un clic.",
       "chips": [
        {
         "text": "½ N5 + ½ N6",
@@ -3266,7 +3296,7 @@
       }
      ]
     },
-    "caution": "El panel muestra N7 por defecto en GCTS, GCXO, LEAL, LEBB, LEBL, LEIB, LEMD, LEMG, LEPA, LEVC (en GCLP muestra climatología). La regla congelada de los sellos sirve A0 en GCLP, GCTS, LEAL, LEBB, LEBL, LEIB, LEMD, LEMG, LEPA, LEVC y B solo en GCXO. El veredicto de Madrid de la tabla (BSS declarado y entregado, fase 3) es de otro modelo que el N7 que muestra el panel: no se debe leer ese BSS como el de N7."
+    "caution": "El panel abre en el modelo que sirve la regla sellada en niebla: A0 en GCLP, GCTS, LEAL, LEBB, LEBL, LEIB, LEPA, LEVC, N7 (B) en GCXO; el otro modelo está a un clic y rotulado. En LEMD, LEMG el panel abre en N7 aunque la regla sirve A0: en LEMG por E-6 (una regla fijada antes de calcularse, cumplida solo allí), y en LEMD porque se dejó como estaba (su evidencia de A0 es el evento de procedimientos de baja visibilidad de la fase 3, mientras que el panel muestra V800). El veredicto de Madrid de la tabla (BSS declarado y entregado, fase 3) es de otro modelo que el N7 que muestra el panel en LEMD, LEMG: no se debe leer ese BSS como el de N7."
    },
    "ice": {
     "intro": "Verificado con reportes de piloto (PIREP) de EE. UU. Tras la elección del modelo, el modelo y lo que ve el panel en España van por caminos distintos.",
@@ -4381,7 +4411,7 @@
     "hazard": "fog",
     "type": "mean",
     "title": "Niebla · N7: media igual de N5 y N6",
-    "sub": "El modelo B de la fase 7 no es una red nueva: promedia con el mismo peso la probabilidad V800 de N5 y la de N6. Es lo que el panel muestra por defecto.",
+    "sub": "El modelo B de la fase 7 no es una red nueva: promedia con el mismo peso la probabilidad V800 de N5 y la de N6. Es lo que el panel muestra por defecto solo donde lo sirve la regla sellada (véase la cautela de la fila); en los demás está a un clic.",
     "arch": {
      "members": {
       "ref": "n7.members",
@@ -4849,7 +4879,7 @@
    "spain_unverified": "El engelamiento y la turbulencia sobre España están sin verificar: solo se comprobaron con reportes de piloto de EE. UU.",
    "diagram_not_reasoning": "Esquema del flujo de datos. No explica por qué el modelo da cada probabilidad.",
    "contrails_conditions": "Estelas: la salida son «condiciones favorables», no estelas observadas.",
-   "bss_not_same_model": "El panel muestra N7 por defecto en GCTS, GCXO, LEAL, LEBB, LEBL, LEIB, LEMD, LEMG, LEPA, LEVC (en GCLP muestra climatología). La regla congelada de los sellos sirve A0 en GCLP, GCTS, LEAL, LEBB, LEBL, LEIB, LEMD, LEMG, LEPA, LEVC y B solo en GCXO. El veredicto de Madrid de la tabla (BSS declarado y entregado, fase 3) es de otro modelo que el N7 que muestra el panel: no se debe leer ese BSS como el de N7."
+   "bss_not_same_model": "El panel abre en el modelo que sirve la regla sellada en niebla: A0 en GCLP, GCTS, LEAL, LEBB, LEBL, LEIB, LEPA, LEVC, N7 (B) en GCXO; el otro modelo está a un clic y rotulado. En LEMD, LEMG el panel abre en N7 aunque la regla sirve A0: en LEMG por E-6 (una regla fijada antes de calcularse, cumplida solo allí), y en LEMD porque se dejó como estaba (su evidencia de A0 es el evento de procedimientos de baja visibilidad de la fase 3, mientras que el panel muestra V800). El veredicto de Madrid de la tabla (BSS declarado y entregado, fase 3) es de otro modelo que el N7 que muestra el panel en LEMD, LEMG: no se debe leer ese BSS como el de N7."
   },
   "windows": {
    "wind": {

@@ -183,6 +183,8 @@
     L.forEach((l, i) => el(g, 'text', { x: x + 7, y: y + 5 + 11 + i * 16, 'font-size': 12, fill: K.txt }, l));
     return hh;
   }
+  /** The text of a verdict badge: its short subject (when it has one) and the verdict, «Madrid (phase 3): success». */
+  const badgeText = (b) => (b.subject ? `${b.subject}: ${b.text}` : b.text);
   /** A verdict badge in a box of width ``w``: the colour is the class of the file; returns its height. */
   function badge(g, cls, txt, x, y, w) {
     const c = CLS[cls] || 'na', L = wrap(txt, w - 14, 12, true), hh = L.length * 16 + 8;
@@ -420,7 +422,7 @@
       arrow(g, CL.ver[0] - 2, c0 + 14, CL.out[0] + ow + 3, oc, { dash: true, w: 1.5, curve: true, color: K.mut });
       // VERDICT
       let vv = c0;
-      row.verdict.badges.forEach((b) => { vv += badge(g, b.class, b.text, CL.vrd[0], vv, CL.vrd[1]) + 6; });
+      row.verdict.badges.forEach((b) => { vv += badge(g, b.class, badgeText(b), CL.vrd[0], vv, CL.vrd[1]) + 6; });
       vv += T(g, row.verdict.line, CL.vrd[0], vv + 2, { s: 12, w: CL.vrd[1], fill: K.mut }) + 4;
       maxH = Math.max(maxH, vv - c0);
       // caution
@@ -727,7 +729,7 @@
     const ids = how.modelIds(doc).filter((k) => doc.models[k].hazard === hz);
     if (ids.length) box.appendChild(h('div', { class: 'hw-gobar' }, h('b', { text: t('how.see_each') + ' ▸ ' }), ids.map((k) => h('a', { class: 'hw-gob', href: '#', text: doc.models[k].title, onclick: (e) => { e.preventDefault(); go(k); } }))));
     const verd = h('div', { class: 'hw-verd' }, h('b', { text: t('how.verdict') }));
-    row.verdict.badges.forEach((b) => verd.appendChild(h('p', null, h('span', { class: `hw-tg hw-tg-${CLS[b.class] || 'na'}`, text: b.text }))));
+    row.verdict.badges.forEach((b) => verd.appendChild(h('p', null, h('span', { class: `hw-tg hw-tg-${CLS[b.class] || 'na'}`, text: badgeText(b) }))));
     P.verdict.detail.forEach((d) => {
       if (d.text !== undefined) {
         const un = d.text === doc.glossary.unverified_spain;

@@ -1,8 +1,8 @@
 {
  "schema": 1,
- "amendment": "frozen_rule_default (2026-12-10); latest_model (2026-12-02) kept for fog; E-3 superseded; E-6",
- "source": "mejoras-dirigidas-plan-v4.md, section 20, E-3 (post-hoc, Francisco, 2026-12-02); docs/airports_results.md, \"What is served\"; decision of Francisco 2026-12-02 (latest model by default); decision of Francisco 2026-12-10 (wind: the model of the sealed rule by default)",
- "rule": "Active entries (cells): the arm the panel shows by default and the other arm of the switch. reason latest_model = decision of Francisco, 2026-12-02: the latest and best model of each risk is shown by default (wind B=V5 at the ten airports of phase 7; fog B=N7 where it exists, LEMD included (its fog cell is V800 N1 like the other airports, as the capture seals it; the phase-3 LVP evidence stays as history in evidence.json); LEMG fog stays on B under E-6; the wind of LEMD and LEMG is the phase-2 model that is already served and has no entry). The switch compares with the previous model A0 or with climatology C. It is presentation only: the daily capture still seals every arm and frozen_choices.json, served.csv and results/phase7/test are untouched. superseded: E-3 (post_hoc true) is kept as history; the cells with post_hoc true (active or superseded) must be exactly where the closed test showed a served A0 worse than climatology (wind). GCLP|fog (reason b_worse_than_climatology_in_test, post_hoc true, no amendment): the only cell with this rule; B has BSS -1.97 against C in the 2025-26 test (served.csv, n/r), so climatology is shown by default. It is not part of E-3, whose cells are still derived from served.csv (wind, A0 \u00abpeor\u00bb). Update 2026-12-10 (decision of Francisco, presentation only): the wind of the ten airports of phase 7 opens on the arm that results/phase7/panel/served.json serves (reason frozen_rule_default: A0 at LEBL, LEAL, GCLP, GCTS, GCXO, LEVC and LEIB; B=V5 at LEPA, LEZL and LEBB), and the other model is the alternative; tests/test_panel_switches.py checks the table against served.json. The latest_model reason now applies to fog only; its wind entries are kept as history (superseded).",
+ "amendment": "frozen_rule_default (2026-12-10) for wind and fog; latest_model (2026-12-02) kept for LEMD fog; E-3 superseded; E-6 (LEMG fog)",
+ "source": "mejoras-dirigidas-plan-v4.md, section 20, E-3 (post-hoc, Francisco, 2026-12-02); docs/airports_results.md, \"What is served\"; decision of Francisco 2026-12-02 (latest model by default); decision of Francisco 2026-12-10 (wind: the model of the sealed rule by default); decision of Francisco 2026-12-10 (fog: the model of the sealed rule by default, with the exceptions E-6 at LEMG and LEMD fog left as it was)",
+ "rule": "Active entries (cells): the arm the panel shows by default and the other arm of the switch. reason latest_model = decision of Francisco, 2026-12-02: the latest and best model of each risk is shown by default (wind B=V5 at the ten airports of phase 7; fog B=N7 where it exists, LEMD included (its fog cell is V800 N1 like the other airports, as the capture seals it; the phase-3 LVP evidence stays as history in evidence.json); LEMG fog stays on B under E-6; the wind of LEMD and LEMG is the phase-2 model that is already served and has no entry). The switch compares with the previous model A0 or with climatology C. It is presentation only: the daily capture still seals every arm and frozen_choices.json, served.csv and results/phase7/test are untouched. superseded: E-3 (post_hoc true) is kept as history; the cells with post_hoc true (active or superseded) must be exactly where the closed test showed a served A0 worse than climatology (wind). GCLP|fog (reason b_worse_than_climatology_in_test, post_hoc true, no amendment): the only cell with this rule; B has BSS -1.97 against C in the 2025-26 test (served.csv, n/r), so climatology is shown by default. It is not part of E-3, whose cells are still derived from served.csv (wind, A0 \u00abpeor\u00bb). Update 2026-12-10 (decision of Francisco, presentation only): the wind of the ten airports of phase 7 opens on the arm that results/phase7/panel/served.json serves (reason frozen_rule_default: A0 at LEBL, LEAL, GCLP, GCTS, GCXO, LEVC and LEIB; B=V5 at LEPA, LEZL and LEBB), and the other model is the alternative; tests/test_panel_switches.py checks the table against served.json. The latest_model reason now applies to fog only; its wind entries are kept as history (superseded). Update 2026-12-10 (decision of Francisco, presentation only, same criterion as wind: showing the better model of the closed test by default would be choosing with the test after seeing it): the fog of nine airports of phase 7 opens on the arm that served.json serves (reason frozen_rule_default: A0 at LEBL, LEPA, LEAL, GCLP, GCTS, LEVC, LEBB and LEIB; B=N7 at GCXO), and the other model is the alternative; GCLP fog, which showed climatology because the test had no event there (a choice made seeing the test), now shows the served A0 with its \u00abnot evaluable\u00bb seal. Exceptions kept: LEMG fog stays on B under E-6 (rule fixed before it was computed, met only there: paired interval B minus current entirely below 0 and BSS(B vs C) > 0, results/phase7/descriptive_lemd_lemg); LEMD fog stays on B as it was (the A0 evidence of LEMD is the LVP event of phase 3 while the panel shows V800 night N1, so the served model and the event shown do not match and the choice is left to the author). The latest_model reason now applies to LEMD fog only; the other fog entries are kept as history (superseded).",
  "cells": [
   {
    "cell": "LEBL|wind",
@@ -256,135 +256,133 @@
   },
   {
    "cell": "LEBL|fog",
-   "date": "2026-12-02",
-   "reason": "latest_model",
+   "date": "2026-12-10",
+   "reason": "frozen_rule_default",
    "decided_by": "Francisco",
    "post_hoc": false,
-   "default_arm": "B",
-   "switch_arm": "A0",
+   "default_arm": "A0",
+   "switch_arm": "B",
    "compare_arms": [
-    "A0",
+    "B",
     "C"
    ],
    "texts": {
     "en": {
-     "title": "Latest model by default (Francisco, 2026-12-02)",
-     "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
-     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+     "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)",
+     "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+     "switch": "Alternative: N7 (B), the new fog model; not the model served by the sealed rule."
     },
     "es": {
-     "title": "Modelo m\u00e1s reciente por defecto (Francisco, 2026-12-02)",
-     "default": "Este es el modelo m\u00e1s reciente de niebla (B, el nuevo modelo de niebla N7). Su verificaci\u00f3n en este aeropuerto est\u00e1 en el sello y en la pesta\u00f1a Rendimiento del modelo.",
-     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatolog\u00eda (C)."
+     "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)",
+     "default": "Este es el modelo que sirve la regla sellada aqu\u00ed (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparaci\u00f3n con A0 y con la climatolog\u00eda est\u00e1 en la pesta\u00f1a Rendimiento del modelo.",
+     "switch": "Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada."
     }
    }
   },
   {
    "cell": "LEPA|fog",
-   "date": "2026-12-02",
-   "reason": "latest_model",
+   "date": "2026-12-10",
+   "reason": "frozen_rule_default",
    "decided_by": "Francisco",
    "post_hoc": false,
-   "default_arm": "B",
-   "switch_arm": "A0",
+   "default_arm": "A0",
+   "switch_arm": "B",
    "compare_arms": [
-    "A0",
+    "B",
     "C"
    ],
    "texts": {
     "en": {
-     "title": "Latest model by default (Francisco, 2026-12-02)",
-     "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
-     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+     "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)",
+     "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+     "switch": "Alternative: N7 (B), the new fog model; not the model served by the sealed rule."
     },
     "es": {
-     "title": "Modelo m\u00e1s reciente por defecto (Francisco, 2026-12-02)",
-     "default": "Este es el modelo m\u00e1s reciente de niebla (B, el nuevo modelo de niebla N7). Su verificaci\u00f3n en este aeropuerto est\u00e1 en el sello y en la pesta\u00f1a Rendimiento del modelo.",
-     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatolog\u00eda (C)."
+     "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)",
+     "default": "Este es el modelo que sirve la regla sellada aqu\u00ed (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparaci\u00f3n con A0 y con la climatolog\u00eda est\u00e1 en la pesta\u00f1a Rendimiento del modelo.",
+     "switch": "Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada."
     }
    }
   },
   {
    "cell": "LEAL|fog",
-   "date": "2026-12-02",
-   "reason": "latest_model",
+   "date": "2026-12-10",
+   "reason": "frozen_rule_default",
    "decided_by": "Francisco",
    "post_hoc": false,
-   "default_arm": "B",
-   "switch_arm": "A0",
+   "default_arm": "A0",
+   "switch_arm": "B",
    "compare_arms": [
-    "A0",
+    "B",
     "C"
    ],
    "texts": {
     "en": {
-     "title": "Latest model by default (Francisco, 2026-12-02)",
-     "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
-     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+     "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)",
+     "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+     "switch": "Alternative: N7 (B), the new fog model; not the model served by the sealed rule."
     },
     "es": {
-     "title": "Modelo m\u00e1s reciente por defecto (Francisco, 2026-12-02)",
-     "default": "Este es el modelo m\u00e1s reciente de niebla (B, el nuevo modelo de niebla N7). Su verificaci\u00f3n en este aeropuerto est\u00e1 en el sello y en la pesta\u00f1a Rendimiento del modelo.",
-     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatolog\u00eda (C)."
+     "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)",
+     "default": "Este es el modelo que sirve la regla sellada aqu\u00ed (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparaci\u00f3n con A0 y con la climatolog\u00eda est\u00e1 en la pesta\u00f1a Rendimiento del modelo.",
+     "switch": "Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada."
     }
    }
   },
   {
    "cell": "GCLP|fog",
-   "date": "2026-12-02",
-   "reason": "b_worse_than_climatology_in_test",
+   "date": "2026-12-10",
+   "reason": "frozen_rule_default",
    "decided_by": "Francisco",
-   "post_hoc": true,
-   "default_arm": "C",
+   "post_hoc": false,
+   "default_arm": "A0",
    "switch_arm": "B",
    "compare_arms": [
-    "A0",
-    "B"
+    "B",
+    "C"
    ],
    "texts": {
     "en": {
-     "title": "Climatology by default (Francisco, 2026-12-02)",
-     "default": "No fog event occurred at this airport in the 2025-26 test, and the new model gave fog probability on nights without it: its Brier score was worse than climatology's (BSS -1.97, with no events to judge skill by, n/r). Climatology is shown.",
-     "switch": "Switch to see the new model (B) or the previous one (A0), both worse than climatology in the test.",
-     "frozen_rule": "the frozen rule serves A0; decision of 2026-12-02, made knowing the test"
+     "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)",
+     "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). No fog event occurred at this airport in the 2025-26 test, so skill cannot be judged (\u00abnot evaluable\u00bb, n/r); the seal printed next to the value says so. N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+     "switch": "Alternative: N7 (B), the new fog model; not the model served by the sealed rule."
     },
     "es": {
-     "title": "Climatolog\u00eda por defecto (Francisco, 2026-12-02)",
-     "default": "En el test 2025-26 no hubo ning\u00fan evento de niebla en este aeropuerto, y el modelo nuevo dio probabilidad de niebla en noches sin ella: su Brier fue peor que el de la climatolog\u00eda (BSS -1,97, sin eventos con los que juzgar la habilidad, n/r). Se muestra la climatolog\u00eda.",
-     "switch": "El interruptor permite ver el modelo nuevo (B) o el anterior (A0), ambos peores que la climatolog\u00eda en el test.",
-     "frozen_rule": "la regla congelada sirve A0; decisi\u00f3n del 2026-12-02, tomada conociendo el test"
+     "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)",
+     "default": "Este es el modelo que sirve la regla sellada aqu\u00ed (A0, el modelo congelado de niebla de la fase 3). En el test 2025-26 no hubo ning\u00fan evento de niebla en este aeropuerto, as\u00ed que no se puede juzgar su habilidad (\u00abno evaluable\u00bb, n/r); el sello junto al valor lo dice. N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparaci\u00f3n con A0 y con la climatolog\u00eda est\u00e1 en la pesta\u00f1a Rendimiento del modelo.",
+     "switch": "Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada."
     }
    }
   },
   {
    "cell": "GCTS|fog",
-   "date": "2026-12-02",
-   "reason": "latest_model",
+   "date": "2026-12-10",
+   "reason": "frozen_rule_default",
    "decided_by": "Francisco",
    "post_hoc": false,
-   "default_arm": "B",
-   "switch_arm": "A0",
+   "default_arm": "A0",
+   "switch_arm": "B",
    "compare_arms": [
-    "A0",
+    "B",
     "C"
    ],
    "texts": {
     "en": {
-     "title": "Latest model by default (Francisco, 2026-12-02)",
-     "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
-     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+     "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)",
+     "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+     "switch": "Alternative: N7 (B), the new fog model; not the model served by the sealed rule."
     },
     "es": {
-     "title": "Modelo m\u00e1s reciente por defecto (Francisco, 2026-12-02)",
-     "default": "Este es el modelo m\u00e1s reciente de niebla (B, el nuevo modelo de niebla N7). Su verificaci\u00f3n en este aeropuerto est\u00e1 en el sello y en la pesta\u00f1a Rendimiento del modelo.",
-     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatolog\u00eda (C)."
+     "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)",
+     "default": "Este es el modelo que sirve la regla sellada aqu\u00ed (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparaci\u00f3n con A0 y con la climatolog\u00eda est\u00e1 en la pesta\u00f1a Rendimiento del modelo.",
+     "switch": "Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada."
     }
    }
   },
   {
    "cell": "GCXO|fog",
-   "date": "2026-12-02",
-   "reason": "latest_model",
+   "date": "2026-12-10",
+   "reason": "frozen_rule_default",
    "decided_by": "Francisco",
    "post_hoc": false,
    "default_arm": "B",
@@ -395,89 +393,89 @@
    ],
    "texts": {
     "en": {
-     "title": "Latest model by default (Francisco, 2026-12-02)",
-     "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
-     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+     "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)",
+     "default": "This is the model the sealed rule serves here (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Alternative: the previous model (A0) or climatology (C), for comparison."
     },
     "es": {
-     "title": "Modelo m\u00e1s reciente por defecto (Francisco, 2026-12-02)",
-     "default": "Este es el modelo m\u00e1s reciente de niebla (B, el nuevo modelo de niebla N7). Su verificaci\u00f3n en este aeropuerto est\u00e1 en el sello y en la pesta\u00f1a Rendimiento del modelo.",
-     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatolog\u00eda (C)."
+     "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)",
+     "default": "Este es el modelo que sirve la regla sellada aqu\u00ed (B, el nuevo modelo de niebla N7). Su verificaci\u00f3n en este aeropuerto est\u00e1 en el sello y en la pesta\u00f1a Rendimiento del modelo.",
+     "switch": "Alternativa: el modelo anterior (A0) o la climatolog\u00eda (C), para comparar."
     }
    }
   },
   {
    "cell": "LEVC|fog",
-   "date": "2026-12-02",
-   "reason": "latest_model",
+   "date": "2026-12-10",
+   "reason": "frozen_rule_default",
    "decided_by": "Francisco",
    "post_hoc": false,
-   "default_arm": "B",
-   "switch_arm": "A0",
+   "default_arm": "A0",
+   "switch_arm": "B",
    "compare_arms": [
-    "A0",
+    "B",
     "C"
    ],
    "texts": {
     "en": {
-     "title": "Latest model by default (Francisco, 2026-12-02)",
-     "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
-     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+     "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)",
+     "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+     "switch": "Alternative: N7 (B), the new fog model; not the model served by the sealed rule."
     },
     "es": {
-     "title": "Modelo m\u00e1s reciente por defecto (Francisco, 2026-12-02)",
-     "default": "Este es el modelo m\u00e1s reciente de niebla (B, el nuevo modelo de niebla N7). Su verificaci\u00f3n en este aeropuerto est\u00e1 en el sello y en la pesta\u00f1a Rendimiento del modelo.",
-     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatolog\u00eda (C)."
+     "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)",
+     "default": "Este es el modelo que sirve la regla sellada aqu\u00ed (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparaci\u00f3n con A0 y con la climatolog\u00eda est\u00e1 en la pesta\u00f1a Rendimiento del modelo.",
+     "switch": "Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada."
     }
    }
   },
   {
    "cell": "LEBB|fog",
-   "date": "2026-12-02",
-   "reason": "latest_model",
+   "date": "2026-12-10",
+   "reason": "frozen_rule_default",
    "decided_by": "Francisco",
    "post_hoc": false,
-   "default_arm": "B",
-   "switch_arm": "A0",
+   "default_arm": "A0",
+   "switch_arm": "B",
    "compare_arms": [
-    "A0",
+    "B",
     "C"
    ],
    "texts": {
     "en": {
-     "title": "Latest model by default (Francisco, 2026-12-02)",
-     "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
-     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+     "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)",
+     "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+     "switch": "Alternative: N7 (B), the new fog model; not the model served by the sealed rule."
     },
     "es": {
-     "title": "Modelo m\u00e1s reciente por defecto (Francisco, 2026-12-02)",
-     "default": "Este es el modelo m\u00e1s reciente de niebla (B, el nuevo modelo de niebla N7). Su verificaci\u00f3n en este aeropuerto est\u00e1 en el sello y en la pesta\u00f1a Rendimiento del modelo.",
-     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatolog\u00eda (C)."
+     "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)",
+     "default": "Este es el modelo que sirve la regla sellada aqu\u00ed (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparaci\u00f3n con A0 y con la climatolog\u00eda est\u00e1 en la pesta\u00f1a Rendimiento del modelo.",
+     "switch": "Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada."
     }
    }
   },
   {
    "cell": "LEIB|fog",
-   "date": "2026-12-02",
-   "reason": "latest_model",
+   "date": "2026-12-10",
+   "reason": "frozen_rule_default",
    "decided_by": "Francisco",
    "post_hoc": false,
-   "default_arm": "B",
-   "switch_arm": "A0",
+   "default_arm": "A0",
+   "switch_arm": "B",
    "compare_arms": [
-    "A0",
+    "B",
     "C"
    ],
    "texts": {
     "en": {
-     "title": "Latest model by default (Francisco, 2026-12-02)",
-     "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
-     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+     "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)",
+     "default": "This is the model the sealed rule serves here (A0, the frozen fog model of phase 3). N7 (B), the new fog model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+     "switch": "Alternative: N7 (B), the new fog model; not the model served by the sealed rule."
     },
     "es": {
-     "title": "Modelo m\u00e1s reciente por defecto (Francisco, 2026-12-02)",
-     "default": "Este es el modelo m\u00e1s reciente de niebla (B, el nuevo modelo de niebla N7). Su verificaci\u00f3n en este aeropuerto est\u00e1 en el sello y en la pesta\u00f1a Rendimiento del modelo.",
-     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatolog\u00eda (C)."
+     "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)",
+     "default": "Este es el modelo que sirve la regla sellada aqu\u00ed (A0, el modelo congelado de niebla de la fase 3). N7 (B), el nuevo modelo de niebla, es una alternativa: no es el modelo servido por la regla sellada. Su comparaci\u00f3n con A0 y con la climatolog\u00eda est\u00e1 en la pesta\u00f1a Rendimiento del modelo.",
+     "switch": "Alternativa: N7 (B), el nuevo modelo de niebla; no es el servido por la regla sellada."
     }
    }
   },
@@ -863,6 +861,269 @@
     "es": {
      "title": "Modelo m\u00e1s reciente por defecto (Francisco, 2026-12-02)",
      "default": "Este es el modelo m\u00e1s reciente de viento (B, el nuevo modelo global de viento V5). Su verificaci\u00f3n en este aeropuerto est\u00e1 en el sello y en la pesta\u00f1a Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatolog\u00eda (C)."
+    }
+   },
+   "amendment": "latest_model",
+   "status": "superseded",
+   "superseded_by": "frozen_rule_default",
+   "superseded_date": "2026-12-10"
+  },
+  {
+   "cell": "LEBL|fog",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo m\u00e1s reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo m\u00e1s reciente de niebla (B, el nuevo modelo de niebla N7). Su verificaci\u00f3n en este aeropuerto est\u00e1 en el sello y en la pesta\u00f1a Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatolog\u00eda (C)."
+    }
+   },
+   "amendment": "latest_model",
+   "status": "superseded",
+   "superseded_by": "frozen_rule_default",
+   "superseded_date": "2026-12-10"
+  },
+  {
+   "cell": "LEPA|fog",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo m\u00e1s reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo m\u00e1s reciente de niebla (B, el nuevo modelo de niebla N7). Su verificaci\u00f3n en este aeropuerto est\u00e1 en el sello y en la pesta\u00f1a Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatolog\u00eda (C)."
+    }
+   },
+   "amendment": "latest_model",
+   "status": "superseded",
+   "superseded_by": "frozen_rule_default",
+   "superseded_date": "2026-12-10"
+  },
+  {
+   "cell": "LEAL|fog",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo m\u00e1s reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo m\u00e1s reciente de niebla (B, el nuevo modelo de niebla N7). Su verificaci\u00f3n en este aeropuerto est\u00e1 en el sello y en la pesta\u00f1a Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatolog\u00eda (C)."
+    }
+   },
+   "amendment": "latest_model",
+   "status": "superseded",
+   "superseded_by": "frozen_rule_default",
+   "superseded_date": "2026-12-10"
+  },
+  {
+   "cell": "GCLP|fog",
+   "date": "2026-12-02",
+   "reason": "b_worse_than_climatology_in_test",
+   "decided_by": "Francisco",
+   "post_hoc": true,
+   "default_arm": "C",
+   "switch_arm": "B",
+   "compare_arms": [
+    "A0",
+    "B"
+   ],
+   "texts": {
+    "en": {
+     "title": "Climatology by default (Francisco, 2026-12-02)",
+     "default": "No fog event occurred at this airport in the 2025-26 test, and the new model gave fog probability on nights without it: its Brier score was worse than climatology's (BSS -1.97, with no events to judge skill by, n/r). Climatology is shown.",
+     "switch": "Switch to see the new model (B) or the previous one (A0), both worse than climatology in the test.",
+     "frozen_rule": "the frozen rule serves A0; decision of 2026-12-02, made knowing the test"
+    },
+    "es": {
+     "title": "Climatolog\u00eda por defecto (Francisco, 2026-12-02)",
+     "default": "En el test 2025-26 no hubo ning\u00fan evento de niebla en este aeropuerto, y el modelo nuevo dio probabilidad de niebla en noches sin ella: su Brier fue peor que el de la climatolog\u00eda (BSS -1,97, sin eventos con los que juzgar la habilidad, n/r). Se muestra la climatolog\u00eda.",
+     "switch": "El interruptor permite ver el modelo nuevo (B) o el anterior (A0), ambos peores que la climatolog\u00eda en el test.",
+     "frozen_rule": "la regla congelada sirve A0; decisi\u00f3n del 2026-12-02, tomada conociendo el test"
+    }
+   },
+   "amendment": "b_worse_than_climatology_in_test",
+   "status": "superseded",
+   "superseded_by": "frozen_rule_default",
+   "superseded_date": "2026-12-10"
+  },
+  {
+   "cell": "GCTS|fog",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo m\u00e1s reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo m\u00e1s reciente de niebla (B, el nuevo modelo de niebla N7). Su verificaci\u00f3n en este aeropuerto est\u00e1 en el sello y en la pesta\u00f1a Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatolog\u00eda (C)."
+    }
+   },
+   "amendment": "latest_model",
+   "status": "superseded",
+   "superseded_by": "frozen_rule_default",
+   "superseded_date": "2026-12-10"
+  },
+  {
+   "cell": "GCXO|fog",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo m\u00e1s reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo m\u00e1s reciente de niebla (B, el nuevo modelo de niebla N7). Su verificaci\u00f3n en este aeropuerto est\u00e1 en el sello y en la pesta\u00f1a Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatolog\u00eda (C)."
+    }
+   },
+   "amendment": "latest_model",
+   "status": "superseded",
+   "superseded_by": "frozen_rule_default",
+   "superseded_date": "2026-12-10"
+  },
+  {
+   "cell": "LEVC|fog",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo m\u00e1s reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo m\u00e1s reciente de niebla (B, el nuevo modelo de niebla N7). Su verificaci\u00f3n en este aeropuerto est\u00e1 en el sello y en la pesta\u00f1a Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatolog\u00eda (C)."
+    }
+   },
+   "amendment": "latest_model",
+   "status": "superseded",
+   "superseded_by": "frozen_rule_default",
+   "superseded_date": "2026-12-10"
+  },
+  {
+   "cell": "LEBB|fog",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo m\u00e1s reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo m\u00e1s reciente de niebla (B, el nuevo modelo de niebla N7). Su verificaci\u00f3n en este aeropuerto est\u00e1 en el sello y en la pesta\u00f1a Rendimiento del modelo.",
+     "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatolog\u00eda (C)."
+    }
+   },
+   "amendment": "latest_model",
+   "status": "superseded",
+   "superseded_by": "frozen_rule_default",
+   "superseded_date": "2026-12-10"
+  },
+  {
+   "cell": "LEIB|fog",
+   "date": "2026-12-02",
+   "reason": "latest_model",
+   "decided_by": "Francisco",
+   "post_hoc": false,
+   "default_arm": "B",
+   "switch_arm": "A0",
+   "compare_arms": [
+    "A0",
+    "C"
+   ],
+   "texts": {
+    "en": {
+     "title": "Latest model by default (Francisco, 2026-12-02)",
+     "default": "This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab.",
+     "switch": "Switch to compare with the previous model (A0) or with climatology (C)."
+    },
+    "es": {
+     "title": "Modelo m\u00e1s reciente por defecto (Francisco, 2026-12-02)",
+     "default": "Este es el modelo m\u00e1s reciente de niebla (B, el nuevo modelo de niebla N7). Su verificaci\u00f3n en este aeropuerto est\u00e1 en el sello y en la pesta\u00f1a Rendimiento del modelo.",
      "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatolog\u00eda (C)."
     }
    },

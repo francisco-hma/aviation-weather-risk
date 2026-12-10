@@ -32,8 +32,8 @@ LANGS = ("en", "es")
 # The tab uses these words and no synonyms. «unverified» is the tab's own text (it is NOT the README's «not evaluable»,
 # which means a cell with fewer than five events); all the other verdict words are the README's, read from its generator.
 GLOSSARY = {
-    "reportable": {"en": "reportable", "es": "informable"},
-    "reportable_def": {"en": "reportable: with enough events to be evaluated", "es": "informable: con eventos suficientes para evaluarse"},
+    "reportable": {"en": "reportable", "es": "reportable"},
+    "reportable_def": {"en": "reportable: with enough events to be evaluated", "es": "reportable: con eventos suficientes para evaluarse"},
     "prospective_none": {"en": "prospective window: no results yet", "es": "ventana prospectiva: sin resultados aún"},
     "closed_test": {"en": "closed test", "es": "prueba cerrada"},
     "retrospective": {"en": "retrospective", "es": "retrospectivo"},
@@ -47,7 +47,7 @@ GLOSSARY = {
 }
 CLASSES = ("ok", "partial", "bad", "retro", "neutral", "unverified")
 # Constants of a definition, written as words in the legend
-CONSTS = {"zero": "0", "one": "1", "auc_chance": "0.5"}
+CONSTS = {"zero": "0", "one": "1", "auc_chance": "0.5", "e6": "E-6"}  # «e6» is the name of an amendment, not a figure
 
 HAZARDS = ("wind", "fog", "ice", "turb", "con", "now")
 NAME = {"wind": ("Runway wind", "Viento cruzado"), "fog": ("Fog / low-visibility procedures", "Niebla / procedimientos de baja visibilidad"),
@@ -86,6 +86,8 @@ class Facts:
         seals = json.loads((REPO / "results/phase7/panel/seals.json").read_text())["cells"]
         self.served = {(c["risk"], c["scope"]): c["served"]["arm"] for c in sv}
         self.default = {tuple(c["cell"].split("|")[::-1]): c["default_arm"] for c in ph}
+        reason = {tuple(c["cell"].split("|")[::-1]): c["reason"] for c in ph}
+        fog_diff = {s for (h, s), a in self.default.items() if h == "fog" and a != self.served[("fog", s)]}  # panel and sealed rule apart
         self.sets = {
             "wind_v5_panel": sorted(s for (h, s), a in self.default.items() if h == "wind" and a == "B"),
             "wind_v5_rule": sorted(s for (h, s), a in self.served.items() if h == "wind" and a == "B" and s not in ("LEMD", "LEMG")),
@@ -94,14 +96,18 @@ class Facts:
             "wind_a0_worse": sorted(c["cell"].split("|")[0] for c in seals
                                     if c["cell"].endswith("|wind") and c["field1"] == "peor que la climatología"
                                     and self.served.get(("wind", c["cell"].split("|")[0])) == "A0"),
-            "fog_n7_panel": sorted(s for (h, s), a in self.default.items() if h == "fog" and a == "B"),
-            "fog_clim_panel": sorted(s for (h, s), a in self.default.items() if h == "fog" and a == "C"),
+            "fog_follow_a0": sorted(s for (h, s), a in self.default.items() if h == "fog" and a == "A0" and s not in fog_diff),
+            "fog_follow_b": sorted(s for (h, s), a in self.default.items() if h == "fog" and a == "B" and s not in fog_diff),
+            "fog_diff": sorted(fog_diff),
+            "fog_e6": sorted(s for s in fog_diff if reason[("fog", s)] == "E-6"),
+            "fog_left": sorted(s for s in fog_diff if reason[("fog", s)] != "E-6"),
             "fog_a0_rule": sorted(s for (h, s), a in self.served.items() if h == "fog" and a == "A0"),
             "fog_b_rule": sorted(s for (h, s), a in self.served.items() if h == "fog" and a == "B"),
         }
         for k2, v in self.sets.items():
             self._derive(f"count.{k2}", len(v), [f"served.json/posthoc.json :: {k2}"])
         # the panel opens on the model the sealed rule serves in the wind of the 10 airports (LEMD, LEMG: phase 2)
+        self.fog_agrees = not fog_diff
         self.wind_agrees = (self.sets["wind_v5_panel"] == self.sets["wind_v5_rule"]
                             and self.sets["wind_a0_panel"] == self.sets["wind_a0_rule"])
         self._derive("count.wind_airports", len(self.sets["wind_v5_rule"]) + len(self.sets["wind_a0_rule"]),
@@ -176,6 +182,40 @@ def classes_of(fr_rows: dict, d: dict) -> dict:
             "p8_wind": "ok", "p8_fog": "ok", "wind_clim": "retro", "wind_raw": "retro"}
 
 
+# Subject of each verdict badge (level 1): a short noun phrase in front of the verdict, so that a badge reads alone («Madrid (phase 3): success»).
+# Rule: the subject is a closed vocabulary key -> (EN, ES) template, and every word of it that names something must be found in the README row it
+# describes (``needs``: column, EN substring, ES substring, compared in lower case); ``{n}`` is the number in the first column of that row and
+# ``{ref}`` the reference of its second column («A0», or the word of the climatology).  The generator refuses a subject whose anchors are not in the
+# README row, and ``tests/test_how_it_works.py`` checks the same against the README text on disk.  The phase of «Madrid (phase 3)» is the phase of the
+# result the row is read from (``classes_of`` reads it from ``d["p3"]``).
+SUBJECTS = {
+    "wind10": ("{n} airports vs {ref}", "{n} aeropuertos vs {ref}", [(1, "a0", "a0")]),
+    "wind_clim": ("Madrid–Málaga vs {ref}", "Madrid–Málaga vs {ref}", [(0, "madrid", "madrid"), (0, "málaga", "málaga"), (1, "climatology", "climatología")]),
+    "fog": ("Madrid (phase 3)", "Madrid (fase 3)", [(0, "madrid", "madrid")]),
+    "fog_malaga": ("Málaga", "Málaga", []),
+    "fog9": ("{n} airports vs {ref}", "{n} aeropuertos vs {ref}", [(1, "a0", "a0")]),
+    "ice": ("US", "EE. UU.", [(4, "us pilot", "ee. uu.")]),
+    "cat": ("US", "EE. UU.", [(4, "us pilot", "ee. uu.")]),
+    "ct1": ("Madrid soundings", "Sondeos de Madrid", [(0, "madrid soundings", "sondeos de madrid")]),
+    "ct2": ("IAGOS", "IAGOS", [(0, "iagos", "iagos")]),
+    "p8_wind": ("Wind", "Viento", [(0, "wind", "viento")]),
+    "p8_fog": ("Fog", "Niebla", [(0, "fog", "niebla")]),
+    "satellite": ("Satellite", "Satélite", []),
+    "spain": ("Spain", "España", []),
+}
+# Gender of the noun the Spanish verdict word agrees with («la mejora» over A0 -> demostrada; «el resultado» of the nowcast -> demostrado).  The README
+# writes each row in the form that agrees with it; ``agree`` makes that explicit and the test refuses a badge that does not agree.
+GENDER = {"wind10": "f", "fog9": "f", "p8_wind": "m", "p8_fog": "m"}
+SHORT = {"satellite": ("no demonstrated benefit", "sin beneficio demostrado")}
+
+
+def agree(text: str, gender: str | None) -> str:
+    """Spanish «demostrad[oa]» in the form of the declared gender (identity for any other text)."""
+    if gender is None:
+        return text
+    return re.sub(r"demostrad[oa]\b", "demostrada" if gender == "f" else "demostrado", text)
+
+
 def verdicts(d: dict, lang: str) -> dict:
     """{hazard: {"badges": [...], "line": str, "detail": [...]}}: every text is a README string or a glossary entry."""
     fr = R.front_rows(d, lang)
@@ -192,12 +232,30 @@ def verdicts(d: dict, lang: str) -> dict:
     assert "atellit" in satellite or "satelit" in satellite, satellite
     wind_bullet = next(x for x in plain if x.startswith("- 🌬️"))
 
-    def badge(cls_, text, source):
-        assert cls_ in CLASSES
-        return {"class": cls_, "text": text, "source": source}
+    def subject(key, rid):
+        en, es, needs = SUBJECTS[key]
+        row = rows[rid] if rid else None
+        for col, a_en, a_es in needs:  # the README row must hold what the subject names
+            assert (a_en if lang == "en" else a_es) in row[col].lower(), (key, col, row[col])
+        n = re.search(r"\d+", row[0]).group(0) if row and "{n}" in en else ""
+        ref = ("A0" if re.search(r"\bA0\b", row[1]) else row[1].split(" (")[0]) if row and "{ref}" in en else ""
+        return (en if lang == "en" else es).format(n=n, ref=ref)
 
-    def front(rid, col=3, cls_=None):
-        return badge(cls_ or cls[rid], rows[rid][col], f"front:{rid}:{col}")
+    def badge(cls_, text, source, subj=None, full=None):
+        assert cls_ in CLASSES
+        b = {"class": cls_, "text": text, "source": source}
+        if subj is not None:
+            b["subject"] = subj
+        if full is not None:
+            b["full"] = full
+        return b
+
+    def front(rid, col=3, cls_=None, key=None):
+        key = key or rid
+        txt = rows[rid][col]
+        if lang == "es":
+            txt = agree(txt, GENDER.get(key))
+        return badge(cls_ or cls[rid], txt, f"front:{rid}:{col}", subject(key, rid))
 
     def detail(rid):
         c = [x.replace("¹", "") for x in rows[rid]]  # the footnote mark is the README's; its note is not in the tab
@@ -212,22 +270,29 @@ def verdicts(d: dict, lang: str) -> dict:
     if lang == "en":
         wind_text = re.sub(r"the \d+ that could be evaluated", f"the {k_n[0]} reportable airports", wind_bullet)
     else:
-        wind_text = re.sub(r"los \d+ que se pudieron evaluar", f"los {k_n[0]} informables", wind_bullet)
+        wind_text = re.sub(r"los \d+ que se pudieron evaluar", f"los {k_n[0]} reportables", wind_bullet)
     assert wind_text != wind_bullet, "the README wording about the evaluable airports changed"
+    i = 0 if lang == "en" else 1
     pro = badge("neutral", g("prospective_none"), "glossary:prospective_none")
-    unv = badge("unverified", g("unverified"), "glossary:unverified")
+    unv = badge("unverified", g("unverified"), "glossary:unverified", SUBJECTS["spain"][i])
+    assert f"{unv['subject']}: {unv['text']}" == g("unverified_spain")
+    sat_badge = badge("bad", SHORT["satellite"][i], "plain:nowcast", SUBJECTS["satellite"][i], full=satellite)
+    mal_text = re.sub(r"\s+(at|en)\s+Málaga$", "", malaga)
+    assert mal_text != malaga
+    mal_badge = badge("bad", mal_text, "front:fog:4", SUBJECTS["fog_malaga"][i])
+    assert mal_badge["subject"] in malaga
     out = {
-        "wind": {"badges": [front("wind10"), badge("retro", retro, "front:wind_clim:3"), pro], "line": line("wind10"),
+        "wind": {"badges": [front("wind10"), badge("retro", retro, "front:wind_clim:3", subject("wind_clim", "wind_clim")), pro], "line": line("wind10"),
                  "detail": [detail("wind10"), detail("wind_clim"), detail("wind_raw"), detail("wind12"),
                             {"row": "plain", "text": wind_text.lstrip("- ").strip()}]},
-        "fog": {"badges": [front("fog"), badge("bad", malaga, "front:fog:4"), front("fog9"), pro], "line": line("fog"),
+        "fog": {"badges": [front("fog"), mal_badge, front("fog9"), pro], "line": line("fog"),
                 "detail": [detail("fog"), detail("fog9")]},
         "ice": {"badges": [front("ice"), unv], "line": line("ice"),
                 "detail": [detail("ice"), {"row": "spain", "text": g("unverified_spain")}]},
         "turb": {"badges": [front("cat"), unv], "line": line("cat"),
                  "detail": [detail("cat"), {"row": "spain", "text": g("unverified_spain")}]},
         "con": {"badges": [front("ct1"), front("ct2")], "line": line("ct1"), "detail": [detail("ct1"), detail("ct2")]},
-        "now": {"badges": [front("p8_wind"), front("p8_fog"), badge("bad", satellite, "plain:nowcast"), pro],
+        "now": {"badges": [front("p8_wind"), front("p8_fog"), sat_badge, pro],
                 "line": rows["p8_wind"][1], "detail": [detail("p8_wind"), detail("p8_fog"), {"row": "plain", "text": satellite}]},
     }
     return out
@@ -260,7 +325,7 @@ HOWTO = {
     "terms": [
         ("closed_test", pair("closed test: sealed and opened once; only the prospective window is blind",
                              "prueba cerrada: sellada y abierta una vez; solo la ventana prospectiva es ciega")),
-        ("reportable", pair("reportable: with enough events to be evaluated", "informable: con eventos suficientes para evaluarse")),
+        ("reportable", pair("reportable: with enough events to be evaluated", "reportable: con eventos suficientes para evaluarse")),
         ("scores", pair("BSS: {=zero} = no better than the reference, {=one} = perfect. AUC: {=auc_chance} = chance.",
                         "BSS: {=zero} = no mejora a la referencia, {=one} = perfecto. AUC: {=auc_chance} = azar.")),
     ],
@@ -323,12 +388,20 @@ ROWS = {
         "output": ("one", pair("one value per night", "un valor por noche"), pair("V800 of the next night", "V800 de la noche siguiente")),
         "verify": [pair("METAR", "METAR")],
         "caution": pair(
-            "The panel shows N7 by default at {set.fog_n7_panel} (at {set.fog_clim_panel} it shows climatology). "
-            "The frozen rule of the seals serves A0 at {set.fog_a0_rule} and B only at {set.fog_b_rule}. "
-            "The Madrid verdict in the table above (declared and delivered BSS, phase 3) belongs to another model than the N7 that the panel shows: do not read that BSS as N7's.",
-            "El panel muestra N7 por defecto en {set.fog_n7_panel} (en {set.fog_clim_panel} muestra climatología). "
-            "La regla congelada de los sellos sirve A0 en {set.fog_a0_rule} y B solo en {set.fog_b_rule}. "
-            "El veredicto de Madrid de la tabla (BSS declarado y entregado, fase 3) es de otro modelo que el N7 que muestra el panel: no se debe leer ese BSS como el de N7."),
+            "The panel opens on the model that the sealed rule serves in fog: A0 at {set.fog_follow_a0}, N7 (B) at {set.fog_follow_b}; the other model is one click away and labelled. "
+            "At {set.fog_diff} it opens on N7 although the rule serves A0: at {set.fog_e6} because of {=e6} (a rule fixed before it was computed, met only there), "
+            "and at {set.fog_left} because it was left as it was (its A0 evidence is the phase-3 low-visibility-procedures event, while the panel shows V800). "
+            "The Madrid verdict in the table above (declared and delivered BSS, phase 3) belongs to another model than the N7 that the panel shows at {set.fog_diff}: do not read that BSS as N7's.",
+            "El panel abre en el modelo que sirve la regla sellada en niebla: A0 en {set.fog_follow_a0}, N7 (B) en {set.fog_follow_b}; el otro modelo está a un clic y rotulado. "
+            "En {set.fog_diff} el panel abre en N7 aunque la regla sirve A0: en {set.fog_e6} por {=e6} (una regla fijada antes de calcularse, cumplida solo allí), "
+            "y en {set.fog_left} porque se dejó como estaba (su evidencia de A0 es el evento de procedimientos de baja visibilidad de la fase 3, mientras que el panel muestra V800). "
+            "El veredicto de Madrid de la tabla (BSS declarado y entregado, fase 3) es de otro modelo que el N7 que muestra el panel en {set.fog_diff}: no se debe leer ese BSS como el de N7."),
+        # only if the panel and the rule agree in every fog cell
+        "caution_agrees": pair(
+            "The panel opens on the model that the sealed rule serves in fog: A0 at {set.fog_follow_a0}, N7 (B) at {set.fog_follow_b}; the other model is one click away and labelled. "
+            "There is no discrepancy between what the panel shows and the sealed rule.",
+            "El panel abre en el modelo que sirve la regla sellada en niebla: A0 en {set.fog_follow_a0}, N7 (B) en {set.fog_follow_b}; el otro modelo está a un clic y rotulado. "
+            "No hay discrepancia entre lo que muestra el panel y la regla sellada."),
     },
     "ice": {
         "data": [pair("GEFS ensemble: T, humidity, ICIP, ICSEV", "Conjunto GEFS: T, humedad, ICIP, ICSEV"),
@@ -464,8 +537,8 @@ FLOWS = {
                                    "MLP con neuronas ReLU, embedding de aeropuerto y {n6.outputs} cabezas anidadas; las semillas se promedian."),
                               ["{n6.first_layer_inputs} → {n6.hidden} → {n6.outputs}", "{n6.seeds} seeds"], ["fog/n6"])]}]},
             st(pair("Equal mean (N7)", "Media igual (N7)"),
-               pair("N7 is the equal-weight mean of the V800 probability of N5 and N6. It is the model the panel shows.",
-                    "N7 es la media con igual peso de la probabilidad V800 de N5 y de N6. Es el modelo que muestra el panel."),
+               pair("N7 is the equal-weight mean of the V800 probability of N5 and N6. It is model B of fog: the panel shows it by default only where the sealed rule serves it or the caution of the row says so; elsewhere it is one click away.",
+                    "N7 es la media con igual peso de la probabilidad V800 de N5 y de N6. Es el modelo B de niebla: el panel lo muestra por defecto solo donde lo sirve la regla sellada o lo dice la cautela de la fila; en los demás está a un clic."),
                ["½ N5 + ½ N6"], ["fog/n7"]),
             st(pair("Output and verification", "Salida y verificación"),
                pair("Probability of the V800 low-visibility event in some METAR of the next night; compared with climatology and persistence by Brier and BSS.",
@@ -731,8 +804,8 @@ MODELS = {
         "mlp", {"inputs": "n6.numeric_inputs", "embedding": "n6.embedding_dim", "hidden": "n6.hidden", "outputs": "n6.outputs",
                 "seeds": "n6.seeds"}),
     "fog/n7": M("fog", pair("Fog · N7: equal mean of N5 and N6", "Niebla · N7: media igual de N5 y N6"),
-        pair("Model B of phase 7 is not a new network: it averages with the same weight the V800 probability of N5 and of N6. It is what the panel shows by default.",
-             "El modelo B de la fase 7 no es una red nueva: promedia con el mismo peso la probabilidad V800 de N5 y la de N6. Es lo que el panel muestra por defecto."),
+        pair("Model B of phase 7 is not a new network: it averages with the same weight the V800 probability of N5 and of N6. It is what the panel shows by default only where the sealed rule serves it (see the caution of the row); elsewhere it is one click away.",
+             "El modelo B de la fase 7 no es una red nueva: promedia con el mismo peso la probabilidad V800 de N5 y la de N6. Es lo que el panel muestra por defecto solo donde lo sirve la regla sellada (véase la cautela de la fila); en los demás está a un clic."),
         [row("Models combined", "Modelos combinados", "{n7.members}", "{n7.members}"),
          row("Weight of each", "Peso de cada uno", "equal: one over {n7.members}", "igual: uno entre {n7.members}"),
          row("Output", "Salida", "only V800 of the next night", "solo V800 de la noche siguiente"),
@@ -830,6 +903,8 @@ def caution_of(hz: str, facts: Facts) -> dict:
     """The caution of a row; in wind it is the discrepant one only if the panel and the sealed rule disagree."""
     if hz == "wind" and not facts.wind_agrees:
         return ROWS["wind"]["caution_discrepant"]
+    if hz == "fog" and facts.fog_agrees:
+        return ROWS["fog"]["caution_agrees"]
     return ROWS[hz]["caution"]
 
 

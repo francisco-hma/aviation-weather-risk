@@ -133,7 +133,7 @@ def test_level_1_has_the_six_rows_and_the_badges_of_the_document(probe, lang):
     assert [r["row"] for r in rows] == [r["id"] for r in d["rows"]] and len(rows) == 6
     for got, want in zip(rows, d["rows"], strict=True):
         assert got["name"].replace(" ", " ").startswith(want["name"]), got
-        assert got["badges"] == [b["text"] for b in want["verdict"]["badges"]], (want["id"], got["badges"])
+        assert [x.replace("\xa0", " ") for x in got["badges"]] == [(b["subject"] + ": " if b.get("subject") else "").replace("\xa0", " ") + b["text"] for b in want["verdict"]["badges"]], (want["id"], got["badges"])  # subject first, then the verdict
         assert got["classes"] == [b["class"] for b in want["verdict"]["badges"]], (want["id"], got["classes"])  # the colour class of the document
     assert p["m"]["level"] == "1" and p["m"]["view"] == ""
     dom = p["_dom"]

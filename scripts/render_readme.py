@@ -1354,6 +1354,7 @@ def p7_readme_block(d: dict, lang: str = "en") -> str:
     b_fog = ", ".join(sv_fog[sv_fog["served"] == "B"]["icao"])
     a0_bad = [i for i in sv_wind[(sv_wind["served"] == "A0") & (sv_wind["verdict_A0_C"] == "peor")]["icao"]]
     a0w, bw = p7_wind_defaults(d)
+    a0f, bf, _ = p7_fog_defaults(d)
     n_wind, n_fog = p7["summary"]["n_cases"]["wind"], p7["summary"]["n_cases"]["fog"]
     fog_k = _p7_of(p7["summary"]["reportable"]["fog"], lang)
     bss = ", ".join(f"{i} {drag['bss'][i]:+.2f}" for i in drag["icaos"])
@@ -1370,9 +1371,9 @@ def p7_readme_block(d: dict, lang: str = "en") -> str:
             f"sin ellos, la media descriptiva de los otros {drag['n_rest']} es {drag['rest_mean']:+.2f}.\n"
             f"- *La regla congelada sirve A0 en {' y '.join(a0_bad)} (viento), donde A0 es demostrablemente peor que la "
             "climatología.* Es una consecuencia de la regla, que no se cambia tras abrir el test. Lo que enseña el panel es una "
-            "decisión aparte (2-12-2026, ya conocido el test; en viento sustituida el 10-12-2026): en viento, el panel abre en el modelo que "
-            f"sirve la regla sellada ({a0w}: A0; {bw}: B), con el otro modelo (V5, B) a un clic y rotulado como alternativa post hoc "
-            "que la regla no sirve; en niebla, el modelo más reciente B. B conserva el sello que ganó en su propio "
+            "decisión aparte (2-12-2026, ya conocido el test; sustituida el 10-12-2026): el panel abre en el modelo que "
+            f"sirve la regla sellada (viento: {a0w}: A0, {bw}: B; niebla: {a0f}: A0, {bf}: B, salvo LEMG y LEMD, que siguen en B), con el otro modelo (V5 en viento, N7 en niebla) a un clic y rotulado como alternativa post hoc "
+            "que la regla no sirve. B conserva el sello que ganó en su propio "
             "test («mejora no demostrada en este aeropuerto» donde B - C no está demostrado); la comparación con el modelo "
             "anterior A0 y con la climatología C está también en la pantalla «Rendimiento del modelo». Su primera versión (E-3, "
             "post-hoc: climatología por defecto en esos dos aeropuertos, rotulada «el modelo anterior no tiene habilidad aquí», "
@@ -1394,9 +1395,9 @@ def p7_readme_block(d: dict, lang: str = "en") -> str:
         f"{bss}; without them, the descriptive mean of the other {drag['n_rest']} is {drag['rest_mean']:+.2f}.\n"
         f"- *The frozen rule serves A0 at {' and '.join(a0_bad)} (wind), where A0 is demonstrably worse than climatology.* It is a "
         "consequence of the rule, which is not changed after the opening. What the panel shows is a separate decision (2 Dec "
-        "2026, with the test results known; for wind replaced on 10 Dec 2026): in wind the panel opens on the model the sealed rule "
-        f"serves ({a0w}: A0; {bw}: B), with the other model (V5, B) one click away and labelled as a post hoc alternative that the rule "
-        "does not serve; in fog, the latest model B. B keeps the seal its own test earned (\"improvement not demonstrated "
+        "2026, with the test results known; replaced on 10 Dec 2026): the panel opens on the model the sealed rule "
+        f"serves (wind: {a0w}: A0, {bw}: B; fog: {a0f}: A0, {bf}: B, except LEMG and LEMD, which stay on B), with the other model (V5 in wind, N7 in fog) one click away and labelled as a post hoc alternative that the rule "
+        "does not serve. B keeps the seal its own test earned (\"improvement not demonstrated "
         "at this airport\" where B - C is not demonstrated); the comparison with the previous model A0 and with climatology "
         "C is also in the «Model performance» screen. Its first version (E-3, post-hoc: climatology by default at these "
         "two airports, labelled \"the previous model has no skill here\", with a switch to the new model, labelled "
@@ -1436,12 +1437,17 @@ PANEL_TXT = {
                     "alternative, not the model the rule serves, and it reads «post hoc: better in the closed test, not verified "
                     "blind» only where the closed test shows B better than A0, derived from the test results; where the rule "
                     "serves B the alternative is the previous model A0. The wind of LEMD and LEMG is the phase-2 model already "
-                    "served, with no selector. Fog (decision of 2 Dec 2026, `latest_model`): B (N7) wherever it exists, B under E-6 "
-                    "for LEMG and V800 on night N1 with B for LEMD; no selector. {exceptions} Every cell keeps its own seal, and "
+                    "served, with no selector. Fog (decision of 10 Dec 2026, same criterion as wind): the page also opens on the model the sealed rule serves: A0 at {a0f}; B "
+                    "(N7, the new fog model) at {bf}; the other model is one click away, labelled as a post hoc alternative, not verified blind (the stronger "
+                    "label «better in the closed test» only where the contrast B minus A0 is demonstrated, as in wind). Two cells do not follow the rule and are left "
+                    "as they were: LEMG opens on B under E-6 (a rule fixed before it was computed, met only there) and LEMD on B (its A0 evidence is the "
+                    "phase-3 LVP event, while the panel shows V800 on night N1, so the served model and the event shown do not match); they have no closed test "
+                    "of the frozen B. {exceptions} Every cell keeps its own seal, and "
                     "the seal of the model shown, e.g. «worse than climatology in the test», is printed next to the value; seals of the final model "
                     "of each cell (B in wind), from `results/phase7/panel/switch.json`:"),
-        "exception": ("The exception is {cells}, where climatology is shown: the 2025-26 test had {ev} fog events there in "
-                      "{n} nights, so no skill can be judged («not evaluable», not skill)."),
+        "exception": ("GCLP (fog) shows the served A0 with its seal «n/r», printed next to the value: the 2025-26 test had {ev} fog events there in "
+                      "{n} nights, so no skill can be judged («not evaluable», not skill); until 10 Dec 2026 the panel showed climatology there, a "
+                      "choice made after seeing the test, and the table below still counts that cell as climatology so that no count moves."),
         "all": "all", "of": "of the",
         "head": "| Seal | Cells |\n|---|---|\n",
         "colors": ("Traffic-light colours are presentation thresholds with no operational authority: green below {g} %, amber "
@@ -1482,12 +1488,17 @@ PANEL_TXT = {
                     "de la página), rotulado: V5 es una alternativa post hoc, no el modelo que sirve la regla, y dice «post hoc: mejor en el "
                     "test cerrado, no verificado a ciegas» solo donde el test cerrado muestra B mejor que A0, derivado de los resultados del "
                     "test; donde la regla sirve B la alternativa es el modelo anterior A0. El viento de LEMD y LEMG es el modelo de la "
-                    "fase 2 ya servido, sin selector. Niebla (decisión del 2-12-2026, `latest_model`): B (N7) donde existe, B bajo E-6 "
-                    "para LEMG y V800 en la noche N1 con B para LEMD; sin selector. {exceptions} Cada celda conserva su propio sello, y el "
+                    "fase 2 ya servido, sin selector. Niebla (decisión del 10-12-2026, mismo criterio que en viento): la página también abre en el modelo que sirve la regla sellada: A0 en {a0f}; B "
+                    "(N7, el nuevo modelo de niebla) en {bf}; el otro modelo está a un clic, rotulado como alternativa post hoc, no verificada a ciegas (el rótulo más "
+                    "fuerte «mejor en el test cerrado» solo donde el contraste B menos A0 está demostrado, como en viento). Dos celdas no siguen la regla y se dejan "
+                    "como estaban: LEMG abre en B por E-6 (regla fijada antes de calcularse, cumplida solo allí) y LEMD en B (su evidencia de A0 es el evento LVP de "
+                    "la fase 3, mientras que el panel muestra V800 en la noche N1, así que el modelo servido y el evento mostrado no coinciden); no tienen test "
+                    "cerrado del B congelado. {exceptions} Cada celda conserva su propio sello, y el "
                     "sello del modelo mostrado, p. ej. «peor que la climatología en el test», se imprime junto al valor; sellos del modelo "
                     "final de cada celda (B en viento), de `results/phase7/panel/switch.json`:"),
-        "exception": ("La excepción es {cells}, donde se muestra la climatología: el test 2025-26 tuvo {ev} eventos de niebla "
-                      "allí en {n} noches, así que no se puede juzgar la habilidad («no evaluable», no habilidad)."),
+        "exception": ("GCLP (niebla) muestra el A0 servido con su sello «n/r», impreso junto al valor: el test 2025-26 tuvo {ev} eventos de niebla "
+                      "allí en {n} noches, así que no se puede juzgar la habilidad («no evaluable», no habilidad); hasta el 10-12-2026 el panel mostraba "
+                      "allí la climatología, elección hecha tras ver el test, y la tabla siguiente sigue contando esa celda como climatología para que no se mueva ninguna cifra."),
         "all": "las", "of": "de las",
         "head": "| Sello | Celdas |\n|---|---|\n",
         "colors": ("Los colores del semáforo son umbrales de presentación sin autoridad operativa: verde por debajo del {g} %, "
@@ -1528,6 +1539,18 @@ def p7_wind_defaults(d: dict) -> tuple[str, str]:
     return by("A0"), by("B")
 
 
+def p7_fog_defaults(d: dict) -> tuple[str, str, list[dict]]:
+    """``(A0 airports, B airports, exceptions)`` the fog of the airports of phase 7 opens on, read from ``switch.json``.  The cells that follow the
+    sealed rule open on the arm it serves; the exceptions are the cells whose default is not that arm (E-6 at LEMG, LEMD left as it was)."""
+    sw = [c for c in d["p7"]["panel"]["switch"]["cells"] if c["risk"] == "fog"]
+    exc = [c for c in sw if c["default_arm"] != c["served_by_rule"]]
+    assert sorted(c["zone"] for c in exc) == ["LEMD", "LEMG"], "the text of the fog exceptions is written for LEMD and LEMG only"
+    rule = [c for c in sw if c not in exc]
+    assert all(c["default_arm"] == c["served_by_rule"] for c in rule)
+    by = lambda arm: ", ".join(sorted(c["zone"] for c in rule if c["default_arm"] == arm))  # noqa: E731
+    return by("A0"), by("B"), exc
+
+
 def p7_panel_block(d: dict, lang: str = "en") -> str:
     """README section: the 72-hour panel. Counts come from results/phase7/panel (cells, model switch), thresholds from awr.panel.palette."""
     from awr.panel import palette  # pure module: the thresholds are read from the code that paints them
@@ -1537,7 +1560,9 @@ def p7_panel_block(d: dict, lang: str = "en") -> str:
     sw = pn["switch"]["cells"]
     cells = pn["cells"]["cells"]
     # the table counts the seals of the FINAL model of each cell (B in wind, whatever the page opens on; the default arm in fog)
-    shown = {c["cell"]: next(o for o in c["options"] if o["arm"] == ("B" if c["risk"] == "wind" else c["default_arm"])) for c in sw}
+    # (fog: B too, except where the panel showed climatology until 10 Dec 2026 because the test had no event: the superseded history says so, so the counts do not move)
+    final = lambda c: "C" if c["risk"] == "fog" and any(o["default_arm"] == "C" for o in c.get("superseded", [])) else "B"  # noqa: E731
+    shown = {c["cell"]: next(o for o in c["options"] if o["arm"] == final(c)) for c in sw}
     airports = {c["scope"] for c in cells}
     assert {c["cell"] for c in cells} == set(shown), "cells.json and switch.json do not hold the same cells"
     counts: dict[str, int] = {}
@@ -1553,12 +1578,13 @@ def p7_panel_block(d: dict, lang: str = "en") -> str:
     # the cells that do not show the final model (climatology): written from the performance file, never typed
     perf_cells = pn["perf"]["cells"]
     a0w, bw = p7_wind_defaults(d)
-    others = [c for c in sw if c["default_arm"] == "C"]  # climatology by default; the wind cells that open on A0 are the sealed rule, not an exception
-    assert [c["cell"] for c in others] == ["GCLP|fog"], "the text of the exception is written for GCLP fog only"
+    a0f, bf, fexc = p7_fog_defaults(d)
+    gl = next(c for c in sw if c["cell"] == "GCLP|fog")  # the cell that showed climatology until 10 Dec 2026 (superseded history) now shows the served A0
+    assert gl["default_arm"] == gl["served_by_rule"] == "A0" and any(o["default_arm"] == "C" for o in gl["superseded"]), "GCLP fog: the exception no longer holds"
     gc = perf_cells["GCLP|fog"]
     ev_all = next(w for w in gc["skill_by_window"] if w["window"] == "all")
-    assert gc["shown_arm"] == "C" and ev_all["n_events"] < PANEL_MIN_EVENTS, "GCLP fog: the exception no longer holds"
-    exceptions = t["exception"].format(cells="GCLP (fog)", ev=ev_all["n_events"], n=nf(ev_all["n_cases"], lang))
+    assert ev_all["n_events"] < PANEL_MIN_EVENTS, "GCLP fog: the exception no longer holds"
+    exceptions = t["exception"].format(ev=ev_all["n_events"], n=nf(ev_all["n_cases"], lang))
     # model performance: figures read from perf_final.json and vs_raw.json
     raw = [c["vs_raw"] for c in pn["vs_raw"]["cells"].values() if c["risk"] == "wind" and c["status"] == "ok"]
     pct = [r["pct_less_error"] for r in raw]
@@ -1570,7 +1596,7 @@ def p7_panel_block(d: dict, lang: str = "en") -> str:
                                     key=lambda c: c["vs_raw"]["pct_less_error"])["zone"], min_ev=PANEL_MIN_EVENTS, n_ne=n_ne, n_cells=len(wc))
     assert f"({RAW_OUTLIER})" in perf, f"the note on {RAW_OUTLIER} is written for the highest figure, which is another airport now"
     return (t["intro"].format(n_airports=len(airports)) + "\n\n" + imgs + "\n\n"
-            + t["default"].format(a0w=a0w, bw=bw, exceptions=exceptions) + "\n\n" + t["head"] + rows + "\n"
+            + t["default"].format(a0w=a0w, bw=bw, a0f=a0f, bf=bf, exceptions=exceptions) + "\n\n" + t["head"] + rows + "\n"
             + t["colors"].format(g=green, r=red) + "\n\n" + perf + "\n\n" + t["limits"] + "\n\n" + t["more"] + "\n")
 
 
@@ -1702,6 +1728,7 @@ def p7_served_block(d: dict) -> str:
     s = d["p7"]["summary"]
     sv_w, sv_f = _p7_served(d, "wind"), _p7_served(d, "fog")
     a0w, bw = p7_wind_defaults(d)
+    a0f, bf, _ = p7_fog_defaults(d)
     by = lambda sv, m: ", ".join(sv[sv["served"] == m]["icao"])  # noqa: E731
     n = lambda sv, m: int((sv["served"] == m).sum())  # noqa: E731
     assert s["served"]["wind"] == {"A0": n(sv_w, "A0"), "B": n(sv_w, "B")}
@@ -1730,9 +1757,9 @@ def p7_served_block(d: dict) -> str:
         "**What the panel shows is a separate, presentation-only choice.** Amendment E-3 (**post-hoc**, 2 Dec 2026, after seeing "
         "these results, so not a pre-declared choice) first showed climatology by default at these two airports, labelled "
         "\"the previous model has no skill here\". The same day it was superseded by a decision of Francisco: the panel opens on "
-        f"the latest model B of each risk. On 10 Dec 2026 a further decision of Francisco replaced it for wind: the panel opens on the model "
-        f"the sealed rule serves ({a0w}: A0; {bw}: B), with the other model (V5, B) one click away and labelled as a post hoc alternative "
-        "that the rule does not serve; fog keeps the latest model B. The comparison with the previous model A0 and with climatology C is "
+        f"the latest model B of each risk. On 10 Dec 2026 a further decision of Francisco replaced it: the panel opens on the model "
+        f"the sealed rule serves (wind: {a0w}: A0, {bw}: B; fog: {a0f}: A0, {bf}: B, except LEMG, kept on B under E-6, and LEMD, left as it was), with the other model (V5 in wind, N7 in fog) one click away and labelled as a post hoc alternative "
+        "that the rule does not serve. The comparison with the previous model A0 and with climatology C is "
         "also in the «Model performance» screen. B keeps the seal its own test earned: at GCLP and GCXO in wind, B − C is «no demostrado», so the "
 "label reads \"improvement not demonstrated at this airport\". See [`panel.md`](panel.md).\n\n"
         + p7_outside_test(d))

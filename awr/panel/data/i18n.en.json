@@ -22,6 +22,7 @@
  "alt.group": "Model shown",
  "alt.sealed_rule": "sealed rule",
  "alt.v5": "V5 (B), the new global model",
+ "alt.n7": "N7 (B), the new fog model",
  "alt.better": "post hoc: better in the closed test, not verified blind",
  "alt.neutral": "post hoc alternative, not verified blind",
  "alt.previous": "previous model, for comparison",

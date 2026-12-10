@@ -557,13 +557,13 @@
   };
   /** The state of one cell at the slider hour: shown arm, seal, probability series. */
   /**
-   * The alternative model of a wind cell, from the declared table (``switch_arm`` of ``posthoc.json`` through ``seals.switch``): V5 (B) where the sealed rule
+   * The alternative model of a wind or fog cell, from the declared table (``switch_arm`` of ``posthoc.json`` through ``seals.switch``): V5 (B) where the sealed rule
    * serves A0, the previous model A0 where it serves B.  ``null`` where the cell has no entry (LEMD, LEMG) or the arm is not in the file.
    */
   AWR.altArm = (icao, risk, block) => {
-    if (risk !== 'wind') return null;
     const row = AWR.switchRow(icao, risk);
     const alt = row && row.posthoc ? row.posthoc.switch_arm : null;
+    if (alt === 'C') return null; // climatology is no model: the E-6 entry of LEMG fog (default B) offers no selector
     const b = block || AWR.block(icao, risk);
     return alt && b && b.arms.includes(alt) && alt !== b.default_arm ? alt : null;
   };
