@@ -65,7 +65,7 @@
       else if (name === 'lang' && LANGS.includes(v)) st.lang = v;
       else if (name === 'day' && /^\d{8}$/.test(v)) st.day = v;
       else if (name === 'at') { if (/^\d{8}T\d{4}$/.test(v)) st.at = v; }
-      else if (name === 'model') st.model = 'default'; // older links with m=A0, m=C, m=new or f=<cell>: ignored (f is no key any more); the probability shown is always the one of the default model
+      else if (name === 'model') st.model = v === 'alt' ? 'alt' : 'default'; // ``m=alt``: the other model of the airport screen (one click); older links with m=A0, m=C, m=new or f=<cell>: ignored (f is no key any more)
       else if (name === 'cand' || name === 'pres' || name === 'map') st[name] = v === '1' ? 1 : 0;
     }
     return st;
@@ -554,10 +554,32 @@
     return a && a.status === 'ok' ? a[risk] || null : null;
   };
   /** The state of one cell at the slider hour: shown arm, seal, probability series. */
+  /**
+   * The alternative model of a wind cell, from the declared table (``switch_arm`` of ``posthoc.json`` through ``seals.switch``): V5 (B) where the sealed rule
+   * serves A0, the previous model A0 where it serves B.  ``null`` where the cell has no entry (LEMD, LEMG) or the arm is not in the file.
+   */
+  AWR.altArm = (icao, risk, block) => {
+    if (risk !== 'wind') return null;
+    const row = AWR.switchRow(icao, risk);
+    const alt = row && row.posthoc ? row.posthoc.switch_arm : null;
+    const b = block || AWR.block(icao, risk);
+    return alt && b && b.arms.includes(alt) && alt !== b.default_arm ? alt : null;
+  };
+  /**
+   * How the alternative is labelled, derived from the seal of its own hash (never typed per airport): where the alternative is B (the sealed rule serves A0),
+   * ``better`` when the closed test shows B better than A0 (verdict of the contrast B-A0 demonstrated), else ``neutral``; ``previous`` where it is A0.
+   */
+  AWR.altKind = (icao, risk, alt) => {
+    if (alt !== 'B') return 'previous';
+    const o = AWR.switchOption(icao, risk, 'B');
+    return o && o.improvement_vs_A0 === 'demostrada' ? 'better' : 'neutral';
+  };
   AWR.cellView = (icao, risk) => {
     const block = AWR.block(icao, risk);
     if (!block) return null;
-    const arm = shownArm(block);
+    let arm = shownArm(block);
+    const alt = AWR.state.model === 'alt' && AWR.state.screen === 'airport' && icao === AWR.state.ap && risk === AWR.state.risk ? AWR.altArm(icao, risk, block) : null;
+    if (alt) arm = alt;
     const cell = AWR.sealCell(icao, risk);
     return { icao, risk, block, arm, cell, seal: sealOf(cell, arm, AWR.switchOption(icao, risk, arm)), posthoc: !!(block.posthoc || (cell && cell.posthoc)) };
   };
@@ -571,6 +593,7 @@
   /** ``AWR.setState({h: 30})``: merge, write the URL, and update what depends on it.  ``push`` adds a history entry (screens). */
   AWR.setState = function (patch, push) {
     const before = Object.assign({}, state);
+    if (state.model === 'alt' && patch.model === undefined && ((patch.ap !== undefined && patch.ap !== state.ap) || (patch.risk !== undefined && patch.risk !== state.risk) || (patch.screen !== undefined && patch.screen !== state.screen))) patch = Object.assign({}, patch, { model: 'default' }); // the alternative is chosen for the cell on screen: another cell or screen opens on its default
     Object.assign(state, patch);
     const changed = Object.keys(patch).filter((k) => before[k] !== state[k]);
     if (!changed.length) return;

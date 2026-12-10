@@ -314,11 +314,10 @@ def test_summary_and_verification_show_the_visible_experimental_badge(pages, fra
                                             ("es", "fog", "LEMD"), ("en", "fog", "LEMG"), ("en", "fog", "LEZL")])
 def test_the_airport_detail_carries_its_mandatory_labels(pages, lang, risk, icao):
     _, text = pages(f"s=airport&ap={icao}&r={risk}&l={lang}")
-    model = "b" if risk == "wind" else None  # the latest model is on screen by default: its own note, not the one of the frozen A0
+    model = "a0" if risk == "wind" else None  # GCLP and LEBL wind: the arm the sealed rule serves (A0) is on screen by default (2026-12-10)
     keys = set(labels.required_keys("airport")) | set(labels.required_keys("airport", risk, icao, model))
     if model:
-        assert "label.wind_a0" not in keys
-        assert _squash(site.i18n_bundle()[lang]["model.note.b"]) in text
+        assert "label.wind_a0" in keys
     for key in sorted(keys):
         assert _expected(key, lang) in text, f"{lang} {risk} {icao}: {key}"
     assert _squash(i18n.load(lang)["airport.sketch"]) in text
@@ -363,7 +362,7 @@ def test_the_airport_page_follows_the_url_state(pages):
     assert 'id="ap-select"' in dom and "GCXO" in dom
     assert en["slider.value"].format(h=60, time="Thu 17 Dec 12:00") in re.sub(r"\s+", " ", " ".join(re.findall(r">([^<]+)<", dom)))
     assert 'id="compare-select"' not in dom
-    assert en["arm.shown"].format(arm=en["summary.model.improved"]) in re.sub(r"<[^>]+>", "", dom)  # the latest model
+    assert en["arm.shown"].format(arm=en["summary.model.a0"]) in re.sub(r"<[^>]+>", "", dom)  # the arm of the sealed rule (GCXO wind: A0)
     assert "ln-b cand" not in dom  # no dashed curve of a compared model
     assert "×" not in re.sub(r"<[^>]+>", "", dom.split('class="readout"')[1].split("</div></div>")[0])  # no ratio in the big cell
 
@@ -457,8 +456,8 @@ def test_the_chart_has_the_usual_frequency_and_the_previous_model_only_as_refere
     dom, _ = pages("s=airport&ap=LEBL&h=30")
     en = site.i18n_bundle()["en"]
     assert dom.count(f'class="reftag">{en["airport.ref"]}<') == 1  # the usual frequency is the only reference line
-    assert "lg-toggle" not in dom and "ln-a0" not in dom  # the previous model is not on the panel any more
-    assert "ln ln-b shown" in dom or "ln-b shown" in dom  # the line of the model shown is the latest model, solid
+    assert "lg-toggle" not in dom and "ln-a0 cand" not in dom  # no compared model curve on the panel
+    assert "ln-a0 shown" in dom  # the line of the model shown is the one of the sealed rule (A0 at LEBL), solid
 
 
 @needs_chrome

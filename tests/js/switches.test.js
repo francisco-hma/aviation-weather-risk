@@ -34,44 +34,46 @@ test('the switch exists in every airport and risk of the seals file, with the ar
   assert.equal(airports.size, 12, 'all 12 airports have the switch (P4)');
 });
 
-test('the default differs from the frozen rule only in the cells of the declared table (latest model by default)', real, () => {
+test('the default differs from the frozen rule only in the cells of the declared table (fog; wind follows the sealed rule)', real, () => {
   const declared = POSTHOC.cells.filter((c) => c.default_arm !== servedByRule(c.cell)).map((c) => c.cell).sort();
   assert.deepEqual(AWR.switches.differing(SEALS), declared);
-  assert.ok(declared.includes('GCLP|wind') && declared.includes('GCXO|wind') && declared.includes('LEBL|wind'));
+  assert.ok(declared.every((id) => id.endsWith('|fog')), 'no wind cell differs from the sealed rule since 2026-12-10');
   // the table is the only source of a different default; none is a post-hoc amendment now, and E-3 stays in the history of its two cells
   for (const id of declared) assert.equal(AWR.switches.row(SEALS, ...id.split('|')).posthoc.post_hoc, id === 'GCLP|fog', id); // GCLP fog: C, decided knowing the test
+  // wind: the default of every entry is the arm served.json serves (read from the seals file, which is built from it)
+  for (const c of POSTHOC.cells.filter((x) => x.cell.endsWith('|wind'))) assert.equal(c.default_arm, servedByRule(c.cell), c.cell);
   for (const id of ['GCLP|wind', 'GCXO|wind']) {
     const old = AWR.switches.row(SEALS, ...id.split('|')).superseded;
-    assert.equal(old.length, 1, id);
-    assert.deepEqual([old[0].amendment, old[0].status, old[0].superseded_by], ['E-3', 'superseded', 'latest_model']);
+    assert.deepEqual(old.map((o) => [o.amendment, o.status, o.superseded_by]).sort(), [['E-3', 'superseded', 'latest_model'], ['latest_model', 'superseded', 'frozen_rule_default']]);
   }
-  assert.deepEqual(POSTHOC.superseded.map((c) => c.cell).sort(), ['GCLP|wind', 'GCXO|wind']);
+  assert.equal(POSTHOC.superseded.filter((c) => c.amendment === 'E-3').length, 2);
   for (const c of POSTHOC.cells) assert.equal(AWR.switches.row(SEALS, ...c.cell.split('|')).default_arm, c.default_arm, c.cell);
 });
 
-test('the arm shown follows the switch: the latest model (B) by default in the declared cells', real, () => {
+test('the arm shown follows the switch: the arm of the sealed rule by default in wind, the alternative on one click', real, () => {
   const gclp = AWR.switches.row(SEALS, 'GCLP', 'wind');
-  assert.equal(AWR.switches.shownArm(gclp, 'default'), 'B');
+  assert.equal(AWR.switches.shownArm(gclp, 'default'), 'A0'); // decision of Francisco, 2026-12-10: the frozen rule serves A0 here
   assert.equal(AWR.switches.shownArm(gclp, 'new'), 'B');
   const lebl = AWR.switches.row(SEALS, 'LEBL', 'wind');
   assert.equal(lebl.served_by_rule, 'A0');
-  assert.equal(AWR.switches.shownArm(lebl, 'default'), 'B'); // decision of Francisco, 2026-12-02; the frozen rule still serves A0
-  assert.equal(AWR.switches.shownArm(lebl, 'new'), 'B');
+  assert.equal(AWR.switches.shownArm(lebl, 'default'), 'A0');
+  const lepa = AWR.switches.row(SEALS, 'LEPA', 'wind');
+  assert.equal(lepa.served_by_rule, 'B');
+  assert.equal(AWR.switches.shownArm(lepa, 'default'), 'B');
   const lemd = AWR.switches.row(SEALS, 'LEMD', 'fog'); // LEMD fog is V800 N1 like the rest: B (N7) by default
   assert.equal(AWR.switches.shownArm(lemd, 'default'), 'B');
   assert.equal(AWR.switches.shownArm(null, 'new'), null);
   // the arm a cell opens on is the one the surface file declares (``default_arm``): the same function core.js uses
-  const block = { arms: ['A0', 'B', 'C'], served_arm: 'A0', default_arm: 'B' };
+  const block = { arms: ['A0', 'B', 'C'], served_arm: 'A0', default_arm: 'A0' };
   assert.equal(AWR.shownArm(block, 'default'), AWR.switches.shownArm(gclp, 'default'));
-  assert.equal(AWR.shownArm(block, 'new'), AWR.switches.shownArm(gclp, 'new'));
 });
 
 test('each declared cell says why in both languages, for the default and for the switch', real, () => {
   const gclp = AWR.switches.row(SEALS, 'GCLP', 'wind');
-  assert.match(AWR.switches.notice(gclp, 'B', 'en'), /latest model for wind/);
-  assert.match(AWR.switches.notice(gclp, 'B', 'es'), /modelo más reciente de viento/);
-  assert.match(AWR.switches.notice(gclp, 'A0', 'en'), /previous model \(A0\) or with climatology \(C\)/);
-  assert.match(AWR.switches.notice(gclp, 'A0', 'es'), /modelo anterior \(A0\) o con la climatología \(C\)/);
+  assert.match(AWR.switches.notice(gclp, 'A0', 'en'), /the sealed rule serves here \(A0/);
+  assert.match(AWR.switches.notice(gclp, 'A0', 'es'), /regla sellada aquí \(A0/);
+  assert.match(AWR.switches.notice(gclp, 'B', 'en'), /V5 \(B\).*not the model served by the sealed rule/);
+  assert.match(AWR.switches.notice(gclp, 'B', 'es'), /V5 \(B\).*no es el servido por la regla sellada/);
   assert.equal(AWR.switches.notice(AWR.switches.row(SEALS, 'LEMD', 'wind'), 'B', 'en'), null, 'no wording where the rule is the default');
   // every cell of the table: the default wording for the default arm, the switch wording for the other one, in both languages
   for (const c of POSTHOC.cells) {
@@ -88,6 +90,8 @@ test('the state of the switches survives a reload of the URL (and an invalid val
   const frag = AWR.formatHash(st);
   assert.doesNotMatch(frag, /m=/); // the model shown does not depend on a comparison: nothing to write
   assert.deepEqual(AWR.parseHash('#' + frag), st);
+  assert.equal(AWR.parseHash('#m=alt').model, 'alt'); // the one-click alternative of the airport screen
+  assert.match(AWR.formatHash(Object.assign({}, AWR.DEFAULTS, { model: 'alt' })), /m=alt/);
   assert.equal(AWR.parseHash('#m=new').model, 'default'); // older links are ignored without breaking
   assert.equal(AWR.parseHash('#m=A0&m=C').model, 'default');
   // each screen of T12 is addressable

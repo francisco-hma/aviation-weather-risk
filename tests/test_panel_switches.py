@@ -173,13 +173,91 @@ def test_a_day_with_no_observation_says_so_and_a_day_with_some_says_how_many(pag
     assert _squash(i18n.load("es")["history.not_observed"]) in fog
 
 
+def _ui(lang):
+    return {**i18n.load(lang), **site.UI_EXTRA[lang]}
+
+
+def _closed_test_b_vs_a0(icao):
+    """The verdict of the contrast B-A0 of the closed test for the wind of an airport, read from the public contrasts file."""
+    import pandas as pd
+
+    df = pd.read_csv(REPO / "results" / "phase7" / "test" / "contrasts.csv")
+    return df.loc[df["contrast_id"] == f"seal.wind.{icao}.B-A0", "verdict"].iloc[0]
+
+
+A0_WIND = ("LEBL", "LEAL", "GCLP", "GCTS", "GCXO", "LEVC", "LEIB")  # the wind cells whose sealed rule serves A0
+
+
+@needs_results
+def test_the_alternative_label_of_every_a0_airport_is_derived_from_the_closed_test_not_typed():
+    """«better in the closed test» only where the contrast B-A0 of the closed test is demonstrated; neutral otherwise (the seals file carries that verdict)."""
+    sw = {c["cell"]: c for c in json.loads((PANEL / "seals.json").read_text())["switch"]["cells"]}
+    served = {c["scope"]: c["served"]["arm"] for c in json.loads((PANEL / "served.json").read_text())["cells"] if c["risk"] == "wind"}
+    assert {i for i, a in served.items() if a == "A0" and i not in ("LEMD", "LEMG")} == set(A0_WIND)
+    better = set()
+    for i in A0_WIND:
+        b = {o["arm"]: o for o in sw[f"{i}|wind"]["options"]}["B"]
+        test = _closed_test_b_vs_a0(i)
+        assert b["improvement_vs_A0"] == seals.normalize_verdict(test), i  # the seals file says what the closed test says
+        if b["improvement_vs_A0"] == "demostrada":
+            better.add(i)
+    assert better == {"GCLP", "GCXO"}  # the only two where B is demonstrably better than A0 in the closed test
+
+
+@needs_chrome
+@needs_results
+@pytest.mark.parametrize("lang", ["en", "es"])
+def test_wind_opens_on_the_sealed_rule_with_v5_one_click_away_and_labelled(pages, lang):
+    ui = _ui(lang)
+    shown = lambda arm: ui["arm.shown"].format(arm=ui[arm])  # noqa: E731
+    # LEBL (the rule serves A0): opens on A0, the selector offers V5 (B) with the neutral label (no evidence at this airport)
+    dom, text = pages(f"s=airport&ap=LEBL&r=wind&l={lang}")
+    assert _squash(shown("summary.model.a0")) in text and 'data-arm="B"' in dom and 'data-arm="A0"' in dom
+    assert _squash(ui["alt.v5"]) in text and 'data-alt="neutral"' in dom and _squash(ui["alt.neutral"]) in text
+    assert _squash(ui["alt.better"]) not in text
+    # one click: the alternative (m=alt in the URL) shows V5 (B)
+    dom_alt, text_alt = pages(f"s=airport&ap=LEBL&r=wind&l={lang}&m=alt")
+    assert _squash(shown("summary.model.improved")) in text_alt
+    assert _squash(ui["model.note.b_alt"]) in text_alt and _squash(ui["model.note.b"]) not in text_alt  # B chosen as an alternative is not said to be the default
+    # LEPA (the rule serves B): opens on B, the alternative is the previous model
+    dom, text = pages(f"s=airport&ap=LEPA&r=wind&l={lang}")
+    assert _squash(ui["model.note.b"]) in text and _squash(ui["model.note.b_alt"]) not in text  # B served by the rule: shown by default
+    assert _squash(shown("summary.model.improved")) in text and 'data-alt="previous"' in dom and _squash(ui["alt.previous"]) in text
+    # LEMD (phase 2): no entry, no selector
+    dom, _ = pages(f"s=airport&ap=LEMD&r=wind&l={lang}")
+    assert 'class="model-toggle"' not in dom
+
+
+@needs_chrome
+@needs_results
+@pytest.mark.parametrize("icao", A0_WIND)
+def test_the_label_on_the_page_is_the_one_the_closed_test_derives(pages, icao):
+    ui = _ui("en")
+    dom, text = pages(f"s=airport&ap={icao}&r=wind&l=en")
+    kind = "better" if seals.normalize_verdict(_closed_test_b_vs_a0(icao)) == "demostrada" else "neutral"
+    assert f'data-alt="{kind}"' in dom and _squash(ui["alt." + kind]) in text, icao
+
+
+@needs_chrome
+@needs_results
+@pytest.mark.parametrize("lang", ["en", "es"])
+@pytest.mark.parametrize("icao", ["GCLP", "GCXO"])
+def test_worse_than_climatology_is_visible_next_to_the_value_not_in_a_tooltip(pages, icao, lang):
+    ui = _ui(lang)
+    dom, text = pages(f"s=airport&ap={icao}&r=wind&l={lang}")
+    m = re.search(r'<div class="value-seal vs-worse"[^>]*>(.*?)</div>', dom, re.S)
+    assert m and _squash(ui["seal.headline.worse"]) in _squash(re.sub(r"<[^>]+>", " ", m.group(1)))
+    assert dom.index('class="readout"') < dom.index('class="value-seal') < dom.index('class="model-toggle"')  # right under the value, above the curves
+    assert _squash(ui["alt.better"]) in text  # and V5 is labelled as better in the closed test where that is true
+
+
 @needs_chrome
 def test_the_model_switch_of_the_url_is_read_back_on_the_history_and_follows_the_declared_table(pages):
     dflt, _ = pages("s=history&ap=GCLP&r=wind")
     new, _ = pages("s=history&ap=GCLP&r=wind&m=new")
     en = i18n.load("en")
-    assert en["arm.shown"].format(arm=en["arm.B"]) in re.sub(r"<[^>]+>", "", dflt)  # latest model by default (Francisco, 2026-12-02)
-    assert en["arm.shown"].format(arm=en["arm.B"]) in re.sub(r"<[^>]+>", "", new)
+    assert _squash(en["arm.shown"].format(arm=en["arm.A0"])) in _squash(re.sub(r"<[^>]+>", "", dflt))  # the arm of the sealed rule by default (Francisco, 2026-12-10)
+    assert _squash(en["arm.shown"].format(arm=en["arm.A0"])) in _squash(re.sub(r"<[^>]+>", "", new))  # the history ignores older m= links
     assert 'id="compare-select"' not in new  # there is no "compare with" any more
     # the same state, after a "reload": the fragment is all there is
     again, _ = pages("s=history&ap=GCLP&r=wind&m=new")

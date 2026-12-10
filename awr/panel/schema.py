@@ -692,7 +692,7 @@ def _validate_switch(o: dict, w: str) -> None:
             _enum(old["default_arm"], ARMS, f"{wo}.default_arm")
             _enum(old["status"], ("superseded",), f"{wo}.status")
             for lang in ("en", "es"):
-                _closed(old["texts"].get(lang), ("default", "switch"), ("frozen_rule",), f"{wo}.texts.{lang}")
+                _closed(old["texts"].get(lang), ("default", "switch"), ("frozen_rule", "title"), f"{wo}.texts.{lang}")
         ids.append(c["cell"])
     if len(set(ids)) != len(ids):
         _fail(f"{w}.cells", "a cell twice")

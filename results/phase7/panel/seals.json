@@ -145,8 +145,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: worse than climatology\nA0 - C: Brier difference 0.0127 (95 % interval 0.00628 to 0.0186, nominal, not corrected); Holm p 0.00850; worse\n15349 paired cases; 40 hours with the event, 5548 without\nOpened 2026-12-02\nMeasured: METAR, GCLP · crosswind of 20 kt or tailwind of 10 kt (common indicator) · leads +9 to +72 h\nServed model A0, inference hash 645cc437a9b2a70d\nCandidate, not served: B (hash 7df3c6f094a81786); test: not demonstrated\nShown by default: latest model (decision of Francisco, 2026-12-02): This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nEarlier decision, superseded on 2026-12-02 (E-3): climatology was shown by default; the previous model has no skill here / improvement not demonstrated at this airport\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: peor que la climatología\nA0 - C: diferencia de Brier 0,0127 (intervalo del 95 % 0,00628 a 0,0186, nominal, sin corregir); p de Holm 0,00850; peor\n15349 casos emparejados; 40 horas con evento, 5548 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, GCLP · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia 645cc437a9b2a70d\nCandidato, no servido: B (hash 7df3c6f094a81786); test: no demostrado\nPor defecto se muestra el modelo más reciente (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nDecisión anterior, superada el 2026-12-02 (E-3): por defecto se mostraba la climatología; el modelo anterior no tiene habilidad aquí / mejora no demostrada en este aeropuerto\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: worse than climatology\nA0 - C: Brier difference 0.0127 (95 % interval 0.00628 to 0.0186, nominal, not corrected); Holm p 0.00850; worse\n15349 paired cases; 40 hours with the event, 5548 without\nOpened 2026-12-02\nMeasured: METAR, GCLP · crosswind of 20 kt or tailwind of 10 kt (common indicator) · leads +9 to +72 h\nServed model A0, inference hash 645cc437a9b2a70d\nCandidate, not served: B (hash 7df3c6f094a81786); test: not demonstrated\nShown by default (decision of Francisco, 2026-12-10): This is the model the sealed rule serves here (A0, the frozen wind procedure). V5 (B), the new global wind model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab. Alternative: V5 (B), the new global wind model; not the model served by the sealed rule.\nEarlier decision, superseded on 2026-12-02 (E-3): climatology was shown by default; the previous model has no skill here / improvement not demonstrated at this airport\nEarlier decision, superseded on 2026-12-10 (latest_model): model B was shown by default; This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab. / Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: peor que la climatología\nA0 - C: diferencia de Brier 0,0127 (intervalo del 95 % 0,00628 a 0,0186, nominal, sin corregir); p de Holm 0,00850; peor\n15349 casos emparejados; 40 horas con evento, 5548 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, GCLP · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia 645cc437a9b2a70d\nCandidato, no servido: B (hash 7df3c6f094a81786); test: no demostrado\nPor defecto (decisión de Francisco, 2026-12-10): Este es el modelo que sirve la regla sellada aquí (A0, el procedimiento congelado de viento). V5 (B), el nuevo modelo global de viento, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo. Alternativa: V5 (B), el nuevo modelo global de viento; no es el servido por la regla sellada.\nDecisión anterior, superada el 2026-12-02 (E-3): por defecto se mostraba la climatología; el modelo anterior no tiene habilidad aquí / mejora no demostrada en este aeropuerto\nDecisión anterior, superada el 2026-12-10 (latest_model): por defecto se mostraba el modelo B; Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. / El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "worse",
    "measured": {
@@ -215,8 +215,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n698 paired cases; 1 nights with the event, 697 without\nOpened 2026-12-02\nMeasured: METAR, GCTS · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: insufficient sample\nShown by default: latest model (decision of Francisco, 2026-12-02): This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n698 casos emparejados; 1 noches con evento, 697 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, GCTS · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin muestra suficiente\nPor defecto se muestra el modelo más reciente (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n698 paired cases; 1 nights with the event, 697 without\nOpened 2026-12-02\nMeasured: METAR, GCTS · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: insufficient sample\nShown by default (decision of Francisco, 2026-12-02): This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n698 casos emparejados; 1 noches con evento, 697 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, GCTS · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin muestra suficiente\nPor defecto (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "nr",
    "measured": {
@@ -309,8 +309,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: not demonstrated\nA0 - C: Brier difference 0.0000888 (95 % interval -0.00000401 to 0.000205, nominal, not corrected); Holm p 0.731; not demonstrated\n15344 paired cases; 51 hours with the event, 5535 without\nOpened 2026-12-02\nMeasured: METAR, GCTS · crosswind of 20 kt or tailwind of 10 kt (common indicator) · leads +9 to +72 h\nServed model A0, inference hash 645cc437a9b2a70d\nCandidate, not served: B (hash 7df3c6f094a81786); test: not demonstrated\nShown by default: latest model (decision of Francisco, 2026-12-02): This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: no demostrado\nA0 - C: diferencia de Brier 0,0000888 (intervalo del 95 % -0,00000401 a 0,000205, nominal, sin corregir); p de Holm 0,731; no demostrado\n15344 casos emparejados; 51 horas con evento, 5535 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, GCTS · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia 645cc437a9b2a70d\nCandidato, no servido: B (hash 7df3c6f094a81786); test: no demostrado\nPor defecto se muestra el modelo más reciente (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: not demonstrated\nA0 - C: Brier difference 0.0000888 (95 % interval -0.00000401 to 0.000205, nominal, not corrected); Holm p 0.731; not demonstrated\n15344 paired cases; 51 hours with the event, 5535 without\nOpened 2026-12-02\nMeasured: METAR, GCTS · crosswind of 20 kt or tailwind of 10 kt (common indicator) · leads +9 to +72 h\nServed model A0, inference hash 645cc437a9b2a70d\nCandidate, not served: B (hash 7df3c6f094a81786); test: not demonstrated\nShown by default (decision of Francisco, 2026-12-10): This is the model the sealed rule serves here (A0, the frozen wind procedure). V5 (B), the new global wind model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab. Alternative: V5 (B), the new global wind model; not the model served by the sealed rule.\nEarlier decision, superseded on 2026-12-10 (latest_model): model B was shown by default; This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab. / Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: no demostrado\nA0 - C: diferencia de Brier 0,0000888 (intervalo del 95 % -0,00000401 a 0,000205, nominal, sin corregir); p de Holm 0,731; no demostrado\n15344 casos emparejados; 51 horas con evento, 5535 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, GCTS · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia 645cc437a9b2a70d\nCandidato, no servido: B (hash 7df3c6f094a81786); test: no demostrado\nPor defecto (decisión de Francisco, 2026-12-10): Este es el modelo que sirve la regla sellada aquí (A0, el procedimiento congelado de viento). V5 (B), el nuevo modelo global de viento, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo. Alternativa: V5 (B), el nuevo modelo global de viento; no es el servido por la regla sellada.\nDecisión anterior, superada el 2026-12-10 (latest_model): por defecto se mostraba el modelo B; Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. / El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "not_demonstrated",
    "measured": {
@@ -483,8 +483,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: demonstrated (closed test)\nB - A0: Brier difference -0.0227 (95 % interval -0.0341 to -0.0128, nominal, not corrected); Holm p 0.00270; demonstrated\nOpened 2026-12-02\nB - C: Brier difference -0.0152 (95 % interval -0.0215 to -0.00918, nominal, not corrected); Holm p 0.00270; demonstrated\n697 paired cases; 86 nights with the event, 611 without\nOpened 2026-12-02\nMeasured: METAR, GCXO · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model B, inference hash 23f20a072960dd16\nShown by default: latest model (decision of Francisco, 2026-12-02): This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: demostrado (test cerrado)\nB - A0: diferencia de Brier -0,0227 (intervalo del 95 % -0,0341 a -0,0128, nominal, sin corregir); p de Holm 0,00270; demostrado\nAbierto el 2026-12-02\nB - C: diferencia de Brier -0,0152 (intervalo del 95 % -0,0215 a -0,00918, nominal, sin corregir); p de Holm 0,00270; demostrado\n697 casos emparejados; 86 noches con evento, 611 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, GCXO · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido B, hash de inferencia 23f20a072960dd16\nPor defecto se muestra el modelo más reciente (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: demonstrated (closed test)\nB - A0: Brier difference -0.0227 (95 % interval -0.0341 to -0.0128, nominal, not corrected); Holm p 0.00270; demonstrated\nOpened 2026-12-02\nB - C: Brier difference -0.0152 (95 % interval -0.0215 to -0.00918, nominal, not corrected); Holm p 0.00270; demonstrated\n697 paired cases; 86 nights with the event, 611 without\nOpened 2026-12-02\nMeasured: METAR, GCXO · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model B, inference hash 23f20a072960dd16\nShown by default (decision of Francisco, 2026-12-02): This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: demostrado (test cerrado)\nB - A0: diferencia de Brier -0,0227 (intervalo del 95 % -0,0341 a -0,0128, nominal, sin corregir); p de Holm 0,00270; demostrado\nAbierto el 2026-12-02\nB - C: diferencia de Brier -0,0152 (intervalo del 95 % -0,0215 a -0,00918, nominal, sin corregir); p de Holm 0,00270; demostrado\n697 casos emparejados; 86 noches con evento, 611 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, GCXO · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido B, hash de inferencia 23f20a072960dd16\nPor defecto (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "demonstrated",
    "measured": {
@@ -577,8 +577,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: worse than climatology\nA0 - C: Brier difference 0.0299 (95 % interval 0.0176 to 0.0443, nominal, not corrected); Holm p 0.00300; worse\n15336 paired cases; 60 hours with the event, 5523 without\nOpened 2026-12-02\nMeasured: METAR, GCXO · crosswind of 20 kt or tailwind of 10 kt (common indicator) · leads +9 to +72 h\nServed model A0, inference hash 645cc437a9b2a70d\nCandidate, not served: B (hash 7df3c6f094a81786); test: not demonstrated\nShown by default: latest model (decision of Francisco, 2026-12-02): This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nEarlier decision, superseded on 2026-12-02 (E-3): climatology was shown by default; the previous model has no skill here / improvement not demonstrated at this airport\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: peor que la climatología\nA0 - C: diferencia de Brier 0,0299 (intervalo del 95 % 0,0176 a 0,0443, nominal, sin corregir); p de Holm 0,00300; peor\n15336 casos emparejados; 60 horas con evento, 5523 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, GCXO · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia 645cc437a9b2a70d\nCandidato, no servido: B (hash 7df3c6f094a81786); test: no demostrado\nPor defecto se muestra el modelo más reciente (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nDecisión anterior, superada el 2026-12-02 (E-3): por defecto se mostraba la climatología; el modelo anterior no tiene habilidad aquí / mejora no demostrada en este aeropuerto\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: worse than climatology\nA0 - C: Brier difference 0.0299 (95 % interval 0.0176 to 0.0443, nominal, not corrected); Holm p 0.00300; worse\n15336 paired cases; 60 hours with the event, 5523 without\nOpened 2026-12-02\nMeasured: METAR, GCXO · crosswind of 20 kt or tailwind of 10 kt (common indicator) · leads +9 to +72 h\nServed model A0, inference hash 645cc437a9b2a70d\nCandidate, not served: B (hash 7df3c6f094a81786); test: not demonstrated\nShown by default (decision of Francisco, 2026-12-10): This is the model the sealed rule serves here (A0, the frozen wind procedure). V5 (B), the new global wind model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab. Alternative: V5 (B), the new global wind model; not the model served by the sealed rule.\nEarlier decision, superseded on 2026-12-02 (E-3): climatology was shown by default; the previous model has no skill here / improvement not demonstrated at this airport\nEarlier decision, superseded on 2026-12-10 (latest_model): model B was shown by default; This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab. / Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: peor que la climatología\nA0 - C: diferencia de Brier 0,0299 (intervalo del 95 % 0,0176 a 0,0443, nominal, sin corregir); p de Holm 0,00300; peor\n15336 casos emparejados; 60 horas con evento, 5523 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, GCXO · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia 645cc437a9b2a70d\nCandidato, no servido: B (hash 7df3c6f094a81786); test: no demostrado\nPor defecto (decisión de Francisco, 2026-12-10): Este es el modelo que sirve la regla sellada aquí (A0, el procedimiento congelado de viento). V5 (B), el nuevo modelo global de viento, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo. Alternativa: V5 (B), el nuevo modelo global de viento; no es el servido por la regla sellada.\nDecisión anterior, superada el 2026-12-02 (E-3): por defecto se mostraba la climatología; el modelo anterior no tiene habilidad aquí / mejora no demostrada en este aeropuerto\nDecisión anterior, superada el 2026-12-10 (latest_model): por defecto se mostraba el modelo B; Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. / El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "worse",
    "measured": {
@@ -647,8 +647,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n698 paired cases; 1 nights with the event, 697 without\nOpened 2026-12-02\nMeasured: METAR, LEAL · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: insufficient sample\nShown by default: latest model (decision of Francisco, 2026-12-02): This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n698 casos emparejados; 1 noches con evento, 697 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEAL · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin muestra suficiente\nPor defecto se muestra el modelo más reciente (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n698 paired cases; 1 nights with the event, 697 without\nOpened 2026-12-02\nMeasured: METAR, LEAL · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: insufficient sample\nShown by default (decision of Francisco, 2026-12-02): This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n698 casos emparejados; 1 noches con evento, 697 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEAL · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin muestra suficiente\nPor defecto (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "nr",
    "measured": {
@@ -741,8 +741,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: not demonstrated\nA0 - C: Brier difference -0.000868 (95 % interval -0.00197 to 0.00000668, nominal, not corrected); Holm p 0.690; not demonstrated\n15346 paired cases; 50 hours with the event, 5537 without\nOpened 2026-12-02\nMeasured: METAR, LEAL · crosswind of 20 kt or tailwind of 10 kt (common indicator) · leads +9 to +72 h\nServed model A0, inference hash 645cc437a9b2a70d\nCandidate, not served: B (hash 7df3c6f094a81786); test: demonstrated\nShown by default: latest model (decision of Francisco, 2026-12-02): This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: no demostrado\nA0 - C: diferencia de Brier -0,000868 (intervalo del 95 % -0,00197 a 0,00000668, nominal, sin corregir); p de Holm 0,690; no demostrado\n15346 casos emparejados; 50 horas con evento, 5537 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEAL · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia 645cc437a9b2a70d\nCandidato, no servido: B (hash 7df3c6f094a81786); test: demostrado\nPor defecto se muestra el modelo más reciente (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: not demonstrated\nA0 - C: Brier difference -0.000868 (95 % interval -0.00197 to 0.00000668, nominal, not corrected); Holm p 0.690; not demonstrated\n15346 paired cases; 50 hours with the event, 5537 without\nOpened 2026-12-02\nMeasured: METAR, LEAL · crosswind of 20 kt or tailwind of 10 kt (common indicator) · leads +9 to +72 h\nServed model A0, inference hash 645cc437a9b2a70d\nCandidate, not served: B (hash 7df3c6f094a81786); test: demonstrated\nShown by default (decision of Francisco, 2026-12-10): This is the model the sealed rule serves here (A0, the frozen wind procedure). V5 (B), the new global wind model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab. Alternative: V5 (B), the new global wind model; not the model served by the sealed rule.\nEarlier decision, superseded on 2026-12-10 (latest_model): model B was shown by default; This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab. / Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: no demostrado\nA0 - C: diferencia de Brier -0,000868 (intervalo del 95 % -0,00197 a 0,00000668, nominal, sin corregir); p de Holm 0,690; no demostrado\n15346 casos emparejados; 50 horas con evento, 5537 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEAL · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia 645cc437a9b2a70d\nCandidato, no servido: B (hash 7df3c6f094a81786); test: demostrado\nPor defecto (decisión de Francisco, 2026-12-10): Este es el modelo que sirve la regla sellada aquí (A0, el procedimiento congelado de viento). V5 (B), el nuevo modelo global de viento, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo. Alternativa: V5 (B), el nuevo modelo global de viento; no es el servido por la regla sellada.\nDecisión anterior, superada el 2026-12-10 (latest_model): por defecto se mostraba el modelo B; Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. / El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "not_demonstrated",
    "measured": {
@@ -811,8 +811,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n694 paired cases; 18 nights with the event, 676 without\nOpened 2026-12-02\nMeasured: METAR, LEBB · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: insufficient sample\nShown by default: latest model (decision of Francisco, 2026-12-02): This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n694 casos emparejados; 18 noches con evento, 676 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEBB · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin muestra suficiente\nPor defecto se muestra el modelo más reciente (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n694 paired cases; 18 nights with the event, 676 without\nOpened 2026-12-02\nMeasured: METAR, LEBB · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: insufficient sample\nShown by default (decision of Francisco, 2026-12-02): This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n694 casos emparejados; 18 noches con evento, 676 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEBB · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin muestra suficiente\nPor defecto (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "nr",
    "measured": {
@@ -985,8 +985,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: demonstrated (closed test)\nB - A0: Brier difference -0.00542 (95 % interval -0.00882 to -0.00262, nominal, not corrected); Holm p 0.00300; demonstrated\nOpened 2026-12-02\nB - C: Brier difference -0.0225 (95 % interval -0.0330 to -0.0135, nominal, not corrected); Holm p 0.00300; demonstrated\n15330 paired cases; 348 hours with the event, 5232 without\nOpened 2026-12-02\nMeasured: METAR, LEBB · crosswind of 20 kt or tailwind of 10 kt (common indicator) · leads +9 to +72 h\nServed model B, inference hash 7df3c6f094a81786\nShown by default: latest model (decision of Francisco, 2026-12-02): This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: demostrado (test cerrado)\nB - A0: diferencia de Brier -0,00542 (intervalo del 95 % -0,00882 a -0,00262, nominal, sin corregir); p de Holm 0,00300; demostrado\nAbierto el 2026-12-02\nB - C: diferencia de Brier -0,0225 (intervalo del 95 % -0,0330 a -0,0135, nominal, sin corregir); p de Holm 0,00300; demostrado\n15330 casos emparejados; 348 horas con evento, 5232 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEBB · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h\nModelo servido B, hash de inferencia 7df3c6f094a81786\nPor defecto se muestra el modelo más reciente (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: demonstrated (closed test)\nB - A0: Brier difference -0.00542 (95 % interval -0.00882 to -0.00262, nominal, not corrected); Holm p 0.00300; demonstrated\nOpened 2026-12-02\nB - C: Brier difference -0.0225 (95 % interval -0.0330 to -0.0135, nominal, not corrected); Holm p 0.00300; demonstrated\n15330 paired cases; 348 hours with the event, 5232 without\nOpened 2026-12-02\nMeasured: METAR, LEBB · crosswind of 20 kt or tailwind of 10 kt (common indicator) · leads +9 to +72 h\nServed model B, inference hash 7df3c6f094a81786\nShown by default (decision of Francisco, 2026-12-10): This is the model the sealed rule serves here (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab. Alternative: the previous model (A0) or climatology (C), for comparison.\nEarlier decision, superseded on 2026-12-10 (latest_model): model B was shown by default; This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab. / Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: demostrado (test cerrado)\nB - A0: diferencia de Brier -0,00542 (intervalo del 95 % -0,00882 a -0,00262, nominal, sin corregir); p de Holm 0,00300; demostrado\nAbierto el 2026-12-02\nB - C: diferencia de Brier -0,0225 (intervalo del 95 % -0,0330 a -0,0135, nominal, sin corregir); p de Holm 0,00300; demostrado\n15330 casos emparejados; 348 horas con evento, 5232 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEBB · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h\nModelo servido B, hash de inferencia 7df3c6f094a81786\nPor defecto (decisión de Francisco, 2026-12-10): Este es el modelo que sirve la regla sellada aquí (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. Alternativa: el modelo anterior (A0) o la climatología (C), para comparar.\nDecisión anterior, superada el 2026-12-10 (latest_model): por defecto se mostraba el modelo B; Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. / El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "demonstrated",
    "measured": {
@@ -1055,8 +1055,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n698 paired cases; 8 nights with the event, 690 without\nOpened 2026-12-02\nMeasured: METAR, LEBL · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: insufficient sample\nShown by default: latest model (decision of Francisco, 2026-12-02): This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n698 casos emparejados; 8 noches con evento, 690 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEBL · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin muestra suficiente\nPor defecto se muestra el modelo más reciente (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n698 paired cases; 8 nights with the event, 690 without\nOpened 2026-12-02\nMeasured: METAR, LEBL · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: insufficient sample\nShown by default (decision of Francisco, 2026-12-02): This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n698 casos emparejados; 8 noches con evento, 690 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEBL · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin muestra suficiente\nPor defecto (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "nr",
    "measured": {
@@ -1125,8 +1125,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n10601 paired cases; 833 hours with the event, 2938 without\nOpened 2026-12-02\nMeasured: METAR, LEBL · AIP wind criterion of LEBL, daytime · leads +9 to +72 h · 2026 AIP applied backwards\nServed model A0, inference hash 645cc437a9b2a70d\nCandidate, not served: B (hash 7df3c6f094a81786); test: insufficient sample\nShown by default: latest model (decision of Francisco, 2026-12-02): This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n10601 casos emparejados; 833 horas con evento, 2938 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEBL · criterio de viento del AIP de LEBL, de día · plazos de +9 a +72 h · AIP de 2026 aplicado hacia atrás\nModelo servido A0, hash de inferencia 645cc437a9b2a70d\nCandidato, no servido: B (hash 7df3c6f094a81786); test: sin muestra suficiente\nPor defecto se muestra el modelo más reciente (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n10601 paired cases; 833 hours with the event, 2938 without\nOpened 2026-12-02\nMeasured: METAR, LEBL · AIP wind criterion of LEBL, daytime · leads +9 to +72 h · 2026 AIP applied backwards\nServed model A0, inference hash 645cc437a9b2a70d\nCandidate, not served: B (hash 7df3c6f094a81786); test: insufficient sample\nShown by default (decision of Francisco, 2026-12-10): This is the model the sealed rule serves here (A0, the frozen wind procedure). V5 (B), the new global wind model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab. Alternative: V5 (B), the new global wind model; not the model served by the sealed rule.\nEarlier decision, superseded on 2026-12-10 (latest_model): model B was shown by default; This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab. / Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n10601 casos emparejados; 833 horas con evento, 2938 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEBL · criterio de viento del AIP de LEBL, de día · plazos de +9 a +72 h · AIP de 2026 aplicado hacia atrás\nModelo servido A0, hash de inferencia 645cc437a9b2a70d\nCandidato, no servido: B (hash 7df3c6f094a81786); test: sin muestra suficiente\nPor defecto (decisión de Francisco, 2026-12-10): Este es el modelo que sirve la regla sellada aquí (A0, el procedimiento congelado de viento). V5 (B), el nuevo modelo global de viento, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo. Alternativa: V5 (B), el nuevo modelo global de viento; no es el servido por la regla sellada.\nDecisión anterior, superada el 2026-12-10 (latest_model): por defecto se mostraba el modelo B; Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. / El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "nr",
    "measured": {
@@ -1195,8 +1195,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n698 paired cases; 6 nights with the event, 692 without\nOpened 2026-12-02\nMeasured: METAR, LEIB · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: insufficient sample\nShown by default: latest model (decision of Francisco, 2026-12-02): This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n698 casos emparejados; 6 noches con evento, 692 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEIB · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin muestra suficiente\nPor defecto se muestra el modelo más reciente (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n698 paired cases; 6 nights with the event, 692 without\nOpened 2026-12-02\nMeasured: METAR, LEIB · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: insufficient sample\nShown by default (decision of Francisco, 2026-12-02): This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n698 casos emparejados; 6 noches con evento, 692 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEIB · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin muestra suficiente\nPor defecto (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "nr",
    "measured": {
@@ -1265,8 +1265,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n15349 paired cases; 1854 hours with the event, 3734 without\nOpened 2026-12-02\nMeasured: METAR, LEIB · AIP tailwind criterion of LEIB · leads +9 to +72 h · 2026 AIP applied backwards\nServed model A0, inference hash 645cc437a9b2a70d\nCandidate, not served: B (hash 7df3c6f094a81786); test: insufficient sample\nShown by default: latest model (decision of Francisco, 2026-12-02): This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n15349 casos emparejados; 1854 horas con evento, 3734 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEIB · viento de cola del AIP de LEIB · plazos de +9 a +72 h · AIP de 2026 aplicado hacia atrás\nModelo servido A0, hash de inferencia 645cc437a9b2a70d\nCandidato, no servido: B (hash 7df3c6f094a81786); test: sin muestra suficiente\nPor defecto se muestra el modelo más reciente (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n15349 paired cases; 1854 hours with the event, 3734 without\nOpened 2026-12-02\nMeasured: METAR, LEIB · AIP tailwind criterion of LEIB · leads +9 to +72 h · 2026 AIP applied backwards\nServed model A0, inference hash 645cc437a9b2a70d\nCandidate, not served: B (hash 7df3c6f094a81786); test: insufficient sample\nShown by default (decision of Francisco, 2026-12-10): This is the model the sealed rule serves here (A0, the frozen wind procedure). V5 (B), the new global wind model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab. Alternative: V5 (B), the new global wind model; not the model served by the sealed rule.\nEarlier decision, superseded on 2026-12-10 (latest_model): model B was shown by default; This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab. / Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n15349 casos emparejados; 1854 horas con evento, 3734 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEIB · viento de cola del AIP de LEIB · plazos de +9 a +72 h · AIP de 2026 aplicado hacia atrás\nModelo servido A0, hash de inferencia 645cc437a9b2a70d\nCandidato, no servido: B (hash 7df3c6f094a81786); test: sin muestra suficiente\nPor defecto (decisión de Francisco, 2026-12-10): Este es el modelo que sirve la regla sellada aquí (A0, el procedimiento congelado de viento). V5 (B), el nuevo modelo global de viento, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo. Alternativa: V5 (B), el nuevo modelo global de viento; no es el servido por la regla sellada.\nDecisión anterior, superada el 2026-12-10 (latest_model): por defecto se mostraba el modelo B; Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. / El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "nr",
    "measured": {
@@ -1350,8 +1350,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: no evidence of its own\nA0 - C: Brier skill score 0.169 (95 % interval 0.0806 to 0.240); demonstrated\nMeasured: METAR, LEMD · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nNote: no evidence of its own\nCandidate, not served: B (hash 23f20a072960dd16); test: no test: pending the window\nShown by default: latest model (decision of Francisco, 2026-12-02): This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: sin evidencia propia\nA0 - C: índice de habilidad de Brier 0,169 (intervalo del 95 % 0,0806 a 0,240); demostrado\nQué se midió: METAR, LEMD · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nNota: sin evidencia propia\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin test: pendiente de la ventana\nPor defecto se muestra el modelo más reciente (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: no evidence of its own\nA0 - C: Brier skill score 0.169 (95 % interval 0.0806 to 0.240); demonstrated\nMeasured: METAR, LEMD · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nNote: no evidence of its own\nCandidate, not served: B (hash 23f20a072960dd16); test: no test: pending the window\nShown by default (decision of Francisco, 2026-12-02): This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: sin evidencia propia\nA0 - C: índice de habilidad de Brier 0,169 (intervalo del 95 % 0,0806 a 0,240); demostrado\nQué se midió: METAR, LEMD · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nNota: sin evidencia propia\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin test: pendiente de la ventana\nPor defecto (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "no_evidence",
    "measured": {
@@ -1767,8 +1767,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: not demonstrated\nA0 - C: Brier difference -0.00184 (95 % interval -0.00524 to 0.00106, nominal, not corrected); Holm p 1.00; not demonstrated\n698 paired cases; 20 nights with the event, 678 without\nOpened 2026-12-02\nMeasured: METAR, LEPA · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: demonstrated\nShown by default: latest model (decision of Francisco, 2026-12-02): This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: no demostrado\nA0 - C: diferencia de Brier -0,00184 (intervalo del 95 % -0,00524 a 0,00106, nominal, sin corregir); p de Holm 1,00; no demostrado\n698 casos emparejados; 20 noches con evento, 678 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEPA · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: demostrado\nPor defecto se muestra el modelo más reciente (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: not demonstrated\nA0 - C: Brier difference -0.00184 (95 % interval -0.00524 to 0.00106, nominal, not corrected); Holm p 1.00; not demonstrated\n698 paired cases; 20 nights with the event, 678 without\nOpened 2026-12-02\nMeasured: METAR, LEPA · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: demonstrated\nShown by default (decision of Francisco, 2026-12-02): This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: no demostrado\nA0 - C: diferencia de Brier -0,00184 (intervalo del 95 % -0,00524 a 0,00106, nominal, sin corregir); p de Holm 1,00; no demostrado\n698 casos emparejados; 20 noches con evento, 678 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEPA · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: demostrado\nPor defecto (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "not_demonstrated",
    "measured": {
@@ -1941,8 +1941,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: demonstrated (closed test)\nB - A0: Brier difference -0.0105 (95 % interval -0.0141 to -0.00722, nominal, not corrected); Holm p 0.00300; demonstrated\nOpened 2026-12-02\nB - C: Brier difference -0.0471 (95 % interval -0.0585 to -0.0362, nominal, not corrected); Holm p 0.00300; demonstrated\n15349 paired cases; 589 hours with the event, 4999 without\nOpened 2026-12-02\nMeasured: METAR, LEPA · AIP tailwind criterion of LEPA · leads +9 to +72 h · 2026 AIP applied backwards\nServed model B, inference hash 7df3c6f094a81786\nShown by default: latest model (decision of Francisco, 2026-12-02): This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: demostrado (test cerrado)\nB - A0: diferencia de Brier -0,0105 (intervalo del 95 % -0,0141 a -0,00722, nominal, sin corregir); p de Holm 0,00300; demostrado\nAbierto el 2026-12-02\nB - C: diferencia de Brier -0,0471 (intervalo del 95 % -0,0585 a -0,0362, nominal, sin corregir); p de Holm 0,00300; demostrado\n15349 casos emparejados; 589 horas con evento, 4999 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEPA · viento de cola del AIP de LEPA · plazos de +9 a +72 h · AIP de 2026 aplicado hacia atrás\nModelo servido B, hash de inferencia 7df3c6f094a81786\nPor defecto se muestra el modelo más reciente (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: demonstrated (closed test)\nB - A0: Brier difference -0.0105 (95 % interval -0.0141 to -0.00722, nominal, not corrected); Holm p 0.00300; demonstrated\nOpened 2026-12-02\nB - C: Brier difference -0.0471 (95 % interval -0.0585 to -0.0362, nominal, not corrected); Holm p 0.00300; demonstrated\n15349 paired cases; 589 hours with the event, 4999 without\nOpened 2026-12-02\nMeasured: METAR, LEPA · AIP tailwind criterion of LEPA · leads +9 to +72 h · 2026 AIP applied backwards\nServed model B, inference hash 7df3c6f094a81786\nShown by default (decision of Francisco, 2026-12-10): This is the model the sealed rule serves here (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab. Alternative: the previous model (A0) or climatology (C), for comparison.\nEarlier decision, superseded on 2026-12-10 (latest_model): model B was shown by default; This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab. / Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: demostrado (test cerrado)\nB - A0: diferencia de Brier -0,0105 (intervalo del 95 % -0,0141 a -0,00722, nominal, sin corregir); p de Holm 0,00300; demostrado\nAbierto el 2026-12-02\nB - C: diferencia de Brier -0,0471 (intervalo del 95 % -0,0585 a -0,0362, nominal, sin corregir); p de Holm 0,00300; demostrado\n15349 casos emparejados; 589 horas con evento, 4999 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEPA · viento de cola del AIP de LEPA · plazos de +9 a +72 h · AIP de 2026 aplicado hacia atrás\nModelo servido B, hash de inferencia 7df3c6f094a81786\nPor defecto (decisión de Francisco, 2026-12-10): Este es el modelo que sirve la regla sellada aquí (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. Alternativa: el modelo anterior (A0) o la climatología (C), para comparar.\nDecisión anterior, superada el 2026-12-10 (latest_model): por defecto se mostraba el modelo B; Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. / El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "demonstrated",
    "measured": {
@@ -2011,8 +2011,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n698 paired cases; 3 nights with the event, 695 without\nOpened 2026-12-02\nMeasured: METAR, LEVC · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: insufficient sample\nShown by default: latest model (decision of Francisco, 2026-12-02): This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n698 casos emparejados; 3 noches con evento, 695 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEVC · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin muestra suficiente\nPor defecto se muestra el modelo más reciente (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: n/r\nA0 - C: n/r (below the minimum sample; no p-value)\n698 paired cases; 3 nights with the event, 695 without\nOpened 2026-12-02\nMeasured: METAR, LEVC · visibility < 800 m (V800) in the next night 00-12 UTC, issue 07:40 UTC · leads +9 to +72 h\nServed model A0, inference hash ea01890f093074db\nCandidate, not served: B (hash 23f20a072960dd16); test: insufficient sample\nShown by default (decision of Francisco, 2026-12-02): This is the latest model for fog (B, the new fog model N7). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: n/r\nA0 - C: n/r (por debajo de la muestra mínima; sin p-valor)\n698 casos emparejados; 3 noches con evento, 695 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEVC · visibilidad < 800 m (V800) en la noche siguiente 00-12 UTC, emisión de las 07:40 UTC · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia ea01890f093074db\nCandidato, no servido: B (hash 23f20a072960dd16); test: sin muestra suficiente\nPor defecto (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de niebla (B, el nuevo modelo de niebla N7). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "nr",
    "measured": {
@@ -2105,8 +2105,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: not demonstrated\nA0 - C: Brier difference -0.000985 (95 % interval -0.00230 to 0.000197, nominal, not corrected); Holm p 1.00; not demonstrated\n15349 paired cases; 91 hours with the event, 5497 without\nOpened 2026-12-02\nMeasured: METAR, LEVC · crosswind of 20 kt or tailwind of 10 kt (common indicator) · leads +9 to +72 h\nServed model A0, inference hash 645cc437a9b2a70d\nCandidate, not served: B (hash 7df3c6f094a81786); test: not demonstrated\nShown by default: latest model (decision of Francisco, 2026-12-02): This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: no demostrado\nA0 - C: diferencia de Brier -0,000985 (intervalo del 95 % -0,00230 a 0,000197, nominal, sin corregir); p de Holm 1,00; no demostrado\n15349 casos emparejados; 91 horas con evento, 5497 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEVC · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia 645cc437a9b2a70d\nCandidato, no servido: B (hash 7df3c6f094a81786); test: no demostrado\nPor defecto se muestra el modelo más reciente (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: not demonstrated\nA0 - C: Brier difference -0.000985 (95 % interval -0.00230 to 0.000197, nominal, not corrected); Holm p 1.00; not demonstrated\n15349 paired cases; 91 hours with the event, 5497 without\nOpened 2026-12-02\nMeasured: METAR, LEVC · crosswind of 20 kt or tailwind of 10 kt (common indicator) · leads +9 to +72 h\nServed model A0, inference hash 645cc437a9b2a70d\nCandidate, not served: B (hash 7df3c6f094a81786); test: not demonstrated\nShown by default (decision of Francisco, 2026-12-10): This is the model the sealed rule serves here (A0, the frozen wind procedure). V5 (B), the new global wind model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab. Alternative: V5 (B), the new global wind model; not the model served by the sealed rule.\nEarlier decision, superseded on 2026-12-10 (latest_model): model B was shown by default; This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab. / Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: no demostrado\nA0 - C: diferencia de Brier -0,000985 (intervalo del 95 % -0,00230 a 0,000197, nominal, sin corregir); p de Holm 1,00; no demostrado\n15349 casos emparejados; 91 horas con evento, 5497 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEVC · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h\nModelo servido A0, hash de inferencia 645cc437a9b2a70d\nCandidato, no servido: B (hash 7df3c6f094a81786); test: no demostrado\nPor defecto (decisión de Francisco, 2026-12-10): Este es el modelo que sirve la regla sellada aquí (A0, el procedimiento congelado de viento). V5 (B), el nuevo modelo global de viento, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo. Alternativa: V5 (B), el nuevo modelo global de viento; no es el servido por la regla sellada.\nDecisión anterior, superada el 2026-12-10 (latest_model): por defecto se mostraba el modelo B; Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. / El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "not_demonstrated",
    "measured": {
@@ -2279,8 +2279,8 @@
     }
    ],
    "hover": {
-    "en": "Seal: demonstrated (closed test)\nB - A0: Brier difference -0.00239 (95 % interval -0.00382 to -0.00115, nominal, not corrected); Holm p 0.00300; demonstrated\nOpened 2026-12-02\nB - C: Brier difference -0.00804 (95 % interval -0.0121 to -0.00452, nominal, not corrected); Holm p 0.00300; demonstrated\n15346 paired cases; 114 hours with the event, 5473 without\nOpened 2026-12-02\nMeasured: METAR, LEZL · crosswind of 20 kt or tailwind of 10 kt (common indicator) · leads +9 to +72 h\nServed model B, inference hash 7df3c6f094a81786\nShown by default: latest model (decision of Francisco, 2026-12-02): This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab. Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
-    "es": "Sello: demostrado (test cerrado)\nB - A0: diferencia de Brier -0,00239 (intervalo del 95 % -0,00382 a -0,00115, nominal, sin corregir); p de Holm 0,00300; demostrado\nAbierto el 2026-12-02\nB - C: diferencia de Brier -0,00804 (intervalo del 95 % -0,0121 a -0,00452, nominal, sin corregir); p de Holm 0,00300; demostrado\n15346 casos emparejados; 114 horas con evento, 5473 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEZL · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h\nModelo servido B, hash de inferencia 7df3c6f094a81786\nPor defecto se muestra el modelo más reciente (decisión de Francisco, 2026-12-02): Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
+    "en": "Seal: demonstrated (closed test)\nB - A0: Brier difference -0.00239 (95 % interval -0.00382 to -0.00115, nominal, not corrected); Holm p 0.00300; demonstrated\nOpened 2026-12-02\nB - C: Brier difference -0.00804 (95 % interval -0.0121 to -0.00452, nominal, not corrected); Holm p 0.00300; demonstrated\n15346 paired cases; 114 hours with the event, 5473 without\nOpened 2026-12-02\nMeasured: METAR, LEZL · crosswind of 20 kt or tailwind of 10 kt (common indicator) · leads +9 to +72 h\nServed model B, inference hash 7df3c6f094a81786\nShown by default (decision of Francisco, 2026-12-10): This is the model the sealed rule serves here (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab. Alternative: the previous model (A0) or climatology (C), for comparison.\nEarlier decision, superseded on 2026-12-10 (latest_model): model B was shown by default; This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab. / Switch to compare with the previous model (A0) or with climatology (C).\nFigures to 3 significant figures; sources in the file and column of each figure; a negative difference favours the first model",
+    "es": "Sello: demostrado (test cerrado)\nB - A0: diferencia de Brier -0,00239 (intervalo del 95 % -0,00382 a -0,00115, nominal, sin corregir); p de Holm 0,00300; demostrado\nAbierto el 2026-12-02\nB - C: diferencia de Brier -0,00804 (intervalo del 95 % -0,0121 a -0,00452, nominal, sin corregir); p de Holm 0,00300; demostrado\n15346 casos emparejados; 114 horas con evento, 5473 sin evento\nAbierto el 2026-12-02\nQué se midió: METAR, LEZL · viento cruzado de 20 kt o de cola de 10 kt (indicador común) · plazos de +9 a +72 h\nModelo servido B, hash de inferencia 7df3c6f094a81786\nPor defecto (decisión de Francisco, 2026-12-10): Este es el modelo que sirve la regla sellada aquí (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. Alternativa: el modelo anterior (A0) o la climatología (C), para comparar.\nDecisión anterior, superada el 2026-12-10 (latest_model): por defecto se mostraba el modelo B; Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo. / El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).\nCifras con 3 cifras significativas; fuente en el fichero y la columna de cada cifra; una diferencia negativa favorece al primer modelo"
    },
    "label_key": "demonstrated",
    "measured": {
@@ -2299,9 +2299,9 @@
    "zone": "LEZL"
   }
  ],
- "cells_sha256": "0f99cbe4835b143817c7c95aaaf8cb544af085c4c33ccbdf04be2422cea7825a",
+ "cells_sha256": "b8143dbbf36a14e1b88ed3fc37ad7268edd9b83686ed3f205a66a6ae4db4dfc8",
  "kind": "seals",
- "posthoc_sha256": "76f900a560f9c06535bc5d0d86f72b053b9900339b09522390f7d77958fd33fe",
+ "posthoc_sha256": "9ef0829a763c6263b6507eb25e4e20ee6a03cf4bce41618eb925f14578e4a5a4",
  "schema": 1,
  "switch": {
   "cells": [
@@ -2414,8 +2414,8 @@
    },
    {
     "cell": "GCLP|wind",
-    "default_arm": "B",
-    "default_reason": "latest_model",
+    "default_arm": "A0",
+    "default_reason": "frozen_rule_default",
     "options": [
      {
       "arm": "A0",
@@ -2539,24 +2539,24 @@
     ],
     "posthoc": {
      "compare_arms": [
-      "A0",
+      "B",
       "C"
      ],
-     "date": "2026-12-02",
+     "date": "2026-12-10",
      "decided_by": "Francisco",
      "post_hoc": false,
-     "reason": "latest_model",
-     "switch_arm": "A0",
+     "reason": "frozen_rule_default",
+     "switch_arm": "B",
      "texts": {
       "en": {
-       "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
-       "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
-       "title": "Latest model by default (Francisco, 2026-12-02)"
+       "default": "This is the model the sealed rule serves here (A0, the frozen wind procedure). V5 (B), the new global wind model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+       "switch": "Alternative: V5 (B), the new global wind model; not the model served by the sealed rule.",
+       "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)"
       },
       "es": {
-       "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
-       "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
-       "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       "default": "Este es el modelo que sirve la regla sellada aquí (A0, el procedimiento congelado de viento). V5 (B), el nuevo modelo global de viento, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo.",
+       "switch": "Alternativa: V5 (B), el nuevo modelo global de viento; no es el servido por la regla sellada.",
+       "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)"
       }
      }
     },
@@ -2581,6 +2581,26 @@
         "default": "el modelo anterior no tiene habilidad aquí",
         "frozen_rule": "la regla congelada sirve A0; decisión post-hoc del 2026-12-02",
         "switch": "mejora no demostrada en este aeropuerto"
+       }
+      }
+     },
+     {
+      "amendment": "latest_model",
+      "date": "2026-12-02",
+      "default_arm": "B",
+      "status": "superseded",
+      "superseded_by": "frozen_rule_default",
+      "superseded_date": "2026-12-10",
+      "texts": {
+       "en": {
+        "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
+        "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
+        "title": "Latest model by default (Francisco, 2026-12-02)"
+       },
+       "es": {
+        "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+        "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
+        "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
        }
       }
      }
@@ -2694,8 +2714,8 @@
    },
    {
     "cell": "GCTS|wind",
-    "default_arm": "B",
-    "default_reason": "latest_model",
+    "default_arm": "A0",
+    "default_reason": "frozen_rule_default",
     "options": [
      {
       "arm": "A0",
@@ -2819,30 +2839,52 @@
     ],
     "posthoc": {
      "compare_arms": [
-      "A0",
+      "B",
       "C"
      ],
-     "date": "2026-12-02",
+     "date": "2026-12-10",
      "decided_by": "Francisco",
      "post_hoc": false,
-     "reason": "latest_model",
-     "switch_arm": "A0",
+     "reason": "frozen_rule_default",
+     "switch_arm": "B",
      "texts": {
       "en": {
-       "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
-       "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
-       "title": "Latest model by default (Francisco, 2026-12-02)"
+       "default": "This is the model the sealed rule serves here (A0, the frozen wind procedure). V5 (B), the new global wind model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+       "switch": "Alternative: V5 (B), the new global wind model; not the model served by the sealed rule.",
+       "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)"
       },
       "es": {
-       "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
-       "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
-       "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       "default": "Este es el modelo que sirve la regla sellada aquí (A0, el procedimiento congelado de viento). V5 (B), el nuevo modelo global de viento, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo.",
+       "switch": "Alternativa: V5 (B), el nuevo modelo global de viento; no es el servido por la regla sellada.",
+       "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)"
       }
      }
     },
     "risk": "wind",
     "scope": "GCTS",
     "served_by_rule": "A0",
+    "superseded": [
+     {
+      "amendment": "latest_model",
+      "date": "2026-12-02",
+      "default_arm": "B",
+      "status": "superseded",
+      "superseded_by": "frozen_rule_default",
+      "superseded_date": "2026-12-10",
+      "texts": {
+       "en": {
+        "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
+        "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
+        "title": "Latest model by default (Francisco, 2026-12-02)"
+       },
+       "es": {
+        "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+        "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
+        "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       }
+      }
+     }
+    ],
     "zone": "GCTS"
    },
    {
@@ -3000,8 +3042,8 @@
    },
    {
     "cell": "GCXO|wind",
-    "default_arm": "B",
-    "default_reason": "latest_model",
+    "default_arm": "A0",
+    "default_reason": "frozen_rule_default",
     "options": [
      {
       "arm": "A0",
@@ -3125,24 +3167,24 @@
     ],
     "posthoc": {
      "compare_arms": [
-      "A0",
+      "B",
       "C"
      ],
-     "date": "2026-12-02",
+     "date": "2026-12-10",
      "decided_by": "Francisco",
      "post_hoc": false,
-     "reason": "latest_model",
-     "switch_arm": "A0",
+     "reason": "frozen_rule_default",
+     "switch_arm": "B",
      "texts": {
       "en": {
-       "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
-       "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
-       "title": "Latest model by default (Francisco, 2026-12-02)"
+       "default": "This is the model the sealed rule serves here (A0, the frozen wind procedure). V5 (B), the new global wind model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+       "switch": "Alternative: V5 (B), the new global wind model; not the model served by the sealed rule.",
+       "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)"
       },
       "es": {
-       "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
-       "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
-       "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       "default": "Este es el modelo que sirve la regla sellada aquí (A0, el procedimiento congelado de viento). V5 (B), el nuevo modelo global de viento, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo.",
+       "switch": "Alternativa: V5 (B), el nuevo modelo global de viento; no es el servido por la regla sellada.",
+       "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)"
       }
      }
     },
@@ -3167,6 +3209,26 @@
         "default": "el modelo anterior no tiene habilidad aquí",
         "frozen_rule": "la regla congelada sirve A0; decisión post-hoc del 2026-12-02",
         "switch": "mejora no demostrada en este aeropuerto"
+       }
+      }
+     },
+     {
+      "amendment": "latest_model",
+      "date": "2026-12-02",
+      "default_arm": "B",
+      "status": "superseded",
+      "superseded_by": "frozen_rule_default",
+      "superseded_date": "2026-12-10",
+      "texts": {
+       "en": {
+        "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
+        "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
+        "title": "Latest model by default (Francisco, 2026-12-02)"
+       },
+       "es": {
+        "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+        "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
+        "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
        }
       }
      }
@@ -3280,8 +3342,8 @@
    },
    {
     "cell": "LEAL|wind",
-    "default_arm": "B",
-    "default_reason": "latest_model",
+    "default_arm": "A0",
+    "default_reason": "frozen_rule_default",
     "options": [
      {
       "arm": "A0",
@@ -3405,30 +3467,52 @@
     ],
     "posthoc": {
      "compare_arms": [
-      "A0",
+      "B",
       "C"
      ],
-     "date": "2026-12-02",
+     "date": "2026-12-10",
      "decided_by": "Francisco",
      "post_hoc": false,
-     "reason": "latest_model",
-     "switch_arm": "A0",
+     "reason": "frozen_rule_default",
+     "switch_arm": "B",
      "texts": {
       "en": {
-       "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
-       "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
-       "title": "Latest model by default (Francisco, 2026-12-02)"
+       "default": "This is the model the sealed rule serves here (A0, the frozen wind procedure). V5 (B), the new global wind model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+       "switch": "Alternative: V5 (B), the new global wind model; not the model served by the sealed rule.",
+       "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)"
       },
       "es": {
-       "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
-       "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
-       "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       "default": "Este es el modelo que sirve la regla sellada aquí (A0, el procedimiento congelado de viento). V5 (B), el nuevo modelo global de viento, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo.",
+       "switch": "Alternativa: V5 (B), el nuevo modelo global de viento; no es el servido por la regla sellada.",
+       "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)"
       }
      }
     },
     "risk": "wind",
     "scope": "LEAL",
     "served_by_rule": "A0",
+    "superseded": [
+     {
+      "amendment": "latest_model",
+      "date": "2026-12-02",
+      "default_arm": "B",
+      "status": "superseded",
+      "superseded_by": "frozen_rule_default",
+      "superseded_date": "2026-12-10",
+      "texts": {
+       "en": {
+        "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
+        "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
+        "title": "Latest model by default (Francisco, 2026-12-02)"
+       },
+       "es": {
+        "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+        "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
+        "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       }
+      }
+     }
+    ],
     "zone": "LEAL"
    },
    {
@@ -3539,7 +3623,7 @@
    {
     "cell": "LEBB|wind",
     "default_arm": "B",
-    "default_reason": "latest_model",
+    "default_reason": "frozen_rule_default",
     "options": [
      {
       "arm": "A0",
@@ -3666,27 +3750,49 @@
       "A0",
       "C"
      ],
-     "date": "2026-12-02",
+     "date": "2026-12-10",
      "decided_by": "Francisco",
      "post_hoc": false,
-     "reason": "latest_model",
+     "reason": "frozen_rule_default",
      "switch_arm": "A0",
      "texts": {
       "en": {
-       "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
-       "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
-       "title": "Latest model by default (Francisco, 2026-12-02)"
+       "default": "This is the model the sealed rule serves here (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
+       "switch": "Alternative: the previous model (A0) or climatology (C), for comparison.",
+       "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)"
       },
       "es": {
-       "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
-       "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
-       "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       "default": "Este es el modelo que sirve la regla sellada aquí (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+       "switch": "Alternativa: el modelo anterior (A0) o la climatología (C), para comparar.",
+       "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)"
       }
      }
     },
     "risk": "wind",
     "scope": "LEBB",
     "served_by_rule": "B",
+    "superseded": [
+     {
+      "amendment": "latest_model",
+      "date": "2026-12-02",
+      "default_arm": "B",
+      "status": "superseded",
+      "superseded_by": "frozen_rule_default",
+      "superseded_date": "2026-12-10",
+      "texts": {
+       "en": {
+        "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
+        "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
+        "title": "Latest model by default (Francisco, 2026-12-02)"
+       },
+       "es": {
+        "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+        "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
+        "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       }
+      }
+     }
+    ],
     "zone": "LEBB"
    },
    {
@@ -3796,8 +3902,8 @@
    },
    {
     "cell": "LEBL|wind",
-    "default_arm": "B",
-    "default_reason": "latest_model",
+    "default_arm": "A0",
+    "default_reason": "frozen_rule_default",
     "options": [
      {
       "arm": "A0",
@@ -3873,30 +3979,52 @@
     ],
     "posthoc": {
      "compare_arms": [
-      "A0",
+      "B",
       "C"
      ],
-     "date": "2026-12-02",
+     "date": "2026-12-10",
      "decided_by": "Francisco",
      "post_hoc": false,
-     "reason": "latest_model",
-     "switch_arm": "A0",
+     "reason": "frozen_rule_default",
+     "switch_arm": "B",
      "texts": {
       "en": {
-       "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
-       "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
-       "title": "Latest model by default (Francisco, 2026-12-02)"
+       "default": "This is the model the sealed rule serves here (A0, the frozen wind procedure). V5 (B), the new global wind model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+       "switch": "Alternative: V5 (B), the new global wind model; not the model served by the sealed rule.",
+       "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)"
       },
       "es": {
-       "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
-       "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
-       "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       "default": "Este es el modelo que sirve la regla sellada aquí (A0, el procedimiento congelado de viento). V5 (B), el nuevo modelo global de viento, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo.",
+       "switch": "Alternativa: V5 (B), el nuevo modelo global de viento; no es el servido por la regla sellada.",
+       "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)"
       }
      }
     },
     "risk": "wind",
     "scope": "LEBL",
     "served_by_rule": "A0",
+    "superseded": [
+     {
+      "amendment": "latest_model",
+      "date": "2026-12-02",
+      "default_arm": "B",
+      "status": "superseded",
+      "superseded_by": "frozen_rule_default",
+      "superseded_date": "2026-12-10",
+      "texts": {
+       "en": {
+        "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
+        "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
+        "title": "Latest model by default (Francisco, 2026-12-02)"
+       },
+       "es": {
+        "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+        "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
+        "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       }
+      }
+     }
+    ],
     "zone": "LEBL"
    },
    {
@@ -4006,8 +4134,8 @@
    },
    {
     "cell": "LEIB|wind",
-    "default_arm": "B",
-    "default_reason": "latest_model",
+    "default_arm": "A0",
+    "default_reason": "frozen_rule_default",
     "options": [
      {
       "arm": "A0",
@@ -4083,30 +4211,52 @@
     ],
     "posthoc": {
      "compare_arms": [
-      "A0",
+      "B",
       "C"
      ],
-     "date": "2026-12-02",
+     "date": "2026-12-10",
      "decided_by": "Francisco",
      "post_hoc": false,
-     "reason": "latest_model",
-     "switch_arm": "A0",
+     "reason": "frozen_rule_default",
+     "switch_arm": "B",
      "texts": {
       "en": {
-       "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
-       "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
-       "title": "Latest model by default (Francisco, 2026-12-02)"
+       "default": "This is the model the sealed rule serves here (A0, the frozen wind procedure). V5 (B), the new global wind model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+       "switch": "Alternative: V5 (B), the new global wind model; not the model served by the sealed rule.",
+       "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)"
       },
       "es": {
-       "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
-       "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
-       "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       "default": "Este es el modelo que sirve la regla sellada aquí (A0, el procedimiento congelado de viento). V5 (B), el nuevo modelo global de viento, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo.",
+       "switch": "Alternativa: V5 (B), el nuevo modelo global de viento; no es el servido por la regla sellada.",
+       "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)"
       }
      }
     },
     "risk": "wind",
     "scope": "LEIB",
     "served_by_rule": "A0",
+    "superseded": [
+     {
+      "amendment": "latest_model",
+      "date": "2026-12-02",
+      "default_arm": "B",
+      "status": "superseded",
+      "superseded_by": "frozen_rule_default",
+      "superseded_date": "2026-12-10",
+      "texts": {
+       "en": {
+        "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
+        "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
+        "title": "Latest model by default (Francisco, 2026-12-02)"
+       },
+       "es": {
+        "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+        "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
+        "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       }
+      }
+     }
+    ],
     "zone": "LEIB"
    },
    {
@@ -4582,7 +4732,7 @@
    {
     "cell": "LEPA|wind",
     "default_arm": "B",
-    "default_reason": "latest_model",
+    "default_reason": "frozen_rule_default",
     "options": [
      {
       "arm": "A0",
@@ -4709,27 +4859,49 @@
       "A0",
       "C"
      ],
-     "date": "2026-12-02",
+     "date": "2026-12-10",
      "decided_by": "Francisco",
      "post_hoc": false,
-     "reason": "latest_model",
+     "reason": "frozen_rule_default",
      "switch_arm": "A0",
      "texts": {
       "en": {
-       "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
-       "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
-       "title": "Latest model by default (Francisco, 2026-12-02)"
+       "default": "This is the model the sealed rule serves here (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
+       "switch": "Alternative: the previous model (A0) or climatology (C), for comparison.",
+       "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)"
       },
       "es": {
-       "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
-       "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
-       "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       "default": "Este es el modelo que sirve la regla sellada aquí (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+       "switch": "Alternativa: el modelo anterior (A0) o la climatología (C), para comparar.",
+       "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)"
       }
      }
     },
     "risk": "wind",
     "scope": "LEPA",
     "served_by_rule": "B",
+    "superseded": [
+     {
+      "amendment": "latest_model",
+      "date": "2026-12-02",
+      "default_arm": "B",
+      "status": "superseded",
+      "superseded_by": "frozen_rule_default",
+      "superseded_date": "2026-12-10",
+      "texts": {
+       "en": {
+        "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
+        "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
+        "title": "Latest model by default (Francisco, 2026-12-02)"
+       },
+       "es": {
+        "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+        "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
+        "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       }
+      }
+     }
+    ],
     "zone": "LEPA"
    },
    {
@@ -4839,8 +5011,8 @@
    },
    {
     "cell": "LEVC|wind",
-    "default_arm": "B",
-    "default_reason": "latest_model",
+    "default_arm": "A0",
+    "default_reason": "frozen_rule_default",
     "options": [
      {
       "arm": "A0",
@@ -4964,36 +5136,58 @@
     ],
     "posthoc": {
      "compare_arms": [
-      "A0",
+      "B",
       "C"
      ],
-     "date": "2026-12-02",
+     "date": "2026-12-10",
      "decided_by": "Francisco",
      "post_hoc": false,
-     "reason": "latest_model",
-     "switch_arm": "A0",
+     "reason": "frozen_rule_default",
+     "switch_arm": "B",
      "texts": {
       "en": {
-       "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
-       "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
-       "title": "Latest model by default (Francisco, 2026-12-02)"
+       "default": "This is the model the sealed rule serves here (A0, the frozen wind procedure). V5 (B), the new global wind model, is an alternative: it is not the model served by the sealed rule. Its comparison with A0 and climatology is in the Model performance tab.",
+       "switch": "Alternative: V5 (B), the new global wind model; not the model served by the sealed rule.",
+       "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)"
       },
       "es": {
-       "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
-       "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
-       "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       "default": "Este es el modelo que sirve la regla sellada aquí (A0, el procedimiento congelado de viento). V5 (B), el nuevo modelo global de viento, es una alternativa: no es el modelo servido por la regla sellada. Su comparación con A0 y con la climatología está en la pestaña Rendimiento del modelo.",
+       "switch": "Alternativa: V5 (B), el nuevo modelo global de viento; no es el servido por la regla sellada.",
+       "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)"
       }
      }
     },
     "risk": "wind",
     "scope": "LEVC",
     "served_by_rule": "A0",
+    "superseded": [
+     {
+      "amendment": "latest_model",
+      "date": "2026-12-02",
+      "default_arm": "B",
+      "status": "superseded",
+      "superseded_by": "frozen_rule_default",
+      "superseded_date": "2026-12-10",
+      "texts": {
+       "en": {
+        "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
+        "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
+        "title": "Latest model by default (Francisco, 2026-12-02)"
+       },
+       "es": {
+        "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+        "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
+        "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       }
+      }
+     }
+    ],
     "zone": "LEVC"
    },
    {
     "cell": "LEZL|wind",
     "default_arm": "B",
-    "default_reason": "latest_model",
+    "default_reason": "frozen_rule_default",
     "options": [
      {
       "arm": "A0",
@@ -5120,31 +5314,53 @@
       "A0",
       "C"
      ],
-     "date": "2026-12-02",
+     "date": "2026-12-10",
      "decided_by": "Francisco",
      "post_hoc": false,
-     "reason": "latest_model",
+     "reason": "frozen_rule_default",
      "switch_arm": "A0",
      "texts": {
       "en": {
-       "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
-       "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
-       "title": "Latest model by default (Francisco, 2026-12-02)"
+       "default": "This is the model the sealed rule serves here (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
+       "switch": "Alternative: the previous model (A0) or climatology (C), for comparison.",
+       "title": "Shown by default: the model of the sealed rule (Francisco, 2026-12-10)"
       },
       "es": {
-       "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
-       "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
-       "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       "default": "Este es el modelo que sirve la regla sellada aquí (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+       "switch": "Alternativa: el modelo anterior (A0) o la climatología (C), para comparar.",
+       "title": "Por defecto se muestra el modelo de la regla sellada (Francisco, 2026-12-10)"
       }
      }
     },
     "risk": "wind",
     "scope": "LEZL",
     "served_by_rule": "B",
+    "superseded": [
+     {
+      "amendment": "latest_model",
+      "date": "2026-12-02",
+      "default_arm": "B",
+      "status": "superseded",
+      "superseded_by": "frozen_rule_default",
+      "superseded_date": "2026-12-10",
+      "texts": {
+       "en": {
+        "default": "This is the latest model for wind (B, the new global wind model V5). Its verification at this airport is in the seal and in the Model performance tab.",
+        "switch": "Switch to compare with the previous model (A0) or with climatology (C).",
+        "title": "Latest model by default (Francisco, 2026-12-02)"
+       },
+       "es": {
+        "default": "Este es el modelo más reciente de viento (B, el nuevo modelo global de viento V5). Su verificación en este aeropuerto está en el sello y en la pestaña Rendimiento del modelo.",
+        "switch": "El interruptor sirve para comparar con el modelo anterior (A0) o con la climatología (C).",
+        "title": "Modelo más reciente por defecto (Francisco, 2026-12-02)"
+       }
+      }
+     }
+    ],
     "zone": "LEZL"
    }
   ],
-  "posthoc_sha256": "76f900a560f9c06535bc5d0d86f72b053b9900339b09522390f7d77958fd33fe",
+  "posthoc_sha256": "9ef0829a763c6263b6507eb25e4e20ee6a03cf4bce41618eb925f14578e4a5a4",
   "schema": 1
  }
 }
