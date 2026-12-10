@@ -66,6 +66,30 @@
     return out;
   }
 
+  /** The nice top of a probability axis: the first of a fixed ladder that holds the largest value. */
+  const niceTop = (values) => [0.1, 0.2, 0.4, 0.6, 0.8, 1].find((v) => v >= Math.max(0, ...values)) || 1;
+
+  /**
+   * What the «next 6 h» picture shows, from the points of ``line()``: the axis top, the peak (largest probability, the earliest of equals),
+   * the trend (first against last value: up or down by at least one percentage point, else flat) and, per lead, the climatological
+   * frequency behind the value (p / x_clim, only where both are known and positive).  Display only: nothing here is a result.
+   */
+  function profile(points) {
+    const have = points.filter((x) => x.p !== null && x.p !== undefined);
+    const peak = have.reduce((best, x) => (best === null || x.p > best.p ? x : best), null);
+    let trend = null;
+    if (have.length > 1) {
+      const d = have[have.length - 1].p - have[0].p;
+      trend = d >= 0.01 ? 'up' : d <= -0.01 ? 'down' : 'flat';
+    }
+    const clim = points.map((x) => (x.p > 0 && x.x_clim > 0 ? x.p / x.x_clim : null));
+    const top = niceTop(have.map((x) => x.p));
+    return { top, peak, trend, clim: clim.map((v) => (v !== null && v <= top ? v : null)) }; // a mark above the axis is not drawn
+  }
+
+  /** The freshness of an emission as a bar: 0 % when new, 100 % at the 90 min expiry, and the minutes left (0 once expired). */
+  const gauge = (ageMin) => ({ pct: Math.min(100, Math.max(0, (100 * ageMin) / RED_MIN)), left: Math.max(0, Math.ceil(RED_MIN - ageMin)), level: freshness(ageMin) });
+
   // =================================================================== the reload of latest.js (pure: the timers and the DOM are given)
   /**
    * ``env``: ``setInterval, clearInterval, insert(url) -> Promise, now(), t0() (ms or null), paint(), reloadPage()``.
@@ -91,7 +115,7 @@
   /** The credit of an image: the key of its text and its year, or the attribution of the data for a source without one. */
   const credit = (image) => (image.source === 'eumetview' ? { key: 'nowcast.credit.eumetview', params: { year: image.slot_end.slice(0, 4) } } : { text: image.attribution });
 
-  const nowcast = (AWR.nowcast = { freshness, line, stopAt, valuesAt, segments, reloader, stamp, stampMs, credit });
+  const nowcast = (AWR.nowcast = { freshness, line, stopAt, valuesAt, segments, reloader, stamp, stampMs, credit, profile, gauge, niceTop });
 
   if (typeof document === 'undefined') {
     if (typeof module !== 'undefined' && module.exports) module.exports = nowcast;
@@ -137,6 +161,15 @@
   nowcast.insert = insert; // the one loader of ``latest.js``; the map of the Summary reuses it
 
   // ------------------------------------------------------------------ header
+  /** A thin bar: how much of the 90 min life of the emission has gone (green, amber after 45 min, red after 90). */
+  function gaugeBar(model) {
+    const g = gauge(model.age);
+    const text = g.left > 0 ? t('nowcast.gauge', { left: AWR.num(g.left, 0) }) : t('nowcast.gauge_over');
+    return h('div', { class: `nc-gauge gauge-${g.level}`, role: 'img', 'aria-label': text },
+      h('div', { class: 'nc-gauge-track' }, h('div', { class: 'nc-gauge-fill', style: `width:${g.pct.toFixed(1)}%` })),
+      h('span', { class: 'nc-gauge-text small', text }));
+  }
+
   function header(p, model) {
     const sat = p.satellite === 'msg_l2';
     return h('div', { class: 'nc-head' },
@@ -144,6 +177,7 @@
         h('span', { class: 'nc-chip', text: t('nowcast.emission', { time: when(p.t0) }) }),
         h('span', { class: `nc-chip nc-age age-${model.level}`, role: 'status', text: t('nowcast.age', { minutes: AWR.num(Math.max(0, Math.floor(model.age)), 0) }) }),
         h('span', { class: 'nc-chip', text: sat ? t('nowcast.sat_ok') : t('nowcast.sat_none') })),
+      gaugeBar(model),
       sat ? null : h('p', { class: 'nc-note', text: t('nowcast.label.no_satellite') }),
       h('p', { class: 'nc-note', text: p.evidence === 'test_pending' ? t('nowcast.label.pending') : t('nowcast.label.test') }),
       h('p', { class: 'muted small', text: t('nowcast.label.research') }));
@@ -156,6 +190,47 @@
     sel.addEventListener('change', () => AWR.setState({ ap: sel.value }));
     const riskBtn = (r) => h('button', { type: 'button', class: 'seg' + (st.risk === r ? ' on' : ''), 'data-risk': r, 'aria-pressed': st.risk === r ? 'true' : 'false', text: t('risk.' + r), onclick: () => AWR.setState({ risk: r }) });
     return h('div', { class: 'ap-head' }, sel, h('div', { class: 'segs', role: 'group' }, riskBtn('wind'), riskBtn('fog')));
+  }
+
+  // ------------------------------------------------------------------ the next 6 hours: one bar per lead
+  const LW = 960, LH = 230, LM = { l: 46, r: 12, t: 26, b: 40 };
+
+  function leadSection(model) {
+    const pr = profile(model.nowcast);
+    const top = pr.top, th = AWR.thresholds();
+    const Y = (v) => LM.t + (LH - LM.t - LM.b) * (1 - v / top);
+    const slot = (LW - LM.l - LM.r) / LEADS.length, bw = Math.min(88, slot * 0.62);
+    const title = t('nowcast.lead_title', { ap: AWR.state.ap, risk: t('risk.' + AWR.state.risk) });
+    const s = svg('svg', { class: 'chart nc-lead-chart' + (model.dim ? ' dim' : ''), viewBox: `0 0 ${LW} ${LH}`, role: 'img', 'aria-label': title });
+    s.appendChild(svg('title', {}, title));
+    for (const v of [0, top / 2, top]) {
+      s.appendChild(svg('line', { class: 'grid', x1: LM.l, x2: LW - LM.r, y1: Y(v), y2: Y(v) }));
+      s.appendChild(svg('text', { class: 'tick', x: LM.l - 6, y: Y(v) + 4, 'text-anchor': 'end' }, AWR.num(100 * v, 0) + ' %'));
+    }
+    for (const [v, cls] of [[th.greenBelow, 'amber'], [th.redFrom, 'red']]) if (v < top) s.appendChild(svg('line', { class: `thr thr-${cls}`, x1: LM.l, x2: LW - LM.r, y1: Y(v), y2: Y(v) }));
+    model.nowcast.forEach((x, i) => {
+      const cx = LM.l + slot * (i + 0.5), g = svg('g', { class: 'nc-lead' + (x.past ? ' past' : ''), 'data-lead': x.lead });
+      if (x.p === null || x.p === undefined) {
+        g.appendChild(svg('text', { class: 'tick', x: cx, y: Y(0) - 8, 'text-anchor': 'middle' }, '–'));
+      } else {
+        const y = Y(x.p), hgt = Math.max(2, Y(0) - y);
+        g.appendChild(svg('rect', { class: `nc-bar sem-${AWR.sem(x.p)}`, x: cx - bw / 2, y: Y(0) - hgt, width: bw, height: hgt, rx: 4 }, svg('title', {}, `${pct(x.p)} · ${clock(x.t)} UTC`)));
+        g.appendChild(svg('text', { class: 'nc-bar-label', x: cx, y: Math.min(Y(0) - hgt, pr.clim[i] === null ? Infinity : Y(pr.clim[i])) - 8, 'text-anchor': 'middle' }, AWR.pct(x.p) + ' %')); // above the bar and above the climatology mark
+        if (pr.clim[i] !== null) g.appendChild(svg('line', { class: 'nc-clim', x1: cx - bw / 2 - 6, x2: cx + bw / 2 + 6, y1: Y(pr.clim[i]), y2: Y(pr.clim[i]) }, svg('title', {}, `${t('nowcast.clim_mark')}: ${AWR.pct(pr.clim[i])} %`)));
+      }
+      g.appendChild(svg('text', { class: 'tick', x: cx, y: LH - 20, 'text-anchor': 'middle' }, clock(x.t)));
+      g.appendChild(svg('text', { class: 'tick nc-lead-k', x: cx, y: LH - 6, 'text-anchor': 'middle' }, x.past ? t('nowcast.past') : `+${x.lead} h`));
+      s.appendChild(g);
+    });
+    const peak = pr.peak ? h('span', { class: `nc-chip nc-peak sem-${AWR.sem(pr.peak.p)}`, text: t('nowcast.peak', { p: AWR.pct(pr.peak.p), time: clock(pr.peak.t), lead: pr.peak.lead }) }) : null;
+    const trend = pr.trend ? h('span', { class: `nc-chip nc-trend trend-${pr.trend}`, text: t('nowcast.trend.' + pr.trend) }) : null;
+    return h('section', { class: 'nc-block nc-leadbox' },
+      h('h3', { text: title }),
+      h('p', { class: 'nc-status' }, peak, trend),
+      h('ul', { class: 'chart-legend' },
+        h('li', {}, h('span', { class: 'nc-swatch nc-swatch-bar' }), h('span', { text: t('nowcast.lead_bar') })),
+        h('li', {}, h('span', { class: 'nc-swatch nc-swatch-clim' }), h('span', { text: t('nowcast.clim_mark') }))),
+      s);
   }
 
   // ------------------------------------------------------------------ the 72 h line
@@ -259,16 +334,31 @@
     return h('td', { class: point.past ? 'past' : null }, tile, point.x_clim === null ? null : h('span', { class: 'nc-x', text: '×' + AWR.num(point.x_clim, 1) }));
   }
 
+  /** Six small bars on one scale for the whole table, so that rows can be compared at a glance. */
+  function shapeCell(points, top) {
+    const w = 8, gap = 3, hgt = 26;
+    const s = svg('svg', { class: 'nc-shape', viewBox: `0 0 ${points.length * (w + gap)} ${hgt}`, width: points.length * (w + gap), height: hgt, 'aria-hidden': 'true' });
+    points.forEach((x, i) => {
+      if (x.p === null || x.p === undefined) { s.appendChild(svg('rect', { class: 'nc-shape-none', x: i * (w + gap), y: hgt - 2, width: w, height: 2 })); return; }
+      const v = Math.max(2, (hgt * x.p) / top);
+      s.appendChild(svg('rect', { class: `nc-shape-bar sem-${AWR.sem(x.p)}`, x: i * (w + gap), y: hgt - v, width: w, height: v, rx: 1.5 }));
+    });
+    return h('td', { class: 'nc-shape-cell' }, s);
+  }
+
   function table(p, risk, now) {
     const t0 = Date.parse(p.t0);
     const head = h('tr', {}, h('th', { class: 'ap-col', text: t('airport.select') }),
       LEADS.map((k) => { const time = t0 + k * HOUR; return h('th', { class: time < now ? 'past' : null }, h('span', { text: clock(time) }), h('span', { class: 'nc-lead', text: time < now ? t('nowcast.past') : `+${k} h` })); }),
+      h('th', { class: 'nc-shape-col', text: t('nowcast.shape') }),
       p.evidence === 'test_opened' ? h('th', { text: t('airport.seal_panel') }) : null);
+    const hi = niceTop(AWR.AIRPORTS.flatMap((i) => p.airports[i][risk].map((c) => (c ? c.p : null)).filter((v) => v !== null)));
     const rows = AWR.AIRPORTS.map((icao) => {
       const model = line(p, icao, risk, now), seal = p.airports[icao].seal[risk];
       return h('tr', { 'data-icao': icao, class: icao === AWR.state.ap ? 'on' : null },
         h('th', { scope: 'row' }, h('button', { type: 'button', class: 'nc-ap', title: AWR.airportMeta(icao).name, text: icao, onclick: () => AWR.setState({ ap: icao, risk }) })),
         model.nowcast.map((point) => valueCell(point, seal)),
+        shapeCell(model.nowcast, hi),
         p.evidence === 'test_opened' ? sealCell(seal) : null);
     });
     return h('div', { class: 'nc-scroll' }, h('table', { class: 'grid nc-table', 'data-risk': risk }, h('caption', { text: `${t('risk.' + risk)} · ${t('nowcast.x_clim')}` }), h('thead', {}, head), h('tbody', {}, rows)));
@@ -320,7 +410,7 @@
     if (!p) { ui.body.replaceChildren(h('p', { class: 'pending', role: 'status', text: t('nowcast.none') }), h('p', { class: 'muted small', text: t('nowcast.label.research') })); return; }
     const now = Date.now();
     const model = line(p, AWR.state.ap, AWR.state.risk, now);
-    ui.body.replaceChildren(header(p, model), pickers(), lineSection(model),
+    ui.body.replaceChildren(header(p, model), pickers(), leadSection(model), lineSection(model),
       h('section', { class: 'nc-block nc-tables' }, h('h3', { text: t('tab.nowcast') }), table(p, 'wind', now), table(p, 'fog', now)),
       metarSection(p), imageSection(p), inputsSection(p));
     place();
