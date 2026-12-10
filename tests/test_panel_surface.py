@@ -68,6 +68,18 @@ def test_surface_validates_and_is_deterministic(day, built):
     assert sch.from_js(sch.to_js(sf.data_key(day.pass_date), surface))[1] == surface
 
 
+SERVED_JSON = REPO / "results" / "phase7" / "panel" / "served.json"
+
+
+def _served_wind():
+    """``{icao: arm}`` the sealed rule serves for the wind of the ten airports of phase 7 (``served.json``, the frozen rule)."""
+    cells = json.loads(SERVED_JSON.read_text())["cells"]
+    return {c["scope"]: c["served"]["arm"] for c in cells if c["risk"] == "wind" and c["scope"] not in ("LEMD", "LEMG")}
+
+
+EXPECTED_DEFAULT = {("LEZL", "fog"): "A0", ("GCLP", "fog"): "C", **{(i, "wind"): a for i, a in (_served_wind().items() if SERVED_JSON.is_file() else [])}}
+
+
 def test_shown_series_is_identical_to_the_manifest_series_of_the_arm(day, built):
     surface, _ = built
     n_wind = n_fog = 0
@@ -83,7 +95,7 @@ def test_shown_series_is_identical_to_the_manifest_series_of_the_arm(day, built)
                 assert blk["p"][arm] == raw_series(day, risk, icao, arm), (icao, risk, arm)
             shown = blk["p"][blk["default_arm"]]
             want = sf.load_posthoc_defaults().get(f"{icao}|{risk}", "A0")  # the synthetic day has a LEZL fog the real table has no cell for
-            assert blk["served_arm"] == "A0" and blk["default_arm"] == want == {("LEZL", "fog"): "A0", ("GCLP", "fog"): "C"}.get((icao, risk), "B")
+            assert blk["served_arm"] == "A0" and blk["default_arm"] == want == EXPECTED_DEFAULT.get((icao, risk), "B")
             assert shown == raw_series(day, risk, icao, want)
             assert ("posthoc" in blk) == ((icao, risk) == ("GCLP", "fog"))  # latest_model is not post-hoc; GCLP fog (B worse than C in the test) is
             n_wind += risk == "wind"
@@ -108,27 +120,41 @@ def test_event_ids_come_from_the_e4_table_and_the_manifest(day, built):
 
 
 # =========================================================================== the default arm and the switch (P4)
-def test_default_is_the_latest_model_b_and_the_frozen_rule_does_not_change(built):
+def test_wind_opens_on_the_arm_the_sealed_rule_serves_and_fog_on_the_latest_model(built):
     surface, _ = built
     for icao, a in surface["airports"].items():
         if a["status"] != "ok":
             continue
         for risk in ("wind", "fog"):
-            want = {("LEZL", "fog"): "A0", ("GCLP", "fog"): "C"}.get((icao, risk), "B")  # no LEZL fog cell in the real table; GCLP fog: climatology
-            assert a[risk]["default_arm"] == want, (icao, risk)  # decision of Francisco, 2026-12-02 (latest_model)
+            want = EXPECTED_DEFAULT.get((icao, risk), "B")  # no LEZL fog cell in the real table; GCLP fog: climatology
+            assert a[risk]["default_arm"] == want, (icao, risk)  # wind: decision of Francisco, 2026-12-10 (frozen_rule_default); fog: latest_model
             assert a[risk]["served_arm"] == "A0"  # what the frozen rule serves is not changed: this is presentation
             assert "A0" in a[risk]["arms"] and "C" in a[risk]["arms"]  # the switch compares with A0 or with climatology
 
 
-def test_the_declared_defaults_are_the_latest_model_and_e3_is_history():
+@pytest.mark.skipif(not SERVED_JSON.is_file(), reason="results/phase7/panel/served.json is not generated")
+def test_the_declared_wind_default_of_the_ten_airports_is_what_served_json_serves():
+    """The test that fails if posthoc.json and the sealed rule disagree: the table is read against served.json, nothing is typed per airport."""
+    served = _served_wind()
+    assert set(served) == {"LEBL", "LEPA", "LEAL", "GCLP", "GCTS", "GCXO", "LEVC", "LEZL", "LEBB", "LEIB"}
+    raw = {e["cell"]: e for e in json.loads(sf.POSTHOC_PATH.read_text())["cells"]}
+    for icao, arm in served.items():
+        e = raw[f"{icao}|wind"]
+        assert e["default_arm"] == arm and e["reason"] == "frozen_rule_default" and e["switch_arm"] == ("B" if arm == "A0" else "A0"), icao
+    assert "LEMD|wind" not in raw and "LEMG|wind" not in raw  # phase-2 wind: no entry, the served model is shown
+
+
+def test_the_declared_defaults_are_the_sealed_rule_for_wind_the_latest_model_for_fog_and_e3_is_history():
     d = sf.load_posthoc_defaults()
-    wind10 = {f"{i}|wind" for i in ("LEBL", "LEPA", "LEAL", "GCLP", "GCTS", "GCXO", "LEVC", "LEZL", "LEBB", "LEIB")}
     fog9 = {f"{i}|fog" for i in ("LEBL", "LEPA", "LEAL", "GCLP", "GCTS", "GCXO", "LEVC", "LEBB", "LEIB")}
-    assert d == {**{k: "B" for k in wind10 | (fog9 - {"GCLP|fog"}) | {"LEMG|fog", "LEMD|fog"}}, "GCLP|fog": "C"}  # LEMG fog: E-6; LEMD fog is V800 N1; LEMD/LEMG wind have no entry
+    assert {k: v for k, v in d.items() if k.endswith("|fog")} == {**{k: "B" for k in (fog9 - {"GCLP|fog"}) | {"LEMG|fog", "LEMD|fog"}}, "GCLP|fog": "C"}  # LEMG fog: E-6; LEMD fog is V800 N1
+    assert {k for k in d if k.endswith("|wind")} == {f"{i}|wind" for i in ("LEBL", "LEPA", "LEAL", "GCLP", "GCTS", "GCXO", "LEVC", "LEZL", "LEBB", "LEIB")}
     assert not {k for k in d if k in ("LEMD|wind", "LEMG|wind")}
     raw = json.loads(sf.POSTHOC_PATH.read_text())
-    assert {e["cell"] for e in raw["superseded"]} == {"GCLP|wind", "GCXO|wind"}
-    assert all(e["status"] == "superseded" and e["superseded_by"] == "latest_model" and e["default_arm"] == "C" for e in raw["superseded"])
+    e3 = [e for e in raw["superseded"] if e["amendment"] == "E-3"]
+    assert {e["cell"] for e in e3} == {"GCLP|wind", "GCXO|wind"}
+    assert all(e["status"] == "superseded" and e["superseded_by"] == "latest_model" and e["default_arm"] == "C" for e in e3)
+    assert {e["superseded_by"] for e in raw["superseded"] if e["amendment"] == "latest_model"} == {"frozen_rule_default"}
     assert sf.load_posthoc_flags() == {"GCLP|fog"}  # the only active post-hoc entry (made knowing the test); E-3 is history
 
 

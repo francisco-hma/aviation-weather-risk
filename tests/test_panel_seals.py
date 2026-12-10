@@ -323,18 +323,38 @@ def test_e3_is_kept_as_history_and_is_exactly_the_a0_worse_cells_of_served_csv(i
     wrong.loc[(wrong.hazard == "wind") & (wrong.icao == "GCTS"), "verdict_A0_C"] = "peor"
     with pytest.raises(ProspectiveError, match="differs"):
         seals.check_posthoc(ph, wrong)
-    for k, (e,) in ph["superseded"].items():  # E-3 is not deleted: its texts stay, marked superseded by latest_model
-        assert e["status"] == "superseded" and e["superseded_by"] == "latest_model" and e["amendment"] == "E-3" and e["default_arm"] == "C"
+    for k in ("GCLP|wind", "GCXO|wind"):  # E-3 is not deleted: its texts stay, marked superseded by latest_model (and that one by frozen_rule_default)
+        (e,) = [x for x in ph["superseded"][k] if x["amendment"] == "E-3"]
+        assert e["status"] == "superseded" and e["superseded_by"] == "latest_model" and e["default_arm"] == "C"
         assert e["texts"]["es"]["default"] == "el modelo anterior no tiene habilidad aquí"
         assert e["texts"]["en"]["switch"] == "improvement not demonstrated at this airport"
         assert "decisión post-hoc del 2026-12-02" in e["texts"]["es"]["frozen_rule"]
-        assert ph["cells"][k]["supersedes"] == ["E-3"]
+        (lm,) = [x for x in ph["superseded"][k] if x["amendment"] == "latest_model"]
+        assert lm["superseded_by"] == "frozen_rule_default" and lm["superseded_date"] == "2026-12-10" and lm["default_arm"] == "B"
+        assert lm["supersedes"] == ["E-3"]
+    for k in {f"{i}|wind" for i in WIND10}:  # every earlier latest_model wind entry is kept as history
+        assert [x["superseded_by"] for x in ph["superseded"][k] if x["amendment"] == "latest_model"] == ["frozen_rule_default"], k
 
 
-def test_the_default_is_the_latest_model_b_with_its_reason_date_and_author(world):
+def test_the_wind_default_is_the_arm_the_sealed_rule_serves_with_its_reason_date_and_author(world):
+    """Decision of Francisco, 2026-12-10: the wind of the ten airports opens on the arm of served.json (A0 or B); the other model is the alternative."""
     sw = {c["cell"]: c for c in world["files"]["switch.json"]["cells"]}
+    served = {f"{c['zone']}|{c['risk']}": c["served"]["arm"] for c in world["files"]["served.json"]["cells"]}
+    for i in WIND10:
+        c = sw[f"{i}|wind"]
+        assert c["default_reason"] == "frozen_rule_default" and c["default_arm"] == served[f"{i}|wind"] == c["served_by_rule"], i
+        assert c["posthoc"]["post_hoc"] is False and c["posthoc"]["decided_by"] == "Francisco" and c["posthoc"]["date"] == "2026-12-10"
+        alt = "B" if c["default_arm"] == "A0" else "A0"
+        assert c["posthoc"]["switch_arm"] == alt and alt in c["posthoc"]["compare_arms"] and "amendment" not in c["posthoc"]
+        for lang in ("en", "es"):
+            t = c["posthoc"]["texts"][lang]
+            assert "Francisco" in t["title"] and "2026-12-10" in t["title"] and "latest" not in t["default"].lower() and "reciente" not in t["default"]
+            assert "V5" in t["default"] + t["switch"]
+            if alt == "B":  # the new model is labelled as an alternative that the sealed rule does not serve
+                assert "alternative" in t["default"] + t["switch"] or "alternativa" in t["default"] + t["switch"]
+    assert {k for k, v in served.items() if k.endswith("|wind") and v == "A0"} == {f"{i}|wind" for i in ("LEBL", "LEAL", "GCLP", "GCTS", "GCXO", "LEVC", "LEIB")}
     latest = {k for k, c in sw.items() if c["default_reason"] == "latest_model"}
-    assert latest == {f"{i}|wind" for i in WIND10} | {f"{i}|fog" for i in FOG9 if i != "GCLP"} | {"LEMD|fog"}  # LEMD fog is V800 N1 like the rest
+    assert latest == {f"{i}|fog" for i in FOG9 if i != "GCLP"} | {"LEMD|fog"}  # fog keeps the decision of 2026-12-02; LEMD fog is V800 N1 like the rest
     for k in latest:
         c = sw[k]
         assert c["default_arm"] == "B" and c["posthoc"]["post_hoc"] is False and c["posthoc"]["switch_arm"] == "A0"
@@ -343,13 +363,13 @@ def test_the_default_is_the_latest_model_b_with_its_reason_date_and_author(world
         for lang in ("en", "es"):
             t = c["posthoc"]["texts"][lang]
             assert "Francisco" in t["title"] and "2026-12-02" in t["title"]
-            assert ("V5" if c["risk"] == "wind" else "N7") in t["default"]  # says which model it is
+            assert "N7" in t["default"]  # says which model it is
             assert "Model performance" in t["default"] or "Rendimiento del modelo" in t["default"]  # and where its verification is
         assert [o["arm"] for o in c["options"]] == ["A0", "B", "C"] and c["served_by_rule"] in ("A0", "B")  # served.csv untouched
     for k, c in sw.items():  # LEMD and LEMG wind are the phase-2 model that is already served
-        if k not in latest and k not in ("LEMG|fog", "GCLP|fog"):
+        if k not in latest and k not in ("LEMG|fog", "GCLP|fog") and sw[k]["default_reason"] != "frozen_rule_default":
             assert c["default_arm"] == c["served_by_rule"] and c["default_reason"] == "frozen rule"
-    assert sw["LEMD|fog"]["default_arm"] == "B" and sw["LEMD|wind"]["default_arm"] == sw["LEMG|wind"]["default_arm"] == "B"
+    assert sw["LEMD|fog"]["default_arm"] == "B" and sw["LEMD|wind"]["default_arm"] == sw["LEMG|wind"]["default_arm"] == "B"  # unchanged
     assert [k for k, c in sw.items() if c["default_arm"] == "C"] == ["GCLP|fog"]  # climatology is a default in ONE cell (see below)
     g = sw["GCLP|fog"]
     assert g["default_reason"] == "b_worse_than_climatology_in_test" and g["served_by_rule"] == "A0"
@@ -359,8 +379,9 @@ def test_the_default_is_the_latest_model_b_with_its_reason_date_and_author(world
     served = pd.read_csv(REPO / "results" / "phase7" / "test" / "served.csv")
     assert float(served[(served.hazard == "fog") & (served.icao == "GCLP")].bss_B.iloc[0]) < -1.9  # the reason is in served.csv
     for k in ("GCLP|wind", "GCXO|wind"):  # the history travels with the cell
-        (old,) = sw[k]["superseded"]
-        assert old["amendment"] == "E-3" and old["status"] == "superseded" and old["superseded_by"] == "latest_model"
+        old = {x["amendment"]: x for x in sw[k]["superseded"]}
+        assert old["E-3"]["status"] == "superseded" and old["E-3"]["superseded_by"] == "latest_model"
+        assert old["latest_model"]["superseded_by"] == "frozen_rule_default"
         assert sw[k]["served_by_rule"] == "A0"
         b = [o for o in sw[k]["options"] if o["arm"] == "B"][0]
         assert b["label_key"] == "not_demonstrated" and b["role"] == "candidate"  # the seal of the arm does not change
@@ -405,8 +426,9 @@ def test_the_posthoc_mark_of_a_seal_is_only_for_active_post_hoc_entries_and_the_
     assert [s["cell"] for s in world["site"]["cells"] if s["posthoc"]] == ["GCLP|fog"]  # E-3 is superseded; the one post-hoc default left
     s = [x for x in world["site"]["cells"] if x["cell"] == "GCXO|wind"][0]
     assert not s["short"]["en"].endswith("post-hoc")
-    assert "decision of Francisco, 2026-12-02" in s["hover"]["en"] and "decisión de Francisco, 2026-12-02" in s["hover"]["es"]
+    assert "decision of Francisco, 2026-12-10" in s["hover"]["en"] and "decisión de Francisco, 2026-12-10" in s["hover"]["es"]
     assert "superseded on 2026-12-02 (E-3)" in s["hover"]["en"] and "superada el 2026-12-02 (E-3)" in s["hover"]["es"]
+    assert "superseded on 2026-12-10 (latest_model)" in s["hover"]["en"] and "superada el 2026-12-10 (latest_model)" in s["hover"]["es"]
     assert "Shown by default: climatology" not in s["hover"]["en"]
     lemg = [x for x in world["site"]["cells"] if x["cell"] == "LEMG|fog"][0]["hover"]["en"]
     assert "Shown by default (E-6)" in lemg  # the generic line no longer says «climatology» where the default is B

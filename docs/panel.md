@@ -67,23 +67,37 @@ The page has eight tabs. The lead-time slider (hours after the 00 UTC run) is sh
 Everything the panel needs is read through an allow-list of result files; it opens no label of the closed test, does not
 read the custody, and writes nothing in the sealed window.
 
-## 3. What is shown by default (decision of 2 December 2026)
+## 3. What is shown by default (decisions of 2 and 10 December 2026)
 
-The probability shown is **always the final model's** (`latest_model` default of `awr/panel/data/posthoc.json`): B (wind: the
-global model V5; fog: N7) in the ten airports added after phase 1; for the wind of LEMD and LEMG, the phase-2 model that is
-already served; for fog, B at every airport where it exists (LEMG under E-6, LEMD as V800 on night N1). There is **no model
-selector**; the comparison with the previous model A0 and with climatology C is reference only and lives in the «Model
-performance» screen, as «X % less error». The one exception is **GCLP, fog**, where climatology is shown: the 2025-26 test had
-no fog event there, so skill cannot be judged («not evaluable»). Each model carries its own seal, so a B without proven
-improvement keeps the seal «not demonstrated» (full colour, thin dashed border) and an «n/r» tile is slightly dimmed, both
-with their label. This is presentation only: the capture still seals every arm, `served.csv` is unchanged and the frozen rule
-of the closed test is not modified. The 2027 prospective window decides whether B becomes the served model.
+**Wind, the ten airports of phase 7 (decision of Francisco, 10 December 2026, `frozen_rule_default` in
+`awr/panel/data/posthoc.json`).** The airport screen opens on the model the sealed rule serves in each cell
+(`results/phase7/panel/served.json`): A0 at LEBL, LEAL, GCLP, GCTS, GCXO, LEVC and LEIB; B (V5, the new global wind model)
+at LEPA, LEZL and LEBB. A test (`tests/test_panel_surface.py`) reads that table against `served.json` and fails if they
+disagree. The other model is one click away on the airport screen, in a selector under the value (`m=alt` in the URL):
+where the rule serves A0 the alternative is V5 (B), labelled as such and never presented as the served model. Its label is
+derived from the closed test, never typed per airport: «post hoc: better in the closed test, not verified blind» only where
+the contrast B minus A0 of the closed test is demonstrated (GCLP and GCXO), and «post hoc alternative, not verified blind»
+elsewhere; where the rule serves B the alternative is the previous model A0, for comparison. At GCLP and GCXO the seal
+«worse than climatology in the test» of the A0 shown is printed right under the value, not in a tooltip. LEMD and LEMG wind
+(the phase-2 model that is already served) have no selector and did not change.
+
+**Fog and the other cells (decision of 2 December 2026, `latest_model`).** The probability shown is the final model's: B
+(fog: N7) at every airport where it exists (LEMG under E-6, LEMD as V800 on night N1). There is no selector for fog; the
+comparison with the previous model A0 and with climatology C lives in the «Model performance» screen, as «X % less error». The
+one exception is **GCLP, fog**, where climatology is shown: the 2025-26 test had no fog event there, so skill cannot be
+judged («not evaluable»). Each model carries its own seal, so a B without proven improvement keeps the seal «not
+demonstrated» (full colour, thin dashed border) and an «n/r» tile is slightly dimmed, both with their label.
+
+Both decisions are presentation only: the capture still seals every arm, `served.csv` is unchanged and the frozen rule of
+the closed test is not modified. The 2027 prospective window decides whether B becomes the served model. The 2 December
+default of wind (B at the ten airports) is kept as history (`superseded` in `posthoc.json`) and is no longer what the wind
+shows.
 
 What this decision changes with respect to earlier amendments:
 
 - **E-3 is superseded.** E-3 (post-hoc, 2 December 2026) had the panel show climatology by default where the frozen rule
   serves an A0 that the test showed worse than climatology (wind at GCLP and GCXO). The same day it was replaced by the
-  decision above; the entry is kept as history in `awr/panel/data/posthoc.json` and on the Model performance tab.
+  decision of that day (latest model by default, since replaced for wind by the decision of 10 December); the entry is kept as history in `awr/panel/data/posthoc.json` and on the Model performance tab.
 - **E-6 stays at LEMG, fog.** E-6 was a rule fixed before it was computed: B is shown by default in a LEMD or LEMG cell only
   if the paired Brier difference B minus the current model has its 95 % interval entirely below 0 (7-day block bootstrap,
   10 000 resamples, seed 20261201) and the BSS of B against C is above 0. The rule was met only in LEMG fog; the evidence is

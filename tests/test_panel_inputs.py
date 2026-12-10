@@ -157,10 +157,10 @@ def test_surface_rules(day):
         sch.validate("surface", bad)
 
 
-def test_the_default_arm_of_canary_wind_is_the_latest_model(day):
-    ap = surface_of(day)["airports"]
-    assert ap["GCLP"]["wind"]["default_arm"] == "B" and "posthoc" not in ap["GCLP"]["wind"]  # E-3 is superseded
-    assert ap["GCTS"]["wind"]["default_arm"] == "B" and ap["GCTS"]["wind"]["served_arm"] == "A0"
+def test_the_default_arm_of_canary_wind_is_the_one_the_sealed_rule_serves(day):
+    ap = surface_of(day)["airports"]  # decision of Francisco, 2026-12-10: the sealed rule serves A0 at GCLP and GCTS
+    assert ap["GCLP"]["wind"]["default_arm"] == "A0" and "posthoc" not in ap["GCLP"]["wind"]  # E-3 is superseded
+    assert ap["GCTS"]["wind"]["default_arm"] == "A0" and ap["GCTS"]["wind"]["served_arm"] == "A0"
 
 
 def test_upper_rules(day):

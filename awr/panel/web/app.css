@@ -579,3 +579,11 @@ svg .ln.refline { stroke-width: 1.4; stroke-dasharray: 6 4; opacity: .9; }
 .summary .sum-nowcast { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: var(--sp-4); min-width: 0; }
 .sum-nowcast h2 { margin-top: 0; }
 .sum-nowcast .nv-scroll { overflow-x: auto; max-width: 100%; }
+
+/* airport screen: the seal next to the value, and the one-click alternative model (2026-12-10) */
+.value-seal { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); align-items: center; margin: var(--sp-3) 0; }
+.value-seal .vs { width: 28px; height: 28px; font-size: 14px; flex: none; }
+.model-toggle { margin: var(--sp-2) 0 var(--sp-3); }
+.model-toggle .segs { margin: 0; flex-direction: column; border-radius: var(--radius-md); align-items: stretch; }
+.model-toggle .seg { text-align: left; border-radius: var(--radius-md); }
+.model-toggle .alt-label { margin: var(--sp-2) 0 0; color: var(--text-muted); }

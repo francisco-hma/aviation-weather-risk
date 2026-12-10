@@ -561,6 +561,36 @@
         ...extra));
   }
 
+  /** The seal of the model shown, next to the value (not in a tooltip): its icon and plain headline, e.g. «Worse than climatology in the test». */
+  function valueSealEl(cv) {
+    const st = AWR.verifStatus(cv);
+    const headline = { 'summary.status.verified': 'seal.headline.verified', 'summary.status.procedure': 'seal.headline.procedure', 'summary.status.pending': 'seal.headline.pending',
+      'summary.status.worse': 'seal.headline.worse', 'summary.status.none': 'seal.headline.none' }[st.key];
+    return h('div', { class: `value-seal vs-${st.cls}`, 'data-seal': st.cls },
+      h('span', { class: `vs vs-${st.cls}`, 'aria-hidden': 'true', text: st.icon }),
+      h('span', { class: 'vs-title', text: t(headline) }),
+      h('span', { class: 'muted small', text: ' · ' + t('arm.shown', { arm: AWR.armName(AWR.state.ap, cv.risk, cv.arm) }) }));
+  }
+
+  /**
+   * One click between the model the sealed rule serves and its alternative (wind): the buttons say which is which, and under the alternative the label
+   * derived from the seal of its own hash (``AWR.altKind``): «post hoc: better in the closed test, not verified blind» only where the closed test shows B
+   * better than A0, else «post hoc alternative, not verified blind».  Where the alternative is the previous model A0 it is only for comparison.
+   */
+  function modelToggleEl(cv) {
+    const alt = AWR.altArm(AWR.state.ap, cv.risk);
+    const def = cv.block.default_arm;
+    if (!alt) return null;
+    const onAlt = cv.arm === alt;
+    const kind = AWR.altKind(AWR.state.ap, cv.risk, alt);
+    const nameOf = (arm) => (arm === 'B' ? t('alt.v5') : AWR.armName(AWR.state.ap, cv.risk, arm));
+    const btn = (arm, on, tag) => h('button', { type: 'button', class: 'seg' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-arm': arm,
+      text: nameOf(arm) + (tag ? ' · ' + tag : ''), onclick: () => AWR.setState({ model: arm === alt ? 'alt' : 'default' }) });
+    return h('div', { class: 'model-toggle', role: 'group', 'aria-label': t('alt.group') },
+      h('div', { class: 'segs' }, btn(def, !onAlt, t('alt.sealed_rule')), btn(alt, onAlt, null)),
+      h('p', { class: 'alt-label small', 'data-alt': kind, text: t('alt.' + kind) }));
+  }
+
   function paintSketch(cv) {
     const colB = ui.slots.b;
     colB.replaceChildren();
@@ -607,12 +637,16 @@
       ui.readout = readoutEl(cv);
       colA.appendChild(eventEl(cv));
       colA.appendChild(ui.readout);
+      colA.appendChild(valueSealEl(cv));
+      const tog = modelToggleEl(cv);
+      if (tog) colA.appendChild(tog);
       colA.appendChild(h('h3', { text: t('airport.curves') }));
       colA.appendChild(c2.svg);
       colA.appendChild(legendRow(cv));
     } else {
       colA.appendChild(eventEl(cv));
       colA.appendChild(fogPanel(cv));
+      colA.appendChild(valueSealEl(cv));
       fillPreviousNights(st.ap, ui.gen);
     }
     // labels of this airport and risk

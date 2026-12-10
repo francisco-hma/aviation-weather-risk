@@ -8,8 +8,9 @@ holds the pure functions of that translation:
 * :func:`site_seals_file`: the ``seals`` file of the site (``awr.panel.schema``, kind ``seals``);
 * :func:`model_switch_table`: the model switch of EVERY airport (answer P4 = B): the served model, the other one and
   climatology, each with its own seal; the default arm comes from the declared table (``data/posthoc.json``): since the
-  decision of Francisco of 2026-12-02 (reason ``latest_model``) it is the latest model B of each risk where it exists, and the
-  switch serves to compare with the previous model A0 or with climatology C;
+  decision of Francisco of 2026-12-02 (reason ``latest_model``) it is the latest model B of each fog cell where it exists; for
+  wind, since his decision of 2026-12-10 (reason ``frozen_rule_default``) it is the arm that ``served.json`` serves, and the
+  other model is the alternative to compare with;
 * :func:`load_posthoc` / :func:`check_posthoc`: the table is declared, not a condition in the code.  Its E-3 entries (superseded
   by ``latest_model``, kept as history) must be exactly the cells where the closed test showed a served A0 worse than climatology.
 
@@ -228,16 +229,19 @@ def resolve_figure(fig: dict, root: Path = REPO):
 
 
 # --------------------------------------------------------------------------- the post-hoc table (E-3)
+AUTHOR_REASONS = ("latest_model", "frozen_rule_default")  # decisions of a person (date and author travel with the table), not amendments
+
+
 def _check_entry(e: dict, where: str) -> None:
     for k in ("cell", "date", "reason", "post_hoc", "default_arm", "switch_arm", "texts"):
         if k not in e:
             raise ProspectiveError(f"post-hoc table: entry without {k!r}: {e}")
     if e["post_hoc"] and not (e.get("amendment") or e.get("decided_by")):
         raise ProspectiveError(f"post-hoc table: {e['cell']} is post-hoc and names neither an amendment nor who decided")
-    if e["reason"] == "latest_model" and not e.get("decided_by"):
-        raise ProspectiveError(f"post-hoc table: {e['cell']} ({where}) has the reason latest_model and no author")
+    if e["reason"] in AUTHOR_REASONS and not e.get("decided_by"):
+        raise ProspectiveError(f"post-hoc table: {e['cell']} ({where}) has the reason {e['reason']} and no author")
     for lang in LANGS:
-        for k in ("default", "switch") + (("frozen_rule",) if e["post_hoc"] else ()) + (("title",) if e["reason"] == "latest_model" else ()):
+        for k in ("default", "switch") + (("frozen_rule",) if e["post_hoc"] else ()) + (("title",) if e["reason"] in AUTHOR_REASONS else ()):
             if not e["texts"].get(lang, {}).get(k):
                 raise ProspectiveError(f"post-hoc table: {e['cell']} lacks the {lang} text {k!r}")
 
@@ -296,8 +300,9 @@ _T = {
         "opened": "Opened {d}",
         "posthoc": "Post-hoc ({w}, {d}): {a}; {b}",
         "default_note": "Shown by default ({d}): {a}; switch: {b}",
-        "latest": "Shown by default: latest model (decision of {who}, {d}): {a} {b}",
+        "latest": "Shown by default (decision of {who}, {d}): {a} {b}",
         "superseded": "Earlier decision, superseded on {d} ({a}): climatology was shown by default; {b}",
+        "superseded_arm": "Earlier decision, superseded on {d} ({a}): model {arm} was shown by default; {b}",
         "freq": "Climatological frequency {f} %",
         "rounding": "Figures to " + ROUNDING + "; sources in the file and column of each figure",
         "negative": "a negative difference favours the first model",
@@ -317,8 +322,9 @@ _T = {
         "opened": "Abierto el {d}",
         "posthoc": "Post-hoc ({w}, {d}): {a}; {b}",
         "default_note": "Por defecto ({d}): {a}; interruptor: {b}",
-        "latest": "Por defecto se muestra el modelo más reciente (decisión de {who}, {d}): {a} {b}",
+        "latest": "Por defecto (decisión de {who}, {d}): {a} {b}",
         "superseded": "Decisión anterior, superada el {d} ({a}): por defecto se mostraba la climatología; {b}",
+        "superseded_arm": "Decisión anterior, superada el {d} ({a}): por defecto se mostraba el modelo {arm}; {b}",
         "freq": "Frecuencia climatológica {f} %",
         "rounding": "Cifras con " + ROUNDING.replace("significant figures", "cifras significativas") + "; fuente en el fichero y la columna de cada cifra",
         "negative": "una diferencia negativa favorece al primer modelo",
@@ -390,13 +396,14 @@ def hover_text(cell: dict, lang: str = "en", posthoc: dict | None = None) -> str
         tx = e["texts"][lang]
         if e["post_hoc"]:
             lines.append(t["posthoc"].format(w=e.get("amendment") or e["reason"], d=e["date"], a=tx["frozen_rule"], b=f"{tx['default']} / {tx['switch']}"))
-        elif e["reason"] == "latest_model":  # the decision of the author, with its date; not an amendment of the plan
+        elif e["reason"] in AUTHOR_REASONS:  # the decision of the author, with its date; not an amendment of the plan
             lines.append(t["latest"].format(who=e["decided_by"], d=e["date"], a=tx["default"], b=tx["switch"]))
         else:  # a default known before the test (its own reason), not a post-hoc decision
             lines.append(t["default_note"].format(d=e["reason"], a=tx["default"], b=tx["switch"]))
     for old in (posthoc or {"superseded": {}}).get("superseded", {}).get(cell["cell"], []):  # the history stays visible
         otx = old["texts"][lang]
-        lines.append(t["superseded"].format(d=old["superseded_date"], a=old["amendment"], b=f"{otx['default']} / {otx['switch']}"))
+        key = "superseded" if old["default_arm"] == "C" else "superseded_arm"  # E-3 showed climatology; the later ones a model
+        lines.append(t[key].format(d=old["superseded_date"], a=old["amendment"], arm=old["default_arm"], b=f"{otx['default']} / {otx['switch']}"))
     lines.append(t["rounding"] + "; " + t["negative"])
     return "\n".join(lines)
 
