@@ -218,8 +218,10 @@ def test_wind_opens_on_the_sealed_rule_with_v5_one_click_away_and_labelled(pages
     # one click: the alternative (m=alt in the URL) shows V5 (B)
     dom_alt, text_alt = pages(f"s=airport&ap=LEBL&r=wind&l={lang}&m=alt")
     assert _squash(shown("summary.model.improved")) in text_alt
+    assert _squash(ui["model.note.b_alt"]) in text_alt and _squash(ui["model.note.b"]) not in text_alt  # B chosen as an alternative is not said to be the default
     # LEPA (the rule serves B): opens on B, the alternative is the previous model
     dom, text = pages(f"s=airport&ap=LEPA&r=wind&l={lang}")
+    assert _squash(ui["model.note.b"]) in text and _squash(ui["model.note.b_alt"]) not in text  # B served by the rule: shown by default
     assert _squash(shown("summary.model.improved")) in text and 'data-alt="previous"' in dom and _squash(ui["alt.previous"]) in text
     # LEMD (phase 2): no entry, no selector
     dom, _ = pages(f"s=airport&ap=LEMD&r=wind&l={lang}")

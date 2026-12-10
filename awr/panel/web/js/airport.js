@@ -509,7 +509,7 @@
     const row = AWR.switchRow ? AWR.switchRow(AWR.state.ap, AWR.state.risk) : null;
     if (row && row.posthoc && row.posthoc.texts) { // why this model is the one on screen (latest model; E-6), in the words of the declared table
       const tx = row.posthoc.texts[AWR.state.lang] || row.posthoc.texts.en;
-      more.appendChild(h('div', { class: 'e3' }, h('p', { class: 'e3-h', text: tx.title || row.posthoc.amendment || '' }), h('p', { text: tx.default })));
+      more.appendChild(h('div', { class: 'e3' }, h('p', { class: 'e3-h', text: cv.arm === row.posthoc.switch_arm ? t('alt.group') : (tx.title || row.posthoc.amendment || '') }), h('p', { text: cv.arm === row.posthoc.switch_arm ? tx.switch : tx.default })));
     }
     const det = h('div', { class: 'seal-evidence' }, h('h3', { class: 'small', text: t('seal.evidence') }));
     det.insertAdjacentHTML('beforeend', AWR.sealHtml(cv, true));
@@ -652,7 +652,7 @@
     // labels of this airport and risk
     const cls = cv ? AWR.modelClassOf(st.ap, st.risk, cv.arm) : 'a0';
     const ids = labelIds(st.risk, st.ap, cls);
-    colA.appendChild(h('ul', { class: 'labels' }, cv && cls !== 'a0' && st.risk === 'wind' ? h('li', { text: t('model.note.' + cls) }) : null, ids.filter((i) => i !== 'runway_sketch').map((i) => h('li', { text: t('label.' + i) }))));
+    colA.appendChild(h('ul', { class: 'labels' }, cv && cls !== 'a0' && st.risk === 'wind' ? h('li', { text: t('model.note.' + cls + (cls === 'b' && cv.arm !== cv.block.default_arm ? '_alt' : '')) }) : null, ids.filter((i) => i !== 'runway_sketch').map((i) => h('li', { text: t('label.' + i) }))));
     paintSketch(cv);
     colC.replaceChildren(sealPanel(cv));
     refreshMap();
