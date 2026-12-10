@@ -1230,7 +1230,16 @@ def load_p7() -> dict:
             "panel": {"cells": json.loads((RES7 / "panel" / "cells.json").read_text()),  # awr.panel_cells
                       "switch": json.loads((RES7 / "panel" / "switch.json").read_text()),  # awr.panel.seals.model_switch_table
                       "perf": json.loads((RES7 / "panel" / "perf_final.json").read_text()),  # scripts/phase7_panel_perf_final.py
-                      "vs_raw": json.loads((RES7 / "panel" / "vs_raw.json").read_text())}}  # scripts/phase7_panel_vs_raw.py
+                      "vs_raw": _final_model_vs_raw(json.loads((RES7 / "panel" / "vs_raw.json").read_text()))}}  # scripts/phase7_panel_vs_raw.py
+
+
+def _final_model_vs_raw(obj: dict) -> dict:
+    """The README speaks of the FINAL model (B) against the raw ensemble, whatever the panel opens on: where a cell carries
+    ``by_arm`` (the ten airports of phase 7), read the arm B; LEMD and LEMG keep their phase-2 figure."""
+    for c in obj["cells"].values():
+        if c.get("by_arm", {}).get("B"):
+            c["vs_raw"], c["shown_arm"] = c["by_arm"]["B"], "B"
+    return obj
 
 
 def _p7_of(s: str, lang: str) -> str:
@@ -1429,8 +1438,8 @@ PANEL_TXT = {
                     "serves B the alternative is the previous model A0. The wind of LEMD and LEMG is the phase-2 model already "
                     "served, with no selector. Fog (decision of 2 Dec 2026, `latest_model`): B (N7) wherever it exists, B under E-6 "
                     "for LEMG and V800 on night N1 with B for LEMD; no selector. {exceptions} Every cell keeps its own seal, and "
-                    "the seal of the model shown, e.g. «worse than climatology in the test», is printed next to the value; seals of the model shown "
-                    "by default, from `results/phase7/panel/switch.json`:"),
+                    "the seal of the model shown, e.g. «worse than climatology in the test», is printed next to the value; seals of the final model "
+                    "of each cell (B in wind), from `results/phase7/panel/switch.json`:"),
         "exception": ("The exception is {cells}, where climatology is shown: the 2025-26 test had {ev} fog events there in "
                       "{n} nights, so no skill can be judged («not evaluable», not skill)."),
         "all": "all", "of": "of the",
@@ -1476,7 +1485,7 @@ PANEL_TXT = {
                     "fase 2 ya servido, sin selector. Niebla (decisión del 2-12-2026, `latest_model`): B (N7) donde existe, B bajo E-6 "
                     "para LEMG y V800 en la noche N1 con B para LEMD; sin selector. {exceptions} Cada celda conserva su propio sello, y el "
                     "sello del modelo mostrado, p. ej. «peor que la climatología en el test», se imprime junto al valor; sellos del modelo "
-                    "mostrado por defecto, de `results/phase7/panel/switch.json`:"),
+                    "final de cada celda (B en viento), de `results/phase7/panel/switch.json`:"),
         "exception": ("La excepción es {cells}, donde se muestra la climatología: el test 2025-26 tuvo {ev} eventos de niebla "
                       "allí en {n} noches, así que no se puede juzgar la habilidad («no evaluable», no habilidad)."),
         "all": "las", "of": "de las",
@@ -1527,7 +1536,8 @@ def p7_panel_block(d: dict, lang: str = "en") -> str:
     pn = d["p7"]["panel"]
     sw = pn["switch"]["cells"]
     cells = pn["cells"]["cells"]
-    shown = {c["cell"]: next(o for o in c["options"] if o["arm"] == c["default_arm"]) for c in sw}
+    # the table counts the seals of the FINAL model of each cell (B in wind, whatever the page opens on; the default arm in fog)
+    shown = {c["cell"]: next(o for o in c["options"] if o["arm"] == ("B" if c["risk"] == "wind" else c["default_arm"])) for c in sw}
     airports = {c["scope"] for c in cells}
     assert {c["cell"] for c in cells} == set(shown), "cells.json and switch.json do not hold the same cells"
     counts: dict[str, int] = {}

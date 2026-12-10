@@ -108,7 +108,7 @@ Kaggle, junto a un portátil.
 |---|---|---|---|---|
 | Viento en pista, Madrid · Málaga | climatología (BSS) | +0,467 [+0,427, +0,503] · +0,593 [+0,558, +0,627] | test walk-forward retrospectivo 2022-2026, sin reserva sellada | METAR |
 | Viento en pista, Madrid · Málaga | conjunto ECMWF + NOAA en bruto (% menos de Brier score) | 30,0 % [27,4, 32,4] · 16,4 % [13,8, 19,1] | test walk-forward retrospectivo 2022-2026, sin reserva sellada | METAR |
-| Viento en pista, los 12 aeropuertos | conjunto ECMWF + NOAA en bruto (% menos de Brier score) | menor Brier score en 9 de 12 | descriptivo, retrospectivo | METAR |
+| Viento en pista, los 12 aeropuertos | conjunto ECMWF + NOAA en bruto (% menos de Brier score) | menor Brier score en 11 de 12 | descriptivo, retrospectivo | METAR |
 | Viento en pista, otros 10 aeropuertos | modelo anterior A0 (ganancia media de BSS) | +0,63 [+0,35, +1,30]; sin GCLP y GCXO, unos +0,07¹ | demostrada (Holm), 8 de 10 reportables | METAR, test cerrado 2025-26 |
 | Niebla (procedimientos de baja visibilidad), Madrid | climatología (BSS) | declarado L1 +0,169 [+0,081, +0,240] · entregado +0,200 [+0,081, +0,299] | éxito | METAR, noches de oct-mar 2022-2026, retrospectivo; sin habilidad en Málaga |
 | Niebla, otros 9 aeropuertos | modelo anterior A0 (ganancia media de BSS) | +0,114 [+0,063, +0,182] | demostrada (Holm), 2 de 9 reportables | METAR, test cerrado 2025-26 |
