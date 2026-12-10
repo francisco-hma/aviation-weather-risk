@@ -26,7 +26,7 @@ VENDOR_DIR = Path(__file__).resolve().parent / "vendor"
 VENDOR_FILES = ("maplibre-gl.js", "maplibre-gl.css", "Geist-Variable.woff2", "GeistMono-Variable.woff2", "OFL-Geist.txt", "gsap.min.js",
                 "LICENSES.md", "SHA256SUMS")
 # The screens, in loading order; a screen whose file does not exist yet (T11, T12) is simply not loaded.
-JS_ORDER = ("core", "motion", "summary", "compare", "perf", "nowverif", "airfield", "airport", "wind", "enroute", "layers", "route", "history", "score", "verification", "nowcast")
+JS_ORDER = ("core", "motion", "summary", "compare", "perf", "nowverif", "airfield", "airport", "wind", "enroute", "layers", "route", "history", "score", "verification", "nowcast", "howitworks")
 COAST_BOX = (-20.0, 25.5, 6.0, 46.0)  # lon_min, lat_min, lon_max, lat_max of the embedded coast: the display domain with a margin
 COAST_FILE = "ne_50m_coastline.geojson"
 
@@ -624,6 +624,19 @@ def nowverif_static(paths=None) -> dict:
     return nowverif.build(repo / "results" / "phase8")
 
 
+HOW_FILE = Path(__file__).resolve().parent / "data" / "how_it_works.json"
+
+
+def how_static(lang: str) -> dict:
+    """The «How it works» tab for one language: the language's part of ``data/how_it_works.json`` (made by ``scripts/render_how_it_works.py``) as it is,
+    in the envelope of the site files (``schema`` is the panel's, the document's own is ``source_schema``).  One file per language: the page loads only
+    the one in use."""
+    if lang not in LANGS:
+        raise SiteError(f"unknown language {lang!r}")
+    src = json.loads(HOW_FILE.read_text(encoding="utf-8"))
+    return {"schema": 1, "kind": "how_it_works", "lang": lang, "source_schema": src["schema"], "doc": src[lang]}
+
+
 def days_index(keys, lost=None) -> dict:
     """What the site has: the days with a ``meta``, the latest, the months of observation per airport and, when the capture
     registered passes it lost (``lost``: ``[{"pass_date", "cause"}]``), those days with their cause (the history shows them
@@ -700,6 +713,7 @@ def write_site(out: Path | str, files: Mapping[str, dict], *, paths=None, data_d
         "static/palette": json.loads(palette.palette_json()), "static/coast": coast_static(data_dir),
         "days/index": days_index(files, lost), "static/models": models_static(served), "static/devfigs": dev_static(paths), "static/testfigs": testfigs_static(paths), "static/vsraw": vsraw_static(paths), "static/perf": perf_static(paths),
         "static/nowverif": nowverif_static(paths),
+        **{f"static/how_{lang}": how_static(lang) for lang in LANGS},
     }
     from awr.panel import terrain
 

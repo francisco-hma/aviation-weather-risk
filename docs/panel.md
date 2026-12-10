@@ -17,7 +17,7 @@ The interface is in English by default, with a switch to Spanish.
 
 ## 1. The screens
 
-The page has eight tabs. The lead-time slider (hours after the 00 UTC run) is shared by the screens; its state is kept in the URL
+The page has nine tabs (the ninth, «How it works», is section 7c). The lead-time slider (hours after the 00 UTC run) is shared by the screens; its state is kept in the URL
 (the probability shown is always the final model's, section 3: the old `m=` and `f=` keys of the address are ignored).
 
 | Tab | What it shows |
@@ -166,6 +166,19 @@ published in phases 4 to 6, unchanged. A cell with fewer than 5 events in the te
 with the raw ensemble: it gives no probability of visibility. Sources: `results/phase7/panel/perf_final.json` and
 `vs_raw.json`, built by `scripts/phase7_panel_perf_final.py` and `scripts/phase7_panel_vs_raw.py` from
 `results/phase7/descriptive_final/` and `results/phase7/descriptive_raw_ens/`.
+
+## 7c. How it works
+
+A ninth tab, **How it works** (`#s=how`), draws the whole system in three depths: the overview (one row per hazard: data, variables, model,
+output, what it is verified with, verdict), the step-by-step path of one hazard (`#s=how&v=wind`) and the architecture of one model
+(`#s=how&v=wind/v5`), with breadcrumbs and the browser's back button. A model is drawn from its real parameters (trees, depth, layers, GRU
+steps and widths, inputs); a parameter the data does not carry is not drawn. The tab is **presentation only**: it computes nothing and
+changes no figure, metric, model, protocol or result. Every sentence, number and verdict comes from `awr/panel/data/how_it_works.json`
+(EN and ES), written by `scripts/render_how_it_works.py` from `results/how_it_works/architecture.json` (frozen artefacts read with their
+SHA-256 checked) and from the same functions as the README «Key results»; the script `web/js/howitworks.js` only draws and navigates.
+The site carries one file per language (`data/static/how_en.js`, `how_es.js`) and loads only the one in use; the page asks for nothing
+from the network. The colours follow the theme of the panel, the letters in the drawings are 12 px or more, and `phase7_panel.py check`
+compares both files with the generator.
 
 ## 8. How to run it
 

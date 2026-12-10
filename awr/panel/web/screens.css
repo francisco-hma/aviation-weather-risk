@@ -265,3 +265,74 @@ body.nc-open .sliderbar { display: none; }
 .nc-shape-bar.sem-green { fill: var(--sem-green); } .nc-shape-bar.sem-amber { fill: var(--sem-amber); } .nc-shape-bar.sem-red { fill: var(--sem-red); }
 .nc-shape-none { fill: var(--line-strong); }
 .nc-table tr.on { background: var(--accent-soft); }
+
+/* ---------------------------------------------------------------------------------------------- «How it works» (js/howitworks.js)
+ * Colours come from the panel's variables, so the theme in force wins; the --hw-* names only mix them for this screen. */
+body.how-open .sliderbar { display: none; }
+.how {
+  --hw-line: var(--line-strong); --hw-card: var(--panel-2); --hw-card2: color-mix(in srgb, var(--bg) 55%, var(--panel));
+  --hw-inp: var(--accent); --hw-inpf: color-mix(in srgb, var(--accent) 20%, var(--panel)); --hw-inpt: color-mix(in srgb, var(--accent) 45%, var(--text));
+  --hw-node: color-mix(in srgb, var(--text) 62%, var(--panel)); --hw-ink: color-mix(in srgb, var(--text) 80%, var(--panel));
+  --hw-web: color-mix(in srgb, var(--text) 30%, var(--panel));
+  --hw-warn: #e69f00; --hw-warnf: color-mix(in srgb, #e69f00 14%, var(--panel)); --hw-warnt: color-mix(in srgb, #e69f00 55%, var(--text));
+  --hw-ok: var(--sem-green); --hw-par: #d8c400; --hw-bad: var(--sem-red); --hw-na: var(--text-muted); --hw-retro: #6f8fd6;
+  --hw-h-wind: #56b4e9; --hw-h-fog: #b9a6e8; --hw-h-ice: #5ed1c0; --hw-h-turb: #d9a441; --hw-h-con: #cc79a7; --hw-h-now: #a7c957;
+}
+.how .screen-title { margin: 0 0 var(--sp-1); }
+.hw-intro { margin: 0 0 var(--sp-3); color: var(--text-muted); max-width: 90ch; }
+.hw-guide { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); margin: var(--sp-3) 0; }
+.hw-guide > summary { cursor: pointer; padding: var(--sp-2) var(--sp-4); font-weight: 700; letter-spacing: .04em; list-style: none; }
+.hw-guide > summary::before { content: "\25be  "; color: var(--accent); }
+.hw-guide:not([open]) > summary::before { content: "\25b8  "; }
+.hw-guide-in { padding: 0 var(--sp-4) var(--sp-3); display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: var(--sp-1) var(--sp-5); font-size: var(--fs-sm); line-height: 1.45; }
+.hw-guide h5 { margin: var(--sp-2) 0 var(--sp-1); font-size: var(--fs-xs); letter-spacing: .06em; color: var(--text-muted); text-transform: uppercase; font-weight: 600; }
+.hw-guide p { margin: 4px 0; }
+.hw-fixed { grid-column: 1 / -1; border: 1px solid var(--hw-warn); border-radius: var(--radius-sm); background: var(--hw-warnf); padding: var(--sp-2) var(--sp-3); font-size: var(--fs-sm); }
+.hw-lg { display: flex; align-items: center; gap: var(--sp-2); margin: 3px 0; }
+.hw-lgsvg { flex: 0 0 46px; width: 46px; height: 16px; display: block; }
+.hw-mut { color: var(--text-muted); }
+.hw-tg { display: inline-block; border-radius: 5px; border: 1.3px solid var(--c); padding: 0 7px; font-weight: 700; font-size: var(--fs-xs); margin-right: 4px; color: color-mix(in srgb, var(--c) 55%, var(--text)); background: color-mix(in srgb, var(--c) 16%, transparent); }
+.hw-tg-ok { --c: var(--hw-ok); } .hw-tg-par { --c: var(--hw-par); } .hw-tg-bad { --c: var(--hw-bad); } .hw-tg-na { --c: var(--hw-na); } .hw-tg-retro { --c: var(--hw-retro); }
+.hw-crumbs { font: 13px var(--font-mono); margin: var(--sp-2) 0; }
+.hw-crumbs a, .hw-back, .hw-gob { color: var(--accent); }
+.hw-back { display: inline-block; margin-bottom: var(--sp-2); font-size: var(--fs-sm); }
+.hw-stage { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--sp-3); }
+.hw-svgwrap { overflow-x: auto; }
+.hw-svg { width: 100%; min-width: 1160px; height: auto; display: block; margin-top: var(--sp-1); font-family: var(--font-sans); }
+.hw-hit, .hw-row { cursor: pointer; outline: none; }
+.hw-row:hover .hw-rowbg, .hw-row:focus-visible .hw-rowbg { stroke: var(--accent); stroke-width: 2; }
+.hw-hit:hover rect:first-child, .hw-hit:focus-visible rect:first-child { stroke: var(--accent); }
+.hw-bd { fill: color-mix(in srgb, var(--c) 16%, transparent); stroke: var(--c); }
+.hw-bt { fill: color-mix(in srgb, var(--c) 55%, var(--text)); }
+.hw-bd-ok, .hw-bt-ok { --c: var(--hw-ok); } .hw-bd-par, .hw-bt-par { --c: var(--hw-par); } .hw-bd-bad, .hw-bt-bad { --c: var(--hw-bad); }
+.hw-bd-na, .hw-bt-na { --c: var(--hw-na); } .hw-bd-retro, .hw-bt-retro { --c: var(--hw-retro); }
+.hw-h2 { font-size: var(--fs-lg); font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--text); margin: 0 0 var(--sp-1); }
+.hw-h2::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--hz); margin-right: var(--sp-2); }
+.hw-sub { color: var(--text-muted); margin: var(--sp-1) 0; max-width: 110ch; }
+.hw-caution { border: 1px solid var(--hw-warn); border-radius: var(--radius-sm); background: var(--hw-warnf); color: var(--hw-warnt); padding: var(--sp-2) var(--sp-3); margin: var(--sp-2) 0 var(--sp-3); font-size: var(--fs-sm); font-weight: 600; max-width: 110ch; }
+.hw-flow { display: flex; flex-direction: column; max-width: 1180px; }
+.hw-down { text-align: center; color: var(--text-muted); font-size: var(--fs-sm); line-height: 20px; }
+.hw-step { display: flex; gap: var(--sp-3); align-items: flex-start; background: var(--hw-card); border: 1px solid var(--line-strong); border-radius: var(--radius-md); padding: 10px 14px; }
+.hw-n { flex: 0 0 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--text-dark); font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: var(--fs-base); }
+.hw-sb { flex: 1; min-width: 0; } .hw-sb p { margin: 3px 0 4px; color: color-mix(in srgb, var(--text) 85%, var(--panel)); font-size: var(--fs-sm); }
+.hw-nums { display: flex; flex-wrap: wrap; }
+.hw-chip { display: inline-block; font-size: var(--fs-xs); border: 1px solid var(--line-strong); border-radius: 99px; padding: 0 9px; margin: 2px 4px 0 0; background: var(--hw-card2); }
+.hw-lanes { display: grid; gap: 14px; align-items: start; border: 1px dashed var(--line-strong); border-radius: var(--radius-md); padding: 10px; background: var(--hw-card2); }
+.hw-lane h4 { margin: 0; font-size: var(--fs-base); } .hw-lane small { display: block; color: var(--text-muted); margin: 0 0 6px; font-size: var(--fs-xs); }
+.hw-lane.dashed { border: 2px dashed var(--hw-warn); border-radius: var(--radius-sm); padding: 8px; background: var(--hw-warnf); } .hw-lane.dashed small { color: var(--hw-warnt); font-weight: 700; }
+.hw-lane.dotted { border: 2px dotted var(--hw-na); border-radius: var(--radius-sm); padding: 8px; }
+.hw-gos, .hw-gobar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; align-items: center; }
+.hw-gobar { margin: 14px 0 6px; }
+.hw-gob { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); padding: 3px 9px; background: var(--hw-inpf); font-size: var(--fs-sm); text-decoration: none; }
+.hw-gob:hover, .hw-gob:focus-visible { border-color: var(--accent); }
+.hw-gob small { display: block; color: var(--text-muted); font-size: var(--fs-xs); font-weight: 400; }
+.hw-mini { width: 130px; height: auto; flex: 0 0 130px; display: block; }
+.hw-verd { margin: 14px 0 4px; border: 1px solid var(--line-strong); border-radius: var(--radius-md); padding: var(--sp-2) 14px; background: var(--hw-card2); font-size: var(--fs-sm); }
+.hw-verd p { margin: 6px 0; }
+.hw-tbl { border-collapse: collapse; margin: var(--sp-3) 0 var(--sp-2); width: 100%; max-width: 1000px; font-size: var(--fs-sm); }
+.hw-tbl th, .hw-tbl td { border: 1px solid var(--line-strong); padding: 5px 10px; text-align: left; vertical-align: top; }
+.hw-tbl th { color: var(--text-muted); width: 36%; background: var(--hw-card2); font-weight: 500; }
+.hw-wk { display: inline-block; margin-right: var(--sp-4); }
+.hw-no { border: 1px solid var(--accent); border-radius: var(--radius-sm); background: var(--hw-inpf); padding: var(--sp-2) 14px; margin: var(--sp-3) 0; font-size: var(--fs-sm); max-width: 1000px; }
+.hw-extras h3 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); }
+@media (max-width: 900px) { .hw-guide-in { grid-template-columns: 1fr; } .hw-lanes { grid-template-columns: 1fr !important; } }
