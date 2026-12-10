@@ -104,16 +104,16 @@ The model the panel shows today, cell by cell, 2025-01-01 to 2026-11-30. Descrip
 |---|---|---|---|
 | Madrid-Barajas (LEMD) ¹ | +0.27 [+0.19, +0.34] | 30.0 % [27.3, 32.4] ² | +0.08 [-0.14, +0.26] (10 events) |
 | Málaga-Costa del Sol (LEMG) ¹ | +0.35 [+0.30, +0.41] | 16.4 % [13.8, 19.1] ² | +0.00 [-0.11, +0.05] (6 events) |
-| Barcelona-El Prat (LEBL) | +0.32 [+0.25, +0.38] | 22.8 % [19.8, 25.5] | -0.00 [-0.01, +0.01] (8 events) |
+| Barcelona-El Prat (LEBL) | +0.32 [+0.25, +0.38] | -2.5 % [-4.6, -0.6] | -0.00 [-0.01, +0.01] (8 events) |
 | Palma de Mallorca (LEPA) | +0.49 [+0.43, +0.54] | 34.0 % [27.4, 40.4] | +0.09 [+0.05, +0.14] (20 events) |
-| Alicante-Elche (LEAL) | +0.13 [+0.07, +0.19] | 10.5 % [-2.4, 24.3] | not evaluable (1 event) |
-| Gran Canaria (GCLP) | +0.15 [-0.04, +0.27] | 25.7 % [-3.6, 49.2] | not evaluable (0 events); climatology shown |
-| Tenerife Sur (GCTS) | +0.00 [-0.01, +0.02] | 2.6 % [1.0, 4.4] | not evaluable (1 event) |
-| Tenerife Norte (GCXO) | +0.09 [-0.05, +0.17] | 89.3 % [83.5, 94.0] ⁴ | +0.14 [+0.10, +0.18] (86 events) |
-| Valencia (LEVC) | +0.13 [+0.03, +0.21] | 9.3 % [2.0, 16.1] | not evaluable (3 events) |
+| Alicante-Elche (LEAL) | +0.13 [+0.07, +0.19] | 6.2 % [-5.1, 18.3] | not evaluable (1 event) |
+| Gran Canaria (GCLP) | +0.15 [-0.04, +0.27] | -134.5 % [-237.2, -76.6] | not evaluable (0 events); climatology shown |
+| Tenerife Sur (GCTS) | +0.00 [-0.01, +0.02] | 1.4 % [0.1, 3.7] | not evaluable (1 event) |
+| Tenerife Norte (GCXO) | +0.09 [-0.05, +0.17] | 56.6 % [46.6, 66.4] ⁴ | +0.14 [+0.10, +0.18] (86 events) |
+| Valencia (LEVC) | +0.13 [+0.03, +0.21] | 1.9 % [-4.8, 8.4] | not evaluable (3 events) |
 | Sevilla (LEZL) | +0.38 [+0.30, +0.45] | -0.8 % [-8.3, 6.2] | not forecast ³ |
 | Bilbao (LEBB) | +0.40 [+0.30, +0.47] | 3.2 % [-0.6, 6.6] | +0.04 [-0.03, +0.09] (18 events) |
-| Ibiza (LEIB) | +0.59 [+0.55, +0.62] | 38.0 % [33.9, 41.9] | +0.01 [-0.01, +0.04] (6 events) |
+| Ibiza (LEIB) | +0.59 [+0.55, +0.62] | 6.1 % [2.1, 10.1] | +0.01 [-0.01, +0.04] (6 events) |
 
 ¹ LEMD and LEMG were not in the closed test (prospective only): their figures are out of sample for the model but not blind. ² From the phase-2 test (2022-2026). ³ LEZL trained the phase-3 fog model, so it has no fog forecast of its own. ⁴ Tenerife Norte: the figure mainly reflects a very poor uncorrected ensemble at that airport.
 <!-- END airports-skill -->
@@ -421,7 +421,7 @@ Readings are the labels declared in advance: «demostrado» (Holm-corrected p of
 
 - *In fog only 2 of 9 airports are reportable* (LEPA, GCXO): the rest do not reach the minimum sample of nights with and without fog.
 - *In wind, A0 does not transfer to the trade-wind Canary Islands.* The mean BSS of A0 against C is dragged down by GCLP -1.70, GCXO -2.69; without them, the descriptive mean of the other 6 is +0.18.
-- *The frozen rule serves A0 at GCLP and GCXO (wind), where A0 is demonstrably worse than climatology.* It is a consequence of the rule, which is not changed after the opening. What the panel shows is a separate decision (2 Dec 2026, with the test results known): at every airport the probability shown is always the latest model B's (there is no model selector), and B keeps the seal its own test earned ("improvement not demonstrated at this airport" where B - C is not demonstrated); the comparison with the previous model A0 and with climatology C is reference only, in the «Model performance» screen. Its first version (E-3, post-hoc: climatology by default at these two airports, labelled "the previous model has no skill here", with a switch to the new model, labelled "improvement not demonstrated at this airport") was superseded the same day. The 2027 prospective window decides whether B becomes the served model.
+- *The frozen rule serves A0 at GCLP and GCXO (wind), where A0 is demonstrably worse than climatology.* It is a consequence of the rule, which is not changed after the opening. What the panel shows is a separate decision (2 Dec 2026, with the test results known; for wind replaced on 10 Dec 2026): in wind the panel opens on the model the sealed rule serves (GCLP, GCTS, GCXO, LEAL, LEBL, LEIB, LEVC: A0; LEBB, LEPA, LEZL: B), with the other model (V5, B) one click away and labelled as a post hoc alternative that the rule does not serve; in fog, the latest model B. B keeps the seal its own test earned ("improvement not demonstrated at this airport" where B - C is not demonstrated); the comparison with the previous model A0 and with climatology C is also in the «Model performance» screen. Its first version (E-3, post-hoc: climatology by default at these two airports, labelled "the previous model has no skill here", with a switch to the new model, labelled "improvement not demonstrated at this airport") was superseded the same day. The 2027 prospective window decides whether B becomes the served model.
 - B is served at LEPA, LEZL, LEBB (wind) and GCXO (fog); A0 everywhere else.
 
 Full per-airport table, the other limitations (list that is not the top 12, 2026 AIP applied backwards, assumed METAR latency, dependence on the IFS gust, opening attempt annulled before the seal) and deviations: [`docs/airports_results.md`](airports_results.md); design: [`docs/airports_protocol.md`](airports_protocol.md).
@@ -440,20 +440,21 @@ A static, interactive page regenerated every day after the prospective capture a
 
 ![En route screen, turbulence at FL300 (Spanish interface)](img/phase7_panel_enroute_turbulence.png)
 
-**What it shows.** The probability is always the final model's, with no model selector (default `latest_model` of `awr/panel/data/posthoc.json`, decision of 2 Dec 2026; the old `m=` and `f=` keys of the page address are ignored). It is the final model in 22 of the 23 cells (12 wind, 11 fog): B in the ten airports added after phase 1, the phase-2 model already served for the wind of LEMD and LEMG, B under E-6 for the fog of LEMG, and V800 on night N1 with B for the fog of LEMD. E-3 (climatology by default at GCLP and GCXO) is superseded. The exception is GCLP (fog), where climatology is shown: the 2025-26 test had 0 fog events there in 698 nights, so no skill can be judged («not evaluable», not skill). Every cell keeps its own seal; seals of the model shown, from `results/phase7/panel/switch.json`:
+**What it shows.** Wind, at the ten airports added after phase 1: the page opens on the model the sealed rule serves (decision of 10 Dec 2026, `frozen_rule_default` of `awr/panel/data/posthoc.json`): A0 at GCLP, GCTS, GCXO, LEAL, LEBL, LEIB, LEVC; B (V5, the new global wind model) at LEBB, LEPA, LEZL. The other model is one click away on the airport screen (`m=alt` in the page address), labelled: V5 is a post hoc alternative, not the model the rule serves, and it reads «post hoc: better in the closed test, not verified blind» only where the closed test shows B better than A0, derived from the test results; where the rule serves B the alternative is the previous model A0. The wind of LEMD and LEMG is the phase-2 model already served, with no selector. Fog (decision of 2 Dec 2026, `latest_model`): B (N7) wherever it exists, B under E-6 for LEMG and V800 on night N1 with B for LEMD; no selector. The exception is GCLP (fog), where climatology is shown: the 2025-26 test had 0 fog events there in 698 nights, so no skill can be judged («not evaluable», not skill). Every cell keeps its own seal, and the seal of the model shown, e.g. «worse than climatology in the test», is printed next to the value; seals of the model shown by default, from `results/phase7/panel/switch.json`:
 
 | Seal | Cells |
 |---|---|
-| demonstrated | 6 |
+| demonstrated | 5 |
 | procedure verified | 2 |
-| not demonstrated | 4 |
+| not demonstrated | 3 |
 | no evidence of its own | 2 |
+| worse than climatology | 2 |
 | n/r | 8 |
 | climatology | 1 |
 
 Traffic-light colours are presentation thresholds with no operational authority: green below 10 %, amber 10 to 40 %, red from 40 %.
 
-**Model performance.** Descriptive and retrospective, computed after the 2025+ test was opened (not a contrast of the plan; the confirmatory verification is the 2027 window): skill against climatology, by lead window (9-24, 27-48 and 51-72 h), calibration curves, and, in wind, the comparison with the raw IFS ENS + GEFS ensemble as «X % less error». Comparisons are reference only and never change the probability shown. In wind the final model has less error than the raw ensemble at 11 of 12 airports (95 % interval above zero at 8), from -0.8 % to 89.3 %; these are descriptive retrospective figures, not a confirmatory result, and the highest belongs to a single airport (GCXO), where it mainly reflects a very poor uncorrected ensemble at that airport. A cell with fewer than 5 events in the test reads «not evaluable»: 4 of the 23 wind and fog cells. Fog is not compared with the raw ensemble, which gives no probability of visibility. Sources: `results/phase7/panel/perf_final.json`, `vs_raw.json`, `results/phase7/descriptive_final/` and `results/phase7/descriptive_raw_ens/`.
+**Model performance.** Descriptive and retrospective, computed after the 2025+ test was opened (not a contrast of the plan; the confirmatory verification is the 2027 window): skill against climatology, by lead window (9-24, 27-48 and 51-72 h), calibration curves, and, in wind, the comparison with the raw IFS ENS + GEFS ensemble as «X % less error». Comparisons are reference only and never change the probability shown. In wind the final model has less error than the raw ensemble at 9 of 12 airports (95 % interval above zero at 6), from -134.5 % to 56.6 %; these are descriptive retrospective figures, not a confirmatory result, and the highest belongs to a single airport (GCXO), where it mainly reflects a very poor uncorrected ensemble at that airport. A cell with fewer than 5 events in the test reads «not evaluable»: 4 of the 23 wind and fog cells. Fog is not compared with the raw ensemble, which gives no probability of visibility. Sources: `results/phase7/panel/perf_final.json`, `vs_raw.json`, `results/phase7/descriptive_final/` and `results/phase7/descriptive_raw_ens/`.
 
 **Limits.** Altitude covers 24 to 48 h only (L48) because of the download time; wind aloft exists only from FL240; the vertical section is a typical profile along a great circle, not a flight plan (its terrain is the highest ETOPO 2022 cell of each 0.05 degree box); icing and turbulence are verified only in the US and contrails are a modelled exposure; wind in knots is uncorrected members; the scoreboard is provisional, not confirmatory. Not an aeronautical meteorological service.
 

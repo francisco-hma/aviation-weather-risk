@@ -380,7 +380,7 @@ def test_overview_blocks_carry_final_models_and_openings():
                    "Conditions favourable to persistent contrails"):
         assert needle in k, needle
     # the front table: one metric per row, both fog figures, the verdict words, the footnote on the wind mean
-    for needle in ("30.0 % [27.4, 32.4]", "16.4 % [13.8, 19.1]", "lower Brier score at 11 of 12", "declared L1 +0.169 [+0.081, +0.240]",
+    for needle in ("30.0 % [27.4, 32.4]", "16.4 % [13.8, 19.1]", "lower Brier score at 9 of 12", "declared L1 +0.169 [+0.081, +0.240]",
                    "delivered +0.200 [+0.081, +0.299]", "| partial success |", "humidity, not observed contrails",
                    "+0.63 [+0.35, +1.30]; without GCLP and GCXO, about +0.07¹",
                    "¹ The mean is dominated by Gran Canaria (GCLP) and Tenerife Norte (GCXO)", "91 % of the gain"):

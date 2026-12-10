@@ -106,7 +106,7 @@ protocols and took the decisions, and phases ran in parallel; implementation was
 |---|---|---|---|---|
 | Runway wind, Madrid · Málaga | climatology (BSS) | +0.467 [+0.427, +0.503] · +0.593 [+0.558, +0.627] | retrospective walk-forward test 2022-2026, no sealed holdout | METAR |
 | Runway wind, Madrid · Málaga | raw ECMWF + NOAA ensemble (% lower Brier score) | 30.0 % [27.4, 32.4] · 16.4 % [13.8, 19.1] | retrospective walk-forward test 2022-2026, no sealed holdout | METAR |
-| Runway wind, all 12 airports | raw ECMWF + NOAA ensemble (% lower Brier score) | lower Brier score at 11 of 12 | descriptive, retrospective | METAR |
+| Runway wind, all 12 airports | raw ECMWF + NOAA ensemble (% lower Brier score) | lower Brier score at 9 of 12 | descriptive, retrospective | METAR |
 | Runway wind, 10 more airports | previous model A0 (mean BSS gain) | +0.63 [+0.35, +1.30]; without GCLP and GCXO, about +0.07¹ | demonstrated (Holm), 8 of 10 reportable | METAR, closed test 2025-26 |
 | Fog (low-visibility procedures), Madrid | climatology (BSS) | declared L1 +0.169 [+0.081, +0.240] · delivered +0.200 [+0.081, +0.299] | success | METAR, Oct-Mar nights 2022-2026, retrospective; no skill at Málaga |
 | Fog, 9 more airports | previous model A0 (mean BSS gain) | +0.114 [+0.063, +0.182] | demonstrated (Holm), 2 of 9 reportable | METAR, closed test 2025-26 |

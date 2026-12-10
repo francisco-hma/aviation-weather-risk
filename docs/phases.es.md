@@ -112,16 +112,16 @@ El modelo que muestra hoy el panel, celda a celda, del 2025-01-01 al 2026-11-30.
 |---|---|---|---|
 | Madrid-Barajas (LEMD) ¹ | +0.27 [+0.19, +0.34] | 30.0 % [27.3, 32.4] ² | +0.08 [-0.14, +0.26] (10 eventos) |
 | Málaga-Costa del Sol (LEMG) ¹ | +0.35 [+0.30, +0.41] | 16.4 % [13.8, 19.1] ² | +0.00 [-0.11, +0.05] (6 eventos) |
-| Barcelona-El Prat (LEBL) | +0.32 [+0.25, +0.38] | 22.8 % [19.8, 25.5] | -0.00 [-0.01, +0.01] (8 eventos) |
+| Barcelona-El Prat (LEBL) | +0.32 [+0.25, +0.38] | -2.5 % [-4.6, -0.6] | -0.00 [-0.01, +0.01] (8 eventos) |
 | Palma de Mallorca (LEPA) | +0.49 [+0.43, +0.54] | 34.0 % [27.4, 40.4] | +0.09 [+0.05, +0.14] (20 eventos) |
-| Alicante-Elche (LEAL) | +0.13 [+0.07, +0.19] | 10.5 % [-2.4, 24.3] | no evaluable (1 evento) |
-| Gran Canaria (GCLP) | +0.15 [-0.04, +0.27] | 25.7 % [-3.6, 49.2] | no evaluable (0 eventos); se muestra la climatología |
-| Tenerife Sur (GCTS) | +0.00 [-0.01, +0.02] | 2.6 % [1.0, 4.4] | no evaluable (1 evento) |
-| Tenerife Norte (GCXO) | +0.09 [-0.05, +0.17] | 89.3 % [83.5, 94.0] ⁴ | +0.14 [+0.10, +0.18] (86 eventos) |
-| Valencia (LEVC) | +0.13 [+0.03, +0.21] | 9.3 % [2.0, 16.1] | no evaluable (3 eventos) |
+| Alicante-Elche (LEAL) | +0.13 [+0.07, +0.19] | 6.2 % [-5.1, 18.3] | no evaluable (1 evento) |
+| Gran Canaria (GCLP) | +0.15 [-0.04, +0.27] | -134.5 % [-237.2, -76.6] | no evaluable (0 eventos); se muestra la climatología |
+| Tenerife Sur (GCTS) | +0.00 [-0.01, +0.02] | 1.4 % [0.1, 3.7] | no evaluable (1 evento) |
+| Tenerife Norte (GCXO) | +0.09 [-0.05, +0.17] | 56.6 % [46.6, 66.4] ⁴ | +0.14 [+0.10, +0.18] (86 eventos) |
+| Valencia (LEVC) | +0.13 [+0.03, +0.21] | 1.9 % [-4.8, 8.4] | no evaluable (3 eventos) |
 | Sevilla (LEZL) | +0.38 [+0.30, +0.45] | -0.8 % [-8.3, 6.2] | sin pronóstico ³ |
 | Bilbao (LEBB) | +0.40 [+0.30, +0.47] | 3.2 % [-0.6, 6.6] | +0.04 [-0.03, +0.09] (18 eventos) |
-| Ibiza (LEIB) | +0.59 [+0.55, +0.62] | 38.0 % [33.9, 41.9] | +0.01 [-0.01, +0.04] (6 eventos) |
+| Ibiza (LEIB) | +0.59 [+0.55, +0.62] | 6.1 % [2.1, 10.1] | +0.01 [-0.01, +0.04] (6 eventos) |
 
 ¹ LEMD y LEMG no entraron en el test cerrado (solo prospectivos): sus cifras están fuera de la muestra del modelo, pero no a ciegas. ² Del test de la fase 2 (2022-2026). ³ LEZL entrenó el modelo de niebla de la fase 3, así que no tiene pronóstico de niebla propio. ⁴ Tenerife Norte: la cifra refleja sobre todo un conjunto sin corregir muy malo en ese aeropuerto.
 <!-- END airports-skill -->
@@ -432,7 +432,7 @@ Las lecturas son las etiquetas declaradas de antemano: «demostrado» (p corregi
 
 - *En niebla solo hay 2 de 9 aeropuertos reportables* (LEPA, GCXO): el resto no llega a la muestra mínima de noches con y sin niebla.
 - *En viento A0 no transfiere a las Canarias con alisio.* La media de BSS de A0 frente a C la arrastran GCLP -1.70, GCXO -2.69; sin ellos, la media descriptiva de los otros 6 es +0.18.
-- *La regla congelada sirve A0 en GCLP y GCXO (viento), donde A0 es demostrablemente peor que la climatología.* Es una consecuencia de la regla, que no se cambia tras abrir el test. Lo que enseña el panel es una decisión aparte (2-12-2026, ya conocido el test): en todos los aeropuertos la probabilidad mostrada es siempre la del modelo más reciente B (sin selector de modelo), y B conserva el sello que ganó en su propio test («mejora no demostrada en este aeropuerto» donde B - C no está demostrado); la comparación con el modelo anterior A0 y con la climatología C es solo de referencia, en la pantalla «Rendimiento del modelo». Su primera versión (E-3, post-hoc: climatología por defecto en esos dos aeropuertos, rotulada «el modelo anterior no tiene habilidad aquí», con un interruptor al modelo nuevo, rotulado «mejora no demostrada en este aeropuerto») quedó superada el mismo día. La ventana prospectiva de 2027 decide si B pasa a ser el modelo servido.
+- *La regla congelada sirve A0 en GCLP y GCXO (viento), donde A0 es demostrablemente peor que la climatología.* Es una consecuencia de la regla, que no se cambia tras abrir el test. Lo que enseña el panel es una decisión aparte (2-12-2026, ya conocido el test; en viento sustituida el 10-12-2026): en viento, el panel abre en el modelo que sirve la regla sellada (GCLP, GCTS, GCXO, LEAL, LEBL, LEIB, LEVC: A0; LEBB, LEPA, LEZL: B), con el otro modelo (V5, B) a un clic y rotulado como alternativa post hoc que la regla no sirve; en niebla, el modelo más reciente B. B conserva el sello que ganó en su propio test («mejora no demostrada en este aeropuerto» donde B - C no está demostrado); la comparación con el modelo anterior A0 y con la climatología C está también en la pantalla «Rendimiento del modelo». Su primera versión (E-3, post-hoc: climatología por defecto en esos dos aeropuertos, rotulada «el modelo anterior no tiene habilidad aquí», con un interruptor al modelo nuevo, rotulado «mejora no demostrada en este aeropuerto») quedó superada el mismo día. La ventana prospectiva de 2027 decide si B pasa a ser el modelo servido.
 - Se sirve B en LEPA, LEZL, LEBB (viento) y en GCXO (niebla); A0 en el resto.
 
 Tabla completa por aeropuerto, resto de limitaciones (lista que no es el top 12, AIP de 2026 aplicado hacia atrás, latencia de METAR asumida, dependencia de la ráfaga IFS, intento de apertura anulado antes del sellado) y desviaciones: [`docs/airports_results.md`](airports_results.md); diseño: [`docs/airports_protocol.md`](airports_protocol.md).
@@ -451,20 +451,21 @@ Una página estática e interactiva que se regenera cada día tras la captura pr
 
 ![Pantalla En ruta, turbulencia en FL300](img/phase7_panel_enroute_turbulence.png)
 
-**Qué muestra.** La probabilidad es siempre la del modelo final, sin selector de modelo (por defecto `latest_model` de `awr/panel/data/posthoc.json`, decisión del 2-12-2026; las claves antiguas `m=` y `f=` de la dirección de la página se ignoran). Es el modelo final en 22 de las 23 celdas (12 de viento, 11 de niebla): B en los diez aeropuertos añadidos tras la fase 1, el modelo de la fase 2 ya servido para el viento de LEMD y LEMG, B bajo E-6 para la niebla de LEMG y V800 en la noche N1 con B para la niebla de LEMD. E-3 (climatología por defecto en GCLP y GCXO) queda superada. La excepción es GCLP (fog), donde se muestra la climatología: el test 2025-26 tuvo 0 eventos de niebla allí en 698 noches, así que no se puede juzgar la habilidad («no evaluable», no habilidad). Cada celda conserva su propio sello; sellos del modelo mostrado, de `results/phase7/panel/switch.json`:
+**Qué muestra.** Viento, en los diez aeropuertos añadidos tras la fase 1: la página abre en el modelo que sirve la regla sellada (decisión del 10-12-2026, `frozen_rule_default` de `awr/panel/data/posthoc.json`): A0 en GCLP, GCTS, GCXO, LEAL, LEBL, LEIB, LEVC; B (V5, el nuevo modelo global de viento) en LEBB, LEPA, LEZL. El otro modelo está a un clic en la pantalla de aeropuerto (`m=alt` en la dirección de la página), rotulado: V5 es una alternativa post hoc, no el modelo que sirve la regla, y dice «post hoc: mejor en el test cerrado, no verificado a ciegas» solo donde el test cerrado muestra B mejor que A0, derivado de los resultados del test; donde la regla sirve B la alternativa es el modelo anterior A0. El viento de LEMD y LEMG es el modelo de la fase 2 ya servido, sin selector. Niebla (decisión del 2-12-2026, `latest_model`): B (N7) donde existe, B bajo E-6 para LEMG y V800 en la noche N1 con B para LEMD; sin selector. La excepción es GCLP (fog), donde se muestra la climatología: el test 2025-26 tuvo 0 eventos de niebla allí en 698 noches, así que no se puede juzgar la habilidad («no evaluable», no habilidad). Cada celda conserva su propio sello, y el sello del modelo mostrado, p. ej. «peor que la climatología en el test», se imprime junto al valor; sellos del modelo mostrado por defecto, de `results/phase7/panel/switch.json`:
 
 | Sello | Celdas |
 |---|---|
-| demostrado | 6 |
+| demostrado | 5 |
 | procedimiento verificado | 2 |
-| no demostrado | 4 |
+| no demostrado | 3 |
 | sin evidencia propia | 2 |
+| peor que la climatología | 2 |
 | n/r | 8 |
 | climatología | 1 |
 
 Los colores del semáforo son umbrales de presentación sin autoridad operativa: verde por debajo del 10 %, ámbar del 10 al 40 %, rojo desde el 40 %.
 
-**Rendimiento del modelo.** Descriptivo y retrospectivo, calculado después de abrir el test 2025+ (no es un contraste del plan; la verificación confirmatoria es la ventana de 2027): habilidad frente a la climatología, por ventana de plazo (9-24, 27-48 y 51-72 h), curvas de calibración y, en viento, la comparación con el conjunto IFS ENS + GEFS en bruto como «X % menos error». Las comparaciones son solo de referencia y nunca cambian la probabilidad mostrada. En viento el modelo final tiene menos error que el conjunto en bruto en 11 de 12 aeropuertos (intervalo del 95 % por encima de cero en 8), del -0.8 % al 89.3 %; son cifras descriptivas retrospectivas, no un resultado confirmatorio, y la más alta es de un solo aeropuerto (GCXO), donde refleja sobre todo un conjunto sin corregir muy malo en ese aeropuerto. Una celda con menos de 5 eventos en el test dice «no evaluable»: 4 de las 23 celdas de viento y niebla. La niebla no se compara con el conjunto en bruto, que no da probabilidad de visibilidad. Fuentes: `results/phase7/panel/perf_final.json`, `vs_raw.json`, `results/phase7/descriptive_final/` y `results/phase7/descriptive_raw_ens/`.
+**Rendimiento del modelo.** Descriptivo y retrospectivo, calculado después de abrir el test 2025+ (no es un contraste del plan; la verificación confirmatoria es la ventana de 2027): habilidad frente a la climatología, por ventana de plazo (9-24, 27-48 y 51-72 h), curvas de calibración y, en viento, la comparación con el conjunto IFS ENS + GEFS en bruto como «X % menos error». Las comparaciones son solo de referencia y nunca cambian la probabilidad mostrada. En viento el modelo final tiene menos error que el conjunto en bruto en 9 de 12 aeropuertos (intervalo del 95 % por encima de cero en 6), del -134.5 % al 56.6 %; son cifras descriptivas retrospectivas, no un resultado confirmatorio, y la más alta es de un solo aeropuerto (GCXO), donde refleja sobre todo un conjunto sin corregir muy malo en ese aeropuerto. Una celda con menos de 5 eventos en el test dice «no evaluable»: 4 de las 23 celdas de viento y niebla. La niebla no se compara con el conjunto en bruto, que no da probabilidad de visibilidad. Fuentes: `results/phase7/panel/perf_final.json`, `vs_raw.json`, `results/phase7/descriptive_final/` y `results/phase7/descriptive_raw_ens/`.
 
 **Límites.** La altura solo cubre de 24 a 48 h (L48) por el tiempo de descarga; el viento en altura solo existe desde FL240; el corte vertical es un perfil típico sobre un círculo máximo, no un plan de vuelo (su terreno es la celda más alta de ETOPO 2022 de cada recuadro de 0.05 grados); el engelamiento y la turbulencia están verificados solo en EE. UU. y las estelas son una exposición modelada; el viento en nudos es de miembros sin corregir; el marcador es provisional, no confirmatorio. No es un servicio de meteorología aeronáutica.
 
