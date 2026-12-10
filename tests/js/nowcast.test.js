@@ -235,3 +235,28 @@ test('an EUMETView image is credited with a translated text and the year of its 
   assert.deepEqual(nc.credit(image), { key: 'nowcast.credit.eumetview', params: { year: '2027' } });
   assert.deepEqual(nc.credit({ ...image, source: 'clm_cth' }), { text: 'EUMETSAT, CC BY 4.0' });
 });
+
+test('the 6 h picture: axis top, peak, trend and the climatological frequency behind each value', () => {
+  const pt = (lead, p, x) => ({ lead, t: lead * HOUR, p, x_clim: x });
+  const m = nc.profile([pt(1, 0.02, 2), pt(2, 0.05, 2.5), pt(3, null, null), pt(4, 0.11, 0.8), pt(5, 0.11, 1), pt(6, 0, 0)]);
+  assert.equal(m.top, 0.2);
+  assert.deepEqual([m.peak.lead, m.peak.p], [4, 0.11]); // the earliest of equal peaks
+  assert.equal(m.trend, 'down'); // first 2 % against last 0 %: falls by 2 points
+  // the 13.75 % mark of lead 4 is under the 20 % top; a mark above the axis would be dropped
+  assert.deepEqual(m.clim.map((v) => (v === null ? null : Math.round(v * 1e4) / 1e4)), [0.01, 0.02, null, 0.1375, 0.11, null]);
+  assert.equal(nc.profile([pt(1, 0.02, 0.1)]).clim[0], null);
+  assert.equal(nc.profile([pt(1, 0.02, 1), pt(2, 0.025, 1)]).trend, 'flat');
+  assert.equal(nc.profile([pt(1, 0.02, 1), pt(2, 0.04, 1)]).trend, 'up');
+  const none = nc.profile([pt(1, null, null)]);
+  assert.deepEqual([none.peak, none.trend, none.top], [null, null, 0.1]);
+});
+
+test('the freshness gauge fills to the 90 min expiry and says how long is left', () => {
+  assert.deepEqual(nc.gauge(0), { pct: 0, left: 90, level: 'fresh' });
+  assert.deepEqual(nc.gauge(45), { pct: 50, left: 45, level: 'fresh' });
+  const late = nc.gauge(72.5);
+  assert.equal(late.left, 18);
+  assert.equal(late.level, 'amber');
+  assert.deepEqual(nc.gauge(120), { pct: 100, left: 0, level: 'red' });
+  assert.equal(nc.gauge(-5).pct, 0);
+});

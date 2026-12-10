@@ -234,3 +234,34 @@ body.nc-open .sliderbar { display: none; }
 /* Summary map: label while the marks show the 0-6 h nowcast */
 .map-nowcast { margin: 0 0 6px; font-weight: 600; }
 .map-nowcast.age-amber { color: var(--sem-amber); }
+
+/* Next 6 h, visual layer (display only): freshness gauge, one bar per lead, peak and trend, row shapes */
+.nc-gauge { display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-2) 0; }
+.nc-gauge-track { flex: 0 0 220px; height: 8px; border-radius: var(--radius-pill); background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+.nc-gauge-fill { height: 100%; border-radius: var(--radius-pill); background: var(--sem-green); }
+.gauge-amber .nc-gauge-fill { background: var(--sem-amber); }
+.gauge-red .nc-gauge-fill { background: var(--sem-red); }
+.nc-gauge-text { color: var(--text-muted); }
+.gauge-red .nc-gauge-text { color: var(--sem-red); font-weight: 600; }
+.nc-leadbox { padding: var(--sp-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg, 12px); }
+.nc-leadbox h3 { margin-top: 0; }
+.nc-lead-chart { width: 100%; height: auto; }
+.nc-lead-chart.dim { opacity: .45; }
+.nc-lead-chart .nc-bar { stroke: none; }
+.nc-lead-chart .nc-bar.sem-green { fill: var(--sem-green); } .nc-lead-chart .nc-bar.sem-amber { fill: var(--sem-amber); } .nc-lead-chart .nc-bar.sem-red { fill: var(--sem-red); }
+.nc-lead-chart .nc-lead.past { opacity: .5; }
+.nc-lead-chart .nc-bar-label { fill: var(--text); font: 600 15px var(--font-mono); }
+.nc-lead-chart .nc-clim { stroke: var(--text); stroke-width: 1.6; stroke-dasharray: 5 3; opacity: .85; }
+.nc-lead-chart .nc-lead-k { fill: var(--text-muted); }
+.nc-swatch-bar { border-top: 8px solid var(--sem-green); width: 14px; border-radius: 2px; }
+.nc-swatch-clim { border-top: 2px dashed var(--text); }
+.nc-peak.sem-amber { border-color: var(--sem-amber); color: var(--sem-amber); }
+.nc-peak.sem-red { border-color: var(--sem-red); color: var(--sem-red); }
+.nc-trend.trend-up { color: var(--sem-amber); }
+.nc-trend.trend-down { color: var(--sem-green); }
+.nc-shape-col { font-weight: 500; }
+.nc-shape-cell { padding-left: var(--sp-3); }
+.nc-shape { display: block; margin: 0 auto; }
+.nc-shape-bar.sem-green { fill: var(--sem-green); } .nc-shape-bar.sem-amber { fill: var(--sem-amber); } .nc-shape-bar.sem-red { fill: var(--sem-red); }
+.nc-shape-none { fill: var(--line-strong); }
+.nc-table tr.on { background: var(--accent-soft); }
