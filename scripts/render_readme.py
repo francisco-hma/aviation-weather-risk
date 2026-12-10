@@ -2272,10 +2272,10 @@ def overview_plain_results(d: dict, lang: str = "en") -> str:
     _sat_no_contribution()
     if es:
         return (
-            f"- 🌬️ **Viento en pista.** Madrid-Barajas: un {md} % menos de Brier score que el conjunto ECMWF + NOAA en bruto, y Málaga "
-            f"un {mg} % (retrospectivo: test walk-forward {yrs}, sin reserva sellada). Los otros {n_w} aeropuertos: ganancia media "
-            f"sobre el modelo anterior, calculada sobre los {_p7_of(wi['k_of_n'], 'es')} que son evaluables (no son {wi['k_of_n'].split()[0]} aeropuertos "
-            f"con una mejora individual); esa ganancia media se concentra en {n1} y {n2} (test cerrado {ty}).\n"
+            f"- 🌬️ **Viento en pista.** Madrid-Barajas: un Brier score un {md} % menor que el conjunto ECMWF + NOAA en bruto, y Málaga "
+            f"un {mg} % menor (retrospectivo: test walk-forward {yrs}, sin reserva sellada). Los otros {n_w} aeropuertos: de media "
+            f"mejora al modelo anterior (promedio sobre los {wi['k_of_n'].split()[0]} que se pudieron evaluar), y la mayor parte de la "
+            f"ganancia viene de {n1} y {n2} (test cerrado {ty}).\n"
             f"- 🌫️ **Niebla.** Madrid: Brier skill score {fog_bss} frente a la climatología (retrospectivo: noches de oct-mar "
             f"2022-2026). Los otros {n_f} aeropuertos: ganancia demostrada sobre el modelo anterior, pero pequeña, y solo "
             f"{_p7_of(fi['k_of_n'], 'es')} son informables (test cerrado {ty}).\n"
@@ -2288,9 +2288,9 @@ def overview_plain_results(d: dict, lang: str = "en") -> str:
             "ventana aparte que aún no ha dado resultados. No se demostró una mejora predictiva adicional con los productos satelitales utilizados.\n")
     return (
         f"- 🌬️ **Runway wind.** Madrid-Barajas: {md} % lower Brier score than the raw ECMWF + NOAA ensemble, and Málaga {mg} % "
-        f"(retrospective: walk-forward test {yrs}, no sealed holdout). The other {n_w} airports: mean gain over the previous "
-        f"model, taken over the {_p7_of(wi['k_of_n'], 'en')} that are evaluable (not {wi['k_of_n'].split()[0]} airports with an individual "
-        f"improvement); that mean gain is concentrated in {n1} and {n2} (closed test {ty}).\n"
+        f"(retrospective: walk-forward test {yrs}, no sealed holdout). The other {n_w} airports: on average it improves on the "
+        f"previous model (averaged over the {wi['k_of_n'].split()[0]} that could be evaluated), with most of the gain coming from "
+        f"{n1} and {n2} (closed test {ty}).\n"
         f"- 🌫️ **Fog.** Madrid: Brier skill score {fog_bss} against climatology (retrospective: Oct-Mar nights 2022-2026). The "
         f"other {n_f} airports: a demonstrated but small gain over the previous model, and only {_p7_of(fi['k_of_n'], 'en')} can be "
         f"reported (closed test {ty}).\n"

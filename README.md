@@ -38,7 +38,7 @@ AWR turns them into risk estimates tied to real operating limits, and tests with
 ## Results in plain words
 
 <!-- BEGIN plain-results -->
-- 🌬️ **Runway wind.** Madrid-Barajas: 30 % lower Brier score than the raw ECMWF + NOAA ensemble, and Málaga 16 % (retrospective: walk-forward test 2022-2026, no sealed holdout). The other 10 airports: mean gain over the previous model, taken over the 8 of 10 that are evaluable (not 8 airports with an individual improvement); that mean gain is concentrated in Gran Canaria and Tenerife Norte (closed test 2025-26).
+- 🌬️ **Runway wind.** Madrid-Barajas: 30 % lower Brier score than the raw ECMWF + NOAA ensemble, and Málaga 16 % (retrospective: walk-forward test 2022-2026, no sealed holdout). The other 10 airports: on average it improves on the previous model (averaged over the 8 that could be evaluated), with most of the gain coming from Gran Canaria and Tenerife Norte (closed test 2025-26).
 - 🌫️ **Fog.** Madrid: Brier skill score +0.20 against climatology (retrospective: Oct-Mar nights 2022-2026). The other 9 airports: a demonstrated but small gain over the previous model, and only 2 of 9 can be reported (closed test 2025-26).
 - 🧊 **Icing and turbulence.** AUC 0.82 for icing and 0.77 for turbulence, against 0.72 and 0.64 for climatology (retrospective, US pilot reports only; experimental over Spain).
 - ✈️ **Conditions favourable to persistent contrails.** Brier skill score +0.31 with Madrid soundings and +0.48 with IAGOS airliner humidity, against climatology (retrospective). These are conditions, not observed contrails.

@@ -193,14 +193,14 @@ def test_plain_results_bullets_carry_reference_scope_and_figures_from_the_result
             assert any(w in b for w in scope), b
         assert "retrospective" in bullets[0] + bullets[1] + bullets[2] + bullets[3] or "retrospectivo" in bullets[0]
     assert f"{less[0]} % lower Brier score than the raw ECMWF + NOAA ensemble, and Málaga {less[1]} %" in en
-    assert f"un {less[0]} % menos de Brier score que el conjunto ECMWF + NOAA en bruto, y Málaga un {less[1]} %" in es
+    assert f"un Brier score un {less[0]} % menor que el conjunto ECMWF + NOAA en bruto, y Málaga un {less[1]} % menor" in es
     assert "walk-forward test 2022-2026, no sealed holdout" in en and "closed test 2025-26" in en
     assert "Beats conditioned persistence for wind (BSS " + bw + ") and, modestly, for fog (BSS " + bf + ")" in en
     assert "Supera a la persistencia condicionada en viento (BSS " + bw.replace(".", ",") + ")" in es
-    assert ("mean gain over the previous model, taken over the 8 of 10 that are evaluable (not 8 airports with an individual "
-            "improvement); that mean gain is concentrated in Gran Canaria and Tenerife Norte") in en
-    assert ("ganancia media sobre el modelo anterior, calculada sobre los 8 de 10 que son evaluables (no son 8 aeropuertos con "
-            "una mejora individual); esa ganancia media se concentra en Gran Canaria y Tenerife Norte") in es
+    assert ("on average it improves on the previous model (averaged over the 8 that could be evaluated), with most of the "
+            "gain coming from Gran Canaria and Tenerife Norte") in en
+    assert ("de media mejora al modelo anterior (promedio sobre los 8 que se pudieron evaluar), y la mayor parte de la "
+            "ganancia viene de Gran Canaria y Tenerife Norte") in es
     assert "Runway wind" in en and "Viento en pista" in es
     for lang in ("en", "es"):  # the two prospective windows are separate, each with its receipts repository; phase 8 has no invented date
         short = exp[lang][1]["verification-short"]

@@ -38,7 +38,7 @@ AWR los convierte en estimaciones de riesgo ligadas a límites operativos reales
 ## Resultados en palabras llanas
 
 <!-- BEGIN plain-results -->
-- 🌬️ **Viento en pista.** Madrid-Barajas: un 30 % menos de Brier score que el conjunto ECMWF + NOAA en bruto, y Málaga un 16 % (retrospectivo: test walk-forward 2022-2026, sin reserva sellada). Los otros 10 aeropuertos: ganancia media sobre el modelo anterior, calculada sobre los 8 de 10 que son evaluables (no son 8 aeropuertos con una mejora individual); esa ganancia media se concentra en Gran Canaria y Tenerife Norte (test cerrado 2025-26).
+- 🌬️ **Viento en pista.** Madrid-Barajas: un Brier score un 30 % menor que el conjunto ECMWF + NOAA en bruto, y Málaga un 16 % menor (retrospectivo: test walk-forward 2022-2026, sin reserva sellada). Los otros 10 aeropuertos: de media mejora al modelo anterior (promedio sobre los 8 que se pudieron evaluar), y la mayor parte de la ganancia viene de Gran Canaria y Tenerife Norte (test cerrado 2025-26).
 - 🌫️ **Niebla.** Madrid: Brier skill score +0,20 frente a la climatología (retrospectivo: noches de oct-mar 2022-2026). Los otros 9 aeropuertos: ganancia demostrada sobre el modelo anterior, pero pequeña, y solo 2 de 9 son informables (test cerrado 2025-26).
 - 🧊 **Engelamiento y turbulencia.** AUC 0,82 en engelamiento y 0,77 en turbulencia, frente a 0,72 y 0,64 de la climatología (retrospectivo, solo con reportes de piloto de EE. UU.; experimentales sobre España).
 - ✈️ **Condiciones favorables a estelas persistentes.** Brier skill score +0,31 con radiosondeos de Madrid y +0,48 con la humedad de aviones IAGOS, frente a la climatología (retrospectivo). Son condiciones, no estelas observadas.
