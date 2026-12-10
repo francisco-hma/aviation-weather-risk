@@ -1,0 +1,4877 @@
+{
+ "schema": "awr-how-it-works-v1",
+ "en": {
+  "glossary": {
+   "reportable": "reportable",
+   "reportable_def": "reportable: with enough events to be evaluated",
+   "prospective_none": "prospective window: no results yet",
+   "closed_test": "closed test",
+   "retrospective": "retrospective",
+   "unverified": "unverified",
+   "unverified_spain": "Spain: unverified",
+   "class_ok": "demonstrated or success (Holm)",
+   "class_partial": "partial success",
+   "class_bad": "no skill, or no demonstrated benefit",
+   "class_retro": "retrospective",
+   "class_neutral": "prospective window: no results yet, or unverified"
+  },
+  "howto": {
+   "title": "How the system works",
+   "symbols": [
+    {
+     "key": "solid_arrow",
+     "text": "solid arrow: the data feeds the model"
+    },
+    {
+     "key": "dashed_arrow",
+     "text": "dashed arrow: the data verifies (it is compared with the output)"
+    },
+    {
+     "key": "dashed_box",
+     "text": "box with a dashed border: output that is not verified as it is shown"
+    },
+    {
+     "key": "colours",
+     "text": "blue: input variables · grey: model computation · the colour bar on the side only identifies the hazard"
+    },
+    {
+     "key": "clickable",
+     "text": "▸ can be clicked"
+    }
+   ],
+   "verdict_legend": [
+    {
+     "class": "ok",
+     "text": "demonstrated or success: beats the reference with a confidence interval"
+    },
+    {
+     "class": "partial",
+     "text": "partial success: beats the reference but not the required margin"
+    },
+    {
+     "class": "bad",
+     "text": "no skill, or no demonstrated benefit"
+    },
+    {
+     "class": "unverified",
+     "text": "unverified: nothing has been checked against observations there"
+    },
+    {
+     "class": "retro",
+     "text": "retrospective: historical data, models fixed before each test was opened; not blind"
+    },
+    {
+     "class": "neutral",
+     "text": "prospective window: no results yet"
+    }
+   ],
+   "terms": [
+    {
+     "key": "closed_test",
+     "text": "closed test: sealed and opened once; only the prospective window is blind"
+    },
+    {
+     "key": "reportable",
+     "text": "reportable: with enough events to be evaluated"
+    },
+    {
+     "key": "scores",
+     "text": "BSS: 0 = no better than the reference, 1 = perfect. AUC: 0.5 = chance."
+    }
+   ],
+   "columns": "DATA: sources that enter · VARIABLES: real number and groups · MODEL: real architecture · OUTPUT: only its shape, no values · VERIFIED WITH: the observations it is compared with · VERDICT: result, with reference, period and level of evidence.",
+   "levels": "Overview: the whole system · Path: step-by-step route of one hazard · Model: inside a model. The breadcrumbs go back.",
+   "fixed": "Diagram of the data flow. It does not explain why the model gives each probability.",
+   "fixed_extra": "The model drawings show the real architecture (steps, layers, trees, inputs), not its reasoning."
+  },
+  "rows": [
+   {
+    "id": "wind",
+    "name": "Runway wind",
+    "data": [
+     "IFS ENS ensemble",
+     "GEFS ensemble",
+     "AIP Spain (runways and limits)",
+     "METAR: last report (V5 only)"
+    ],
+    "variables": [
+     {
+      "big": "51",
+      "text": "V5, the other 10 airports: member fractions, runway, wind sector, last METAR, airport"
+     },
+     {
+      "big": "58",
+      "text": "Phase 2, LEMD and LEMG: 56 ensemble statistics and calendar columns + 2 of the airport embedding"
+     }
+    ],
+    "models": [
+     {
+      "id": "wind/l2",
+      "kind": "mlp",
+      "title": "Phase 2: L2 MLP",
+      "sub": "LEMG all heads; LEMD heads E3b, gust, xw"
+     },
+     {
+      "id": "wind/l1c",
+      "kind": "mlp",
+      "title": "Phase 2: L1c linear",
+      "sub": "only the head LEMD E3"
+     },
+     {
+      "id": "wind/v5",
+      "kind": "boost",
+      "title": "V5 boosting",
+      "sub": "396 trees, depth 3"
+     },
+     {
+      "id": "wind/a0",
+      "kind": "proc",
+      "title": "A0 procedure",
+      "sub": "no learned model"
+     }
+    ],
+    "output": {
+     "kind": "grid",
+     "caption": "hourly probability",
+     "sub": "one probability per hour over the whole forecast horizon"
+    },
+    "verified_with": [
+     "METAR"
+    ],
+    "verdict": {
+     "badges": [
+      {
+       "class": "ok",
+       "text": "demonstrated (Holm), 8 of 10 reportable",
+       "source": "front:wind10:3"
+      },
+      {
+       "class": "retro",
+       "text": "retrospective",
+       "source": "front:wind_clim:3"
+      },
+      {
+       "class": "neutral",
+       "text": "prospective window: no results yet",
+       "source": "glossary:prospective_none"
+      }
+     ],
+     "line": "previous model A0 (mean BSS gain) · METAR, closed test 2025-26"
+    },
+    "caution": "The panel default and the frozen rule are drawn apart. What the panel shows by default: phase-2 model at LEMD and LEMG, V5 at the other 10 airports. The frozen serving rule of the seals: V5 only at LEBB, LEPA, LEZL, A0 at the other 7."
+   },
+   {
+    "id": "fog",
+    "name": "Fog / low-visibility procedures",
+    "data": [
+     "IFS ENS ensemble",
+     "GEFS ensemble",
+     "METAR of the morning (rain of the previous day)",
+     "Airport type (AIP)"
+    ],
+    "variables": [
+     {
+      "big": "44",
+      "text": "N5: calendar, humidity and dew point IFS/GEFS, wind, rain of the previous day, deviations by airport and type"
+     },
+     {
+      "big": "48",
+      "text": "N6: 46 numeric (those of N5 plus type indicators) + 2 of the airport embedding"
+     }
+    ],
+    "models": [
+     {
+      "id": "fog/n5",
+      "kind": "stages",
+      "title": "N5 boosting",
+      "sub": "3 stages: 314 · 87 · 7 trees"
+     },
+     {
+      "id": "fog/n6",
+      "kind": "mlp",
+      "title": "N6 MLP network",
+      "sub": "48 → 8 ReLU → 3 · 5 seeds"
+     }
+    ],
+    "output": {
+     "kind": "one",
+     "caption": "one value per night",
+     "sub": "V800 of the next night"
+    },
+    "verified_with": [
+     "METAR"
+    ],
+    "verdict": {
+     "badges": [
+      {
+       "class": "ok",
+       "text": "success",
+       "source": "front:fog:3"
+      },
+      {
+       "class": "bad",
+       "text": "no skill at Málaga",
+       "source": "front:fog:4"
+      },
+      {
+       "class": "ok",
+       "text": "demonstrated (Holm), 2 of 9 reportable",
+       "source": "front:fog9:3"
+      },
+      {
+       "class": "neutral",
+       "text": "prospective window: no results yet",
+       "source": "glossary:prospective_none"
+      }
+     ],
+     "line": "climatology (BSS) · METAR, Oct-Mar nights 2022-2026, retrospective; no skill at Málaga"
+    },
+    "caution": "The panel shows N7 by default at GCTS, GCXO, LEAL, LEBB, LEBL, LEIB, LEMD, LEMG, LEPA, LEVC (at GCLP it shows climatology). The frozen rule of the seals serves A0 at GCLP, GCTS, LEAL, LEBB, LEBL, LEIB, LEMD, LEMG, LEPA, LEVC and B only at GCXO. The Madrid verdict in the table above (declared and delivered BSS, phase 3) belongs to another model than the N7 that the panel shows: do not read that BSS as N7's.",
+    "combination": {
+     "id": "fog/n7",
+     "title": "N7 mean",
+     "sub": "V800 only"
+    }
+   },
+   {
+    "id": "ice",
+    "name": "Icing",
+    "data": [
+     "GEFS ensemble: T, humidity, ICIP, ICSEV",
+     "Previous PIREPs (climatology C only)"
+    ],
+    "variables": [
+     {
+      "big": "9",
+      "text": "ensemble FIP potential, member fraction in the SP window, native ICIP, climatology, pressure and lead"
+     }
+    ],
+    "models": [
+     {
+      "id": "ice/l2",
+      "kind": "boost",
+      "title": "L2 boosting",
+      "sub": "66 trees, depth 3"
+     },
+     {
+      "id": null,
+      "kind": "rule",
+      "title": "Panel rule",
+      "sub": "member fraction with FIP potential above the threshold (not the model)"
+     }
+    ],
+    "output": {
+     "kind": "levels",
+     "caption": "flight levels",
+     "sub": "model probability: only to verify; the panel shows the member fraction",
+     "panel_dashed": true
+    },
+    "verified_with": [
+     "US PIREPs",
+     "IAGOS: humidity proxy only"
+    ],
+    "verdict": {
+     "badges": [
+      {
+       "class": "partial",
+       "text": "partial success",
+       "source": "front:ice:3"
+      },
+      {
+       "class": "unverified",
+       "text": "unverified",
+       "source": "glossary:unverified"
+      }
+     ],
+     "line": "climatology (AUC 0.720) · US pilot reports only, retrospective (experimental over Spain)"
+    },
+    "caution": "Verified only with US PIREPs; unverified over Spain. The panel shows a member fraction, not the model probability."
+   },
+   {
+    "id": "turb",
+    "name": "Turbulence",
+    "data": [
+     "GEFS ensemble: wind, T, geopotential height",
+     "Previous PIREPs (climatology C only)"
+    ],
+    "variables": [
+     {
+      "big": "6",
+      "text": "mean and spread of ln G, member fraction above the G threshold, climatology, pressure and lead"
+     }
+    ],
+    "models": [
+     {
+      "id": "turb/l1",
+      "kind": "logit",
+      "title": "L1 ridge logistic",
+      "sub": "6 inputs"
+     },
+     {
+      "id": null,
+      "kind": "rule",
+      "title": "Panel rule",
+      "sub": "member fraction with G above the threshold (not the model)"
+     }
+    ],
+    "output": {
+     "kind": "levels",
+     "caption": "flight levels",
+     "sub": "model probability: only to verify; the panel shows the member fraction",
+     "panel_dashed": true
+    },
+    "verified_with": [
+     "US PIREPs"
+    ],
+    "verdict": {
+     "badges": [
+      {
+       "class": "ok",
+       "text": "success",
+       "source": "front:cat:3"
+      },
+      {
+       "class": "unverified",
+       "text": "unverified",
+       "source": "glossary:unverified"
+      }
+     ],
+     "line": "climatology (AUC 0.637) · US pilot reports only, retrospective (experimental over Spain)"
+    },
+    "caution": "Verified only with US PIREPs; unverified over Spain. The panel shows a member fraction, not the model probability."
+   },
+   {
+    "id": "con",
+    "name": "Persistent contrails",
+    "data": [
+     "GEFS ensemble: T and humidity (RHi) at several levels"
+    ],
+    "variables": [
+     {
+      "big": "18",
+      "text": "RHi quantiles and spread, member fraction above the RHi threshold, T, level, season, lead, neighbouring levels"
+     }
+    ],
+    "models": [
+     {
+      "id": "con/l1",
+      "kind": "logit",
+      "title": "L1 ridge logistic",
+      "sub": "18 inputs · Madrid only"
+     }
+    ],
+    "output": {
+     "kind": "grid32",
+     "caption": "levels × leads",
+     "sub": "«favourable conditions», not contrails"
+    },
+    "verified_with": [
+     "Madrid soundings",
+     "IAGOS (airliners)",
+     "OpenSky: traffic exposure only, not truth"
+    ],
+    "verdict": {
+     "badges": [
+      {
+       "class": "ok",
+       "text": "success",
+       "source": "front:ct1:3"
+      },
+      {
+       "class": "ok",
+       "text": "success",
+       "source": "front:ct2:3"
+      }
+     ],
+     "line": "climatology (BSS) · humidity, not observed contrails; retrospective"
+    },
+    "caution": "The output is «favourable conditions» (air supersaturated with respect to ice), not observed contrails. OpenSky only measures exposed traffic."
+   },
+   {
+    "id": "now",
+    "name": "Nowcast 0-6 h",
+    "data": [
+     "METAR: recent reports of the airports",
+     "MSG L2 satellite: cloud mask and height",
+     "Daily A0 model of phase 7"
+    ],
+    "variables": [
+     {
+      "big": "140",
+      "text": "85 METAR · 24 of the daily A0 model · 19 satellite · 11 calendar and sun · 1 elevation"
+     }
+    ],
+    "models": [
+     {
+      "id": "now/b",
+      "kind": "logit",
+      "title": "b logistic",
+      "sub": "fog: one third of the mean"
+     },
+     {
+      "id": "now/c",
+      "kind": "boost",
+      "title": "c boosting",
+      "sub": "wind: the served model · fog: one third"
+     },
+     {
+      "id": "now/d",
+      "kind": "gru",
+      "title": "d GRU network",
+      "sub": "fog: one third of the mean"
+     }
+    ],
+    "output": {
+     "kind": "leadsgrid",
+     "caption": "leads",
+     "sub": "6 hourly leads, for wind and fog"
+    },
+    "verified_with": [
+     "METAR"
+    ],
+    "verdict": {
+     "badges": [
+      {
+       "class": "ok",
+       "text": "demonstrated (Holm)",
+       "source": "front:p8_wind:3"
+      },
+      {
+       "class": "ok",
+       "text": "demonstrated (Holm), small gain",
+       "source": "front:p8_fog:3"
+      },
+      {
+       "class": "bad",
+       "text": "No additional predictive benefit was demonstrated from the satellite cloud products used.",
+       "source": "plain:nowcast"
+      },
+      {
+       "class": "neutral",
+       "text": "prospective window: no results yet",
+       "source": "glossary:prospective_none"
+      }
+     ],
+     "line": "conditioned persistence (BSS; Brier difference)"
+    },
+    "caution": "The daily variables are from the phase-7 A0 model, not from B (B is only a rival). Wind serves model c only; fog serves the mean of b, c and d.",
+    "combination": {
+     "id": "now/e",
+     "title": "e mean",
+     "sub": "fog"
+    }
+   }
+  ],
+  "pipelines": {
+   "wind": {
+    "intro": "Every day, per airport and lead. The first steps are common; then the path splits.",
+    "flow": [
+     {
+      "n": 1,
+      "name": "Download of the ensembles",
+      "text": "IFS ENS and GEFS, the midnight UTC run, nearest grid point.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 2,
+      "name": "Wind per member",
+      "text": "Each member turns u and v into knots and direction; the gust is the larger of gust and mean speed.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 3,
+      "name": "Runway components and event",
+      "text": "With gust and direction, crosswind and tailwind are computed per runway end; each airport has its own AIP criterion.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 4,
+      "name": "Raw pool probability",
+      "text": "Fraction of the pooled IFS and GEFS members, with equal weight, that meet the event. It is the raw reference.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "lanes": [
+       {
+        "title": "A0 procedure",
+        "sub": "frozen rule of the seals: GCLP, GCTS, GCXO, LEAL, LEBL, LEIB, LEVC",
+        "dashed": false,
+        "dotted": false,
+        "steps": [
+         {
+          "n": 5,
+          "name": "Correction over the previous days",
+          "text": "Factor: mean METAR over mean ensemble in the previous days, by airport and lead block; it multiplies each member's speed.",
+          "chips": [
+           {
+            "text": "90 days",
+            "refs": [
+             "a0.window_days"
+            ]
+           },
+           {
+            "text": "min. 20 days",
+            "refs": [
+             "a0.min_days"
+            ]
+           },
+           {
+            "text": "clip 0.5-2",
+            "refs": [
+             "a0.clip_high",
+             "a0.clip_low"
+            ]
+           }
+          ],
+          "go": [
+           "wind/a0"
+          ],
+          "refs": []
+         }
+        ]
+       },
+       {
+        "title": "Phase 2: LEMD and LEMG",
+        "sub": "what the panel shows there",
+        "dashed": false,
+        "dotted": false,
+        "steps": [
+         {
+          "n": 6,
+          "name": "Supervised post-processing",
+          "text": "Ensemble statistics and calendar feed a linear model (L1c, one head at LEMD) or an MLP (L2, all other heads); P(E3) is capped by the probability of a gust at or above the gust threshold.",
+          "chips": [
+           {
+            "text": "56 + 2 inputs",
+            "refs": [
+             "phase2.L2.columns",
+             "phase2.L2.embedding_dim"
+            ]
+           },
+           {
+            "text": "L2 64 × 64",
+            "refs": [
+             "phase2.L2.hidden"
+            ]
+           }
+          ],
+          "go": [
+           "wind/l2",
+           "wind/l1c"
+          ],
+          "refs": []
+         }
+        ]
+       },
+       {
+        "title": "Phase 7: the other airports",
+        "sub": "V5: the panel shows it at 10; the frozen rule serves it at LEBB, LEPA, LEZL",
+        "dashed": false,
+        "dotted": false,
+        "steps": [
+         {
+          "n": 7,
+          "name": "Building the inputs",
+          "text": "Uncorrected IFS and GEFS fractions, crosswind and tailwind statistics, wind sector, fog ensemble variables, last METAR and airport indicators.",
+          "chips": [
+           {
+            "text": "51 inputs",
+            "refs": [
+             "v5.inputs"
+            ]
+           }
+          ],
+          "go": [],
+          "refs": []
+         },
+         {
+          "n": 8,
+          "name": "One global boosting",
+          "text": "One HistGradientBoosting for all those airports and every lead, with monotonic constraints on some variables.",
+          "chips": [
+           {
+            "text": "396 trees",
+            "refs": [
+             "v5.trees"
+            ]
+           },
+           {
+            "text": "depth 3",
+            "refs": [
+             "v5.depth"
+            ]
+           }
+          ],
+          "go": [
+           "wind/v5"
+          ],
+          "refs": []
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "n": 9,
+      "name": "Output and verification",
+      "text": "Probability of the event per airport and lead; verified with METAR against climatology and persistence (Brier and BSS).",
+      "chips": [],
+      "go": [],
+      "refs": []
+     }
+    ],
+    "verdict": {
+     "detail": [
+      {
+       "row": "wind10",
+       "what": "Runway wind, 10 more airports",
+       "against": "previous model A0 (mean BSS gain)",
+       "result": "+0.63 [+0.35, +1.30]; without GCLP and GCXO, about +0.07¹",
+       "verdict": "demonstrated (Holm), 8 of 10 reportable",
+       "scope": "METAR, closed test 2025-26"
+      },
+      {
+       "row": "wind_clim",
+       "what": "Runway wind, Madrid · Málaga",
+       "against": "climatology (BSS)",
+       "result": "+0.467 [+0.427, +0.503] · +0.593 [+0.558, +0.627]",
+       "verdict": "retrospective walk-forward test 2022-2026, no sealed holdout",
+       "scope": "METAR"
+      },
+      {
+       "row": "wind_raw",
+       "what": "Runway wind, Madrid · Málaga",
+       "against": "raw ECMWF + NOAA ensemble (% lower Brier score)",
+       "result": "30.0 % [27.4, 32.4] · 16.4 % [13.8, 19.1]",
+       "verdict": "retrospective walk-forward test 2022-2026, no sealed holdout",
+       "scope": "METAR"
+      },
+      {
+       "row": "wind12",
+       "what": "Runway wind, all 12 airports",
+       "against": "raw ECMWF + NOAA ensemble (% lower Brier score)",
+       "result": "lower Brier score at 11 of 12",
+       "verdict": "descriptive, retrospective",
+       "scope": "METAR"
+      },
+      {
+       "row": "plain",
+       "text": "🌬️ **Runway wind.** Madrid-Barajas: 30 % lower Brier score than the raw ECMWF + NOAA ensemble, and Málaga 16 % (retrospective: walk-forward test 2022-2026, no sealed holdout). The other 10 airports: on average it improves on the previous model (averaged over the 8 reportable airports), with most of the gain coming from Gran Canaria and Tenerife Norte (closed test 2025-26)."
+      }
+     ]
+    },
+    "caution": "The panel default and the frozen rule are drawn apart. What the panel shows by default: phase-2 model at LEMD and LEMG, V5 at the other 10 airports. The frozen serving rule of the seals: V5 only at LEBB, LEPA, LEZL, A0 at the other 7."
+   },
+   "fog": {
+    "intro": "Every morning, per airport: the probability for the following night. The models run in parallel and are averaged.",
+    "flow": [
+     {
+      "n": 1,
+      "name": "Download of the run and issue",
+      "text": "IFS ENS and GEFS, midnight UTC run, issued in the morning. Target: the following night from midnight to noon UTC.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 2,
+      "name": "Statistics per member and per ensemble",
+      "text": "Maximum humidity, minimum dew-point depression, share of members with high humidity and light wind, inversion, cloud and mean wind.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 3,
+      "name": "Building the input vector",
+      "text": "Calendar columns and deviations by airport and type, up to the inputs of each model.",
+      "chips": [
+       {
+        "text": "N5 44",
+        "refs": [
+         "n5.inputs"
+        ]
+       },
+       {
+        "text": "N6 46 + 2",
+        "refs": [
+         "n6.first_layer_inputs",
+         "n6.numeric_inputs"
+        ]
+       }
+      ],
+      "go": [],
+      "refs": []
+     },
+     {
+      "lanes": [
+       {
+        "title": "N5",
+        "sub": "in parallel with N6",
+        "dashed": false,
+        "dotted": false,
+        "steps": [
+         {
+          "n": 4,
+          "name": "Nested boosting in stages",
+          "text": "3 HistGradientBoosting; the stages multiply (nested conditional probabilities).",
+          "chips": [
+           {
+            "text": "314 · 87 · 7 trees",
+            "refs": [
+             "n5.trees.v1500",
+             "n5.trees.v550",
+             "n5.trees.v800"
+            ]
+           },
+           {
+            "text": "depth 2",
+            "refs": [
+             "n5.depth"
+            ]
+           }
+          ],
+          "go": [
+           "fog/n5"
+          ],
+          "refs": [
+           "n5.stages"
+          ]
+         }
+        ]
+       },
+       {
+        "title": "N6",
+        "sub": "in parallel with N5",
+        "dashed": false,
+        "dotted": false,
+        "steps": [
+         {
+          "n": 5,
+          "name": "MLP neural network",
+          "text": "MLP with ReLU neurons, airport embedding and 3 nested heads; the seeds are averaged.",
+          "chips": [
+           {
+            "text": "48 → 8 → 3",
+            "refs": [
+             "n6.first_layer_inputs",
+             "n6.hidden",
+             "n6.outputs"
+            ]
+           },
+           {
+            "text": "5 seeds",
+            "refs": [
+             "n6.seeds"
+            ]
+           }
+          ],
+          "go": [
+           "fog/n6"
+          ],
+          "refs": [
+           "n6.outputs"
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "n": 6,
+      "name": "Equal mean (N7)",
+      "text": "N7 is the equal-weight mean of the V800 probability of N5 and N6. It is the model the panel shows.",
+      "chips": [
+       {
+        "text": "½ N5 + ½ N6",
+        "refs": []
+       }
+      ],
+      "go": [
+       "fog/n7"
+      ],
+      "refs": []
+     },
+     {
+      "n": 7,
+      "name": "Output and verification",
+      "text": "Probability of the V800 low-visibility event in some METAR of the next night; compared with climatology and persistence by Brier and BSS.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     }
+    ],
+    "verdict": {
+     "detail": [
+      {
+       "row": "fog",
+       "what": "Fog (low-visibility procedures), Madrid",
+       "against": "climatology (BSS)",
+       "result": "declared L1 +0.169 [+0.081, +0.240] · delivered +0.200 [+0.081, +0.299]",
+       "verdict": "success",
+       "scope": "METAR, Oct-Mar nights 2022-2026, retrospective; no skill at Málaga"
+      },
+      {
+       "row": "fog9",
+       "what": "Fog, 9 more airports",
+       "against": "previous model A0 (mean BSS gain)",
+       "result": "+0.114 [+0.063, +0.182]",
+       "verdict": "demonstrated (Holm), 2 of 9 reportable",
+       "scope": "METAR, closed test 2025-26"
+      }
+     ]
+    },
+    "caution": "The panel shows N7 by default at GCTS, GCXO, LEAL, LEBB, LEBL, LEIB, LEMD, LEMG, LEPA, LEVC (at GCLP it shows climatology). The frozen rule of the seals serves A0 at GCLP, GCTS, LEAL, LEBB, LEBL, LEIB, LEMD, LEMG, LEPA, LEVC and B only at GCXO. The Madrid verdict in the table above (declared and delivered BSS, phase 3) belongs to another model than the N7 that the panel shows: do not read that BSS as N7's."
+   },
+   "ice": {
+    "intro": "Verified with US pilot reports (PIREP). After the choice of model, the model and what the panel shows over Spain take different paths.",
+    "flow": [
+     {
+      "n": 1,
+      "name": "GEFS download and extraction",
+      "text": "TMP, RH, SPFH, ICIP and ICSEV of each member and lead; only cells near PIREPs and the routes are kept.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 2,
+      "name": "Matching with the report and level",
+      "text": "Each PIREP goes to the nearest cell; each member's profile is interpolated in ln p to the pressure of the level.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 3,
+      "name": "Humidity over water",
+      "text": "GEFS RH mixes water and ice; humidity over liquid water is recomputed from SPFH, T and p (Murphy and Koop).",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 4,
+      "name": "Indices per member",
+      "text": "FIP-type potential = function of T × function of humidity; Schultz-Politovich score; native ICIP and ICSEV.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 5,
+      "name": "Ensemble summaries",
+      "text": "Mean and spread of the FIP potential, member fractions in the SP classes, mean ICIP and fraction above the threshold.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 6,
+      "name": "PIREP climatology C",
+      "text": "Frequency of moderate or worse icing in previous PIREPs, by pressure band, region, month and hour; it enters as logit(C).",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 7,
+      "name": "Split and fit",
+      "text": "Training, validation and a closed test; refit with the frozen settings before the test.",
+      "chips": [
+       {
+        "text": "53 runs",
+        "refs": [
+         "ice.test_runs"
+        ]
+       },
+       {
+        "text": "3979 cases",
+        "refs": [
+         "ice.test_cases"
+        ]
+       }
+      ],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 8,
+      "name": "Ladder of models and choice",
+      "text": "The simplest model is delivered unless a later one improves the validation AUC by the declared margin: L2 (boosting) won.",
+      "chips": [
+       {
+        "text": "66 trees",
+        "refs": [
+         "ice.trees"
+        ]
+       },
+       {
+        "text": "9 inputs",
+        "refs": [
+         "ice.inputs"
+        ]
+       }
+      ],
+      "go": [
+       "ice/l2"
+      ],
+      "refs": []
+     },
+     {
+      "lanes": [
+       {
+        "title": "The model",
+        "sub": "only used to verify",
+        "dashed": false,
+        "dotted": false,
+        "steps": [
+         {
+          "n": 9,
+          "name": "Verification",
+          "text": "AUC with block bootstrap by runs against US PIREPs; paired differences with climatology and with the control logistic.",
+          "chips": [],
+          "go": [],
+          "refs": []
+         },
+         {
+          "n": 10,
+          "name": "European addendum with IAGOS",
+          "text": "The frozen models are applied to IAGOS layers; the «truth» is a circular saturation proxy, not icing.",
+          "chips": [],
+          "go": [],
+          "refs": []
+         }
+        ]
+       },
+       {
+        "title": "What the panel shows over Spain",
+        "sub": "verified only with US PIREPs; unverified over Spain",
+        "dashed": true,
+        "dotted": false,
+        "steps": [
+         {
+          "n": 11,
+          "name": "Route product over Spain",
+          "text": "At each flight level it is the fraction of members with FIP potential above the threshold. It is not the L2 probability.",
+          "chips": [],
+          "go": [],
+          "refs": []
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "verdict": {
+     "detail": [
+      {
+       "row": "ice",
+       "what": "In-flight icing",
+       "against": "climatology (AUC 0.720)",
+       "result": "primary L1 0.807 [0.782, 0.834] · delivered L2 0.821 [0.794, 0.847]",
+       "verdict": "partial success",
+       "scope": "US pilot reports only, retrospective (experimental over Spain)"
+      },
+      {
+       "row": "spain",
+       "text": "Spain: unverified"
+      }
+     ]
+    },
+    "caution": "Verified only with US PIREPs; unverified over Spain. The panel shows a member fraction, not the model probability."
+   },
+   "turb": {
+    "intro": "Verified with US PIREPs. After the choice of model, the model and what the panel shows over Spain take different paths.",
+    "flow": [
+     {
+      "n": 1,
+      "name": "GEFS extraction",
+      "text": "UGRD, VGRD, TMP and HGT per member; horizontal derivatives are computed on the full grid and the useful cells are kept.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 2,
+      "name": "Matching and layer",
+      "text": "The report goes to the nearest cell; vertical derivatives come from the layer holding its pressure; the rest is interpolated.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 3,
+      "name": "Diagnostics per member",
+      "text": "VWS, Ellrod TI1 and TI2, inverse Richardson number, Brown, Dutton, wind × deformation and |grad T|.",
+      "chips": [
+       {
+        "text": "8 diagnostics",
+        "refs": [
+         "turb.diagnostics"
+        ]
+       }
+      ],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 4,
+      "name": "Remapping and GTG-type combination",
+      "text": "Each diagnostic becomes an EDR equivalent; G is the equal-weight mean of them.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 5,
+      "name": "Ensemble summaries of G",
+      "text": "Mean and spread of ln G and fraction of members with G at or above the threshold.",
+      "chips": [
+       {
+        "text": "G ≥ 0.07",
+        "refs": [
+         "turb.g_threshold"
+        ]
+       }
+      ],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 6,
+      "name": "Climatology C",
+      "text": "Frequency of moderate or worse turbulence in PIREPs before the run, by band, region, month and hour; it enters as logit(C).",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 7,
+      "name": "Split, embargo and fit",
+      "text": "Training, validation and test; what falls in more than one period is embargoed. Refit with training and validation.",
+      "chips": [
+       {
+        "text": "53 runs",
+        "refs": [
+         "turb.test_runs"
+        ]
+       },
+       {
+        "text": "14,148 cases",
+        "refs": [
+         "turb.test_cases"
+        ]
+       }
+      ],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 8,
+      "name": "Ladder and choice of the delivered level",
+      "text": "The simplest is delivered unless a later one improves the validation AUC by the declared margin; none did, so L1 is delivered.",
+      "chips": [
+       {
+        "text": "6 inputs",
+        "refs": [
+         "turb.inputs"
+        ]
+       }
+      ],
+      "go": [
+       "turb/l1"
+      ],
+      "refs": []
+     },
+     {
+      "lanes": [
+       {
+        "title": "The model",
+        "sub": "only used to verify",
+        "dashed": false,
+        "dotted": false,
+        "steps": [
+         {
+          "n": 9,
+          "name": "Verification and opening of the test",
+          "text": "AUC with block bootstrap by run; the test was opened more than once after protocol corrections.",
+          "chips": [],
+          "go": [],
+          "refs": []
+         }
+        ]
+       },
+       {
+        "title": "What the panel shows over Spain",
+        "sub": "verified only with US PIREPs; unverified over Spain",
+        "dashed": true,
+        "dotted": false,
+        "steps": [
+         {
+          "n": 10,
+          "name": "Route product over Spain",
+          "text": "At each flight level: fraction of members with G at or above the threshold. It is what the panel shows; it is not the L1 probability.",
+          "chips": [],
+          "go": [],
+          "refs": []
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "verdict": {
+     "detail": [
+      {
+       "row": "cat",
+       "what": "Clear-air turbulence",
+       "against": "climatology (AUC 0.637)",
+       "result": "0.766 [0.747, 0.782]",
+       "verdict": "success",
+       "scope": "US pilot reports only, retrospective (experimental over Spain)"
+      },
+      {
+       "row": "spain",
+       "text": "Spain: unverified"
+      }
+     ]
+    },
+    "caution": "Verified only with US PIREPs; unverified over Spain. The panel shows a member fraction, not the model probability."
+   },
+   "con": {
+    "intro": "The output is «favourable conditions» (humidity that would allow persistent contrails). Observed contrails are not verified.",
+    "flow": [
+     {
+      "n": 1,
+      "name": "GEFS extraction and RHi",
+      "text": "T, q and RH per member at several levels; RHi is computed from SPFH, T and p. Summaries per cell are kept.",
+      "chips": [
+       {
+        "text": "300 · 250 · 200 hPa",
+        "refs": [
+         "con.levels_hpa"
+        ]
+       }
+      ],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 2,
+      "name": "Ensemble summaries per cell",
+      "text": "Mean, spread, minimum, maximum and quantiles of RHi; member fractions above several RHi thresholds; mean T and q.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 3,
+      "name": "Cases and event",
+      "text": "A case is a run, a lead and a level. The event is RHi at or above saturation in the sounding.",
+      "chips": [
+       {
+        "text": "leads 24 · 36 h",
+        "refs": [
+         "con.leads_h"
+        ]
+       },
+       {
+        "text": "2753 test cases",
+        "refs": [
+         "con.test_cases"
+        ]
+       }
+      ],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 4,
+      "name": "Model variables",
+      "text": "Base predictors of the cell and of the neighbouring levels: RHi quantiles, logit of the fraction, T, level, season, lead.",
+      "chips": [
+       {
+        "text": "18 inputs",
+        "refs": [
+         "con.inputs"
+        ]
+       }
+      ],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 5,
+      "name": "References and ladder",
+      "text": "Climatology, persistence, raw fraction, lowered-threshold control, quantile mapping, control logistic and the ladder L1 to L4.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 6,
+      "name": "Fit and yearly refit",
+      "text": "Each test year the hyperparameters are re-chosen and the model is refitted with labels before that year.",
+      "chips": [
+       {
+        "text": "4 refits",
+        "refs": [
+         "con.test_years"
+        ]
+       }
+      ],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 7,
+      "name": "Choice of the delivered level",
+      "text": "The simplest of L1 to L4 whose validation Brier is not significantly worse than the best: L1 won.",
+      "chips": [
+       {
+        "text": "18 inputs · madrid",
+        "refs": [
+         "con.inputs",
+         "con.pooling"
+        ]
+       }
+      ],
+      "go": [
+       "con/l1"
+      ],
+      "refs": []
+     },
+     {
+      "lanes": [
+       {
+        "title": "Step 1: Madrid",
+        "sub": "radiosondes",
+        "dashed": false,
+        "dotted": false,
+        "steps": [
+         {
+          "n": 8,
+          "name": "Verification in Madrid",
+          "text": "Brier of ISSR in Madrid against climatology and persistence, with block bootstrap.",
+          "chips": [],
+          "go": [],
+          "refs": []
+         }
+        ]
+       },
+       {
+        "title": "Step 2: IAGOS",
+        "sub": "airliners in flight",
+        "dashed": false,
+        "dotted": false,
+        "steps": [
+         {
+          "n": 9,
+          "name": "IAGOS on the frozen L1",
+          "text": "The L1 of step 1 is applied without refitting to IAGOS segments.",
+          "chips": [],
+          "go": [],
+          "refs": []
+         }
+        ]
+       },
+       {
+        "title": "Step 3: OpenSky",
+        "sub": "exposure only, not truth",
+        "dashed": false,
+        "dotted": true,
+        "steps": [
+         {
+          "n": 10,
+          "name": "Traffic exposure",
+          "text": "The model probability is crossed with the kilometres flown in chosen hours. Descriptive, without a score.",
+          "chips": [],
+          "go": [],
+          "refs": []
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "verdict": {
+     "detail": [
+      {
+       "row": "ct1",
+       "what": "Persistent-contrail conditions, Madrid soundings",
+       "against": "climatology (BSS)",
+       "result": "+0.307 [+0.265, +0.347]",
+       "verdict": "success",
+       "scope": "humidity, not observed contrails; retrospective"
+      },
+      {
+       "row": "ct2",
+       "what": "Persistent-contrail conditions, IAGOS airliners",
+       "against": "climatology (BSS)",
+       "result": "+0.475 [+0.376, +0.552]",
+       "verdict": "success",
+       "scope": "humidity, not observed contrails; retrospective"
+      }
+     ]
+    },
+    "caution": "The output is «favourable conditions» (air supersaturated with respect to ice), not observed contrails. OpenSky only measures exposed traffic."
+   },
+   "now": {
+    "intro": "Every half hour, per airport. Models b, c and d are rungs of a ladder; for each hazard one (c) or their mean (e) is chosen.",
+    "flow": [
+     {
+      "n": 1,
+      "name": "Fix the slot",
+      "text": "The latest t0 (minutes 20 · 50 past the hour, UTC) whose t_cut = t0 minus 8 minutes has passed is issued. Earlier slots are recorded as missed.",
+      "chips": [],
+      "go": [],
+      "refs": [
+       "nowcast.t0_minutes",
+       "nowcast.t_cut_min"
+      ]
+     },
+     {
+      "n": 2,
+      "name": "Capture the sources",
+      "text": "One AWC request with the METAR of the airports, capture of the TAF (a rival), MSG satellite crops and the sealed daily pass of phase 7.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 3,
+      "name": "Cut the data at t_cut",
+      "text": "Only what is available at t_cut enters: METAR with its observation, satellite with its scan, the sealed daily pass.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 4,
+      "name": "Missing data",
+      "text": "Missing satellite: the sat_missing flag is set and the variables are empty. Missing daily: absence indicator. No usable METAR, no key. Nothing is filled in.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 5,
+      "name": "Build the variables",
+      "text": "The variables per airport. For the GRU, the previous emissions; if one is missing, that airport receives neither (d) nor (e).",
+      "chips": [
+       {
+        "text": "140 variables",
+        "refs": [
+         "nowcast.features.total"
+        ]
+       },
+       {
+        "text": "12 steps",
+        "refs": [
+         "nowcast.gru.steps"
+        ]
+       }
+      ],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 6,
+      "name": "Leads and candidate keys",
+      "text": "Hourly leads after t0, each over its own hour. The keys with a usable METAR are sealed.",
+      "chips": [
+       {
+        "text": "6 leads",
+        "refs": [
+         "nowcast.leads"
+        ]
+       }
+      ],
+      "go": [],
+      "refs": []
+     },
+     {
+      "lanes": [
+       {
+        "title": "Wind",
+        "sub": "only model c",
+        "dashed": false,
+        "dotted": false,
+        "steps": [
+         {
+          "n": 7,
+          "name": "Infer: boosting (c)",
+          "text": "One HistGradientBoosting per lead. The logistic b and the GRU d were fitted in the ladder but are only development fits, not frozen, and are not used.",
+          "chips": [
+           {
+            "text": "lr 0.05 · leaves 31 · min. 200",
+            "refs": [
+             "nowcast.wind.c.learning_rate",
+             "nowcast.wind.c.max_leaf_nodes",
+             "nowcast.wind.c.min_samples_leaf"
+            ]
+           }
+          ],
+          "go": [
+           "now/c"
+          ],
+          "refs": []
+         }
+        ]
+       },
+       {
+        "title": "Fog",
+        "sub": "simple mean of b, c and d",
+        "dashed": false,
+        "dotted": false,
+        "steps": [
+         {
+          "n": 8,
+          "name": "Infer: mean of b, c and d",
+          "text": "Simple mean of the logistic (b), the boosting (c) and the GRU (d), without learned weights.",
+          "chips": [
+           {
+            "text": "⅓ b + ⅓ c + ⅓ d",
+            "refs": []
+           }
+          ],
+          "go": [
+           "now/e",
+           "now/b",
+           "now/c",
+           "now/d"
+          ],
+          "refs": []
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "n": 9,
+      "name": "Seal",
+      "text": "An immutable manifest chained by hash before t0, with trusted timestamps, pushed to the private receipts repository.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 10,
+      "name": "Publish in the panel",
+      "text": "latest.js keeps the latest emission per lead; amber and red when it has not been updated for a while.",
+      "chips": [
+       {
+        "text": "6 leads",
+        "refs": [
+         "nowcast.leads"
+        ]
+       }
+      ],
+      "go": [],
+      "refs": []
+     }
+    ],
+    "verdict": {
+     "detail": [
+      {
+       "row": "p8_wind",
+       "what": "Runway wind, nowcast 0-6 h, 12 airports",
+       "against": "conditioned persistence (BSS; Brier difference)",
+       "result": "BSS +0.290; Brier difference -0.0102 [-0.0111, -0.0094]",
+       "verdict": "demonstrated (Holm)",
+       "scope": "METAR + MSG cloud products; closed test 2025-26, out of sample and pre-registered; labels not blind (the blind confirmation is the prospective window)"
+      },
+      {
+       "row": "p8_fog",
+       "what": "Fog (V800), nowcast 0-6 h, 11 airports",
+       "against": "conditioned persistence (BSS; Brier difference)",
+       "result": "BSS +0.061; Brier difference -0.00017 [-0.00026, -0.00010]",
+       "verdict": "demonstrated (Holm), small gain",
+       "scope": "METAR + MSG cloud products; closed test 2025-26, pre-registered; labels not blind; only 2 of 11 airports reportable, and GCXO holds 56.5 % of the events"
+      },
+      {
+       "row": "plain",
+       "text": "No additional predictive benefit was demonstrated from the satellite cloud products used."
+      }
+     ]
+    },
+    "caution": "The daily variables are from the phase-7 A0 model, not from B (B is only a rival). Wind serves model c only; fog serves the mean of b, c and d."
+   }
+  },
+  "models": {
+   "wind/l2": {
+    "hazard": "wind",
+    "type": "mlp",
+    "title": "Wind · phase 2: L2, MLP network",
+    "sub": "One joint network for LEMD and LEMG with an airport embedding. It predicts the distribution of crosswind and of gust, and logit heads for the AIP events (heads: E3, E3b, gust, xw). Heads served by L2: LEMG all, LEMD E3b, gust, xw.",
+    "arch": {
+     "inputs": {
+      "ref": "phase2.L2.columns",
+      "value": 56
+     },
+     "embedding": {
+      "ref": "phase2.L2.embedding_dim",
+      "value": 2
+     },
+     "hidden": {
+      "ref": "phase2.L2.hidden",
+      "value": [
+       64,
+       64
+      ]
+     },
+     "outputs": {
+      "ref": "phase2.L2.outputs",
+      "value": 6
+     },
+     "seeds": {
+      "ref": "phase2.L2.seeds",
+      "value": 5
+     }
+    },
+    "table": [
+     {
+      "label": "Inputs",
+      "text": "56 columns + 2 of the airport embedding = 58",
+      "refs": [
+       "phase2.L2.columns",
+       "phase2.L2.embedding_dim",
+       "phase2.L2.first_layer_inputs"
+      ]
+     },
+     {
+      "label": "Hidden layers",
+      "text": "64 × 64",
+      "refs": [
+       "phase2.L2.hidden"
+      ]
+     },
+     {
+      "label": "Output units",
+      "text": "6",
+      "refs": [
+       "phase2.L2.outputs"
+      ]
+     },
+     {
+      "label": "Seeds averaged",
+      "text": "5",
+      "refs": [
+       "phase2.L2.seeds"
+      ]
+     },
+     {
+      "label": "Epochs",
+      "text": "24",
+      "refs": [
+       "phase2.L2.epochs"
+      ]
+     },
+     {
+      "label": "Annual refit served",
+      "text": "test year 2026: 73,778 rows, data until 2026-11-29",
+      "refs": [
+       "phase2.refit_rows",
+       "phase2.refit_test_year",
+       "phase2.until"
+      ]
+     }
+    ],
+    "not_this": "The units have no meteorological meaning and the drawing shows no weights. The consistency cap (P(E3) at most the probability of a gust above the gust threshold) is part of the method, not of the network."
+   },
+   "wind/l1c": {
+    "hazard": "wind",
+    "type": "mlp",
+    "title": "Wind · phase 2: L1c, linear regression",
+    "sub": "The same network as L2 without a hidden layer: inputs go straight to the outputs. It serves only the head LEMD E3.",
+    "arch": {
+     "inputs": {
+      "ref": "phase2.L1c.columns",
+      "value": 56
+     },
+     "embedding": {
+      "ref": "phase2.L1c.embedding_dim",
+      "value": 2
+     },
+     "hidden": {
+      "ref": "phase2.L1c.hidden",
+      "value": []
+     },
+     "outputs": {
+      "ref": "phase2.L1c.outputs",
+      "value": 6
+     },
+     "seeds": {
+      "ref": "phase2.L1c.seeds",
+      "value": 5
+     }
+    },
+    "table": [
+     {
+      "label": "Inputs",
+      "text": "56 columns + 2 of the airport embedding = 58",
+      "refs": [
+       "phase2.L1c.columns",
+       "phase2.L1c.embedding_dim",
+       "phase2.L1c.first_layer_inputs"
+      ]
+     },
+     {
+      "label": "Output units",
+      "text": "6",
+      "refs": [
+       "phase2.L1c.outputs"
+      ]
+     },
+     {
+      "label": "Seeds averaged",
+      "text": "5",
+      "refs": [
+       "phase2.L1c.seeds"
+      ]
+     },
+     {
+      "label": "Epochs",
+      "text": "95",
+      "refs": [
+       "phase2.L1c.epochs"
+      ]
+     },
+     {
+      "label": "Annual refit served",
+      "text": "test year 2026: 73,778 rows, data until 2026-11-29",
+      "refs": [
+       "phase2.refit_rows",
+       "phase2.refit_test_year",
+       "phase2.until"
+      ]
+     }
+    ],
+    "not_this": "Being linear does not mean each coefficient can be read here: they are not shown."
+   },
+   "wind/v5": {
+    "hazard": "wind",
+    "type": "boost",
+    "title": "Wind · V5: global boosting (phase 7)",
+    "sub": "One tree classifier for all those airports and all leads. Each tree corrects the error of the previous ones and the sum goes through a sigmoid. The panel shows it by default at 10 airports; the frozen rule of the seals serves it only at LEBB, LEPA, LEZL.",
+    "arch": {
+     "inputs": {
+      "ref": "v5.inputs",
+      "value": 51
+     },
+     "trees": {
+      "ref": "v5.trees",
+      "value": 396
+     },
+     "depth": {
+      "ref": "v5.depth",
+      "value": 3
+     },
+     "learning_rate": {
+      "ref": "v5.learning_rate",
+      "value": 0.1
+     }
+    },
+    "table": [
+     {
+      "label": "Inputs",
+      "text": "51",
+      "refs": [
+       "v5.inputs"
+      ]
+     },
+     {
+      "label": "Trees",
+      "text": "396 (early stopping, cap 400)",
+      "refs": [
+       "v5.tree_cap",
+       "v5.trees"
+      ]
+     },
+     {
+      "label": "Depth of each tree",
+      "text": "3 (up to 8 leaves)",
+      "refs": [
+       "v5.depth",
+       "v5.leaves"
+      ]
+     },
+     {
+      "label": "Learning rate",
+      "text": "0.1",
+      "refs": [
+       "v5.learning_rate"
+      ]
+     },
+     {
+      "label": "Airports",
+      "text": "10, one global model",
+      "refs": [
+       "v5.airports"
+      ]
+     },
+     {
+      "label": "Training rows",
+      "text": "279,738",
+      "refs": [
+       "v5.train_rows"
+      ]
+     }
+    ],
+    "not_this": "The drawing shows the real shape of the trees (depth), not the trained trees: it does not show which variable weighs or which thresholds it uses."
+   },
+   "wind/a0": {
+    "hazard": "wind",
+    "type": "proc",
+    "title": "Wind · A0: correction procedure (no learned model)",
+    "sub": "There is no network or trees: it is a fixed rule. Each member's speed is multiplied by a factor computed with the previous days. The frozen rule of the seals serves it at GCLP, GCTS, GCXO, LEAL, LEBL, LEIB, LEVC.",
+    "arch": {
+     "window_days": {
+      "ref": "a0.window_days",
+      "value": 90
+     },
+     "min_days": {
+      "ref": "a0.min_days",
+      "value": 20
+     },
+     "clip_low": {
+      "ref": "a0.clip_low",
+      "value": 0.5
+     },
+     "clip_high": {
+      "ref": "a0.clip_high",
+      "value": 2.0
+     }
+    },
+    "table": [
+     {
+      "label": "Window of the factor",
+      "text": "90 previous days",
+      "refs": [
+       "a0.window_days"
+      ]
+     },
+     {
+      "label": "Minimum days",
+      "text": "20 (with fewer, factor one)",
+      "refs": [
+       "a0.min_days"
+      ]
+     },
+     {
+      "label": "Clip of the factor",
+      "text": "between 0.5 and 2",
+      "refs": [
+       "a0.clip_high",
+       "a0.clip_low"
+      ]
+     }
+    ],
+    "not_this": "It is not a model that learns: it has no weights or trees."
+   },
+   "fog/n5": {
+    "hazard": "fog",
+    "type": "stages",
+    "title": "Fog · N5: nested boosting in stages",
+    "sub": "3 tree classifiers in a chain: visibility under the first threshold, then under the second given the first, then under the third given the second. The stages are multiplied.",
+    "arch": {
+     "inputs": {
+      "ref": "n5.inputs",
+      "value": 44
+     },
+     "stages": {
+      "ref": "n5.stages",
+      "value": 3
+     },
+     "depth": {
+      "ref": "n5.depth",
+      "value": 2
+     },
+     "learning_rate": {
+      "ref": "n5.learning_rate",
+      "value": 0.1
+     },
+     "trees": [
+      {
+       "ref": "n5.trees.v1500",
+       "value": 314
+      },
+      {
+       "ref": "n5.trees.v800",
+       "value": 87
+      },
+      {
+       "ref": "n5.trees.v550",
+       "value": 7
+      }
+     ]
+    },
+    "table": [
+     {
+      "label": "Inputs",
+      "text": "44",
+      "refs": [
+       "n5.inputs"
+      ]
+     },
+     {
+      "label": "Stages",
+      "text": "3",
+      "refs": [
+       "n5.stages"
+      ]
+     },
+     {
+      "label": "Trees per stage",
+      "text": "314 · 87 · 7",
+      "refs": [
+       "n5.trees.v1500",
+       "n5.trees.v550",
+       "n5.trees.v800"
+      ]
+     },
+     {
+      "label": "Depth",
+      "text": "2 (4 leaves)",
+      "refs": [
+       "n5.depth",
+       "n5.leaves"
+      ]
+     },
+     {
+      "label": "Learning rate",
+      "text": "0.1",
+      "refs": [
+       "n5.learning_rate"
+      ]
+     },
+     {
+      "label": "Training rows (nights)",
+      "text": "26,085",
+      "refs": [
+       "n5.train_rows"
+      ]
+     }
+    ],
+    "not_this": "The drawing does not say which variable decides each split: it only shows the shape. The stages are not independent predictions: each depends on the previous."
+   },
+   "fog/n6": {
+    "hazard": "fog",
+    "type": "mlp",
+    "title": "Fog · N6: MLP network with airport embedding",
+    "sub": "A small network: numeric inputs plus the airport embedding, one hidden ReLU layer and 3 nested outputs.",
+    "arch": {
+     "inputs": {
+      "ref": "n6.numeric_inputs",
+      "value": 46
+     },
+     "embedding": {
+      "ref": "n6.embedding_dim",
+      "value": 2
+     },
+     "hidden": {
+      "ref": "n6.hidden",
+      "value": 8
+     },
+     "outputs": {
+      "ref": "n6.outputs",
+      "value": 3
+     },
+     "seeds": {
+      "ref": "n6.seeds",
+      "value": 5
+     }
+    },
+    "table": [
+     {
+      "label": "Numeric inputs",
+      "text": "46 + 2 of the embedding = 48",
+      "refs": [
+       "n6.first_layer_inputs",
+       "n6.numeric_inputs"
+      ]
+     },
+     {
+      "label": "Hidden layer",
+      "text": "8 ReLU neurons",
+      "refs": [
+       "n6.hidden"
+      ]
+     },
+     {
+      "label": "Outputs",
+      "text": "3 nested heads",
+      "refs": [
+       "n6.outputs"
+      ]
+     },
+     {
+      "label": "Airport embedding",
+      "text": "17 airports × 2",
+      "refs": [
+       "n6.embedding_dim",
+       "n6.embedding_sites"
+      ]
+     },
+     {
+      "label": "Seeds averaged",
+      "text": "5",
+      "refs": [
+       "n6.seeds"
+      ]
+     },
+     {
+      "label": "Epochs",
+      "text": "282 (Adam, lr 0.01, full batch)",
+      "refs": [
+       "n6.epochs",
+       "n6.learning_rate"
+      ]
+     }
+    ],
+    "not_this": "The neurons have no concrete meaning and the drawing shows no weights or activations. Only the V800 output enters the N7 mean."
+   },
+   "fog/n7": {
+    "hazard": "fog",
+    "type": "mean",
+    "title": "Fog · N7: equal mean of N5 and N6",
+    "sub": "Model B of phase 7 is not a new network: it averages with the same weight the V800 probability of N5 and of N6. It is what the panel shows by default.",
+    "arch": {
+     "members": {
+      "ref": "n7.members",
+      "value": [
+       "N6",
+       "N5"
+      ]
+     }
+    },
+    "table": [
+     {
+      "label": "Models combined",
+      "text": "2",
+      "refs": [
+       "n7.members"
+      ]
+     },
+     {
+      "label": "Weight of each",
+      "text": "equal: one over 2",
+      "refs": [
+       "n7.members"
+      ]
+     },
+     {
+      "label": "Output",
+      "text": "only V800 of the next night",
+      "refs": []
+     },
+     {
+      "label": "Selection loss, validation",
+      "text": "N7 0.014561 · N6 0.014756 · N5 0.014788",
+      "refs": [
+       "n7.validation_loss.N5",
+       "n7.validation_loss.N6",
+       "n7.validation_loss.N7"
+      ]
+     }
+    ],
+    "not_this": "Averaging does not show that the mean is better at each airport. The validation losses served to choose; they are not a result."
+   },
+   "ice/l2": {
+    "hazard": "ice",
+    "type": "boost",
+    "title": "Icing · L2: boosting",
+    "sub": "One tree model, grouped by level, region and lead. Its probability only serves to verify with US PIREPs; the panel uses something else.",
+    "arch": {
+     "inputs": {
+      "ref": "ice.inputs",
+      "value": 9
+     },
+     "trees": {
+      "ref": "ice.trees",
+      "value": 66
+     },
+     "depth": {
+      "ref": "ice.depth",
+      "value": 3
+     },
+     "learning_rate": {
+      "ref": "ice.learning_rate",
+      "value": 0.05
+     }
+    },
+    "table": [
+     {
+      "label": "Inputs",
+      "text": "9",
+      "refs": [
+       "ice.inputs"
+      ]
+     },
+     {
+      "label": "Trees",
+      "text": "66",
+      "refs": [
+       "ice.trees"
+      ]
+     },
+     {
+      "label": "Depth",
+      "text": "3",
+      "refs": [
+       "ice.depth"
+      ]
+     },
+     {
+      "label": "Learning rate",
+      "text": "0.05",
+      "refs": [
+       "ice.learning_rate"
+      ]
+     },
+     {
+      "label": "Minimum samples per leaf",
+      "text": "20",
+      "refs": [
+       "ice.min_samples_leaf"
+      ]
+     }
+    ],
+    "not_this": "The L2 probability is calibrated to the PIREP sample; it is not an atmospheric probability. The panel does not show it: it shows a member fraction."
+   },
+   "turb/l1": {
+    "hazard": "turb",
+    "type": "logit",
+    "title": "Turbulence · L1: ridge logistic regression",
+    "sub": "Several diagnostics are combined in an index G and the ensemble is summarised; with the context variables, a logistic regression gives the probability.",
+    "arch": {
+     "inputs": {
+      "ref": "turb.inputs",
+      "value": 6
+     },
+     "ridge": {
+      "ref": "turb.ridge",
+      "value": 0.001
+     }
+    },
+    "table": [
+     {
+      "label": "Inputs",
+      "text": "6",
+      "refs": [
+       "turb.inputs"
+      ]
+     },
+     {
+      "label": "Diagnostics combined in G",
+      "text": "8",
+      "refs": [
+       "turb.diagnostics"
+      ]
+     },
+     {
+      "label": "Ridge penalty",
+      "text": "0.001",
+      "refs": [
+       "turb.ridge"
+      ]
+     },
+     {
+      "label": "Threshold of the panel output",
+      "text": "G ≥ 0.07",
+      "refs": [
+       "turb.g_threshold"
+      ]
+     }
+    ],
+    "not_this": "G is an «EDR equivalent» built with constants from a secondary source: it is not an EDR forecast. And the panel does not show the L1 probability."
+   },
+   "con/l1": {
+    "hazard": "con",
+    "type": "logit",
+    "title": "Contrails · L1: ridge logistic regression",
+    "sub": "Summaries of the GEFS ensemble (humidity quantiles, temperature, level, lead) give the probability of «favourable conditions». It is refitted each test year with earlier data; trained with Madrid only.",
+    "arch": {
+     "inputs": {
+      "ref": "con.inputs",
+      "value": 18
+     }
+    },
+    "table": [
+     {
+      "label": "Inputs",
+      "text": "18",
+      "refs": [
+       "con.inputs"
+      ]
+     },
+     {
+      "label": "Refits",
+      "text": "4, one per test year",
+      "refs": [
+       "con.test_years"
+      ]
+     },
+     {
+      "label": "Levels (hPa)",
+      "text": "300 · 250 · 200",
+      "refs": [
+       "con.levels_hpa"
+      ]
+     },
+     {
+      "label": "Leads (h)",
+      "text": "24 · 36",
+      "refs": [
+       "con.leads_h"
+      ]
+     },
+     {
+      "label": "Test cases",
+      "text": "2753",
+      "refs": [
+       "con.test_cases"
+      ]
+     }
+    ],
+    "not_this": "It does not predict contrails: it predicts that the air is supersaturated with respect to ice. Maps outside Madrid are the same model applied to other cells, unverified there."
+   },
+   "now/b": {
+    "hazard": "now",
+    "type": "logit",
+    "title": "Nowcast · b: ridge logistic, one per lead",
+    "sub": "One simple model per lead. It is the simplest rung of the ladder. In wind it is only a development fit, not frozen, and is not used; in fog it is one third of the mean e.",
+    "arch": {
+     "coefficients": {
+      "ref": "nowcast.fog.b.coefficients",
+      "value": 221
+     },
+     "absence": {
+      "ref": "nowcast.fog.b.absence_indicators",
+      "value": 97
+     }
+    },
+    "table": [
+     {
+      "label": "Coefficients (fog)",
+      "text": "221 = 113 variables + 97 absence indicators + 11 airport columns",
+      "refs": [
+       "nowcast.fog.b.absence_indicators",
+       "nowcast.fog.b.coefficients",
+       "nowcast.fog.model_variables"
+      ]
+     },
+     {
+      "label": "Models",
+      "text": "6, one per lead",
+      "refs": [
+       "nowcast.leads"
+      ]
+     },
+     {
+      "label": "C in fog",
+      "text": "10",
+      "refs": [
+       "nowcast.fog.b.C"
+      ]
+     },
+     {
+      "label": "Maximum iterations",
+      "text": "2000",
+      "refs": [
+       "nowcast.logit.max_iter"
+      ]
+     }
+    ],
+    "not_this": "No coefficients are shown. «Simple» does not mean «worse»: in fog it is a third of the final mean. In wind, b is only an alternative fitted in development and discarded; no width is given for it."
+   },
+   "now/c": {
+    "hazard": "now",
+    "type": "boost_leaves",
+    "title": "Nowcast · c: boosting, one per lead",
+    "sub": "One tree model per lead. In wind it is the model that is used; in fog it is one third of the mean.",
+    "arch": {
+     "inputs": {
+      "ref": "nowcast.fog.c.inputs",
+      "value": 125
+     },
+     "trees_wind": {
+      "ref": "nowcast.wind.c.trees",
+      "value": [
+       541,
+       357,
+       349,
+       475,
+       298,
+       324
+      ]
+     },
+     "trees_fog": {
+      "ref": "nowcast.fog.c.trees",
+      "value": [
+       157,
+       166,
+       134,
+       135,
+       59,
+       60
+      ]
+     },
+     "learning_rate": {
+      "ref": "nowcast.wind.c.learning_rate",
+      "value": 0.05
+     },
+     "max_leaf_nodes_wind": {
+      "ref": "nowcast.wind.c.max_leaf_nodes",
+      "value": 31
+     },
+     "max_leaf_nodes_fog": {
+      "ref": "nowcast.fog.c.max_leaf_nodes",
+      "value": 15
+     },
+     "min_samples_leaf": {
+      "ref": "nowcast.wind.c.min_samples_leaf",
+      "value": 200
+     }
+    },
+    "table": [
+     {
+      "label": "Inputs",
+      "text": "125 = 113 variables + 12 airport columns (missing values go natively: no absence indicators)",
+      "refs": [
+       "nowcast.fog.c.inputs",
+       "nowcast.fog.model_variables"
+      ]
+     },
+     {
+      "label": "Trees per lead, wind",
+      "text": "541 · 357 · 349 · 475 · 298 · 324",
+      "refs": [
+       "nowcast.wind.c.trees"
+      ]
+     },
+     {
+      "label": "Trees per lead, fog",
+      "text": "157 · 166 · 134 · 135 · 59 · 60",
+      "refs": [
+       "nowcast.fog.c.trees"
+      ]
+     },
+     {
+      "label": "Learning rate",
+      "text": "0.05",
+      "refs": [
+       "nowcast.wind.c.learning_rate"
+      ]
+     },
+     {
+      "label": "Maximum leaves per tree",
+      "text": "31 in wind · 15 in fog",
+      "refs": [
+       "nowcast.fog.c.max_leaf_nodes",
+       "nowcast.wind.c.max_leaf_nodes"
+      ]
+     },
+     {
+      "label": "Minimum samples per leaf",
+      "text": "200",
+      "refs": [
+       "nowcast.wind.c.min_samples_leaf"
+      ]
+     }
+    ],
+    "not_this": "The drawing shows the number of trees per lead and the leaf limit; it does not show any tree, nor what each one decides."
+   },
+   "now/d": {
+    "hazard": "now",
+    "type": "gru",
+    "title": "Nowcast · d: GRU network",
+    "sub": "A recurrent network that reads a sequence of half hours, summarises the history in a state and, with the fixed variables of the airport, gives all the leads at once. It is used only in fog; in wind it is a development fit, not frozen, and is discarded.",
+    "arch": {
+     "steps": {
+      "ref": "nowcast.gru.steps",
+      "value": 12
+     },
+     "step_inputs": {
+      "ref": "nowcast.fog.d.step_inputs",
+      "value": 205
+     },
+     "static_inputs": {
+      "ref": "nowcast.fog.d.static_inputs",
+      "value": 37
+     },
+     "hidden": {
+      "ref": "nowcast.fog.d.hidden",
+      "value": 32
+     },
+     "outputs": {
+      "ref": "nowcast.fog.d.outputs",
+      "value": 6
+     },
+     "seeds": {
+      "ref": "nowcast.fog.d.seeds",
+      "value": 3
+     }
+    },
+    "table": [
+     {
+      "label": "Steps (half hours)",
+      "text": "12",
+      "refs": [
+       "nowcast.gru.steps"
+      ]
+     },
+     {
+      "label": "Inputs per step (fog)",
+      "text": "205 = 109 variables + 96 absence indicators",
+      "refs": [
+       "nowcast.fog.d.step_inputs",
+       "nowcast.fog.d.step_variables"
+      ]
+     },
+     {
+      "label": "Static inputs (fog)",
+      "text": "37 (19 variables plus airport and absence indicators)",
+      "refs": [
+       "nowcast.fog.d.static_inputs",
+       "nowcast.fog.d.static_variables"
+      ]
+     },
+     {
+      "label": "GRU layer (fog)",
+      "text": "1 layer, 32 cells",
+      "refs": [
+       "nowcast.fog.d.hidden",
+       "nowcast.gru.layers"
+      ]
+     },
+     {
+      "label": "Outputs",
+      "text": "6",
+      "refs": [
+       "nowcast.fog.d.outputs"
+      ]
+     },
+     {
+      "label": "Seeds averaged",
+      "text": "3",
+      "refs": [
+       "nowcast.fog.d.seeds"
+      ]
+     }
+    ],
+    "not_this": "The cells have no concrete meaning and their insides are not drawn. In wind, d is only a discarded development alternative: no width is given for it."
+   },
+   "now/e": {
+    "hazard": "now",
+    "type": "mean",
+    "title": "Nowcast · e: simple mean of b, c and d",
+    "sub": "It is not another network: it is the arithmetic mean of the probabilities of b, c and d. It is used only in fog; in wind only c is used.",
+    "arch": {
+     "leads": {
+      "ref": "nowcast.leads",
+      "value": 6
+     }
+    },
+    "table": [
+     {
+      "label": "Models combined",
+      "text": "e = b, c and d",
+      "refs": [
+       "nowcast.fog.rung"
+      ]
+     },
+     {
+      "label": "Where it is used",
+      "text": "fog; in wind only c (c)",
+      "refs": [
+       "nowcast.wind.rung"
+      ]
+     },
+     {
+      "label": "Leads",
+      "text": "6",
+      "refs": [
+       "nowcast.leads"
+      ]
+     }
+    ],
+    "not_this": "Averaging adds no new information and does not guarantee accuracy. In wind, b and d are only development fits and are discarded."
+   }
+  },
+  "caveats": {
+   "spain_unverified": "Icing and turbulence over Spain are unverified: they were checked only with US pilot reports.",
+   "diagram_not_reasoning": "Diagram of the data flow. It does not explain why the model gives each probability.",
+   "contrails_conditions": "Contrails: the output is «favourable conditions», not observed contrails.",
+   "bss_not_same_model": "The panel shows N7 by default at GCTS, GCXO, LEAL, LEBB, LEBL, LEIB, LEMD, LEMG, LEPA, LEVC (at GCLP it shows climatology). The frozen rule of the seals serves A0 at GCLP, GCTS, LEAL, LEBB, LEBL, LEIB, LEMD, LEMG, LEPA, LEVC and B only at GCXO. The Madrid verdict in the table above (declared and delivered BSS, phase 3) belongs to another model than the N7 that the panel shows: do not read that BSS as N7's."
+  },
+  "windows": {
+   "wind": {
+    "label": "Wind (phase 7)",
+    "day0": "2026-12-03T00:00:00Z",
+    "last_pass": "2027-10-20",
+    "status": "prospective window: no results yet"
+   },
+   "fog": {
+    "label": "Fog (phase 7)",
+    "day0": "2026-12-03T00:00:00Z",
+    "end": "2028-03-31",
+    "open_not_before": "2028-04-03",
+    "status": "prospective window: no results yet"
+   },
+   "nowcast": {
+    "label": "Nowcast (phase 8)",
+    "day0": "2026-12-10 00:50 UTC",
+    "end_exclusive": "2027-10-28",
+    "open_not_before": "2027-10-31 06:00 UTC",
+    "status": "prospective window: no results yet"
+   }
+  }
+ },
+ "es": {
+  "glossary": {
+   "reportable": "informable",
+   "reportable_def": "informable: con eventos suficientes para evaluarse",
+   "prospective_none": "ventana prospectiva: sin resultados aún",
+   "closed_test": "prueba cerrada",
+   "retrospective": "retrospectivo",
+   "unverified": "sin verificar",
+   "unverified_spain": "España: sin verificar",
+   "class_ok": "demostrado o éxito (Holm)",
+   "class_partial": "éxito parcial",
+   "class_bad": "sin habilidad, o sin beneficio demostrado",
+   "class_retro": "retrospectivo",
+   "class_neutral": "ventana prospectiva sin resultados aún, o sin verificar"
+  },
+  "howto": {
+   "title": "Cómo funciona el sistema",
+   "symbols": [
+    {
+     "key": "solid_arrow",
+     "text": "flecha continua: el dato alimenta el modelo"
+    },
+    {
+     "key": "dashed_arrow",
+     "text": "flecha discontinua: el dato verifica (se compara con la salida)"
+    },
+    {
+     "key": "dashed_box",
+     "text": "caja con borde discontinuo: salida no verificada tal cual se muestra"
+    },
+    {
+     "key": "colours",
+     "text": "azul: variables de entrada · gris: cálculo del modelo · la barra de color lateral solo identifica el peligro"
+    },
+    {
+     "key": "clickable",
+     "text": "▸ se puede pulsar"
+    }
+   ],
+   "verdict_legend": [
+    {
+     "class": "ok",
+     "text": "demostrado o éxito: supera a la referencia con intervalo de confianza"
+    },
+    {
+     "class": "partial",
+     "text": "éxito parcial: supera a la referencia pero no el margen exigido"
+    },
+    {
+     "class": "bad",
+     "text": "sin habilidad, o sin beneficio demostrado"
+    },
+    {
+     "class": "unverified",
+     "text": "sin verificar: no se ha comprobado con observaciones"
+    },
+    {
+     "class": "retro",
+     "text": "retrospectivo: datos históricos, con los modelos fijados antes de abrir cada test; no es ciego"
+    },
+    {
+     "class": "neutral",
+     "text": "ventana prospectiva: sin resultados aún"
+    }
+   ],
+   "terms": [
+    {
+     "key": "closed_test",
+     "text": "prueba cerrada: sellada y abierta una vez; solo la ventana prospectiva es ciega"
+    },
+    {
+     "key": "reportable",
+     "text": "informable: con eventos suficientes para evaluarse"
+    },
+    {
+     "key": "scores",
+     "text": "BSS: 0 = no mejora a la referencia, 1 = perfecto. AUC: 0,5 = azar."
+    }
+   ],
+   "columns": "DATOS: fuentes que entran · VARIABLES: número real y grupos · MODELO: arquitectura real · SALIDA: solo su forma, sin valores · CON QUÉ SE VERIFICA: las observaciones con que se compara · VEREDICTO: resultado, con referencia, periodo y nivel de evidencia.",
+   "levels": "Visión general: todo el sistema · Recorrido: paso a paso de un peligro · Modelo: interior de un modelo. Las migas de pan permiten volver.",
+   "fixed": "Esquema del flujo de datos. No explica por qué el modelo da cada probabilidad.",
+   "fixed_extra": "Los dibujos de modelos muestran su arquitectura real (pasos, capas, árboles, entradas), no su razonamiento."
+  },
+  "rows": [
+   {
+    "id": "wind",
+    "name": "Viento cruzado",
+    "data": [
+     "Conjunto IFS ENS",
+     "Conjunto GEFS",
+     "AIP España (pistas y límites)",
+     "METAR: último informe (solo V5)"
+    ],
+    "variables": [
+     {
+      "big": "51",
+      "text": "V5, los otros 10 aeropuertos: fracciones de miembros, pista, sector de viento, último METAR, aeropuerto"
+     },
+     {
+      "big": "58",
+      "text": "Fase 2, LEMD y LEMG: 56 columnas de estadísticos del conjunto y calendario + 2 del embedding de aeropuerto"
+     }
+    ],
+    "models": [
+     {
+      "id": "wind/l2",
+      "kind": "mlp",
+      "title": "Fase 2: L2 MLP",
+      "sub": "LEMG, todas las cabezas; LEMD, cabezas E3b, gust, xw"
+     },
+     {
+      "id": "wind/l1c",
+      "kind": "mlp",
+      "title": "Fase 2: L1c lineal",
+      "sub": "solo la cabeza LEMD E3"
+     },
+     {
+      "id": "wind/v5",
+      "kind": "boost",
+      "title": "V5 boosting",
+      "sub": "396 árboles, profundidad 3"
+     },
+     {
+      "id": "wind/a0",
+      "kind": "proc",
+      "title": "A0 procedimiento",
+      "sub": "sin modelo aprendido"
+     }
+    ],
+    "output": {
+     "kind": "grid",
+     "caption": "probabilidad horaria",
+     "sub": "una probabilidad por hora en todo el horizonte de pronóstico"
+    },
+    "verified_with": [
+     "METAR"
+    ],
+    "verdict": {
+     "badges": [
+      {
+       "class": "ok",
+       "text": "demostrada (Holm), 8 de 10 reportables",
+       "source": "front:wind10:3"
+      },
+      {
+       "class": "retro",
+       "text": "retrospectivo",
+       "source": "front:wind_clim:3"
+      },
+      {
+       "class": "neutral",
+       "text": "ventana prospectiva: sin resultados aún",
+       "source": "glossary:prospective_none"
+      }
+     ],
+     "line": "modelo anterior A0 (ganancia media de BSS) · METAR, test cerrado 2025-26"
+    },
+    "caution": "Se dibujan aparte el valor por defecto del panel y la regla congelada. Lo que el panel muestra por defecto: modelo de la fase 2 en LEMD y LEMG, V5 en los otros 10 aeropuertos. La regla congelada de los sellos: V5 solo en LEBB, LEPA, LEZL, A0 en los otros 7."
+   },
+   {
+    "id": "fog",
+    "name": "Niebla / procedimientos de baja visibilidad",
+    "data": [
+     "Conjunto IFS ENS",
+     "Conjunto GEFS",
+     "METAR de la mañana (lluvia del día anterior)",
+     "Tipo de aeropuerto (AIP)"
+    ],
+    "variables": [
+     {
+      "big": "44",
+      "text": "N5: calendario, humedad y rocío IFS/GEFS, viento, lluvia del día anterior, desviaciones por aeropuerto y tipo"
+     },
+     {
+      "big": "48",
+      "text": "N6: 46 numéricas (las de N5 más indicadores de tipo) + 2 del embedding de aeropuerto"
+     }
+    ],
+    "models": [
+     {
+      "id": "fog/n5",
+      "kind": "stages",
+      "title": "N5 boosting",
+      "sub": "3 etapas: 314 · 87 · 7 árboles"
+     },
+     {
+      "id": "fog/n6",
+      "kind": "mlp",
+      "title": "N6 red MLP",
+      "sub": "48 → 8 ReLU → 3 · 5 semillas"
+     }
+    ],
+    "output": {
+     "kind": "one",
+     "caption": "un valor por noche",
+     "sub": "V800 de la noche siguiente"
+    },
+    "verified_with": [
+     "METAR"
+    ],
+    "verdict": {
+     "badges": [
+      {
+       "class": "ok",
+       "text": "éxito",
+       "source": "front:fog:3"
+      },
+      {
+       "class": "bad",
+       "text": "sin habilidad en Málaga",
+       "source": "front:fog:4"
+      },
+      {
+       "class": "ok",
+       "text": "demostrada (Holm), 2 de 9 reportables",
+       "source": "front:fog9:3"
+      },
+      {
+       "class": "neutral",
+       "text": "ventana prospectiva: sin resultados aún",
+       "source": "glossary:prospective_none"
+      }
+     ],
+     "line": "climatología (BSS)"
+    },
+    "caution": "El panel muestra N7 por defecto en GCTS, GCXO, LEAL, LEBB, LEBL, LEIB, LEMD, LEMG, LEPA, LEVC (en GCLP muestra climatología). La regla congelada de los sellos sirve A0 en GCLP, GCTS, LEAL, LEBB, LEBL, LEIB, LEMD, LEMG, LEPA, LEVC y B solo en GCXO. El veredicto de Madrid de la tabla (BSS declarado y entregado, fase 3) es de otro modelo que el N7 que muestra el panel: no se debe leer ese BSS como el de N7.",
+    "combination": {
+     "id": "fog/n7",
+     "title": "N7 media",
+     "sub": "solo V800"
+    }
+   },
+   {
+    "id": "ice",
+    "name": "Engelamiento",
+    "data": [
+     "Conjunto GEFS: T, humedad, ICIP, ICSEV",
+     "PIREP previos (solo la climatología C)"
+    ],
+    "variables": [
+     {
+      "big": "9",
+      "text": "potencial FIP del conjunto, fracción de miembros en la ventana SP, ICIP nativo, climatología, presión y plazo"
+     }
+    ],
+    "models": [
+     {
+      "id": "ice/l2",
+      "kind": "boost",
+      "title": "L2 boosting",
+      "sub": "66 árboles, profundidad 3"
+     },
+     {
+      "id": null,
+      "kind": "rule",
+      "title": "Regla del panel",
+      "sub": "fracción de miembros con potencial FIP sobre el umbral (no es el modelo)"
+     }
+    ],
+    "output": {
+     "kind": "levels",
+     "caption": "niveles de vuelo",
+     "sub": "probabilidad del modelo: solo para verificar; el panel muestra la fracción de miembros",
+     "panel_dashed": true
+    },
+    "verified_with": [
+     "PIREP de EE. UU.",
+     "IAGOS: solo proxy de humedad"
+    ],
+    "verdict": {
+     "badges": [
+      {
+       "class": "partial",
+       "text": "éxito parcial",
+       "source": "front:ice:3"
+      },
+      {
+       "class": "unverified",
+       "text": "sin verificar",
+       "source": "glossary:unverified"
+      }
+     ],
+     "line": "climatología (AUC 0,720)"
+    },
+    "caution": "Verificado solo con PIREP de EE. UU.; sin verificar en España. El panel muestra una fracción de miembros, no la probabilidad del modelo."
+   },
+   {
+    "id": "turb",
+    "name": "Turbulencia",
+    "data": [
+     "Conjunto GEFS: viento, T, altura geopotencial",
+     "PIREP previos (solo la climatología C)"
+    ],
+    "variables": [
+     {
+      "big": "6",
+      "text": "media y dispersión de ln G, fracción de miembros sobre el umbral de G, climatología, presión y plazo"
+     }
+    ],
+    "models": [
+     {
+      "id": "turb/l1",
+      "kind": "logit",
+      "title": "L1 logística ridge",
+      "sub": "6 entradas"
+     },
+     {
+      "id": null,
+      "kind": "rule",
+      "title": "Regla del panel",
+      "sub": "fracción de miembros con G sobre el umbral (no es el modelo)"
+     }
+    ],
+    "output": {
+     "kind": "levels",
+     "caption": "niveles de vuelo",
+     "sub": "probabilidad del modelo: solo para verificar; el panel muestra la fracción de miembros",
+     "panel_dashed": true
+    },
+    "verified_with": [
+     "PIREP de EE. UU."
+    ],
+    "verdict": {
+     "badges": [
+      {
+       "class": "ok",
+       "text": "éxito",
+       "source": "front:cat:3"
+      },
+      {
+       "class": "unverified",
+       "text": "sin verificar",
+       "source": "glossary:unverified"
+      }
+     ],
+     "line": "climatología (AUC 0,637)"
+    },
+    "caution": "Verificado solo con PIREP de EE. UU.; sin verificar en España. El panel muestra una fracción de miembros, no la probabilidad del modelo."
+   },
+   {
+    "id": "con",
+    "name": "Estelas persistentes",
+    "data": [
+     "Conjunto GEFS: T y humedad (RHi) en varios niveles"
+    ],
+    "variables": [
+     {
+      "big": "18",
+      "text": "cuantiles y dispersión de RHi, fracción de miembros sobre el umbral de RHi, T, nivel, estación, plazo, niveles vecinos"
+     }
+    ],
+    "models": [
+     {
+      "id": "con/l1",
+      "kind": "logit",
+      "title": "L1 logística ridge",
+      "sub": "18 entradas · solo Madrid"
+     }
+    ],
+    "output": {
+     "kind": "grid32",
+     "caption": "niveles × plazos",
+     "sub": "«condiciones favorables», no estelas"
+    },
+    "verified_with": [
+     "Radiosondeos de Madrid",
+     "IAGOS (aviones)",
+     "OpenSky: solo exposición del tráfico, no es verdad"
+    ],
+    "verdict": {
+     "badges": [
+      {
+       "class": "ok",
+       "text": "éxito",
+       "source": "front:ct1:3"
+      },
+      {
+       "class": "ok",
+       "text": "éxito",
+       "source": "front:ct2:3"
+      }
+     ],
+     "line": "climatología (BSS) · humedad, no estelas observadas; retrospectivo"
+    },
+    "caution": "La salida son «condiciones favorables» (aire sobresaturado respecto al hielo), no estelas observadas. OpenSky solo mide el tráfico expuesto."
+   },
+   {
+    "id": "now",
+    "name": "Nowcast 0-6 h",
+    "data": [
+     "METAR: informes recientes de los aeropuertos",
+     "Satélite MSG L2: máscara y altura de nubes",
+     "Modelo diario A0 de la fase 7"
+    ],
+    "variables": [
+     {
+      "big": "140",
+      "text": "85 METAR · 24 del modelo diario A0 · 19 de satélite · 11 de calendario y sol · 1 de altitud"
+     }
+    ],
+    "models": [
+     {
+      "id": "now/b",
+      "kind": "logit",
+      "title": "b logística",
+      "sub": "niebla: un tercio de la media"
+     },
+     {
+      "id": "now/c",
+      "kind": "boost",
+      "title": "c boosting",
+      "sub": "viento: el modelo servido · niebla: un tercio"
+     },
+     {
+      "id": "now/d",
+      "kind": "gru",
+      "title": "d red GRU",
+      "sub": "niebla: un tercio de la media"
+     }
+    ],
+    "output": {
+     "kind": "leadsgrid",
+     "caption": "plazos",
+     "sub": "6 plazos horarios, para viento y niebla"
+    },
+    "verified_with": [
+     "METAR"
+    ],
+    "verdict": {
+     "badges": [
+      {
+       "class": "ok",
+       "text": "demostrado (Holm)",
+       "source": "front:p8_wind:3"
+      },
+      {
+       "class": "ok",
+       "text": "demostrado (Holm), ganancia pequeña",
+       "source": "front:p8_fog:3"
+      },
+      {
+       "class": "bad",
+       "text": "No se demostró una mejora predictiva adicional con los productos satelitales utilizados.",
+       "source": "plain:nowcast"
+      },
+      {
+       "class": "neutral",
+       "text": "ventana prospectiva: sin resultados aún",
+       "source": "glossary:prospective_none"
+      }
+     ],
+     "line": "persistencia condicionada (BSS; diferencia de Brier)"
+    },
+    "caution": "Las variables diarias son del modelo A0 de la fase 7, no del B (B solo es un rival). El viento sirve solo el modelo c; la niebla sirve la media de b, c y d.",
+    "combination": {
+     "id": "now/e",
+     "title": "e media",
+     "sub": "niebla"
+    }
+   }
+  ],
+  "pipelines": {
+   "wind": {
+    "intro": "Cada día, por aeropuerto y plazo. Los primeros pasos son comunes; después el recorrido se bifurca.",
+    "flow": [
+     {
+      "n": 1,
+      "name": "Descarga de los ensembles",
+      "text": "IFS ENS y GEFS, pasada de medianoche UTC, punto de rejilla más cercano.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 2,
+      "name": "Viento por miembro",
+      "text": "Cada miembro pasa u y v a nudos y dirección; la racha es el máximo entre racha y velocidad media.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 3,
+      "name": "Componentes de pista y evento",
+      "text": "Con racha y dirección se calcula viento cruzado y de cola por cabecera; cada aeropuerto tiene su criterio del AIP.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 4,
+      "name": "Probabilidad cruda del pool",
+      "text": "Fracción de los miembros de IFS y GEFS juntos, con el mismo peso, que cumplen el evento. Es la referencia cruda.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "lanes": [
+       {
+        "title": "Procedimiento A0",
+        "sub": "regla congelada de los sellos: GCLP, GCTS, GCXO, LEAL, LEBL, LEIB, LEVC",
+        "dashed": false,
+        "dotted": false,
+        "steps": [
+         {
+          "n": 5,
+          "name": "Corrección de los días previos",
+          "text": "Factor: media METAR entre media del conjunto en los días previos, por aeropuerto y bloque de plazo; multiplica la velocidad de cada miembro.",
+          "chips": [
+           {
+            "text": "90 days",
+            "refs": [
+             "a0.window_days"
+            ]
+           },
+           {
+            "text": "min. 20 days",
+            "refs": [
+             "a0.min_days"
+            ]
+           },
+           {
+            "text": "clip 0,5-2",
+            "refs": [
+             "a0.clip_high",
+             "a0.clip_low"
+            ]
+           }
+          ],
+          "go": [
+           "wind/a0"
+          ],
+          "refs": []
+         }
+        ]
+       },
+       {
+        "title": "Fase 2: LEMD y LEMG",
+        "sub": "lo que el panel muestra ahí",
+        "dashed": false,
+        "dotted": false,
+        "steps": [
+         {
+          "n": 6,
+          "name": "Postproceso supervisado",
+          "text": "Estadísticos del conjunto y calendario alimentan un modelo lineal (L1c, una cabeza en LEMD) o una red MLP (L2, todas las demás); P(E3) se limita por la probabilidad de una racha igual o superior al umbral de racha.",
+          "chips": [
+           {
+            "text": "56 + 2 inputs",
+            "refs": [
+             "phase2.L2.columns",
+             "phase2.L2.embedding_dim"
+            ]
+           },
+           {
+            "text": "L2 64 × 64",
+            "refs": [
+             "phase2.L2.hidden"
+            ]
+           }
+          ],
+          "go": [
+           "wind/l2",
+           "wind/l1c"
+          ],
+          "refs": []
+         }
+        ]
+       },
+       {
+        "title": "Fase 7: los otros aeropuertos",
+        "sub": "V5: el panel lo muestra en 10; la regla congelada lo sirve en LEBB, LEPA, LEZL",
+        "dashed": false,
+        "dotted": false,
+        "steps": [
+         {
+          "n": 7,
+          "name": "Construcción de las entradas",
+          "text": "Fracciones IFS y GEFS sin corregir, estadísticos de cruzado y cola, sector del viento, variables del ensemble de niebla, último METAR e indicadores de aeropuerto.",
+          "chips": [
+           {
+            "text": "51 inputs",
+            "refs": [
+             "v5.inputs"
+            ]
+           }
+          ],
+          "go": [],
+          "refs": []
+         },
+         {
+          "n": 8,
+          "name": "Un único boosting global",
+          "text": "Un HistGradientBoosting para todos esos aeropuertos y todos los plazos, con restricciones de monotonía en algunas variables.",
+          "chips": [
+           {
+            "text": "396 trees",
+            "refs": [
+             "v5.trees"
+            ]
+           },
+           {
+            "text": "depth 3",
+            "refs": [
+             "v5.depth"
+            ]
+           }
+          ],
+          "go": [
+           "wind/v5"
+          ],
+          "refs": []
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "n": 9,
+      "name": "Salida y verificación",
+      "text": "Probabilidad del evento por aeropuerto y plazo; se verifica con METAR frente a climatología y persistencia (Brier y BSS).",
+      "chips": [],
+      "go": [],
+      "refs": []
+     }
+    ],
+    "verdict": {
+     "detail": [
+      {
+       "row": "wind10",
+       "what": "Viento en pista, otros 10 aeropuertos",
+       "against": "modelo anterior A0 (ganancia media de BSS)",
+       "result": "+0,63 [+0,35, +1,30]; sin GCLP y GCXO, unos +0,07¹",
+       "verdict": "demostrada (Holm), 8 de 10 reportables",
+       "scope": "METAR, test cerrado 2025-26"
+      },
+      {
+       "row": "wind_clim",
+       "what": "Viento en pista, Madrid · Málaga",
+       "against": "climatología (BSS)",
+       "result": "+0,467 [+0,427, +0,503] · +0,593 [+0,558, +0,627]",
+       "verdict": "test walk-forward retrospectivo 2022-2026, sin reserva sellada",
+       "scope": "METAR"
+      },
+      {
+       "row": "wind_raw",
+       "what": "Viento en pista, Madrid · Málaga",
+       "against": "conjunto ECMWF + NOAA en bruto (% menos de Brier score)",
+       "result": "30,0 % [27,4, 32,4] · 16,4 % [13,8, 19,1]",
+       "verdict": "test walk-forward retrospectivo 2022-2026, sin reserva sellada",
+       "scope": "METAR"
+      },
+      {
+       "row": "wind12",
+       "what": "Viento en pista, los 12 aeropuertos",
+       "against": "conjunto ECMWF + NOAA en bruto (% menos de Brier score)",
+       "result": "menor Brier score en 11 de 12",
+       "verdict": "descriptivo, retrospectivo",
+       "scope": "METAR"
+      },
+      {
+       "row": "plain",
+       "text": "🌬️ **Viento en pista.** Madrid-Barajas: un Brier score un 30 % menor que el conjunto ECMWF + NOAA en bruto, y Málaga un 16 % menor (retrospectivo: test walk-forward 2022-2026, sin reserva sellada). Los otros 10 aeropuertos: de media mejora al modelo anterior (promedio sobre los 8 informables), y la mayor parte de la ganancia viene de Gran Canaria y Tenerife Norte (test cerrado 2025-26)."
+      }
+     ]
+    },
+    "caution": "Se dibujan aparte el valor por defecto del panel y la regla congelada. Lo que el panel muestra por defecto: modelo de la fase 2 en LEMD y LEMG, V5 en los otros 10 aeropuertos. La regla congelada de los sellos: V5 solo en LEBB, LEPA, LEZL, A0 en los otros 7."
+   },
+   "fog": {
+    "intro": "Cada mañana, por aeropuerto: la probabilidad de la noche siguiente. Los modelos corren en paralelo y se promedian.",
+    "flow": [
+     {
+      "n": 1,
+      "name": "Descarga de la pasada y emisión",
+      "text": "IFS ENS y GEFS, pasada de medianoche UTC, emitida por la mañana. Objetivo: la noche siguiente de medianoche a mediodía UTC.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 2,
+      "name": "Estadísticos por miembro y por conjunto",
+      "text": "Humedad máxima, depresión de rocío mínima, cuota de miembros con humedad alta y viento flojo, inversión, nube y viento medio.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 3,
+      "name": "Construcción del vector de entrada",
+      "text": "Columnas de calendario y desviaciones por aeropuerto y tipo, hasta las entradas de cada modelo.",
+      "chips": [
+       {
+        "text": "N5 44",
+        "refs": [
+         "n5.inputs"
+        ]
+       },
+       {
+        "text": "N6 46 + 2",
+        "refs": [
+         "n6.first_layer_inputs",
+         "n6.numeric_inputs"
+        ]
+       }
+      ],
+      "go": [],
+      "refs": []
+     },
+     {
+      "lanes": [
+       {
+        "title": "N5",
+        "sub": "en paralelo con N6",
+        "dashed": false,
+        "dotted": false,
+        "steps": [
+         {
+          "n": 4,
+          "name": "Boosting anidado en etapas",
+          "text": "3 HistGradientBoosting; las etapas se multiplican (probabilidades condicionales anidadas).",
+          "chips": [
+           {
+            "text": "314 · 87 · 7 trees",
+            "refs": [
+             "n5.trees.v1500",
+             "n5.trees.v550",
+             "n5.trees.v800"
+            ]
+           },
+           {
+            "text": "depth 2",
+            "refs": [
+             "n5.depth"
+            ]
+           }
+          ],
+          "go": [
+           "fog/n5"
+          ],
+          "refs": [
+           "n5.stages"
+          ]
+         }
+        ]
+       },
+       {
+        "title": "N6",
+        "sub": "en paralelo con N5",
+        "dashed": false,
+        "dotted": false,
+        "steps": [
+         {
+          "n": 5,
+          "name": "Red neuronal MLP",
+          "text": "MLP con neuronas ReLU, embedding de aeropuerto y 3 cabezas anidadas; las semillas se promedian.",
+          "chips": [
+           {
+            "text": "48 → 8 → 3",
+            "refs": [
+             "n6.first_layer_inputs",
+             "n6.hidden",
+             "n6.outputs"
+            ]
+           },
+           {
+            "text": "5 seeds",
+            "refs": [
+             "n6.seeds"
+            ]
+           }
+          ],
+          "go": [
+           "fog/n6"
+          ],
+          "refs": [
+           "n6.outputs"
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "n": 6,
+      "name": "Media igual (N7)",
+      "text": "N7 es la media con igual peso de la probabilidad V800 de N5 y de N6. Es el modelo que muestra el panel.",
+      "chips": [
+       {
+        "text": "½ N5 + ½ N6",
+        "refs": []
+       }
+      ],
+      "go": [
+       "fog/n7"
+      ],
+      "refs": []
+     },
+     {
+      "n": 7,
+      "name": "Salida y verificación",
+      "text": "Probabilidad del evento de baja visibilidad V800 en algún METAR de la noche siguiente; se compara con climatología y persistencia por Brier y BSS.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     }
+    ],
+    "verdict": {
+     "detail": [
+      {
+       "row": "fog",
+       "what": "Niebla (procedimientos de baja visibilidad), Madrid",
+       "against": "climatología (BSS)",
+       "result": "declarado L1 +0,169 [+0,081, +0,240] · entregado +0,200 [+0,081, +0,299]",
+       "verdict": "éxito",
+       "scope": "METAR, noches de oct-mar 2022-2026, retrospectivo; sin habilidad en Málaga"
+      },
+      {
+       "row": "fog9",
+       "what": "Niebla, otros 9 aeropuertos",
+       "against": "modelo anterior A0 (ganancia media de BSS)",
+       "result": "+0,114 [+0,063, +0,182]",
+       "verdict": "demostrada (Holm), 2 de 9 reportables",
+       "scope": "METAR, test cerrado 2025-26"
+      }
+     ]
+    },
+    "caution": "El panel muestra N7 por defecto en GCTS, GCXO, LEAL, LEBB, LEBL, LEIB, LEMD, LEMG, LEPA, LEVC (en GCLP muestra climatología). La regla congelada de los sellos sirve A0 en GCLP, GCTS, LEAL, LEBB, LEBL, LEIB, LEMD, LEMG, LEPA, LEVC y B solo en GCXO. El veredicto de Madrid de la tabla (BSS declarado y entregado, fase 3) es de otro modelo que el N7 que muestra el panel: no se debe leer ese BSS como el de N7."
+   },
+   "ice": {
+    "intro": "Verificado con reportes de piloto (PIREP) de EE. UU. Tras la elección del modelo, el modelo y lo que ve el panel en España van por caminos distintos.",
+    "flow": [
+     {
+      "n": 1,
+      "name": "Descarga y extracción GEFS",
+      "text": "Se leen TMP, RH, SPFH, ICIP e ICSEV de cada miembro y plazo; solo se guardan celdas cercanas a PIREP y a las rutas.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 2,
+      "name": "Colocación con el reporte y nivel",
+      "text": "Cada PIREP va a la celda más cercana; los perfiles de cada miembro se interpolan en ln p a la presión del nivel.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 3,
+      "name": "Humedad sobre agua",
+      "text": "El RH de GEFS mezcla agua y hielo; se recalcula la humedad sobre agua líquida desde SPFH, T y p (Murphy y Koop).",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 4,
+      "name": "Índices por miembro",
+      "text": "Potencial tipo FIP = función de T × función de humedad; puntuación Schultz-Politovich; ICIP e ICSEV nativos.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 5,
+      "name": "Resúmenes del conjunto",
+      "text": "Media y dispersión del potencial FIP, fracciones de miembros en las clases SP, media de ICIP y fracción sobre el umbral.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 6,
+      "name": "Climatología C de PIREP",
+      "text": "Frecuencia de engelamiento moderado o peor en PIREP previos, por banda de presión, región, mes y hora; entra como logit(C).",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 7,
+      "name": "División y ajuste",
+      "text": "Entrenamiento, validación y test cerrado; se reajusta con los ajustes congelados antes del test.",
+      "chips": [
+       {
+        "text": "53 runs",
+        "refs": [
+         "ice.test_runs"
+        ]
+       },
+       {
+        "text": "3979 cases",
+        "refs": [
+         "ice.test_cases"
+        ]
+       }
+      ],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 8,
+      "name": "Escalera de modelos y elección",
+      "text": "Se entrega el modelo más simple salvo que uno posterior mejore el AUC de validación en el margen declarado: ganó L2 (boosting).",
+      "chips": [
+       {
+        "text": "66 trees",
+        "refs": [
+         "ice.trees"
+        ]
+       },
+       {
+        "text": "9 inputs",
+        "refs": [
+         "ice.inputs"
+        ]
+       }
+      ],
+      "go": [
+       "ice/l2"
+      ],
+      "refs": []
+     },
+     {
+      "lanes": [
+       {
+        "title": "El modelo",
+        "sub": "solo se usa para verificar",
+        "dashed": false,
+        "dotted": false,
+        "steps": [
+         {
+          "n": 9,
+          "name": "Verificación",
+          "text": "AUC con bootstrap por bloques de corridas contra PIREP de EE. UU.; diferencias pareadas con la climatología y con la logística del control.",
+          "chips": [],
+          "go": [],
+          "refs": []
+         },
+         {
+          "n": 10,
+          "name": "Adenda europea con IAGOS",
+          "text": "Los modelos congelados se aplican a capas IAGOS; la «verdad» es un proxy circular de saturación, no engelamiento.",
+          "chips": [],
+          "go": [],
+          "refs": []
+         }
+        ]
+       },
+       {
+        "title": "Lo que ve el panel en España",
+        "sub": "verificado solo con PIREP de EE. UU.; sin verificar en España",
+        "dashed": true,
+        "dotted": false,
+        "steps": [
+         {
+          "n": 11,
+          "name": "Producto de ruta en España",
+          "text": "En cada nivel de vuelo es la fracción de miembros con potencial FIP sobre el umbral. No es la probabilidad L2.",
+          "chips": [],
+          "go": [],
+          "refs": []
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "verdict": {
+     "detail": [
+      {
+       "row": "ice",
+       "what": "Engelamiento en vuelo",
+       "against": "climatología (AUC 0,720)",
+       "result": "principal L1 0,807 [0,782, 0,834] · entregado L2 0,821 [0,794, 0,847]",
+       "verdict": "éxito parcial",
+       "scope": "solo reportes de piloto de EE. UU., retrospectivo (experimental sobre España)"
+      },
+      {
+       "row": "spain",
+       "text": "España: sin verificar"
+      }
+     ]
+    },
+    "caution": "Verificado solo con PIREP de EE. UU.; sin verificar en España. El panel muestra una fracción de miembros, no la probabilidad del modelo."
+   },
+   "turb": {
+    "intro": "Verificado con PIREP de EE. UU. Tras la elección del modelo, el modelo y lo que ve el panel en España van por caminos distintos.",
+    "flow": [
+     {
+      "n": 1,
+      "name": "Extracción GEFS",
+      "text": "UGRD, VGRD, TMP y HGT por miembro; las derivadas horizontales se calculan en la rejilla completa y se guardan las celdas útiles.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 2,
+      "name": "Colocación y capa",
+      "text": "El reporte va a la celda más cercana; las derivadas verticales salen de la capa que contiene su presión; el resto se interpola.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 3,
+      "name": "Diagnósticos por miembro",
+      "text": "VWS, Ellrod TI1 y TI2, inverse Richardson number, Brown, Dutton, viento × deformación y |grad T|.",
+      "chips": [
+       {
+        "text": "8 diagnostics",
+        "refs": [
+         "turb.diagnostics"
+        ]
+       }
+      ],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 4,
+      "name": "Remapeo y combinación tipo GTG",
+      "text": "Cada diagnóstico pasa a un equivalente de EDR; G es la media de pesos iguales de ellos.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 5,
+      "name": "Resúmenes del conjunto de G",
+      "text": "Media y dispersión de ln G y fracción de miembros con G en el umbral o por encima.",
+      "chips": [
+       {
+        "text": "G ≥ 0,07",
+        "refs": [
+         "turb.g_threshold"
+        ]
+       }
+      ],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 6,
+      "name": "Climatología C",
+      "text": "Frecuencia de turbulencia moderada o peor en PIREP anteriores a la corrida, por banda, región, mes y hora; entra como logit(C).",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 7,
+      "name": "División, embargo y ajuste",
+      "text": "Entrenamiento, validación y test; lo que cae en más de un periodo se embarga. Reajuste con entrenamiento y validación.",
+      "chips": [
+       {
+        "text": "53 runs",
+        "refs": [
+         "turb.test_runs"
+        ]
+       },
+       {
+        "text": "14 148 cases",
+        "refs": [
+         "turb.test_cases"
+        ]
+       }
+      ],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 8,
+      "name": "Escalera y elección del nivel entregado",
+      "text": "Se entrega el más simple salvo mejora del AUC de validación en el margen declarado; ninguno la logró, así que se entrega L1.",
+      "chips": [
+       {
+        "text": "6 inputs",
+        "refs": [
+         "turb.inputs"
+        ]
+       }
+      ],
+      "go": [
+       "turb/l1"
+      ],
+      "refs": []
+     },
+     {
+      "lanes": [
+       {
+        "title": "El modelo",
+        "sub": "solo se usa para verificar",
+        "dashed": false,
+        "dotted": false,
+        "steps": [
+         {
+          "n": 9,
+          "name": "Verificación y apertura del test",
+          "text": "AUC con bootstrap por bloques de corrida; el test se abrió más de una vez tras correcciones de protocolo.",
+          "chips": [],
+          "go": [],
+          "refs": []
+         }
+        ]
+       },
+       {
+        "title": "Lo que ve el panel en España",
+        "sub": "verificado solo con PIREP de EE. UU.; sin verificar en España",
+        "dashed": true,
+        "dotted": false,
+        "steps": [
+         {
+          "n": 10,
+          "name": "Producto de ruta en España",
+          "text": "En cada nivel de vuelo: fracción de miembros con G en el umbral o por encima. Es lo que muestra el panel; no es la probabilidad L1.",
+          "chips": [],
+          "go": [],
+          "refs": []
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "verdict": {
+     "detail": [
+      {
+       "row": "cat",
+       "what": "Turbulencia en aire claro",
+       "against": "climatología (AUC 0,637)",
+       "result": "0,766 [0,747, 0,782]",
+       "verdict": "éxito",
+       "scope": "solo reportes de piloto de EE. UU., retrospectivo (experimental sobre España)"
+      },
+      {
+       "row": "spain",
+       "text": "España: sin verificar"
+      }
+     ]
+    },
+    "caution": "Verificado solo con PIREP de EE. UU.; sin verificar en España. El panel muestra una fracción de miembros, no la probabilidad del modelo."
+   },
+   "con": {
+    "intro": "La salida se llama «condiciones favorables» (humedad que permitiría estelas persistentes). No se verifican estelas observadas.",
+    "flow": [
+     {
+      "n": 1,
+      "name": "Extracción GEFS y RHi",
+      "text": "Por miembro se leen T, q y RH en varios niveles; RHi se calcula con SPFH, T y p. Se guardan resúmenes por celda.",
+      "chips": [
+       {
+        "text": "300 · 250 · 200 hPa",
+        "refs": [
+         "con.levels_hpa"
+        ]
+       }
+      ],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 2,
+      "name": "Resúmenes del conjunto por celda",
+      "text": "Media, dispersión, mínimo, máximo y cuantiles de RHi; fracciones de miembros sobre varios umbrales de RHi; T y q medias.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 3,
+      "name": "Construcción de casos y evento",
+      "text": "Un caso es una pasada, un plazo y un nivel. El evento es RHi en saturación o por encima en el sondeo.",
+      "chips": [
+       {
+        "text": "leads 24 · 36 h",
+        "refs": [
+         "con.leads_h"
+        ]
+       },
+       {
+        "text": "2753 test cases",
+        "refs": [
+         "con.test_cases"
+        ]
+       }
+      ],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 4,
+      "name": "Variables del modelo",
+      "text": "Predictores base de la celda y de los niveles vecinos: cuantiles de RHi, logit de la fracción, T, nivel, estación, plazo.",
+      "chips": [
+       {
+        "text": "18 inputs",
+        "refs": [
+         "con.inputs"
+        ]
+       }
+      ],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 5,
+      "name": "Referencias y escalera",
+      "text": "Climatología, persistencia, fracción bruta, control con umbral bajado, mapeo de cuantiles, logística del control y la escalera L1 a L4.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 6,
+      "name": "Ajuste y reajuste anual",
+      "text": "Cada año de test se reeligen hiperparámetros y se reajusta con etiquetas anteriores a ese año.",
+      "chips": [
+       {
+        "text": "4 refits",
+        "refs": [
+         "con.test_years"
+        ]
+       }
+      ],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 7,
+      "name": "Elección del nivel entregado",
+      "text": "El más simple de L1 a L4 cuyo Brier de validación no sea significativamente peor que el mejor: ganó L1.",
+      "chips": [
+       {
+        "text": "18 inputs · madrid",
+        "refs": [
+         "con.inputs",
+         "con.pooling"
+        ]
+       }
+      ],
+      "go": [
+       "con/l1"
+      ],
+      "refs": []
+     },
+     {
+      "lanes": [
+       {
+        "title": "Paso 1: Madrid",
+        "sub": "radiosondeos",
+        "dashed": false,
+        "dotted": false,
+        "steps": [
+         {
+          "n": 8,
+          "name": "Verificación en Madrid",
+          "text": "Brier de ISSR en Madrid frente a climatología y persistencia, con bootstrap por bloques.",
+          "chips": [],
+          "go": [],
+          "refs": []
+         }
+        ]
+       },
+       {
+        "title": "Paso 2: IAGOS",
+        "sub": "aviones en vuelo",
+        "dashed": false,
+        "dotted": false,
+        "steps": [
+         {
+          "n": 9,
+          "name": "IAGOS sobre el L1 congelado",
+          "text": "Se aplica el L1 del paso 1 sin reajustar a segmentos IAGOS.",
+          "chips": [],
+          "go": [],
+          "refs": []
+         }
+        ]
+       },
+       {
+        "title": "Paso 3: OpenSky",
+        "sub": "solo exposición, no es verdad",
+        "dashed": false,
+        "dotted": true,
+        "steps": [
+         {
+          "n": 10,
+          "name": "Exposición del tráfico",
+          "text": "Se cruza la probabilidad del modelo con los kilómetros volados en horas elegidas. Descriptivo, sin puntuación.",
+          "chips": [],
+          "go": [],
+          "refs": []
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "verdict": {
+     "detail": [
+      {
+       "row": "ct1",
+       "what": "Condiciones para estelas persistentes, sondeos de Madrid",
+       "against": "climatología (BSS)",
+       "result": "+0,307 [+0,265, +0,347]",
+       "verdict": "éxito",
+       "scope": "humedad, no estelas observadas; retrospectivo"
+      },
+      {
+       "row": "ct2",
+       "what": "Condiciones para estelas persistentes, aviones IAGOS",
+       "against": "climatología (BSS)",
+       "result": "+0,475 [+0,376, +0,552]",
+       "verdict": "éxito",
+       "scope": "humedad, no estelas observadas; retrospectivo"
+      }
+     ]
+    },
+    "caution": "La salida son «condiciones favorables» (aire sobresaturado respecto al hielo), no estelas observadas. OpenSky solo mide el tráfico expuesto."
+   },
+   "now": {
+    "intro": "Cada media hora, por aeropuerto. Los modelos b, c y d son escalones de una escalera; para cada peligro se elige uno (c) o su media (e).",
+    "flow": [
+     {
+      "n": 1,
+      "name": "Fijar el hueco (slot)",
+      "text": "Se emite el último t0 (minutos 20 · 50 de cada hora UTC) cuyo t_cut = t0 menos 8 minutos ya pasó. Los huecos anteriores se registran como perdidos.",
+      "chips": [],
+      "go": [],
+      "refs": [
+       "nowcast.t0_minutes",
+       "nowcast.t_cut_min"
+      ]
+     },
+     {
+      "n": 2,
+      "name": "Capturar fuentes",
+      "text": "Una petición AWC con el METAR de los aeropuertos, captura del TAF (rival), recortes de satélite MSG y pasada diaria sellada de la fase 7.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 3,
+      "name": "Cortar datos en t_cut",
+      "text": "Solo entra lo disponible en t_cut: METAR con su observación, satélite con su escaneo, la pasada diaria sellada.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 4,
+      "name": "Datos ausentes",
+      "text": "Satélite ausente: se marca sat_missing y las variables quedan vacías. Diario ausente: indicador de ausencia. Sin METAR usable no hay clave. Nada se rellena.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 5,
+      "name": "Construir variables",
+      "text": "Las variables por aeropuerto. Para la GRU, las emisiones previas; si falta alguna, ese aeropuerto no recibe (d) ni (e).",
+      "chips": [
+       {
+        "text": "140 variables",
+        "refs": [
+         "nowcast.features.total"
+        ]
+       },
+       {
+        "text": "12 steps",
+        "refs": [
+         "nowcast.gru.steps"
+        ]
+       }
+      ],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 6,
+      "name": "Plazos y claves candidatas",
+      "text": "Plazos horarios tras t0, cada uno sobre su hora. Se sellan las claves con METAR usable.",
+      "chips": [
+       {
+        "text": "6 leads",
+        "refs": [
+         "nowcast.leads"
+        ]
+       }
+      ],
+      "go": [],
+      "refs": []
+     },
+     {
+      "lanes": [
+       {
+        "title": "Viento",
+        "sub": "solo el modelo c",
+        "dashed": false,
+        "dotted": false,
+        "steps": [
+         {
+          "n": 7,
+          "name": "Inferir: boosting (c)",
+          "text": "Un HistGradientBoosting por plazo. La logística b y la red GRU d se ajustaron en la escalera pero son solo ajustes de desarrollo, no congelados, y no se usan.",
+          "chips": [
+           {
+            "text": "lr 0,05 · leaves 31 · min. 200",
+            "refs": [
+             "nowcast.wind.c.learning_rate",
+             "nowcast.wind.c.max_leaf_nodes",
+             "nowcast.wind.c.min_samples_leaf"
+            ]
+           }
+          ],
+          "go": [
+           "now/c"
+          ],
+          "refs": []
+         }
+        ]
+       },
+       {
+        "title": "Niebla",
+        "sub": "media simple de b, c y d",
+        "dashed": false,
+        "dotted": false,
+        "steps": [
+         {
+          "n": 8,
+          "name": "Inferir: media de b, c y d",
+          "text": "Media simple de la logística (b), el boosting (c) y la red GRU (d), sin pesos aprendidos.",
+          "chips": [
+           {
+            "text": "⅓ b + ⅓ c + ⅓ d",
+            "refs": []
+           }
+          ],
+          "go": [
+           "now/e",
+           "now/b",
+           "now/c",
+           "now/d"
+          ],
+          "refs": []
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "n": 9,
+      "name": "Sellar",
+      "text": "Manifiesto inmutable encadenado por hash antes de t0, con sellos de tiempo de confianza y push al repositorio privado de recibos.",
+      "chips": [],
+      "go": [],
+      "refs": []
+     },
+     {
+      "n": 10,
+      "name": "Publicar en el panel",
+      "text": "latest.js guarda la última emisión por plazo; ámbar y rojo si lleva un tiempo sin actualizarse.",
+      "chips": [
+       {
+        "text": "6 leads",
+        "refs": [
+         "nowcast.leads"
+        ]
+       }
+      ],
+      "go": [],
+      "refs": []
+     }
+    ],
+    "verdict": {
+     "detail": [
+      {
+       "row": "p8_wind",
+       "what": "Viento en pista, nowcasting 0-6 h, 12 aeropuertos",
+       "against": "persistencia condicionada (BSS; diferencia de Brier)",
+       "result": "BSS +0,290; diferencia de Brier -0,0102 [-0,0111, -0,0094]",
+       "verdict": "demostrado (Holm)",
+       "scope": "METAR + productos de nubes MSG; test cerrado 2025-26, fuera de muestra y preregistrado; etiquetas no ciegas (la confirmación ciega es la ventana prospectiva)"
+      },
+      {
+       "row": "p8_fog",
+       "what": "Niebla (V800), nowcasting 0-6 h, 11 aeropuertos",
+       "against": "persistencia condicionada (BSS; diferencia de Brier)",
+       "result": "BSS +0,061; diferencia de Brier -0,00017 [-0,00026, -0,00010]",
+       "verdict": "demostrado (Holm), ganancia pequeña",
+       "scope": "METAR + productos de nubes MSG; test cerrado 2025-26, preregistrado; etiquetas no ciegas; solo 2 de 11 aeropuertos reportables, y GCXO concentra el 56,5 % de los eventos"
+      },
+      {
+       "row": "plain",
+       "text": "No se demostró una mejora predictiva adicional con los productos satelitales utilizados."
+      }
+     ]
+    },
+    "caution": "Las variables diarias son del modelo A0 de la fase 7, no del B (B solo es un rival). El viento sirve solo el modelo c; la niebla sirve la media de b, c y d."
+   }
+  },
+  "models": {
+   "wind/l2": {
+    "hazard": "wind",
+    "type": "mlp",
+    "title": "Viento · fase 2: L2, red MLP",
+    "sub": "Una red conjunta para LEMD y LEMG con embedding de aeropuerto. Predice la distribución del viento cruzado y de la racha, y cabezas logit para los eventos del AIP (cabezas: E3, E3b, gust, xw). Cabezas servidas por L2: LEMG todas, LEMD E3b, gust, xw.",
+    "arch": {
+     "inputs": {
+      "ref": "phase2.L2.columns",
+      "value": 56
+     },
+     "embedding": {
+      "ref": "phase2.L2.embedding_dim",
+      "value": 2
+     },
+     "hidden": {
+      "ref": "phase2.L2.hidden",
+      "value": [
+       64,
+       64
+      ]
+     },
+     "outputs": {
+      "ref": "phase2.L2.outputs",
+      "value": 6
+     },
+     "seeds": {
+      "ref": "phase2.L2.seeds",
+      "value": 5
+     }
+    },
+    "table": [
+     {
+      "label": "Entradas",
+      "text": "56 columnas + 2 del embedding de aeropuerto = 58",
+      "refs": [
+       "phase2.L2.columns",
+       "phase2.L2.embedding_dim",
+       "phase2.L2.first_layer_inputs"
+      ]
+     },
+     {
+      "label": "Capas ocultas",
+      "text": "64 × 64",
+      "refs": [
+       "phase2.L2.hidden"
+      ]
+     },
+     {
+      "label": "Unidades de salida",
+      "text": "6",
+      "refs": [
+       "phase2.L2.outputs"
+      ]
+     },
+     {
+      "label": "Semillas promediadas",
+      "text": "5",
+      "refs": [
+       "phase2.L2.seeds"
+      ]
+     },
+     {
+      "label": "Épocas",
+      "text": "24",
+      "refs": [
+       "phase2.L2.epochs"
+      ]
+     },
+     {
+      "label": "Reajuste anual servido",
+      "text": "año de test 2026: 73 778 filas, datos hasta 2026-11-29",
+      "refs": [
+       "phase2.refit_rows",
+       "phase2.refit_test_year",
+       "phase2.until"
+      ]
+     }
+    ],
+    "not_this": "Las unidades no equivalen a conceptos meteorológicos y el dibujo no muestra ningún peso. El tope de coherencia (P(E3) como mucho la probabilidad de una racha sobre el umbral de racha) es parte del método, no de la red."
+   },
+   "wind/l1c": {
+    "hazard": "wind",
+    "type": "mlp",
+    "title": "Viento · fase 2: L1c, regresión lineal",
+    "sub": "La misma red que L2 pero sin capa oculta: las entradas llegan directamente a las salidas. Solo sirve la cabeza LEMD E3.",
+    "arch": {
+     "inputs": {
+      "ref": "phase2.L1c.columns",
+      "value": 56
+     },
+     "embedding": {
+      "ref": "phase2.L1c.embedding_dim",
+      "value": 2
+     },
+     "hidden": {
+      "ref": "phase2.L1c.hidden",
+      "value": []
+     },
+     "outputs": {
+      "ref": "phase2.L1c.outputs",
+      "value": 6
+     },
+     "seeds": {
+      "ref": "phase2.L1c.seeds",
+      "value": 5
+     }
+    },
+    "table": [
+     {
+      "label": "Entradas",
+      "text": "56 columnas + 2 del embedding de aeropuerto = 58",
+      "refs": [
+       "phase2.L1c.columns",
+       "phase2.L1c.embedding_dim",
+       "phase2.L1c.first_layer_inputs"
+      ]
+     },
+     {
+      "label": "Unidades de salida",
+      "text": "6",
+      "refs": [
+       "phase2.L1c.outputs"
+      ]
+     },
+     {
+      "label": "Semillas promediadas",
+      "text": "5",
+      "refs": [
+       "phase2.L1c.seeds"
+      ]
+     },
+     {
+      "label": "Épocas",
+      "text": "95",
+      "refs": [
+       "phase2.L1c.epochs"
+      ]
+     },
+     {
+      "label": "Reajuste anual servido",
+      "text": "año de test 2026: 73 778 filas, datos hasta 2026-11-29",
+      "refs": [
+       "phase2.refit_rows",
+       "phase2.refit_test_year",
+       "phase2.until"
+      ]
+     }
+    ],
+    "not_this": "Que sea lineal no significa que se pueda leer cada coeficiente en este dibujo: no se enseñan."
+   },
+   "wind/v5": {
+    "hazard": "wind",
+    "type": "boost",
+    "title": "Viento · V5: boosting global (fase 7)",
+    "sub": "Un solo clasificador de árboles para todos esos aeropuertos y todos los plazos. Cada árbol corrige el error de los anteriores y la suma pasa por una sigmoide. El panel lo muestra por defecto en 10 aeropuertos; la regla congelada de los sellos solo lo sirve en LEBB, LEPA, LEZL.",
+    "arch": {
+     "inputs": {
+      "ref": "v5.inputs",
+      "value": 51
+     },
+     "trees": {
+      "ref": "v5.trees",
+      "value": 396
+     },
+     "depth": {
+      "ref": "v5.depth",
+      "value": 3
+     },
+     "learning_rate": {
+      "ref": "v5.learning_rate",
+      "value": 0.1
+     }
+    },
+    "table": [
+     {
+      "label": "Entradas",
+      "text": "51",
+      "refs": [
+       "v5.inputs"
+      ]
+     },
+     {
+      "label": "Árboles",
+      "text": "396 (parada temprana, tope 400)",
+      "refs": [
+       "v5.tree_cap",
+       "v5.trees"
+      ]
+     },
+     {
+      "label": "Profundidad de cada árbol",
+      "text": "3 (hasta 8 hojas)",
+      "refs": [
+       "v5.depth",
+       "v5.leaves"
+      ]
+     },
+     {
+      "label": "Tasa de aprendizaje",
+      "text": "0,1",
+      "refs": [
+       "v5.learning_rate"
+      ]
+     },
+     {
+      "label": "Aeropuertos",
+      "text": "10, un modelo global",
+      "refs": [
+       "v5.airports"
+      ]
+     },
+     {
+      "label": "Filas de entrenamiento",
+      "text": "279 738",
+      "refs": [
+       "v5.train_rows"
+      ]
+     }
+    ],
+    "not_this": "El dibujo muestra la forma real de los árboles (profundidad), no los árboles entrenados: no enseña qué variable pesa ni qué umbrales usa."
+   },
+   "wind/a0": {
+    "hazard": "wind",
+    "type": "proc",
+    "title": "Viento · A0: procedimiento de corrección (sin modelo aprendido)",
+    "sub": "No hay red ni árboles: es una regla fija. Se multiplica la velocidad de cada miembro por un factor calculado con los días anteriores. La regla congelada de los sellos lo sirve en GCLP, GCTS, GCXO, LEAL, LEBL, LEIB, LEVC.",
+    "arch": {
+     "window_days": {
+      "ref": "a0.window_days",
+      "value": 90
+     },
+     "min_days": {
+      "ref": "a0.min_days",
+      "value": 20
+     },
+     "clip_low": {
+      "ref": "a0.clip_low",
+      "value": 0.5
+     },
+     "clip_high": {
+      "ref": "a0.clip_high",
+      "value": 2.0
+     }
+    },
+    "table": [
+     {
+      "label": "Ventana del factor",
+      "text": "90 días anteriores",
+      "refs": [
+       "a0.window_days"
+      ]
+     },
+     {
+      "label": "Mínimo de días",
+      "text": "20 (con menos, factor uno)",
+      "refs": [
+       "a0.min_days"
+      ]
+     },
+     {
+      "label": "Recorte del factor",
+      "text": "entre 0,5 y 2",
+      "refs": [
+       "a0.clip_high",
+       "a0.clip_low"
+      ]
+     }
+    ],
+    "not_this": "No es un modelo que aprenda: no tiene pesos ni árboles."
+   },
+   "fog/n5": {
+    "hazard": "fog",
+    "type": "stages",
+    "title": "Niebla · N5: boosting anidado en etapas",
+    "sub": "3 clasificadores de árboles en cadena: visibilidad bajo el primer umbral, luego bajo el segundo dado el primero, luego bajo el tercero dado el segundo. Las etapas se multiplican.",
+    "arch": {
+     "inputs": {
+      "ref": "n5.inputs",
+      "value": 44
+     },
+     "stages": {
+      "ref": "n5.stages",
+      "value": 3
+     },
+     "depth": {
+      "ref": "n5.depth",
+      "value": 2
+     },
+     "learning_rate": {
+      "ref": "n5.learning_rate",
+      "value": 0.1
+     },
+     "trees": [
+      {
+       "ref": "n5.trees.v1500",
+       "value": 314
+      },
+      {
+       "ref": "n5.trees.v800",
+       "value": 87
+      },
+      {
+       "ref": "n5.trees.v550",
+       "value": 7
+      }
+     ]
+    },
+    "table": [
+     {
+      "label": "Entradas",
+      "text": "44",
+      "refs": [
+       "n5.inputs"
+      ]
+     },
+     {
+      "label": "Etapas",
+      "text": "3",
+      "refs": [
+       "n5.stages"
+      ]
+     },
+     {
+      "label": "Árboles por etapa",
+      "text": "314 · 87 · 7",
+      "refs": [
+       "n5.trees.v1500",
+       "n5.trees.v550",
+       "n5.trees.v800"
+      ]
+     },
+     {
+      "label": "Profundidad",
+      "text": "2 (4 hojas)",
+      "refs": [
+       "n5.depth",
+       "n5.leaves"
+      ]
+     },
+     {
+      "label": "Tasa de aprendizaje",
+      "text": "0,1",
+      "refs": [
+       "n5.learning_rate"
+      ]
+     },
+     {
+      "label": "Filas de entrenamiento (noches)",
+      "text": "26 085",
+      "refs": [
+       "n5.train_rows"
+      ]
+     }
+    ],
+    "not_this": "El dibujo no dice qué variable decide cada división: solo enseña la forma. Las etapas no son predicciones independientes: cada una depende de la anterior."
+   },
+   "fog/n6": {
+    "hazard": "fog",
+    "type": "mlp",
+    "title": "Niebla · N6: red MLP con embedding de aeropuerto",
+    "sub": "Una red pequeña: entradas numéricas más el embedding de aeropuerto, una capa oculta ReLU y 3 salidas anidadas.",
+    "arch": {
+     "inputs": {
+      "ref": "n6.numeric_inputs",
+      "value": 46
+     },
+     "embedding": {
+      "ref": "n6.embedding_dim",
+      "value": 2
+     },
+     "hidden": {
+      "ref": "n6.hidden",
+      "value": 8
+     },
+     "outputs": {
+      "ref": "n6.outputs",
+      "value": 3
+     },
+     "seeds": {
+      "ref": "n6.seeds",
+      "value": 5
+     }
+    },
+    "table": [
+     {
+      "label": "Entradas numéricas",
+      "text": "46 + 2 del embedding = 48",
+      "refs": [
+       "n6.first_layer_inputs",
+       "n6.numeric_inputs"
+      ]
+     },
+     {
+      "label": "Capa oculta",
+      "text": "8 neuronas ReLU",
+      "refs": [
+       "n6.hidden"
+      ]
+     },
+     {
+      "label": "Salidas",
+      "text": "3 cabezas anidadas",
+      "refs": [
+       "n6.outputs"
+      ]
+     },
+     {
+      "label": "Embedding de aeropuerto",
+      "text": "17 aeropuertos × 2",
+      "refs": [
+       "n6.embedding_dim",
+       "n6.embedding_sites"
+      ]
+     },
+     {
+      "label": "Semillas promediadas",
+      "text": "5",
+      "refs": [
+       "n6.seeds"
+      ]
+     },
+     {
+      "label": "Épocas",
+      "text": "282 (Adam, lr 0,01, lote completo)",
+      "refs": [
+       "n6.epochs",
+       "n6.learning_rate"
+      ]
+     }
+    ],
+    "not_this": "Las neuronas no tienen un significado concreto y el dibujo no muestra pesos ni activaciones. Solo la salida V800 entra en la media N7."
+   },
+   "fog/n7": {
+    "hazard": "fog",
+    "type": "mean",
+    "title": "Niebla · N7: media igual de N5 y N6",
+    "sub": "El modelo B de la fase 7 no es una red nueva: promedia con el mismo peso la probabilidad V800 de N5 y la de N6. Es lo que el panel muestra por defecto.",
+    "arch": {
+     "members": {
+      "ref": "n7.members",
+      "value": [
+       "N6",
+       "N5"
+      ]
+     }
+    },
+    "table": [
+     {
+      "label": "Modelos combinados",
+      "text": "2",
+      "refs": [
+       "n7.members"
+      ]
+     },
+     {
+      "label": "Peso de cada uno",
+      "text": "igual: uno entre 2",
+      "refs": [
+       "n7.members"
+      ]
+     },
+     {
+      "label": "Salida",
+      "text": "solo V800 de la noche siguiente",
+      "refs": []
+     },
+     {
+      "label": "Pérdida de selección, validación",
+      "text": "N7 0,014561 · N6 0,014756 · N5 0,014788",
+      "refs": [
+       "n7.validation_loss.N5",
+       "n7.validation_loss.N6",
+       "n7.validation_loss.N7"
+      ]
+     }
+    ],
+    "not_this": "Promediar no demuestra que la media sea mejor en cada aeropuerto. Las pérdidas de validación sirvieron para elegir, no son resultado."
+   },
+   "ice/l2": {
+    "hazard": "ice",
+    "type": "boost",
+    "title": "Engelamiento · L2: boosting",
+    "sub": "Un solo modelo de árboles, agrupado en niveles, regiones y plazos. Su probabilidad solo sirve para verificar con PIREP de EE. UU.; el panel usa otra cosa.",
+    "arch": {
+     "inputs": {
+      "ref": "ice.inputs",
+      "value": 9
+     },
+     "trees": {
+      "ref": "ice.trees",
+      "value": 66
+     },
+     "depth": {
+      "ref": "ice.depth",
+      "value": 3
+     },
+     "learning_rate": {
+      "ref": "ice.learning_rate",
+      "value": 0.05
+     }
+    },
+    "table": [
+     {
+      "label": "Entradas",
+      "text": "9",
+      "refs": [
+       "ice.inputs"
+      ]
+     },
+     {
+      "label": "Árboles",
+      "text": "66",
+      "refs": [
+       "ice.trees"
+      ]
+     },
+     {
+      "label": "Profundidad",
+      "text": "3",
+      "refs": [
+       "ice.depth"
+      ]
+     },
+     {
+      "label": "Tasa de aprendizaje",
+      "text": "0,05",
+      "refs": [
+       "ice.learning_rate"
+      ]
+     },
+     {
+      "label": "Mín. muestras por hoja",
+      "text": "20",
+      "refs": [
+       "ice.min_samples_leaf"
+      ]
+     }
+    ],
+    "not_this": "La probabilidad L2 está calibrada a la muestra de PIREP, no es una probabilidad atmosférica. El panel no la muestra: muestra una fracción de miembros."
+   },
+   "turb/l1": {
+    "hazard": "turb",
+    "type": "logit",
+    "title": "Turbulencia · L1: regresión logística ridge",
+    "sub": "Se combinan varios diagnósticos en un índice G y se resume el conjunto; con las variables de contexto, una logística da la probabilidad.",
+    "arch": {
+     "inputs": {
+      "ref": "turb.inputs",
+      "value": 6
+     },
+     "ridge": {
+      "ref": "turb.ridge",
+      "value": 0.001
+     }
+    },
+    "table": [
+     {
+      "label": "Entradas",
+      "text": "6",
+      "refs": [
+       "turb.inputs"
+      ]
+     },
+     {
+      "label": "Diagnósticos combinados en G",
+      "text": "8",
+      "refs": [
+       "turb.diagnostics"
+      ]
+     },
+     {
+      "label": "Penalización ridge",
+      "text": "0,001",
+      "refs": [
+       "turb.ridge"
+      ]
+     },
+     {
+      "label": "Umbral de la salida del panel",
+      "text": "G ≥ 0,07",
+      "refs": [
+       "turb.g_threshold"
+      ]
+     }
+    ],
+    "not_this": "G es un «equivalente de EDR» construido con constantes de una fuente secundaria: no es un pronóstico de EDR. Y el panel no muestra la probabilidad L1."
+   },
+   "con/l1": {
+    "hazard": "con",
+    "type": "logit",
+    "title": "Estelas · L1: regresión logística ridge",
+    "sub": "Resúmenes del conjunto GEFS (cuantiles de humedad, temperatura, nivel, plazo) dan la probabilidad de «condiciones favorables». Se reajusta cada año de test con datos anteriores; entrenado solo con Madrid.",
+    "arch": {
+     "inputs": {
+      "ref": "con.inputs",
+      "value": 18
+     }
+    },
+    "table": [
+     {
+      "label": "Entradas",
+      "text": "18",
+      "refs": [
+       "con.inputs"
+      ]
+     },
+     {
+      "label": "Reajustes",
+      "text": "4, uno por año de test",
+      "refs": [
+       "con.test_years"
+      ]
+     },
+     {
+      "label": "Niveles (hPa)",
+      "text": "300 · 250 · 200",
+      "refs": [
+       "con.levels_hpa"
+      ]
+     },
+     {
+      "label": "Plazos (h)",
+      "text": "24 · 36",
+      "refs": [
+       "con.leads_h"
+      ]
+     },
+     {
+      "label": "Casos de test",
+      "text": "2753",
+      "refs": [
+       "con.test_cases"
+      ]
+     }
+    ],
+    "not_this": "No predice estelas: predice que el aire está sobresaturado respecto al hielo (condiciones favorables). Los mapas fuera de Madrid son el mismo modelo aplicado a otras celdas, sin verificar allí."
+   },
+   "now/b": {
+    "hazard": "now",
+    "type": "logit",
+    "title": "Nowcast · b: logística ridge, una por plazo",
+    "sub": "Un modelo simple por plazo. Es el escalón más sencillo de la escalera. En viento es solo un ajuste de desarrollo, no congelado, y no se usa; en niebla es un tercio de la media e.",
+    "arch": {
+     "coefficients": {
+      "ref": "nowcast.fog.b.coefficients",
+      "value": 221
+     },
+     "absence": {
+      "ref": "nowcast.fog.b.absence_indicators",
+      "value": 97
+     }
+    },
+    "table": [
+     {
+      "label": "Coeficientes (niebla)",
+      "text": "221 = 113 variables + 97 indicadores de ausencia + 11 columnas de aeropuerto",
+      "refs": [
+       "nowcast.fog.b.absence_indicators",
+       "nowcast.fog.b.coefficients",
+       "nowcast.fog.model_variables"
+      ]
+     },
+     {
+      "label": "Modelos",
+      "text": "6, uno por plazo",
+      "refs": [
+       "nowcast.leads"
+      ]
+     },
+     {
+      "label": "C en niebla",
+      "text": "10",
+      "refs": [
+       "nowcast.fog.b.C"
+      ]
+     },
+     {
+      "label": "Iteraciones máximas",
+      "text": "2000",
+      "refs": [
+       "nowcast.logit.max_iter"
+      ]
+     }
+    ],
+    "not_this": "No se enseñan coeficientes. «Simple» no quiere decir «peor»: en niebla es un tercio de la media final. En viento, b es solo una alternativa ajustada en desarrollo y descartada; no se da anchura para ella."
+   },
+   "now/c": {
+    "hazard": "now",
+    "type": "boost_leaves",
+    "title": "Nowcast · c: boosting, uno por plazo",
+    "sub": "Un modelo de árboles por plazo. En viento es el modelo que se usa; en niebla es un tercio de la media.",
+    "arch": {
+     "inputs": {
+      "ref": "nowcast.fog.c.inputs",
+      "value": 125
+     },
+     "trees_wind": {
+      "ref": "nowcast.wind.c.trees",
+      "value": [
+       541,
+       357,
+       349,
+       475,
+       298,
+       324
+      ]
+     },
+     "trees_fog": {
+      "ref": "nowcast.fog.c.trees",
+      "value": [
+       157,
+       166,
+       134,
+       135,
+       59,
+       60
+      ]
+     },
+     "learning_rate": {
+      "ref": "nowcast.wind.c.learning_rate",
+      "value": 0.05
+     },
+     "max_leaf_nodes_wind": {
+      "ref": "nowcast.wind.c.max_leaf_nodes",
+      "value": 31
+     },
+     "max_leaf_nodes_fog": {
+      "ref": "nowcast.fog.c.max_leaf_nodes",
+      "value": 15
+     },
+     "min_samples_leaf": {
+      "ref": "nowcast.wind.c.min_samples_leaf",
+      "value": 200
+     }
+    },
+    "table": [
+     {
+      "label": "Entradas",
+      "text": "125 = 113 variables + 12 columnas de aeropuerto (los valores ausentes van de forma nativa: sin indicadores de ausencia)",
+      "refs": [
+       "nowcast.fog.c.inputs",
+       "nowcast.fog.model_variables"
+      ]
+     },
+     {
+      "label": "Árboles por plazo, viento",
+      "text": "541 · 357 · 349 · 475 · 298 · 324",
+      "refs": [
+       "nowcast.wind.c.trees"
+      ]
+     },
+     {
+      "label": "Árboles por plazo, niebla",
+      "text": "157 · 166 · 134 · 135 · 59 · 60",
+      "refs": [
+       "nowcast.fog.c.trees"
+      ]
+     },
+     {
+      "label": "Tasa de aprendizaje",
+      "text": "0,05",
+      "refs": [
+       "nowcast.wind.c.learning_rate"
+      ]
+     },
+     {
+      "label": "Hojas máx. por árbol",
+      "text": "31 en viento · 15 en niebla",
+      "refs": [
+       "nowcast.fog.c.max_leaf_nodes",
+       "nowcast.wind.c.max_leaf_nodes"
+      ]
+     },
+     {
+      "label": "Mín. muestras por hoja",
+      "text": "200",
+      "refs": [
+       "nowcast.wind.c.min_samples_leaf"
+      ]
+     }
+    ],
+    "not_this": "El dibujo muestra el número de árboles por plazo y el límite de hojas; no muestra ningún árbol ni lo que decide cada uno."
+   },
+   "now/d": {
+    "hazard": "now",
+    "type": "gru",
+    "title": "Nowcast · d: red GRU",
+    "sub": "Una red recurrente que lee una secuencia de medias horas, resume la historia en un estado y, con las variables fijas del aeropuerto, da todos los plazos a la vez. Solo se usa en niebla; en viento es un ajuste de desarrollo, no congelado, y se descarta.",
+    "arch": {
+     "steps": {
+      "ref": "nowcast.gru.steps",
+      "value": 12
+     },
+     "step_inputs": {
+      "ref": "nowcast.fog.d.step_inputs",
+      "value": 205
+     },
+     "static_inputs": {
+      "ref": "nowcast.fog.d.static_inputs",
+      "value": 37
+     },
+     "hidden": {
+      "ref": "nowcast.fog.d.hidden",
+      "value": 32
+     },
+     "outputs": {
+      "ref": "nowcast.fog.d.outputs",
+      "value": 6
+     },
+     "seeds": {
+      "ref": "nowcast.fog.d.seeds",
+      "value": 3
+     }
+    },
+    "table": [
+     {
+      "label": "Pasos (medias horas)",
+      "text": "12",
+      "refs": [
+       "nowcast.gru.steps"
+      ]
+     },
+     {
+      "label": "Entradas por paso (niebla)",
+      "text": "205 = 109 variables + 96 indicadores de ausencia",
+      "refs": [
+       "nowcast.fog.d.step_inputs",
+       "nowcast.fog.d.step_variables"
+      ]
+     },
+     {
+      "label": "Entradas estáticas (niebla)",
+      "text": "37 (19 variables más indicadores de aeropuerto y de ausencia)",
+      "refs": [
+       "nowcast.fog.d.static_inputs",
+       "nowcast.fog.d.static_variables"
+      ]
+     },
+     {
+      "label": "Capa GRU (niebla)",
+      "text": "1 capa, 32 celdas",
+      "refs": [
+       "nowcast.fog.d.hidden",
+       "nowcast.gru.layers"
+      ]
+     },
+     {
+      "label": "Salidas",
+      "text": "6",
+      "refs": [
+       "nowcast.fog.d.outputs"
+      ]
+     },
+     {
+      "label": "Semillas promediadas",
+      "text": "3",
+      "refs": [
+       "nowcast.fog.d.seeds"
+      ]
+     }
+    ],
+    "not_this": "Las celdas no tienen un significado concreto y no se dibujan sus interiores. En viento, d es solo una alternativa de desarrollo descartada: no se da anchura para ella."
+   },
+   "now/e": {
+    "hazard": "now",
+    "type": "mean",
+    "title": "Nowcast · e: media simple de b, c y d",
+    "sub": "No es otra red: es la media aritmética de las probabilidades de b, c y d. Solo se usa en niebla; en viento se usa únicamente c.",
+    "arch": {
+     "leads": {
+      "ref": "nowcast.leads",
+      "value": 6
+     }
+    },
+    "table": [
+     {
+      "label": "Modelos combinados",
+      "text": "e = b, c y d",
+      "refs": [
+       "nowcast.fog.rung"
+      ]
+     },
+     {
+      "label": "Dónde se usa",
+      "text": "niebla; en viento solo c (c)",
+      "refs": [
+       "nowcast.wind.rung"
+      ]
+     },
+     {
+      "label": "Plazos",
+      "text": "6",
+      "refs": [
+       "nowcast.leads"
+      ]
+     }
+    ],
+    "not_this": "Promediar no añade información nueva ni garantiza acierto. En viento, b y d son solo ajustes de desarrollo y se descartan."
+   }
+  },
+  "caveats": {
+   "spain_unverified": "El engelamiento y la turbulencia sobre España están sin verificar: solo se comprobaron con reportes de piloto de EE. UU.",
+   "diagram_not_reasoning": "Esquema del flujo de datos. No explica por qué el modelo da cada probabilidad.",
+   "contrails_conditions": "Estelas: la salida son «condiciones favorables», no estelas observadas.",
+   "bss_not_same_model": "El panel muestra N7 por defecto en GCTS, GCXO, LEAL, LEBB, LEBL, LEIB, LEMD, LEMG, LEPA, LEVC (en GCLP muestra climatología). La regla congelada de los sellos sirve A0 en GCLP, GCTS, LEAL, LEBB, LEBL, LEIB, LEMD, LEMG, LEPA, LEVC y B solo en GCXO. El veredicto de Madrid de la tabla (BSS declarado y entregado, fase 3) es de otro modelo que el N7 que muestra el panel: no se debe leer ese BSS como el de N7."
+  },
+  "windows": {
+   "wind": {
+    "label": "Viento (fase 7)",
+    "day0": "2026-12-03T00:00:00Z",
+    "last_pass": "2027-10-20",
+    "status": "ventana prospectiva: sin resultados aún"
+   },
+   "fog": {
+    "label": "Niebla (fase 7)",
+    "day0": "2026-12-03T00:00:00Z",
+    "end": "2028-03-31",
+    "open_not_before": "2028-04-03",
+    "status": "ventana prospectiva: sin resultados aún"
+   },
+   "nowcast": {
+    "label": "Nowcast (fase 8)",
+    "day0": "2026-12-10 00:50 UTC",
+    "end_exclusive": "2027-10-28",
+    "open_not_before": "2027-10-31 06:00 UTC",
+    "status": "ventana prospectiva: sin resultados aún"
+   }
+  }
+ }
+}

@@ -2105,7 +2105,7 @@ def _sat_no_contribution() -> None:
         assert r["ci_lo"] < 0 < r["ci_hi"], f"{cid}: the interval of the L2 contribution no longer contains zero"
 
 
-def _p8_front(lang: str, t: dict, ty: str) -> tuple[list[str], str]:
+def _p8_front(lang: str, t: dict, ty: str) -> tuple[list[tuple[str, tuple[str, ...]]], str]:
     """The two phase-8 rows of the front table and their legend sentence, every figure read from results/phase8/test
     (summary.json: success.*.bss_vs_P, airports, reportable_airports; contrasts.csv: H1 wind, H2 fog against persistence)."""
     t8 = REPO / "results" / "phase8" / "test"
@@ -2127,14 +2127,14 @@ def _p8_front(lang: str, t: dict, ty: str) -> tuple[list[str], str]:
             ver = t["p8_small"].format(r=t["p8_demo"])
             scope = t["p8_fscope"].format(t=ty, k=s["reportable_airports"]["fog"], n=n_air, top=top["icao"],
                                           sh=fmt(f"{100 * top['event_share']:.1f}"))
-        rows.append(f"| {t['p8_' + hz].format(n=n_air)} | {t['p8_ref']} | {res} | {ver} | {scope} |")
+        rows.append((f"p8_{hz}", (t["p8_" + hz].format(n=n_air), t["p8_ref"], res, ver, scope)))
     _sat_no_contribution()
     return rows, t["p8_legend"] + t["sat"]
 
 
-def front_results(d: dict, lang: str = "en") -> str:
-    """README «Key results»: one metric per row, final models, every figure read from results/; the full table, legend and
-    verdict paragraph stay in docs/phases*.md."""
+def front_rows(d: dict, lang: str = "en") -> dict:
+    """The rows of README «Key results» as data: ``rows`` = [(row id, the five cells)], plus the footnote and the two legend
+    sentences. ``front_results`` formats them; the «How it works» tab reads the verdict cells from here."""
     t = FRONT[lang]
     fmt = partial(decimal_text, lang=lang)
     ok = lambda v: str(v).startswith("success")  # noqa: E731
@@ -2175,23 +2175,32 @@ def front_results(d: dict, lang: str = "en") -> str:
     iap = _iagos_pair(d, "primary: all years", "L1", "C")
     ia_ok = "success" if (iap["d_hi"] < 0 and ia["bss"] >= 0.05) else "not"
     rows = [
-        f"| {t['wind']} | {t['clim']} | {fmt(bc('LEMD'))} · {fmt(bc('LEMG'))} | {t['wf'].format(y=yrs)} | {t['metar']} |",
-        f"| {t['wind']} | {t['raw']} | {fmt(pc('LEMD'))} · {fmt(pc('LEMG'))} | {t['wf'].format(y=yrs)} | {t['metar']} |",
-        f"| {t['wind12'].format(n=len(rawc))} | {t['raw']} | {t['less'].format(a=n_less, n=len(rawc))} | {t['desc']} | {t['metar']} |",
-        f"| {t['wind10'].format(n=n_w)} | {t['a0']} | {wind_cell} | {t['holm'].format(r=READING[lang][wi['reading']], k=of(wi))} "
-        f"| {t['closed'].format(t=ty)} |",
-        f"| {t['fog']} | {t['clim']} | {t['decl'].format(a=fmt(fog_l1), b=fmt(fog_del))} | {word(p3['verdict'])} | {t['fogscope']} |",
-        f"| {t['fog9'].format(n=n_f)} | {t['a0']} | {fmt(fi['est'])} | {t['holm'].format(r=READING[lang][fi['reading']], k=of(fi))} "
-        f"| {t['closed'].format(t=ty)} |",
-        f"| {t['ice']} | {t['climauc'].format(c=fmt(f'{c4:.3f}'))} | "
-        f"{t['ice_v'].format(a=ice_primary, b=ice_delivered)} | {word(s4['verdict'])} | {t['us']} |",
-        f"| {t['cat']} | {t['climauc'].format(c=fmt(f'{c5:.3f}'))} | {cat_delivered} | {word(s5['verdict'])} | {t['us']} |",
-        f"| {t['ct1']} | {t['clim']} | {fmt(_bss(*s6['bss_delivered_vs_best']))} | {word(s6['verdict'])} | {t['hum']} |",
-        f"| {t['ct2']} | {t['clim']} | {fmt(_iagos_bss(d))} | {word(ia_ok)} | {t['hum']} |",
+        ("wind_clim", (t["wind"], t["clim"], f"{fmt(bc('LEMD'))} · {fmt(bc('LEMG'))}", t["wf"].format(y=yrs), t["metar"])),
+        ("wind_raw", (t["wind"], t["raw"], f"{fmt(pc('LEMD'))} · {fmt(pc('LEMG'))}", t["wf"].format(y=yrs), t["metar"])),
+        ("wind12", (t["wind12"].format(n=len(rawc)), t["raw"], t["less"].format(a=n_less, n=len(rawc)), t["desc"], t["metar"])),
+        ("wind10", (t["wind10"].format(n=n_w), t["a0"], wind_cell,
+                    t["holm"].format(r=READING[lang][wi["reading"]], k=of(wi)), t["closed"].format(t=ty))),
+        ("fog", (t["fog"], t["clim"], t["decl"].format(a=fmt(fog_l1), b=fmt(fog_del)), word(p3["verdict"]), t["fogscope"])),
+        ("fog9", (t["fog9"].format(n=n_f), t["a0"], fmt(fi["est"]),
+                  t["holm"].format(r=READING[lang][fi["reading"]], k=of(fi)), t["closed"].format(t=ty))),
+        ("ice", (t["ice"], t["climauc"].format(c=fmt(f"{c4:.3f}")), t["ice_v"].format(a=ice_primary, b=ice_delivered),
+                 word(s4["verdict"]), t["us"])),
+        ("cat", (t["cat"], t["climauc"].format(c=fmt(f"{c5:.3f}")), cat_delivered, word(s5["verdict"]), t["us"])),
+        ("ct1", (t["ct1"], t["clim"], fmt(_bss(*s6["bss_delivered_vs_best"])), word(s6["verdict"]), t["hum"])),
+        ("ct2", (t["ct2"], t["clim"], fmt(_iagos_bss(d)), word(ia_ok), t["hum"])),
     ]
     p8_rows, p8_legend = _p8_front(lang, t, ty)
     rows += p8_rows
-    return (t["head"] + "\n".join(rows) + "\n\n" + note + "\n\n" + t["legend"].format(chance=fmt("0.5")) + " " + p8_legend
+    return {"rows": rows, "note": note, "legend": t["legend"].format(chance=fmt("0.5")), "p8_legend": p8_legend}
+
+
+def front_results(d: dict, lang: str = "en") -> str:
+    """README «Key results»: one metric per row, final models, every figure read from results/; the full table, legend and
+    verdict paragraph stay in docs/phases*.md."""
+    t = FRONT[lang]
+    fr = front_rows(d, lang)
+    rows = ["| " + " | ".join(cells) + " |" for _, cells in fr["rows"]]
+    return (t["head"] + "\n".join(rows) + "\n\n" + fr["note"] + "\n\n" + fr["legend"] + " " + fr["p8_legend"]
             + t["scope"] + "\n")
 
 

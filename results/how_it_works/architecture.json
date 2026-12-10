@@ -1,0 +1,924 @@
+{
+ "schema": "awr-how-it-works-architecture-v1",
+ "figures": {
+  "a0.clip_high": {
+   "value": 2.0,
+   "source": "awr/correction.py :: walk_forward_factor(clip=)",
+   "file": "awr/correction.py",
+   "sha256": "acc59bb5b6577dfe728da93e363caba4d579ce22f1653215f99bac1e18d044e3",
+   "origin": "code"
+  },
+  "a0.clip_low": {
+   "value": 0.5,
+   "source": "awr/correction.py :: walk_forward_factor(clip=)",
+   "file": "awr/correction.py",
+   "sha256": "acc59bb5b6577dfe728da93e363caba4d579ce22f1653215f99bac1e18d044e3",
+   "origin": "code"
+  },
+  "a0.min_days": {
+   "value": 20,
+   "source": "awr/correction.py :: walk_forward_factor(min_days=)",
+   "file": "awr/correction.py",
+   "sha256": "acc59bb5b6577dfe728da93e363caba4d579ce22f1653215f99bac1e18d044e3",
+   "origin": "code"
+  },
+  "a0.window_days": {
+   "value": 90,
+   "source": "awr/correction.py :: walk_forward_factor(window_days=)",
+   "file": "awr/correction.py",
+   "sha256": "acc59bb5b6577dfe728da93e363caba4d579ce22f1653215f99bac1e18d044e3",
+   "origin": "code"
+  },
+  "con.delivered_level": {
+   "value": "L1",
+   "source": "results/phase6/frozen_choices.json :: delivered_level",
+   "file": "results/phase6/frozen_choices.json",
+   "sha256": "c5a29560499ca309a5c703a42b2af463dd60cdcc828e629f32a8be8930aa5640",
+   "origin": "manifest"
+  },
+  "con.inputs": {
+   "value": 18,
+   "source": "awr/contrails.py :: len(FEATURE_SETS['base+neighbours'])",
+   "file": "awr/contrails.py",
+   "sha256": "8be82d08dbd0cfa9347da93c382ca63b795955f544b344191a82d3510041b937",
+   "origin": "code"
+  },
+  "con.leads_h": {
+   "value": [
+    24,
+    36
+   ],
+   "source": "results/phase6/frozen_choices.json :: primary.leads_h",
+   "file": "results/phase6/frozen_choices.json",
+   "sha256": "c5a29560499ca309a5c703a42b2af463dd60cdcc828e629f32a8be8930aa5640",
+   "origin": "manifest"
+  },
+  "con.levels_hpa": {
+   "value": [
+    300,
+    250,
+    200
+   ],
+   "source": "results/phase6/frozen_choices.json :: primary.levels_hpa",
+   "file": "results/phase6/frozen_choices.json",
+   "sha256": "c5a29560499ca309a5c703a42b2af463dd60cdcc828e629f32a8be8930aa5640",
+   "origin": "manifest"
+  },
+  "con.pooling": {
+   "value": "madrid",
+   "source": "results/phase6/frozen_choices.json :: levels.L1.pooling",
+   "file": "results/phase6/frozen_choices.json",
+   "sha256": "c5a29560499ca309a5c703a42b2af463dd60cdcc828e629f32a8be8930aa5640",
+   "origin": "manifest"
+  },
+  "con.test_cases": {
+   "value": 2753,
+   "source": "results/phase6/summary.json :: n",
+   "file": "results/phase6/summary.json",
+   "sha256": "7e1dc099faad75ee6cc7b7c3206fb909bf0dde29130ddd4a8b67820089dac175",
+   "origin": "manifest"
+  },
+  "con.test_years": {
+   "value": 4,
+   "source": "results/phase6/frozen_choices.json :: len(primary.test_years)",
+   "file": "results/phase6/frozen_choices.json",
+   "sha256": "c5a29560499ca309a5c703a42b2af463dd60cdcc828e629f32a8be8930aa5640",
+   "origin": "manifest"
+  },
+  "ice.delivered_level": {
+   "value": "L2",
+   "source": "results/phase4/frozen_choices_recheck.json :: mog.delivered.level",
+   "file": "results/phase4/frozen_choices_recheck.json",
+   "sha256": "919bd7bdcfcd5adbced25959d3767ee97625005f45e85e3fb66e760156e17856",
+   "origin": "manifest"
+  },
+  "ice.depth": {
+   "value": 3,
+   "source": "results/phase4/frozen_choices_recheck.json :: mog.L2.max_depth",
+   "file": "results/phase4/frozen_choices_recheck.json",
+   "sha256": "919bd7bdcfcd5adbced25959d3767ee97625005f45e85e3fb66e760156e17856",
+   "origin": "manifest"
+  },
+  "ice.inputs": {
+   "value": 9,
+   "source": "awr/icing.py :: len(L1_COLS)",
+   "file": "awr/icing.py",
+   "sha256": "5d7c1218f9a2aff022cca181d0ac11c8157c4fe473e23fab2aab7b8567a85b94",
+   "origin": "code"
+  },
+  "ice.learning_rate": {
+   "value": 0.05,
+   "source": "awr/icing.py:713 :: learning_rate: float = 0.05",
+   "file": "awr/icing.py",
+   "sha256": "5d7c1218f9a2aff022cca181d0ac11c8157c4fe473e23fab2aab7b8567a85b94",
+   "origin": "code"
+  },
+  "ice.min_samples_leaf": {
+   "value": 20,
+   "source": "results/phase4/frozen_choices_recheck.json :: mog.L2.min_samples_leaf",
+   "file": "results/phase4/frozen_choices_recheck.json",
+   "sha256": "919bd7bdcfcd5adbced25959d3767ee97625005f45e85e3fb66e760156e17856",
+   "origin": "manifest"
+  },
+  "ice.test_cases": {
+   "value": 3979,
+   "source": "results/phase4/summary.json :: n_cases",
+   "file": "results/phase4/summary.json",
+   "sha256": "ab0dd02c99024d9400d479d688ba5637ed5fd22fe14e0493d89f47b15ba57b05",
+   "origin": "manifest"
+  },
+  "ice.test_runs": {
+   "value": 53,
+   "source": "results/phase4/summary.json :: n_runs",
+   "file": "results/phase4/summary.json",
+   "sha256": "ab0dd02c99024d9400d479d688ba5637ed5fd22fe14e0493d89f47b15ba57b05",
+   "origin": "manifest"
+  },
+  "ice.trees": {
+   "value": 66,
+   "source": "results/phase4/frozen_choices_recheck.json :: mog.L2.n_iter",
+   "file": "results/phase4/frozen_choices_recheck.json",
+   "sha256": "919bd7bdcfcd5adbced25959d3767ee97625005f45e85e3fb66e760156e17856",
+   "origin": "manifest"
+  },
+  "n5.depth": {
+   "value": 2,
+   "source": "$AWR_DATA_DIR/phase7/m3/final_fog_N5.pkl :: model.config['max_depth']",
+   "file": "$AWR_DATA_DIR/phase7/m3/final_fog_N5.pkl",
+   "sha256": "d97272ecd54cb61b130cb7694f739704ca50f64bcbc28b230ffa2f1d51ab2889",
+   "origin": "frozen_binary"
+  },
+  "n5.inputs": {
+   "value": 44,
+   "source": "$AWR_DATA_DIR/phase7/m3/final_fog_N5.pkl :: model.nested.stages['v1500'].m.n_features_in_",
+   "file": "$AWR_DATA_DIR/phase7/m3/final_fog_N5.pkl",
+   "sha256": "d97272ecd54cb61b130cb7694f739704ca50f64bcbc28b230ffa2f1d51ab2889",
+   "origin": "frozen_binary"
+  },
+  "n5.learning_rate": {
+   "value": 0.1,
+   "source": "$AWR_DATA_DIR/phase7/m3/final_fog_N5.pkl :: model.config['learning_rate']",
+   "file": "$AWR_DATA_DIR/phase7/m3/final_fog_N5.pkl",
+   "sha256": "d97272ecd54cb61b130cb7694f739704ca50f64bcbc28b230ffa2f1d51ab2889",
+   "origin": "frozen_binary"
+  },
+  "n5.leaves": {
+   "value": 4,
+   "source": "$AWR_DATA_DIR/phase7/m3/final_fog_N5.pkl :: model.nested.stages['v1500'].m.max_leaf_nodes",
+   "file": "$AWR_DATA_DIR/phase7/m3/final_fog_N5.pkl",
+   "sha256": "d97272ecd54cb61b130cb7694f739704ca50f64bcbc28b230ffa2f1d51ab2889",
+   "origin": "frozen_binary"
+  },
+  "n5.min_samples_leaf": {
+   "value": 40,
+   "source": "$AWR_DATA_DIR/phase7/m3/final_fog_N5.pkl :: model.config['min_samples_leaf']",
+   "file": "$AWR_DATA_DIR/phase7/m3/final_fog_N5.pkl",
+   "sha256": "d97272ecd54cb61b130cb7694f739704ca50f64bcbc28b230ffa2f1d51ab2889",
+   "origin": "frozen_binary"
+  },
+  "n5.stages": {
+   "value": 3,
+   "source": "$AWR_DATA_DIR/phase7/m3/final_fog_N5.pkl :: len(model.nested.stages)",
+   "file": "$AWR_DATA_DIR/phase7/m3/final_fog_N5.pkl",
+   "sha256": "d97272ecd54cb61b130cb7694f739704ca50f64bcbc28b230ffa2f1d51ab2889",
+   "origin": "frozen_binary"
+  },
+  "n5.train_rows": {
+   "value": 26085,
+   "source": "results/phase7/m3/experiments.csv :: N5 final_fit train_rows",
+   "file": "results/phase7/m3/experiments.csv",
+   "sha256": "14ab88e63ae30c2337084157abd46d02519575ce7f3040a2c171c89488fd4ce4",
+   "origin": "manifest"
+  },
+  "n5.trees.v1500": {
+   "value": 314,
+   "source": "$AWR_DATA_DIR/phase7/m3/final_fog_N5.pkl :: model.n_iter['v1500']",
+   "file": "$AWR_DATA_DIR/phase7/m3/final_fog_N5.pkl",
+   "sha256": "d97272ecd54cb61b130cb7694f739704ca50f64bcbc28b230ffa2f1d51ab2889",
+   "origin": "frozen_binary"
+  },
+  "n5.trees.v550": {
+   "value": 7,
+   "source": "$AWR_DATA_DIR/phase7/m3/final_fog_N5.pkl :: model.n_iter['v550']",
+   "file": "$AWR_DATA_DIR/phase7/m3/final_fog_N5.pkl",
+   "sha256": "d97272ecd54cb61b130cb7694f739704ca50f64bcbc28b230ffa2f1d51ab2889",
+   "origin": "frozen_binary"
+  },
+  "n5.trees.v800": {
+   "value": 87,
+   "source": "$AWR_DATA_DIR/phase7/m3/final_fog_N5.pkl :: model.n_iter['v800']",
+   "file": "$AWR_DATA_DIR/phase7/m3/final_fog_N5.pkl",
+   "sha256": "d97272ecd54cb61b130cb7694f739704ca50f64bcbc28b230ffa2f1d51ab2889",
+   "origin": "frozen_binary"
+  },
+  "n6.embedding_dim": {
+   "value": 2,
+   "source": "$AWR_DATA_DIR/phase7/m3/final_fog_N6.pkl :: state_dicts[0]['emb.weight'].shape[1]",
+   "file": "$AWR_DATA_DIR/phase7/m3/final_fog_N6.pkl",
+   "sha256": "188f559489831496154b666b9afb910616f692ce7b24fb878e30ccbe742afbe2",
+   "origin": "frozen_binary"
+  },
+  "n6.embedding_sites": {
+   "value": 17,
+   "source": "$AWR_DATA_DIR/phase7/m3/final_fog_N6.pkl :: state_dicts[0]['emb.weight'].shape[0]",
+   "file": "$AWR_DATA_DIR/phase7/m3/final_fog_N6.pkl",
+   "sha256": "188f559489831496154b666b9afb910616f692ce7b24fb878e30ccbe742afbe2",
+   "origin": "frozen_binary"
+  },
+  "n6.epochs": {
+   "value": 282,
+   "source": "$AWR_DATA_DIR/phase7/m3/final_fog_N6.pkl :: model['epochs']",
+   "file": "$AWR_DATA_DIR/phase7/m3/final_fog_N6.pkl",
+   "sha256": "188f559489831496154b666b9afb910616f692ce7b24fb878e30ccbe742afbe2",
+   "origin": "frozen_binary"
+  },
+  "n6.first_layer_inputs": {
+   "value": 48,
+   "source": "$AWR_DATA_DIR/phase7/m3/final_fog_N6.pkl :: state_dicts[0]['body.0.weight'].shape[1]",
+   "file": "$AWR_DATA_DIR/phase7/m3/final_fog_N6.pkl",
+   "sha256": "188f559489831496154b666b9afb910616f692ce7b24fb878e30ccbe742afbe2",
+   "origin": "frozen_binary"
+  },
+  "n6.hidden": {
+   "value": 8,
+   "source": "$AWR_DATA_DIR/phase7/m3/final_fog_N6.pkl :: state_dicts[0]['body.0.weight'].shape[0]",
+   "file": "$AWR_DATA_DIR/phase7/m3/final_fog_N6.pkl",
+   "sha256": "188f559489831496154b666b9afb910616f692ce7b24fb878e30ccbe742afbe2",
+   "origin": "frozen_binary"
+  },
+  "n6.learning_rate": {
+   "value": 0.01,
+   "source": "awr/fog_models.py:232 :: lr: float = 0.01,",
+   "file": "awr/fog_models.py",
+   "sha256": "29fc6642b4a17cd990f6e32cf1e9283510885ae5ce5fc89e95cade93802ced17",
+   "origin": "code"
+  },
+  "n6.numeric_inputs": {
+   "value": 46,
+   "source": "$AWR_DATA_DIR/phase7/m3/final_fog_N6.pkl :: len(model['mean'])",
+   "file": "$AWR_DATA_DIR/phase7/m3/final_fog_N6.pkl",
+   "sha256": "188f559489831496154b666b9afb910616f692ce7b24fb878e30ccbe742afbe2",
+   "origin": "frozen_binary"
+  },
+  "n6.outputs": {
+   "value": 3,
+   "source": "$AWR_DATA_DIR/phase7/m3/final_fog_N6.pkl :: state_dicts[0]['out.weight'].shape[0]",
+   "file": "$AWR_DATA_DIR/phase7/m3/final_fog_N6.pkl",
+   "sha256": "188f559489831496154b666b9afb910616f692ce7b24fb878e30ccbe742afbe2",
+   "origin": "frozen_binary"
+  },
+  "n6.seeds": {
+   "value": 5,
+   "source": "$AWR_DATA_DIR/phase7/m3/final_fog_N6.pkl :: len(model['state_dicts'])",
+   "file": "$AWR_DATA_DIR/phase7/m3/final_fog_N6.pkl",
+   "sha256": "188f559489831496154b666b9afb910616f692ce7b24fb878e30ccbe742afbe2",
+   "origin": "frozen_binary"
+  },
+  "n6.train_rows": {
+   "value": 26085,
+   "source": "results/phase7/m3/experiments.csv :: N6 final_fit train_rows",
+   "file": "results/phase7/m3/experiments.csv",
+   "sha256": "14ab88e63ae30c2337084157abd46d02519575ce7f3040a2c171c89488fd4ce4",
+   "origin": "manifest"
+  },
+  "n6.weight_decay": {
+   "value": 0.001,
+   "source": "$AWR_DATA_DIR/phase7/m3/final_fog_N6.pkl :: model['weight_decay']",
+   "file": "$AWR_DATA_DIR/phase7/m3/final_fog_N6.pkl",
+   "sha256": "188f559489831496154b666b9afb910616f692ce7b24fb878e30ccbe742afbe2",
+   "origin": "frozen_binary"
+  },
+  "n7.members": {
+   "value": [
+    "N6",
+    "N5"
+   ],
+   "source": "results/phase7/m3/experiments.csv :: N7 combination config.members",
+   "file": "results/phase7/m3/experiments.csv",
+   "sha256": "14ab88e63ae30c2337084157abd46d02519575ce7f3040a2c171c89488fd4ce4",
+   "origin": "manifest"
+  },
+  "n7.validation_loss.N5": {
+   "value": 0.014788136387835807,
+   "source": "results/phase7/m3/selection_fog.json :: table[N5].loss",
+   "file": "results/phase7/m3/selection_fog.json",
+   "sha256": "f56101ffe5399ededdb1b6be13ee72601cf214d80beb9aab9fe349ce69fa8559",
+   "origin": "manifest"
+  },
+  "n7.validation_loss.N6": {
+   "value": 0.014756078491296046,
+   "source": "results/phase7/m3/selection_fog.json :: table[N6].loss",
+   "file": "results/phase7/m3/selection_fog.json",
+   "sha256": "f56101ffe5399ededdb1b6be13ee72601cf214d80beb9aab9fe349ce69fa8559",
+   "origin": "manifest"
+  },
+  "n7.validation_loss.N7": {
+   "value": 0.014561181223973164,
+   "source": "results/phase7/m3/selection_fog.json :: table[N7].loss",
+   "file": "results/phase7/m3/selection_fog.json",
+   "sha256": "f56101ffe5399ededdb1b6be13ee72601cf214d80beb9aab9fe349ce69fa8559",
+   "origin": "manifest"
+  },
+  "nowcast.features.calendar": {
+   "value": 11,
+   "source": "awr/nowcast/features.py :: len(CALENDAR_COLUMNS)",
+   "file": "awr/nowcast/features.py",
+   "sha256": "a464a9f4126d22e067b8b2e84006d069874b1e887bc637b2ee6d2c92b1c7abbd",
+   "origin": "code"
+  },
+  "nowcast.features.daily": {
+   "value": 24,
+   "source": "awr/nowcast/features.py :: len(DAILY_COLUMNS)",
+   "file": "awr/nowcast/features.py",
+   "sha256": "a464a9f4126d22e067b8b2e84006d069874b1e887bc637b2ee6d2c92b1c7abbd",
+   "origin": "code"
+  },
+  "nowcast.features.metar": {
+   "value": 85,
+   "source": "awr/nowcast/features.py :: len(METAR_COLUMNS)",
+   "file": "awr/nowcast/features.py",
+   "sha256": "a464a9f4126d22e067b8b2e84006d069874b1e887bc637b2ee6d2c92b1c7abbd",
+   "origin": "code"
+  },
+  "nowcast.features.satellite": {
+   "value": 19,
+   "source": "awr/nowcast/features.py :: len(SATELLITE_COLUMNS)",
+   "file": "awr/nowcast/features.py",
+   "sha256": "a464a9f4126d22e067b8b2e84006d069874b1e887bc637b2ee6d2c92b1c7abbd",
+   "origin": "code"
+  },
+  "nowcast.features.static": {
+   "value": 1,
+   "source": "awr/nowcast/features.py :: len(STATIC_COLUMNS)",
+   "file": "awr/nowcast/features.py",
+   "sha256": "a464a9f4126d22e067b8b2e84006d069874b1e887bc637b2ee6d2c92b1c7abbd",
+   "origin": "code"
+  },
+  "nowcast.features.total": {
+   "value": 140,
+   "source": "awr/nowcast/features.py :: len(FEATURE_COLUMNS)",
+   "file": "awr/nowcast/features.py",
+   "sha256": "a464a9f4126d22e067b8b2e84006d069874b1e887bc637b2ee6d2c92b1c7abbd",
+   "origin": "code"
+  },
+  "nowcast.fog.b.C": {
+   "value": 10.0,
+   "source": "results/phase8/models/artefact_fog.json :: models.N[0].config.C",
+   "file": "results/phase8/models/artefact_fog.json",
+   "sha256": "7845127796d60c9d426e2ccf08b2360d3ec27044eee815131360618642e76daf",
+   "origin": "manifest"
+  },
+  "nowcast.fog.b.absence_indicators": {
+   "value": 97,
+   "source": "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_fog_b/models.joblib :: len(models[1]['scaler']['absent'])",
+   "file": "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_fog_b/models.joblib",
+   "sha256": "01e7379c799ed2cbd40a0ff1f853fec7f77b8a58cf420a666fdd95dd27b24676",
+   "origin": "frozen_binary"
+  },
+  "nowcast.fog.b.coefficients": {
+   "value": 221,
+   "source": "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_fog_b/models.joblib :: models[1]['coef'].shape[0]",
+   "file": "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_fog_b/models.joblib",
+   "sha256": "01e7379c799ed2cbd40a0ff1f853fec7f77b8a58cf420a666fdd95dd27b24676",
+   "origin": "frozen_binary"
+  },
+  "nowcast.fog.c.inputs": {
+   "value": 125,
+   "source": "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_fog_c/models.joblib :: models[1]['estimator'].n_features_in_",
+   "file": "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_fog_c/models.joblib",
+   "sha256": "235b28de93f3bc339bb36d39b75f86047cb70a1cf65e776bdc0dbd57f535b633",
+   "origin": "frozen_binary"
+  },
+  "nowcast.fog.c.learning_rate": {
+   "value": 0.05,
+   "source": "results/phase8/models/artefact_fog.json :: models.N[1].config",
+   "file": "results/phase8/models/artefact_fog.json",
+   "sha256": "7845127796d60c9d426e2ccf08b2360d3ec27044eee815131360618642e76daf",
+   "origin": "manifest"
+  },
+  "nowcast.fog.c.max_leaf_nodes": {
+   "value": 15,
+   "source": "results/phase8/models/artefact_fog.json :: models.N[1].config",
+   "file": "results/phase8/models/artefact_fog.json",
+   "sha256": "7845127796d60c9d426e2ccf08b2360d3ec27044eee815131360618642e76daf",
+   "origin": "manifest"
+  },
+  "nowcast.fog.c.min_samples_leaf": {
+   "value": 200,
+   "source": "results/phase8/models/artefact_fog.json :: models.N[1].config",
+   "file": "results/phase8/models/artefact_fog.json",
+   "sha256": "7845127796d60c9d426e2ccf08b2360d3ec27044eee815131360618642e76daf",
+   "origin": "manifest"
+  },
+  "nowcast.fog.c.trees": {
+   "value": [
+    157,
+    166,
+    134,
+    135,
+    59,
+    60
+   ],
+   "source": "results/phase8/models/artefact_fog.json :: models.N[1].iterations",
+   "file": "results/phase8/models/artefact_fog.json",
+   "sha256": "7845127796d60c9d426e2ccf08b2360d3ec27044eee815131360618642e76daf",
+   "origin": "manifest"
+  },
+  "nowcast.fog.d.dropout": {
+   "value": 0.0,
+   "source": "results/phase8/models/artefact_fog.json :: models.N[2].config.dropout",
+   "file": "results/phase8/models/artefact_fog.json",
+   "sha256": "7845127796d60c9d426e2ccf08b2360d3ec27044eee815131360618642e76daf",
+   "origin": "manifest"
+  },
+  "nowcast.fog.d.hidden": {
+   "value": 32,
+   "source": "results/phase8/models/artefact_fog.json :: models.N[2].config.hidden",
+   "file": "results/phase8/models/artefact_fog.json",
+   "sha256": "7845127796d60c9d426e2ccf08b2360d3ec27044eee815131360618642e76daf",
+   "origin": "manifest"
+  },
+  "nowcast.fog.d.outputs": {
+   "value": 6,
+   "source": "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_fog_d/models.joblib :: seeds[*]['head.weight'].shape[0]",
+   "file": "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_fog_d/models.joblib",
+   "sha256": "35ecf19bfb5249d6bb3f02f18481517f32c11a95ab0dff2b8993458efd6b4840",
+   "origin": "frozen_binary"
+  },
+  "nowcast.fog.d.seeds": {
+   "value": 3,
+   "source": "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_fog_d/models.joblib :: len(seeds)",
+   "file": "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_fog_d/models.joblib",
+   "sha256": "35ecf19bfb5249d6bb3f02f18481517f32c11a95ab0dff2b8993458efd6b4840",
+   "origin": "frozen_binary"
+  },
+  "nowcast.fog.d.static_inputs": {
+   "value": 37,
+   "source": "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_fog_d/models.joblib :: seeds[*]['head.weight'].shape[1] - hidden",
+   "file": "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_fog_d/models.joblib",
+   "sha256": "35ecf19bfb5249d6bb3f02f18481517f32c11a95ab0dff2b8993458efd6b4840",
+   "origin": "frozen_binary"
+  },
+  "nowcast.fog.d.static_variables": {
+   "value": 19,
+   "source": "results/phase8/models/artefact_fog.json :: models.N[2].features.static",
+   "file": "results/phase8/models/artefact_fog.json",
+   "sha256": "7845127796d60c9d426e2ccf08b2360d3ec27044eee815131360618642e76daf",
+   "origin": "manifest"
+  },
+  "nowcast.fog.d.step_inputs": {
+   "value": 205,
+   "source": "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_fog_d/models.joblib :: seeds[*]['gru.weight_ih_l0'].shape[1]",
+   "file": "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_fog_d/models.joblib",
+   "sha256": "35ecf19bfb5249d6bb3f02f18481517f32c11a95ab0dff2b8993458efd6b4840",
+   "origin": "frozen_binary"
+  },
+  "nowcast.fog.d.step_variables": {
+   "value": 109,
+   "source": "results/phase8/models/artefact_fog.json :: models.N[2].features.step",
+   "file": "results/phase8/models/artefact_fog.json",
+   "sha256": "7845127796d60c9d426e2ccf08b2360d3ec27044eee815131360618642e76daf",
+   "origin": "manifest"
+  },
+  "nowcast.fog.model_variables": {
+   "value": 113,
+   "source": "results/phase8/models/artefact_fog.json :: models.N[1].features.1",
+   "file": "results/phase8/models/artefact_fog.json",
+   "sha256": "7845127796d60c9d426e2ccf08b2360d3ec27044eee815131360618642e76daf",
+   "origin": "manifest"
+  },
+  "nowcast.fog.rung": {
+   "value": "e",
+   "source": "results/phase8/models/artefact_fog.json :: rung",
+   "file": "results/phase8/models/artefact_fog.json",
+   "sha256": "7845127796d60c9d426e2ccf08b2360d3ec27044eee815131360618642e76daf",
+   "origin": "manifest"
+  },
+  "nowcast.gru.layers": {
+   "value": 1,
+   "source": "awr/nowcast/gru.py:289 :: num_layers=1",
+   "file": "awr/nowcast/gru.py",
+   "sha256": "deb82b3217be476eace417775bebf8176c1a07deee014c7cc1892131d8c87dfb",
+   "origin": "code"
+  },
+  "nowcast.gru.steps": {
+   "value": 12,
+   "source": "awr/nowcast/gru.py:48 :: STEPS = 12",
+   "file": "awr/nowcast/gru.py",
+   "sha256": "deb82b3217be476eace417775bebf8176c1a07deee014c7cc1892131d8c87dfb",
+   "origin": "code"
+  },
+  "nowcast.hgb.max_iter": {
+   "value": 600,
+   "source": "awr/nowcast/ladder.py:58 :: HGB_MAX_ITER = 600",
+   "file": "awr/nowcast/ladder.py",
+   "sha256": "1801d64bccb6ff7b9aa0a7ad9a5e54523d8cbca18ec3140316f15c977f637bcd",
+   "origin": "code"
+  },
+  "nowcast.leads": {
+   "value": 6,
+   "source": "results/phase8/models/artefact_fog.json :: models.N[0].iterations keys",
+   "file": "results/phase8/models/artefact_fog.json",
+   "sha256": "7845127796d60c9d426e2ccf08b2360d3ec27044eee815131360618642e76daf",
+   "origin": "manifest"
+  },
+  "nowcast.logit.max_iter": {
+   "value": 2000,
+   "source": "awr/nowcast/ladder.py:63 :: LOGIT_MAX_ITER = 2000",
+   "file": "awr/nowcast/ladder.py",
+   "sha256": "1801d64bccb6ff7b9aa0a7ad9a5e54523d8cbca18ec3140316f15c977f637bcd",
+   "origin": "code"
+  },
+  "nowcast.step_min": {
+   "value": 30,
+   "source": "results/phase8/models/artefact_fog.json :: calendar.step_min",
+   "file": "results/phase8/models/artefact_fog.json",
+   "sha256": "7845127796d60c9d426e2ccf08b2360d3ec27044eee815131360618642e76daf",
+   "origin": "manifest"
+  },
+  "nowcast.t0_minutes": {
+   "value": [
+    20,
+    50
+   ],
+   "source": "results/phase8/models/artefact_fog.json :: calendar.t0_minutes",
+   "file": "results/phase8/models/artefact_fog.json",
+   "sha256": "7845127796d60c9d426e2ccf08b2360d3ec27044eee815131360618642e76daf",
+   "origin": "manifest"
+  },
+  "nowcast.t_cut_min": {
+   "value": 8,
+   "source": "results/phase8/models/artefact_fog.json :: calendar.t_cut",
+   "file": "results/phase8/models/artefact_fog.json",
+   "sha256": "7845127796d60c9d426e2ccf08b2360d3ec27044eee815131360618642e76daf",
+   "origin": "manifest"
+  },
+  "nowcast.wind.c.inputs": {
+   "value": 125,
+   "source": "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_wind_c/models.joblib :: models[1]['estimator'].n_features_in_",
+   "file": "$AWR_DATA_DIR/phase8/dev/ladder/refit/main_wind_c/models.joblib",
+   "sha256": "771642143bc0da181691f9f8c3f50cfacc0404f9cce68fa605899f90ef063e3e",
+   "origin": "frozen_binary"
+  },
+  "nowcast.wind.c.learning_rate": {
+   "value": 0.05,
+   "source": "results/phase8/models/artefact_wind.json :: models.N[0].config",
+   "file": "results/phase8/models/artefact_wind.json",
+   "sha256": "958a0995af499ce1bbe678a9a95bf4353bfb44223af6d9b8c4d612d213308e75",
+   "origin": "manifest"
+  },
+  "nowcast.wind.c.max_leaf_nodes": {
+   "value": 31,
+   "source": "results/phase8/models/artefact_wind.json :: models.N[0].config",
+   "file": "results/phase8/models/artefact_wind.json",
+   "sha256": "958a0995af499ce1bbe678a9a95bf4353bfb44223af6d9b8c4d612d213308e75",
+   "origin": "manifest"
+  },
+  "nowcast.wind.c.min_samples_leaf": {
+   "value": 200,
+   "source": "results/phase8/models/artefact_wind.json :: models.N[0].config",
+   "file": "results/phase8/models/artefact_wind.json",
+   "sha256": "958a0995af499ce1bbe678a9a95bf4353bfb44223af6d9b8c4d612d213308e75",
+   "origin": "manifest"
+  },
+  "nowcast.wind.c.trees": {
+   "value": [
+    541,
+    357,
+    349,
+    475,
+    298,
+    324
+   ],
+   "source": "results/phase8/models/artefact_wind.json :: models.N[0].iterations",
+   "file": "results/phase8/models/artefact_wind.json",
+   "sha256": "958a0995af499ce1bbe678a9a95bf4353bfb44223af6d9b8c4d612d213308e75",
+   "origin": "manifest"
+  },
+  "nowcast.wind.model_variables": {
+   "value": 113,
+   "source": "results/phase8/models/artefact_wind.json :: models.N[0].features.1",
+   "file": "results/phase8/models/artefact_wind.json",
+   "sha256": "958a0995af499ce1bbe678a9a95bf4353bfb44223af6d9b8c4d612d213308e75",
+   "origin": "manifest"
+  },
+  "nowcast.wind.rung": {
+   "value": "c",
+   "source": "results/phase8/models/artefact_wind.json :: rung",
+   "file": "results/phase8/models/artefact_wind.json",
+   "sha256": "958a0995af499ce1bbe678a9a95bf4353bfb44223af6d9b8c4d612d213308e75",
+   "origin": "manifest"
+  },
+  "phase2.L1c.columns": {
+   "value": 56,
+   "source": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L1c.pt :: len(columns)",
+   "file": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L1c.pt",
+   "sha256": "b72a96046a9823cbb36d2b75ab1d0372e608d852c71195a6c3308bffe86423ab",
+   "origin": "frozen_binary"
+  },
+  "phase2.L1c.embedding_dim": {
+   "value": 2,
+   "source": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L1c.pt :: nets[0]['emb.weight'].shape[1]",
+   "file": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L1c.pt",
+   "sha256": "b72a96046a9823cbb36d2b75ab1d0372e608d852c71195a6c3308bffe86423ab",
+   "origin": "frozen_binary"
+  },
+  "phase2.L1c.embedding_sites": {
+   "value": 2,
+   "source": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L1c.pt :: nets[0]['emb.weight'].shape[0]",
+   "file": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L1c.pt",
+   "sha256": "b72a96046a9823cbb36d2b75ab1d0372e608d852c71195a6c3308bffe86423ab",
+   "origin": "frozen_binary"
+  },
+  "phase2.L1c.epochs": {
+   "value": 95,
+   "source": "$AWR_DATA_DIR/phase2/models/ifs_gefs/meta.json :: nets.L1c.epochs",
+   "file": "$AWR_DATA_DIR/phase2/models/ifs_gefs/meta.json",
+   "sha256": "1b25553b75e5e7ab4a91b84dc0271abbcd7e64c2fa33c58dd85304a356e29cb5",
+   "origin": "frozen_binary"
+  },
+  "phase2.L1c.family": {
+   "value": "tl",
+   "source": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L1c.pt :: family",
+   "file": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L1c.pt",
+   "sha256": "b72a96046a9823cbb36d2b75ab1d0372e608d852c71195a6c3308bffe86423ab",
+   "origin": "frozen_binary"
+  },
+  "phase2.L1c.first_layer_inputs": {
+   "value": 58,
+   "source": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L1c.pt :: nets[0]['out.weight'].shape[1]",
+   "file": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L1c.pt",
+   "sha256": "b72a96046a9823cbb36d2b75ab1d0372e608d852c71195a6c3308bffe86423ab",
+   "origin": "frozen_binary"
+  },
+  "phase2.L1c.hidden": {
+   "value": [],
+   "source": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L1c.pt :: hidden",
+   "file": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L1c.pt",
+   "sha256": "b72a96046a9823cbb36d2b75ab1d0372e608d852c71195a6c3308bffe86423ab",
+   "origin": "frozen_binary"
+  },
+  "phase2.L1c.outputs": {
+   "value": 6,
+   "source": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L1c.pt :: nets[0]['out.weight'].shape[0]",
+   "file": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L1c.pt",
+   "sha256": "b72a96046a9823cbb36d2b75ab1d0372e608d852c71195a6c3308bffe86423ab",
+   "origin": "frozen_binary"
+  },
+  "phase2.L1c.seeds": {
+   "value": 5,
+   "source": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L1c.pt :: len(nets)",
+   "file": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L1c.pt",
+   "sha256": "b72a96046a9823cbb36d2b75ab1d0372e608d852c71195a6c3308bffe86423ab",
+   "origin": "frozen_binary"
+  },
+  "phase2.L2.columns": {
+   "value": 56,
+   "source": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L2.pt :: len(columns)",
+   "file": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L2.pt",
+   "sha256": "69258e0f741d9bf232d0bf514827cb78fcff9e5cb192665ca9f15a5c4b5e3e64",
+   "origin": "frozen_binary"
+  },
+  "phase2.L2.embedding_dim": {
+   "value": 2,
+   "source": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L2.pt :: nets[0]['emb.weight'].shape[1]",
+   "file": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L2.pt",
+   "sha256": "69258e0f741d9bf232d0bf514827cb78fcff9e5cb192665ca9f15a5c4b5e3e64",
+   "origin": "frozen_binary"
+  },
+  "phase2.L2.embedding_sites": {
+   "value": 2,
+   "source": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L2.pt :: nets[0]['emb.weight'].shape[0]",
+   "file": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L2.pt",
+   "sha256": "69258e0f741d9bf232d0bf514827cb78fcff9e5cb192665ca9f15a5c4b5e3e64",
+   "origin": "frozen_binary"
+  },
+  "phase2.L2.epochs": {
+   "value": 24,
+   "source": "$AWR_DATA_DIR/phase2/models/ifs_gefs/meta.json :: nets.L2.epochs",
+   "file": "$AWR_DATA_DIR/phase2/models/ifs_gefs/meta.json",
+   "sha256": "1b25553b75e5e7ab4a91b84dc0271abbcd7e64c2fa33c58dd85304a356e29cb5",
+   "origin": "frozen_binary"
+  },
+  "phase2.L2.family": {
+   "value": "sqrt_tn",
+   "source": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L2.pt :: family",
+   "file": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L2.pt",
+   "sha256": "69258e0f741d9bf232d0bf514827cb78fcff9e5cb192665ca9f15a5c4b5e3e64",
+   "origin": "frozen_binary"
+  },
+  "phase2.L2.first_layer_inputs": {
+   "value": 58,
+   "source": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L2.pt :: nets[0]['body.0.weight'].shape[1]",
+   "file": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L2.pt",
+   "sha256": "69258e0f741d9bf232d0bf514827cb78fcff9e5cb192665ca9f15a5c4b5e3e64",
+   "origin": "frozen_binary"
+  },
+  "phase2.L2.hidden": {
+   "value": [
+    64,
+    64
+   ],
+   "source": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L2.pt :: hidden",
+   "file": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L2.pt",
+   "sha256": "69258e0f741d9bf232d0bf514827cb78fcff9e5cb192665ca9f15a5c4b5e3e64",
+   "origin": "frozen_binary"
+  },
+  "phase2.L2.outputs": {
+   "value": 6,
+   "source": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L2.pt :: nets[0]['out.weight'].shape[0]",
+   "file": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L2.pt",
+   "sha256": "69258e0f741d9bf232d0bf514827cb78fcff9e5cb192665ca9f15a5c4b5e3e64",
+   "origin": "frozen_binary"
+  },
+  "phase2.L2.seeds": {
+   "value": 5,
+   "source": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L2.pt :: len(nets)",
+   "file": "$AWR_DATA_DIR/phase2/models/ifs_gefs/net_L2.pt",
+   "sha256": "69258e0f741d9bf232d0bf514827cb78fcff9e5cb192665ca9f15a5c4b5e3e64",
+   "origin": "frozen_binary"
+  },
+  "phase2.best_level": {
+   "value": {
+    "LEMD": {
+     "xw": "L2",
+     "gust": "L2",
+     "E3": "L1c",
+     "E3b": "L2"
+    },
+    "LEMG": {
+     "xw": "L2",
+     "gust": "L2",
+     "E3": "L2",
+     "E3b": "L2"
+    }
+   },
+   "source": "$AWR_DATA_DIR/phase2/models/ifs_gefs/meta.json :: best_level",
+   "file": "$AWR_DATA_DIR/phase2/models/ifs_gefs/meta.json",
+   "sha256": "1b25553b75e5e7ab4a91b84dc0271abbcd7e64c2fa33c58dd85304a356e29cb5",
+   "origin": "frozen_binary"
+  },
+  "phase2.refit_rows": {
+   "value": 73778,
+   "source": "results/phase2/hyperparameters.csv :: test_year==2026, config==ifs_gefs: n_refit",
+   "file": "results/phase2/hyperparameters.csv",
+   "sha256": "efa112892a27ec0489b7f29c6bfedc9e751ce325060842e966e8eb9baa059d34",
+   "origin": "manifest"
+  },
+  "phase2.refit_test_year": {
+   "value": 2026,
+   "source": "results/phase2/hyperparameters.csv :: test_year==2026, config==ifs_gefs",
+   "file": "results/phase2/hyperparameters.csv",
+   "sha256": "efa112892a27ec0489b7f29c6bfedc9e751ce325060842e966e8eb9baa059d34",
+   "origin": "manifest"
+  },
+  "phase2.served_by": {
+   "value": "phase_delivery",
+   "source": "results/phase7/panel/b_phase2_wind.json :: arm B artefact",
+   "file": "results/phase7/panel/b_phase2_wind.json",
+   "sha256": "b153110f55caa3fc1b3b5d314d1de9e7a73496962b608920c3e359745c39316b",
+   "origin": "manifest"
+  },
+  "phase2.until": {
+   "value": "2026-11-29",
+   "source": "$AWR_DATA_DIR/phase2/models/ifs_gefs/meta.json :: until",
+   "file": "$AWR_DATA_DIR/phase2/models/ifs_gefs/meta.json",
+   "sha256": "1b25553b75e5e7ab4a91b84dc0271abbcd7e64c2fa33c58dd85304a356e29cb5",
+   "origin": "frozen_binary"
+  },
+  "turb.delivered_level": {
+   "value": "L1",
+   "source": "results/phase5/frozen_choices_recheck.json :: delivered.level",
+   "file": "results/phase5/frozen_choices_recheck.json",
+   "sha256": "ab6e2befd92bd46bb4535e64f5b3920c2b9c1bb26a1541bf8a93f4c392a1afc9",
+   "origin": "manifest"
+  },
+  "turb.diagnostics": {
+   "value": 8,
+   "source": "results/phase5/frozen_choices_recheck.json :: len(gw_weights)",
+   "file": "results/phase5/frozen_choices_recheck.json",
+   "sha256": "ab6e2befd92bd46bb4535e64f5b3920c2b9c1bb26a1541bf8a93f4c392a1afc9",
+   "origin": "manifest"
+  },
+  "turb.g_threshold": {
+   "value": 0.07,
+   "source": "results/phase5/frozen_choices_recheck.json :: g_thr",
+   "file": "results/phase5/frozen_choices_recheck.json",
+   "sha256": "ab6e2befd92bd46bb4535e64f5b3920c2b9c1bb26a1541bf8a93f4c392a1afc9",
+   "origin": "manifest"
+  },
+  "turb.inputs": {
+   "value": 6,
+   "source": "results/phase5/frozen_choices_recheck.json :: len(L1.columns)",
+   "file": "results/phase5/frozen_choices_recheck.json",
+   "sha256": "ab6e2befd92bd46bb4535e64f5b3920c2b9c1bb26a1541bf8a93f4c392a1afc9",
+   "origin": "manifest"
+  },
+  "turb.ridge": {
+   "value": 0.001,
+   "source": "results/phase5/frozen_choices_recheck.json :: L1.l2",
+   "file": "results/phase5/frozen_choices_recheck.json",
+   "sha256": "ab6e2befd92bd46bb4535e64f5b3920c2b9c1bb26a1541bf8a93f4c392a1afc9",
+   "origin": "manifest"
+  },
+  "turb.test_cases": {
+   "value": 14148,
+   "source": "results/phase5/summary.json :: n_cases",
+   "file": "results/phase5/summary.json",
+   "sha256": "3c666e305569b3b113c9b23958d4a0392d86fcd33896095aee1b995ba4241cd0",
+   "origin": "manifest"
+  },
+  "turb.test_runs": {
+   "value": 53,
+   "source": "results/phase5/summary.json :: n_runs",
+   "file": "results/phase5/summary.json",
+   "sha256": "3c666e305569b3b113c9b23958d4a0392d86fcd33896095aee1b995ba4241cd0",
+   "origin": "manifest"
+  },
+  "v5.airports": {
+   "value": 10,
+   "source": "$AWR_DATA_DIR/phase7/m3/final_wind_V5.pkl :: len(model.sites)",
+   "file": "$AWR_DATA_DIR/phase7/m3/final_wind_V5.pkl",
+   "sha256": "57f3a7c1bc4417f05d397089bd35b72df914b4c5857f5307bed7b18367a9b16a",
+   "origin": "frozen_binary"
+  },
+  "v5.depth": {
+   "value": 3,
+   "source": "$AWR_DATA_DIR/phase7/m3/final_wind_V5.pkl :: model.stage.m.max_depth",
+   "file": "$AWR_DATA_DIR/phase7/m3/final_wind_V5.pkl",
+   "sha256": "57f3a7c1bc4417f05d397089bd35b72df914b4c5857f5307bed7b18367a9b16a",
+   "origin": "frozen_binary"
+  },
+  "v5.inputs": {
+   "value": 51,
+   "source": "$AWR_DATA_DIR/phase7/m3/final_wind_V5.pkl :: model.stage.m.n_features_in_",
+   "file": "$AWR_DATA_DIR/phase7/m3/final_wind_V5.pkl",
+   "sha256": "57f3a7c1bc4417f05d397089bd35b72df914b4c5857f5307bed7b18367a9b16a",
+   "origin": "frozen_binary"
+  },
+  "v5.learning_rate": {
+   "value": 0.1,
+   "source": "$AWR_DATA_DIR/phase7/m3/final_wind_V5.pkl :: model.stage.m.learning_rate",
+   "file": "$AWR_DATA_DIR/phase7/m3/final_wind_V5.pkl",
+   "sha256": "57f3a7c1bc4417f05d397089bd35b72df914b4c5857f5307bed7b18367a9b16a",
+   "origin": "frozen_binary"
+  },
+  "v5.leaves": {
+   "value": 8,
+   "source": "$AWR_DATA_DIR/phase7/m3/final_wind_V5.pkl :: model.stage.m.max_leaf_nodes",
+   "file": "$AWR_DATA_DIR/phase7/m3/final_wind_V5.pkl",
+   "sha256": "57f3a7c1bc4417f05d397089bd35b72df914b4c5857f5307bed7b18367a9b16a",
+   "origin": "frozen_binary"
+  },
+  "v5.train_rows": {
+   "value": 279738,
+   "source": "results/phase7/m3/experiments.csv :: V5 final_fit train_rows",
+   "file": "results/phase7/m3/experiments.csv",
+   "sha256": "14ab88e63ae30c2337084157abd46d02519575ce7f3040a2c171c89488fd4ce4",
+   "origin": "manifest"
+  },
+  "v5.tree_cap": {
+   "value": 400,
+   "source": "awr/fog_models.py:65 :: HGB_MAX_ITER = 400",
+   "file": "awr/fog_models.py",
+   "sha256": "29fc6642b4a17cd990f6e32cf1e9283510885ae5ce5fc89e95cade93802ced17",
+   "origin": "code"
+  },
+  "v5.trees": {
+   "value": 396,
+   "source": "$AWR_DATA_DIR/phase7/m3/final_wind_V5.pkl :: model.n_iter",
+   "file": "$AWR_DATA_DIR/phase7/m3/final_wind_V5.pkl",
+   "sha256": "57f3a7c1bc4417f05d397089bd35b72df914b4c5857f5307bed7b18367a9b16a",
+   "origin": "frozen_binary"
+  }
+ },
+ "windows": {
+  "wind": {
+   "day0": "2026-12-03T00:00:00Z",
+   "source": "results/phase7/prospective_windows.json :: wind.day0 ; awr/prospective_common.py :: window_last_pass",
+   "file": "results/phase7/prospective_windows.json",
+   "sha256": "e66cffff0968495ee935c4a4e7fc1efe17950a3b84bc2f01f8cf6852968d6eb5",
+   "origin": "manifest",
+   "last_pass": "2027-10-20"
+  },
+  "fog": {
+   "day0": "2026-12-03T00:00:00Z",
+   "source": "results/phase7/prospective_windows.json :: fog.day0 ; awr/prospective_common.py :: FOG_WINDOW_END, FOG_OPEN_NOT_BEFORE",
+   "file": "results/phase7/prospective_windows.json",
+   "sha256": "e66cffff0968495ee935c4a4e7fc1efe17950a3b84bc2f01f8cf6852968d6eb5",
+   "origin": "manifest",
+   "end": "2028-03-31",
+   "open_not_before": "2028-04-03"
+  },
+  "nowcast": {
+   "day0_slot": "20261210T0050",
+   "day0": "2026-12-10 00:50 UTC",
+   "end_exclusive": "2027-10-28",
+   "open_not_before": "2027-10-31 06:00 UTC",
+   "source": "results/phase8/window_day0.json :: day0 ; awr/nowcast/window.py :: LENGTH, MATURATION",
+   "file": "results/phase8/window_day0.json",
+   "sha256": "b5c9e0b817de35738535172816bf1efcc680a3bb2d2efdbf18cd138fbc621959",
+   "origin": "branch fase8"
+  }
+ }
+}
