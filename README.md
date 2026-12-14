@@ -62,6 +62,10 @@ flowchart LR
   N -.-> V
 ```
 
+![The «How it works» tab of the demo: the whole system in one picture](docs/img/how_it_works.png)
+
+*The «How it works» tab of the [demo](https://francisco-hma.github.io/aviation-weather-risk/#s=how&l=en): one row per hazard, from the data to the verdict. It draws the data flow and each model's architecture, not why it gives each probability.*
+
 ## Key limitations
 
 - **Icing and turbulence are verified only with US pilot reports**: they are experimental over Spain.
@@ -141,7 +145,7 @@ The skill table by hazard, the verdicts of the rules declared in advance, per-ai
 - **Out of sample, against references.** Madrid and Málaga: walk-forward test by year (2022-2026). The other ten airports: a closed test from 2025-01-01 to 2026-11-30, opened once. References: walk-forward climatology, persistence, the raw ensemble and the previous model.
 - **Uncertainty.** 7-day block bootstrap, Holm correction on the headlines of the closed test; below the declared minimum sample a cell is «n/r», with no p-value.
 - **Phase 7 prospective window** (since 2026-12-03). Daily wind passes to 2027-10-20 and fog passes to 2028-03-31, each sealed with a receipt before its observation exists. Receipts are in [`awr-receipts`](https://github.com/francisco-hma/awr-receipts) (daily wind and fog manifests with RFC 3161 stamps and push receipts).
-- **Phase 8 prospective window** (0-6 h nowcast). It starts after its closed test and its first sealed issue; no start date is fixed yet. Each issue is sealed with a manifest before its observation exists. Receipts are in [`awr-receipts-nowcast`](https://github.com/francisco-hma/awr-receipts-nowcast) (pre-registration, amendments A1-A4, TAF protocol, DigiCert/Sectigo stamps and one sealed manifest per issue).
+- **Phase 8 prospective window** (0-6 h nowcast, since 2026-12-10 00:50 UTC). Issues to 2027-10-27; not opened before 2027-10-31 06:00 UTC. Each issue is sealed with a manifest before its observation exists. Receipts are in [`awr-receipts-nowcast`](https://github.com/francisco-hma/awr-receipts-nowcast) (pre-registration, amendments A1-A4, TAF protocol, DigiCert/Sectigo stamps and one sealed manifest per issue).
 - **Against forecasters.** The official TAF of the 12 airports is captured every hour; the comparison protocol was fixed before any comparison.
 
 The full design and the times each test was opened: [`docs/phases.md`](docs/phases.md#how-it-is-verified).

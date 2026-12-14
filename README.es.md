@@ -62,6 +62,10 @@ flowchart LR
   N -.-> V
 ```
 
+![La pestaña «Cómo funciona» de la demo: el sistema entero en una imagen](docs/img/how_it_works.es.png)
+
+*Pestaña «Cómo funciona» de la [demo](https://francisco-hma.github.io/aviation-weather-risk/#s=how&l=es): una fila por peligro, de los datos al veredicto. Dibuja el flujo de datos y la arquitectura de cada modelo, no por qué da cada probabilidad.*
+
 ## Limitaciones clave
 
 - **Engelamiento y turbulencia solo se verifican con reportes de piloto de EE. UU.**: son experimentales sobre España.
@@ -143,7 +147,7 @@ La tabla de habilidad por peligro, los veredictos de las reglas declaradas de an
 - **Fuera de muestra, frente a referencias.** Madrid y Málaga: test walk-forward por años (2022-2026). Los otros diez aeropuertos: un test cerrado del 2025-01-01 al 2026-11-30, abierto una sola vez. Referencias: climatología walk-forward, persistencia, conjunto en bruto y modelo anterior.
 - **Incertidumbre.** Bootstrap por bloques de 7 días, corrección de Holm en los titulares del test cerrado; por debajo de la muestra mínima declarada, «n/r», sin p-valor.
 - **Ventana prospectiva de la fase 7** (desde el 2026-12-03). Pasadas diarias de viento hasta el 2027-10-20 y de niebla hasta el 2028-03-31, cada una sellada con un recibo antes de que exista su observación. Los recibos están en [`awr-receipts`](https://github.com/francisco-hma/awr-receipts) (manifiestos diarios de viento y niebla con sellos RFC 3161 y recibos de push).
-- **Ventana prospectiva de la fase 8** (nowcasting de 0-6 h). Empieza tras su test cerrado y su primera emisión sellada; aún no tiene fecha fijada. Cada emisión se sella con un manifiesto antes de que exista su observación. Los recibos están en [`awr-receipts-nowcast`](https://github.com/francisco-hma/awr-receipts-nowcast) (preregistro, enmiendas A1-A4, protocolo TAF, sellos DigiCert/Sectigo y un manifiesto sellado por emisión).
+- **Ventana prospectiva de la fase 8** (nowcasting de 0-6 h, desde el 2026-12-10 00:50 UTC). Emisiones hasta el 2027-10-27; no se abre antes del 2027-10-31 06:00 UTC. Cada emisión se sella con un manifiesto antes de que exista su observación. Los recibos están en [`awr-receipts-nowcast`](https://github.com/francisco-hma/awr-receipts-nowcast) (preregistro, enmiendas A1-A4, protocolo TAF, sellos DigiCert/Sectigo y un manifiesto sellado por emisión).
 - **Frente a los predictores.** Se captura cada hora el TAF oficial de los 12 aeropuertos; el protocolo de comparación se fijó antes de comparar nada.
 
 El diseño completo y las veces que se abrió cada test: [`docs/phases.es.md`](docs/phases.es.md#cómo-se-verifica).

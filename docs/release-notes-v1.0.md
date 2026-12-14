@@ -5,7 +5,7 @@ for aviation at 12 Spanish airports and in Spanish airspace: runway crosswind, f
 to persistent contrails. Not for flight planning or operational use.
 
 **What v1.0 includes.** Phases 1 to 8: crosswind post-processing, fog, icing and turbulence, persistent-contrail conditions,
-the closed test of the 12 airports, the 72-hour panel (with a static demo) and the 0-6 h nowcast of wind and fog.
+the closed test of the 12 airports, the 72-hour panel (with a static demo and a «How it works» tab that draws the whole system) and the 0-6 h nowcast of wind and fog.
 
 **Main result, by kind of evidence.** The figures are in the [README](../README.md#results-in-plain-words) and in
 [`phases.md`](phases.md); they are not copied here.
@@ -14,11 +14,11 @@ the closed test of the 12 airports, the 72-hour panel (with a static demo) and t
 - Closed test 2025-26 (sealed, opened once; labels already seen in aggregate): wind and fog at the other airports against the previous
   model, and the 0-6 h nowcast against conditioned persistence (wind clearly, fog modestly).
 - Prospective blind: two separate windows, nothing claimed from either yet. Phase 7 (daily wind and fog passes) runs since 2026-12-03,
-  with receipts in `awr-receipts`. Phase 8 (0-6 h nowcast) has its own window, which starts after its closed test and its first sealed
-  issue; no start date is fixed yet, and its receipts go to `awr-receipts-nowcast`.
+  with receipts in `awr-receipts`. Phase 8 (0-6 h nowcast) has its own window, running since 2026-12-10 (first sealed issue at 00:50 UTC),
+  with receipts in `awr-receipts-nowcast`.
 
 **Key limitations.** Icing and turbulence are verified only with US pilot reports and are experimental over Spain. Fog is rare and
-its gain is small and concentrated. The secondary contrast S2 showed no demonstrated contribution of the CLM/CTH L2 cloud products on the archive evaluated.
+its gain is small and concentrated. No additional predictive benefit was demonstrated from the satellite cloud products used.
 
 **Deviations in phase 8.** The 24-hour operational rehearsal was dropped, and the satellite criterion was read on 24 emissions
 instead of 48, and the comparison of 48 archive-versus-live slots was not made. See [`nowcast.md`](nowcast.md#51-deviations-from-the-written-plan).

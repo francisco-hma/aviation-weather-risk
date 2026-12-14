@@ -2436,7 +2436,12 @@ def _verification_facts(d: dict) -> dict:
     a, z = next(c["period"] for c in perf.values() if c.get("source") == "descriptive_post_test").split(" to ")
     day0 = pd.Timestamp(json.loads((RES7 / "prospective_windows.json").read_text())["wind"]["day0"])
     years = d["p2"]["summary"]["configs_run"][d["p2"]["post"]["primary_config"]]
+    # phase 8: day 0 and the opening floor as copied (with the SHA-256 of results/phase8/window_day0.json, branch fase8) into
+    # results/how_it_works/architecture.json; the day-0 issue is sealed in awr-receipts-nowcast (index 20261210, RFC 3161)
+    w8 = json.loads((REPO / "results" / "how_it_works" / "architecture.json").read_text())["windows"]["nowcast"]
     return {"block": b["block_days"], "a": a, "z": z, "day0": day0.date().isoformat(),
+            "n_day0": w8["day0"], "n_open": w8["open_not_before"],
+            "n_last": (pd.Timestamp(w8["end_exclusive"]) - pd.Timedelta(days=1)).date().isoformat(),
             "wind_end": (day0 + pd.Timedelta(days=pc.WINDOW_DAYS - 1)).date().isoformat(),
             "fog_end": pc.FOG_WINDOW_END.date().isoformat(), "y0": years[0], "y1": years[-1]}
 
@@ -2461,8 +2466,9 @@ def overview_verification_short(d: dict, lang: str = "en") -> str:
             f"- **Ventana prospectiva de la fase 7** (desde el {f['day0']}). Pasadas diarias de viento hasta el {f['wind_end']} y de "
             f"niebla hasta el {f['fog_end']}, cada una sellada con un recibo antes de que exista su observación. Los recibos están en "
             f"[`awr-receipts`]({RECEIPTS_URL}) (manifiestos diarios de viento y niebla con sellos RFC 3161 y recibos de push).\n"
-            "- **Ventana prospectiva de la fase 8** (nowcasting de 0-6 h). Empieza tras su test cerrado y su primera emisión sellada; "
-            "aún no tiene fecha fijada. Cada emisión se sella con un manifiesto antes de que exista su observación. Los recibos están en "
+            f"- **Ventana prospectiva de la fase 8** (nowcasting de 0-6 h, desde el {f['n_day0']}). Emisiones hasta el {f['n_last']}; "
+            f"no se abre antes del {f['n_open']}. Cada emisión se sella con un manifiesto antes de que exista su "
+            "observación. Los recibos están en "
             f"[`awr-receipts-nowcast`]({RECEIPTS_NOWCAST_URL}) (preregistro, enmiendas A1-A4, protocolo TAF, sellos "
             "DigiCert/Sectigo y un manifiesto sellado por emisión).\n"
             "- **Frente a los predictores.** Se captura cada hora el TAF oficial de los 12 aeropuertos; el protocolo de "
@@ -2483,8 +2489,8 @@ def overview_verification_short(d: dict, lang: str = "en") -> str:
         f"- **Phase 7 prospective window** (since {f['day0']}). Daily wind passes to {f['wind_end']} and fog passes to "
         f"{f['fog_end']}, each sealed with a receipt before its observation exists. Receipts are in "
         f"[`awr-receipts`]({RECEIPTS_URL}) (daily wind and fog manifests with RFC 3161 stamps and push receipts).\n"
-        "- **Phase 8 prospective window** (0-6 h nowcast). It starts after its closed test and its first sealed issue; no start "
-        "date is fixed yet. Each issue is sealed with a manifest before its observation exists. Receipts are in "
+        f"- **Phase 8 prospective window** (0-6 h nowcast, since {f['n_day0']}). Issues to {f['n_last']}; not opened before "
+        f"{f['n_open']}. Each issue is sealed with a manifest before its observation exists. Receipts are in "
         f"[`awr-receipts-nowcast`]({RECEIPTS_NOWCAST_URL}) (pre-registration, amendments A1-A4, TAF protocol, DigiCert/Sectigo "
         "stamps and one sealed manifest per issue).\n"
         "- **Against forecasters.** The official TAF of the 12 airports is captured every hour; the comparison protocol was "

@@ -207,7 +207,8 @@ def test_plain_results_bullets_carry_reference_scope_and_figures_from_the_result
         w7 = next(ln for ln in short.splitlines() if "7" in ln and R.RECEIPTS_URL in ln)
         w8 = next(ln for ln in short.splitlines() if R.RECEIPTS_NOWCAST_URL in ln)
         assert "2026-12-03" in w7 and "2026-12-03" not in w8
-        assert ("no start date is fixed yet" in w8) if lang == "en" else ("aún no tiene fecha fijada" in w8)  # the generated text itself, per language
+        assert "2026-12-10 00:50 UTC" in w8 and "2027-10-31 06:00 UTC" in w8  # day 0 and the opening floor, read from architecture.json
+        assert "no start date" not in w8 and "aún no tiene fecha" not in w8
         assert ("48 archive-versus-live slots" if lang == "en" else "48 ranuras archivo-directo") in exp[lang][1]["limitations-full"]
     assert "blind (prospective) confirmation is a separate window that has produced no results yet" in en
     assert "confirmación ciega (prospectiva) es una ventana aparte que aún no ha dado resultados" in es
