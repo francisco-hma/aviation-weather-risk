@@ -102,13 +102,13 @@ redistributed (for a data release) is noted per source.
   portal (<https://iagos.aeris-data.fr/>). Only aggregate statistics derived from them are published here;
   for the original data and possible updates see the IAGOS data portal. Phase 6 step 2 uses the humidity of
   the cruise segments over Iberia and the Canaries corridor.
-- Acknowledgement required by the IAGOS data policy (<https://iagos.aeris-data.fr/data-policy/>), as recorded
-  in `docs/contrails_iagos.md` (the policy page was not re-read for this entry): *MOZAIC/CARIBIC/IAGOS data
-  were created with support from the European Commission, national agencies in Germany (BMBF), France (MESR),
-  and the UK (NERC), and the IAGOS member institutions. The participating airlines (Lufthansa, Air France,
-  Austrian, China Airlines, Hawaiian Airlines, Air Canada, Iberia, Eurowings Discover, Cathay Pacific, Air
-  Namibia, Sabena) supported IAGOS by carrying the measurement equipment free of charge since 1994. The data
-  are available at http://www.iagos.fr thanks to additional support from AERIS.*
+- Acknowledgement required by the IAGOS data policy (<https://iagos.aeris-data.fr/data-policy/>, read on
+  2026-12-28): *MOZAIC/CARIBIC/IAGOS data were created with support from the European Commission, national
+  agencies in Germany (BMBF), France (MESR), and the UK (NERC), and the IAGOS member institutions
+  (http://www.iagos.org/partners). The participating airlines (Lufthansa, Air France, Austrian, China Airlines,
+  Hawaiian Airlines, Air Canada, Iberia, Eurowings Discover, Cathay Pacific, Air Namibia, Sabena) supported
+  IAGOS by carrying the measurement equipment free of charge since 1994. The data are available at
+  http://www.iagos.org thanks to additional support from AERIS.*
 
 ## ERA5 (Copernicus Climate Change Service)
 
