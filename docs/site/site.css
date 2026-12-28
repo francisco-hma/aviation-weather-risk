@@ -92,20 +92,3 @@ svg text { font-family: inherit; fill: var(--muted); font-size: 14px; } svg text
 html[data-card] body > header { display: none; }
 html[data-card="results"] main > section:not(#results), html[data-card="results"] .contrail, html[data-card] #fly { display: none; }
 html[data-card="results"] section { padding: 32px; max-width: none; }
-
-/* ?card=print: one A4 page for an application (scripts/render_story_figure.py writes docs/site/summary.*.pdf) */
-@page { size: A4; margin: 0; }
-html[data-card="print"] { --bg: #fff; --card: #f3f6fa; --line: #d5dde7; --text: #101a29; --muted: #46566b; --own: #2a78b8; --raw: #b87700; --ref: #7b8da3; --rail: #c3cedb; --tarmac: #55657b; --faint: #7f94ad; color-scheme: light; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-html[data-card="print"] body { font-size: 11.2px; line-height: 1.38; width: 882px; } html[data-card="print"] main { display: flex; flex-direction: column; justify-content: space-between; height: 1244px; padding: 36px 44px 28px; }
-html[data-card="print"] body main > section { display: block; padding: 0; margin: 0 0 13px; width: 100%; } html[data-card="print"] .contrail { display: grid; }
-html[data-card="print"] :is(.shot, .cap, .air, .photo, .figs, #days, #try, .stage, .touchdown, #fly, .hero .cta, #limits > .small, .author .btn, .author > p:nth-of-type(2)) { display: none; }
-html[data-card="print"] h1 { font-size: 28px; max-width: none; text-wrap: nowrap; } html[data-card="print"] h2 { font-size: 18px; } html[data-card="print"] h3 { font-size: 13px; }
-html[data-card="print"] .hero { min-height: 0; } html[data-card="print"] .say { padding: 0; max-width: none; } html[data-card="print"] .say > * { max-width: none; } html[data-card="print"] .lead { font-size: 14px; margin-top: 8px; max-width: none; } html[data-card="print"] .by { margin-top: 7px; font-size: 12px; }
-html[data-card="print"] .steps { grid-template-columns: repeat(4, 1fr); margin-top: 11px; gap: 14px; } html[data-card="print"] .steps h3 { margin: 8px 0 3px; } html[data-card="print"] .steps p { font-size: 11px; line-height: 1.38; }
-html[data-card="print"] .cards { grid-template-columns: 1fr 1fr; margin-top: 11px; gap: 14px; } html[data-card="print"] .card { padding: 14px; border-radius: 10px; } html[data-card="print"] .card > p { margin: 5px 0 8px; } html[data-card="print"] .plot { width: 262px; margin: 0 auto; } html[data-card="print"] .steps svg { height: 78px; }
-html[data-card="print"] :is(figcaption, .small) { font-size: 10px; padding-top: 7px; } html[data-card="print"] .bars h4 { font-size: 11px; margin: 8px 0 2px; } html[data-card="print"] .row { font-size: 11px; min-height: 23px; gap: 8px; grid-template-columns: 10.5em 1fr; margin: 0; } html[data-card="print"] .track { height: 12px; } html[data-card="print"] .track s { top: 5px; }
-html[data-card="print"] .contrail { grid-template-columns: 1.7fr 1fr; gap: 26px; margin-top: 15px; } html[data-card="print"] .contrail p { margin-top: 5px; max-width: none; } html[data-card="print"] .contrail .small { padding: 0; }
-html[data-card="print"] .pair { gap: 8px; } html[data-card="print"] .pair strong { font-size: 17px; } html[data-card="print"] .pair i { height: 11px; margin-top: 2px; } html[data-card="print"] .pair div span { font-size: 11px; }
-html[data-card="print"] .fails { grid-template-columns: 1fr 1fr; gap: 9px 26px; margin: 9px 0 0; } html[data-card="print"] .fails dt { font-size: 12px; } html[data-card="print"] .fails dd { margin-top: 1px; max-width: none; }
-html[data-card="print"] .author { margin: auto 0 0; } html[data-card="print"] .author p { max-width: none; margin-top: 6px; } html[data-card="print"] .author .links { display: block; }
-.links { display: none; }
