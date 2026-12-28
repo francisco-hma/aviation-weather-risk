@@ -1,15 +1,17 @@
-"""Quickstart: from an ensemble wind forecast to a calibrated crosswind probability, in one short script.
+"""Quickstart: from an ensemble wind forecast to a calibrated probability, in one short script.
 
-Question: "Will the crosswind on the best runway at Madrid-Barajas (LEMD) reach 5 kt?"
-Steps (each one uses the repository's own code):
-  1. Ensemble members -> crosswind per member (`awr.crosswind.member_quantities`).
-  2. Share of members above the threshold = the raw probability (`awr.crosswind.exceed_fraction`).
-  3. Observed crosswind from METAR (`awr.crosswind.observed_series`).
-  4. A simple recalibration fitted on December 2023 only (logistic regression on the raw probability).
-  5. Brier score on January 2024, never used for fitting: raw vs recalibrated vs climatology.
+Question: "Will the wind at Madrid-Barajas (LEMD) go beyond the criterion for keeping the preferential runway
+configuration (event E3: crosswind >= 20 kt or tailwind >= 10 kt, gusts included), 07-23 local time?"
+Steps, each with the repository's own code:
+  1. ensemble members -> crosswind and tailwind on the runways in use (`awr.crosswind.member_quantities`)
+  2. event E3 per member (`events_from_quantities`) and share of members with E3 = the raw probability
+  3. the same event observed in METAR (`observed_series`)
+  4. a simple correction (logistic regression on the raw probability and the mean crosswind, as in phase 2),
+     fitted on 1 Oct - 31 Dec 2023 only; the penalty is chosen on December, never on the test
+  5. Brier score on 1 Jan - 31 Mar 2024, scored once: usual frequency vs raw forecast vs corrected forecast
 
-This is a TEACHING SAMPLE (two winter months, one airport, a low threshold so that there are events to count), not a
-published result. Run it from the repository root:  python examples/quickstart.py   (offline, under a minute).
+Teaching sample (ECMWF IFS 00 UTC runs, leads up to 48 h, one airport), not a published result.
+Run from the repository root:  python examples/quickstart.py   (offline, a few seconds).
 """
 
 from __future__ import annotations
@@ -19,7 +21,7 @@ from pathlib import Path
 
 import matplotlib
 
-matplotlib.use("Agg")  # draw to a file, no window needed
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -27,75 +29,70 @@ from sklearn.linear_model import LogisticRegression
 
 from awr import crosswind as cw
 
-HERE = Path(__file__).resolve().parent
-SITE, THRESHOLD_KT = "LEMD", 5.0  # 5 kt is far below any operating limit: chosen only so that there are enough events to count
+HERE, SITE = Path(__file__).resolve().parent, "LEMD"
+TEST_START = pd.Timestamp("2024-01-01")  # fit before this date, test from it: fixed in advance
 
 
 def brier(p, y):
-    """Mean squared error of a probability forecast (lower is better; 0 is perfect)."""
+    """Mean squared error of a probability (lower is better; always saying 'usual frequency' is the yardstick)."""
     return float(np.mean((np.asarray(p) - np.asarray(y)) ** 2))
 
 
-def logit(p, eps=0.01):
-    p = np.clip(p, eps, 1 - eps)  # keep 0 and 1 finite
-    return np.log(p / (1 - p))
+def features(cases):
+    p = np.clip(cases["p_raw"], 0.01, 0.99)
+    return np.column_stack([np.log(p / (1 - p)), cases["xw_mean"] / 10])  # raw probability and mean crosswind
 
 
 def main(out_png: Path = HERE / "quickstart.png") -> dict:
-    # --- 1. read the sample: 51 members of the IFS ensemble, and the METAR wind of the airport
     ens = pd.read_csv(HERE / "data" / "lemd_ifs_members.csv.gz", parse_dates=["init_time", "valid_time"])
     metar = pd.read_csv(HERE / "data" / "lemd_metar_wind.csv.gz", parse_dates=["valid"])
 
-    # --- 2. crosswind of every member, then the share of members at or above the threshold
-    q = cw.member_quantities(ens["u10"], ens["v10"], None, SITE)  # None: no gust in this sample
-    ens["exceeds"] = (q["xw_s"] >= THRESHOLD_KT).astype(float)
-    cases = ens.groupby(["init_time", "lead_h", "valid_time"], as_index=False)["exceeds"].mean()
-    cases = cases.rename(columns={"exceeds": "p_raw"})  # one forecast probability per run, lead and valid time
+    # 1-2. per member: crosswind/tailwind on the preferential runways, then the event E3 (NaN outside 07-23 local)
+    q = cw.member_quantities(ens["u10"], ens["v10"], ens["gust"], SITE)
+    ens["xw"] = q["xw_cfg"]
+    ens["E3"] = cw.events_from_quantities(q, SITE, cfg_mask=cw.in_config_window(ens["valid_time"], SITE))["E3"]
+    g = ens.dropna(subset=["E3"]).groupby(["valid_time", "lead_h"])
+    cases = g.agg(p_raw=("E3", "mean"), xw_mean=("xw", "mean")).reset_index()  # share of members = raw probability
 
-    # --- 3. what actually happened: the observed crosswind at each valid time
+    # 3. what happened: E3 from the METAR reports around each valid time
     obs = cw.observed_series(metar, SITE, pd.DatetimeIndex(cases["valid_time"].unique()))
-    cases = cases.merge(obs[["valid_time", "xw_s"]].rename(columns={"xw_s": "obs_xw"}), on="valid_time")
-    cases = cases.dropna(subset=["obs_xw"])
-    cases["y"] = (cases["obs_xw"] >= THRESHOLD_KT).astype(float)
+    cases = cases.merge(obs[["valid_time", "E3"]].rename(columns={"E3": "y"}), on="valid_time").dropna(subset=["y"])
 
-    # --- 4. recalibrate: fit on the first month, score on the second (the future, as in the real project)
-    train = cases[cases["valid_time"] < "2024-01-01"]
-    test = cases[cases["valid_time"] >= "2024-01-01"].copy()
-    model = LogisticRegression(C=1e6).fit(logit(train[["p_raw"]].to_numpy()), train["y"])  # C large: no shrinkage
-    test["p_cal"] = model.predict_proba(logit(test[["p_raw"]].to_numpy()))[:, 1]
-    climatology = train["y"].mean()  # the reference to beat: always forecast the December frequency
+    # 4. correction fitted on the first period only
+    fit, test = cases[cases["valid_time"] < TEST_START], cases[cases["valid_time"] >= TEST_START].copy()
+    inner, val = fit[fit["valid_time"] < "2023-12-01"], fit[fit["valid_time"] >= "2023-12-01"]
+    best = min((1e-2, 1e-1, 1, 10), key=lambda c: brier(
+        LogisticRegression(C=c).fit(features(inner), inner["y"]).predict_proba(features(val))[:, 1], val["y"]))
+    model = LogisticRegression(C=best).fit(features(fit), fit["y"])
+    test["p_cal"] = model.predict_proba(features(test))[:, 1]
+    usual = fit["y"].mean()
 
-    # --- 5. Brier score on January
-    scores = {
-        "climatology (December frequency)": brier(np.full(len(test), climatology), test["y"]),
-        "raw ensemble (share of members)": brier(test["p_raw"], test["y"]),
-        "recalibrated (fitted on December)": brier(test["p_cal"], test["y"]),
-    }
+    # 5. scores on the test period
+    scores = {"usual frequency": brier(np.full(len(test), usual), test["y"]),
+              "raw forecast": brier(test["p_raw"], test["y"]),
+              "corrected forecast": brier(test["p_cal"], test["y"])}
     for name, value in scores.items():
-        print(f"Brier score, January 2024: {value:.4f}  {name}")
-    print(f"cases: {len(train)} to fit, {len(test)} to score; events in January: {int(test['y'].sum())}")
+        print(f"{name:20s} Brier score {value:.4f}")
 
-    # --- 6. one picture: reliability (left) and scores (right)
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.6), constrained_layout=True)
-    edges = [0, 0.02, 0.1, 0.25, 0.5, 1.0001]
-    ax1.plot([0, 1], [0, 1], color="0.6", ls="--", label="perfect")
-    for col, label, color in (("p_raw", "raw ensemble", "#d95f02"), ("p_cal", "recalibrated", "#1b9e77")):
-        bins = pd.cut(test[col], edges, include_lowest=True, right=False)
-        g = test.groupby(bins, observed=True).agg(p=(col, "mean"), freq=("y", "mean"), n=("y", "size"))
-        ax1.plot(g["p"], g["freq"], "o-", color=color, label=label)
-        for _, r in g.iterrows():
-            ax1.annotate(int(r["n"]), (r["p"], r["freq"]), textcoords="offset points", xytext=(4, -10), fontsize=7)
-    ax1.set(xlabel="forecast probability", ylabel="observed frequency",
-            title=f"Reliability, January 2024 (crosswind >= {THRESHOLD_KT:.0f} kt)")
-    ax1.legend(loc="upper left", frameon=False)
-    labels = ["climatology", "raw ensemble", "recalibrated"]
-    colors = ["0.55", "#d95f02", "#1b9e77"]
-    bars = ax2.bar(labels, list(scores.values()), color=colors)
-    ax2.bar_label(bars, fmt="%.4f")
-    ax2.set(ylabel="Brier score (lower is better)", title="Brier score, January 2024")
-    fig.suptitle("Teaching sample: Madrid-Barajas, IFS ensemble 2023-12 to 2024-01, not a published result", fontsize=9)
-    fig.savefig(out_png, dpi=130)
-    print(f"figure written: {out_png}")
+    # 6. figure: of the times a forecast said X %, how often did it happen?
+    fig, ax = plt.subplots(figsize=(6.4, 5.4), constrained_layout=True)
+    ax.plot([0, 1], [0, 1], color="0.6", ls="--")
+    ax.text(0.30, 0.355, "perfect forecast", color="0.45", rotation=43, fontsize=9, ha="center", va="center",
+            bbox=dict(fc="white", ec="none", pad=1))
+    edges = [0, 0.02, 0.1, 0.3, 0.6, 1.0001]
+    for col, label, color, pos, ha in (("p_raw", "raw forecast", "#d95f02", (0.97, 0.28), "right"),
+                                       ("p_cal", "corrected forecast", "#1b9e77", (0.03, 0.80), "left")):
+        gb = test.groupby(pd.cut(test[col], edges, right=False), observed=True).agg(x=(col, "mean"), freq=("y", "mean"))
+        ax.plot(gb["x"], gb["freq"], "o-", color=color)
+        ax.text(*pos, f"{label}\nscore {scores[label]:.3f}", color=color, fontsize=11, weight="bold", ha=ha)
+    ax.axhline(usual, color="0.5", lw=1)
+    ax.text(0.99, usual - 0.045, f"usual frequency: {usual:.0%}\nscore {scores['usual frequency']:.3f}", color="0.35",
+            fontsize=9, ha="right", va="top")
+    ax.set(xlim=(0, 1), ylim=(0, 1), xlabel="what the forecast said (probability of strong wind)",
+           ylabel="how often it really happened",
+           title="Madrid-Barajas, Jan-Mar 2024: strong wind beyond the\nrunway-configuration limit. Lower score is better.")
+    fig.text(0.5, -0.02, f"Teaching sample, not a published result. {len(test)} forecasts tested, strong wind in {int(test['y'].sum())}", ha="center", fontsize=8, color="0.4")
+    fig.savefig(out_png, dpi=130, bbox_inches="tight")
     return scores
 
 
