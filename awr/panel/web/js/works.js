@@ -22,7 +22,7 @@
    * public copy opens with (B); Madrid and Málaga have no arms, only a ``vs_raw``.
    */
   function rawFigures(cells, airports) {
-    const out = { madrid: null, malaga: null, notClear: 0, total: 0 };
+    const out = { madrid: null, malaga: null, madridPeriod: null, malagaPeriod: null, notClear: 0, total: 0 };
     for (const icao of airports) {
       const c = cells && cells[`${icao}|wind`];
       if (!c) continue;
@@ -31,8 +31,9 @@
       const lo = v && Array.isArray(v.ci) ? v.ci[0] : null;
       out.total += 1;
       if (!(c.available && pct !== null && lo !== null && lo > 0)) out.notClear += 1;
-      if (icao === 'LEMD') out.madrid = pct;
-      if (icao === 'LEMG') out.malaga = pct;
+      const per = v && typeof v.period === 'string' ? v.period : null; // the years of the figure, from the file
+      if (icao === 'LEMD') { out.madrid = pct; out.madridPeriod = per; }
+      if (icao === 'LEMG') { out.malaga = pct; out.malagaPeriod = per; }
     }
     return out;
   }
@@ -75,15 +76,16 @@
 
   function figure(value, text) { return h('div', { class: 'wk-fig' }, h('b', { text: value }), h('span', { text })); }
 
-  function leftCard(perf) {
+  function leftCard(perf, period) {
     const cells = (AWR.data['static/vsraw'] || {}).cells || {};
     const f = rawFigures(cells, AWR.AIRPORTS);
     const wind = (perf && perf.by_risk && perf.by_risk.wind) || {};
     const figs = [];
-    if (f.madrid !== null) figs.push(figure(`${AWR.num(f.madrid, 0)} %`, t('wk.fig.err', { city: AWR.cityOf('LEMD') })));
-    if (f.malaga !== null) figs.push(figure(`${AWR.num(f.malaga, 0)} %`, t('wk.fig.err', { city: AWR.cityOf('LEMG') })));
+    const err = (pct, city, per) => figure(`${AWR.num(pct, 0)} %`, t('wk.fig.err', { city }) + (per ? ` (${per})` : ''));
+    if (f.madrid !== null) figs.push(err(f.madrid, AWR.cityOf('LEMD'), f.madridPeriod));
+    if (f.malaga !== null) figs.push(err(f.malaga, AWR.cityOf('LEMG'), f.malagaPeriod));
     if (f.total) figs.push(figure(`${f.notClear}/${f.total}`, t('wk.fig.no')));
-    return h('section', { class: 'wk-left card-like' }, h('h2', { text: t('wk.rel.title') }), h('p', { class: 'muted wk-subline', text: t('wk.rel.sub', { n: wind.cells || 10 }) }), reliability(perf), h('div', { class: 'wk-figs' }, figs));
+    return h('section', { class: 'wk-left card-like' }, h('h2', { text: t('wk.rel.title') }), h('p', { class: 'muted wk-subline', text: t('wk.rel.sub', { n: wind.cells || 10 }) + (period.length === 2 ? ' ' + t('wk.rel.when', { from: monthYear(period[0]), to: monthYear(period[1]) }) : '') }), reliability(perf), h('div', { class: 'wk-figs' }, figs));
   }
 
   function caseCard(c, kind) {
@@ -123,11 +125,11 @@
     const per = cs.period || [];
     const more = h('details', { class: 'wk-more', open: openHow || openRes ? true : null },
       h('summary', {}, h('span', { text: t('wk.details') }), h('span', { class: 'wk-show', text: t('wk.show') })),
-      h('p', { class: 'muted small', text: t('wk.d.note') }),
+      h('p', { class: 'muted small', text: t('wk.d.table') }), h('p', { class: 'muted small', text: t('wk.d.note') }),
       fold('wk-res', t('wk.d.res'), 'verification', openRes), fold('wk-how', t('wk.d.how'), 'how', openHow));
     ui.root.replaceChildren(h('div', { class: 'wk' },
       h('div', { class: 'wk-head' }, h('h1', { text: t('wk.title') }), per.length === 2 ? h('span', { class: 'wk-sub', text: t('wk.sub', { from: monthYear(per[0]), to: monthYear(per[1]) }) }) : null),
-      h('div', { class: 'wk-grid-top' }, right, leftCard(perf)), steps(), more));
+      h('div', { class: 'wk-grid-top' }, right, leftCard(perf, per)), steps(), more));
   }
 
   AWR.registerScreen('works', {

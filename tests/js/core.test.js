@@ -291,3 +291,12 @@ test('the static flag opens every cell on the new model B, except a cell that op
   assert.equal(AWR.staticDay(), null);
   assert.deepEqual([blockA0, blockC].map((b) => AWR.shownArm(b)), ['A0', 'C']);
 });
+
+test('a merged screen name given to setState becomes the screen that carries it, with its part', () => {
+  assert.deepEqual(AWR.resolveLegacy({ screen: 'verification' }), { screen: 'works', part: 'res' });
+  assert.deepEqual(AWR.resolveLegacy({ screen: 'how', h: 3 }), { screen: 'works', part: 'how', h: 3 });
+  assert.deepEqual(AWR.resolveLegacy({ screen: 'enroute' }), { screen: 'flight', part: 'map' });
+  assert.deepEqual(AWR.resolveLegacy({ screen: 'route' }), { screen: 'flight', part: null });
+  assert.deepEqual(AWR.resolveLegacy({ screen: 'summary' }), { screen: 'summary' });
+  assert.deepEqual(AWR.resolveLegacy({ h: 30 }), { h: 30 });
+});

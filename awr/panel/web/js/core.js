@@ -114,6 +114,12 @@
   }
 
   /** ``"#s=airport&ap=LEBL&h=30"`` -> a complete, valid state (anything unknown or invalid falls back to its default). */
+  /** A patch for ``setState`` with a screen that was merged (``verification``, ``how``, ``route``, ``enroute``) turned into the screen and part that carry it, so no tab is left unselected. */
+  function resolveLegacy(patch) {
+    const m = patch && typeof patch.screen === 'string' ? LEGACY[patch.screen] : null;
+    if (!m) return patch;
+    return Object.assign({}, patch, { screen: m[0], part: patch.part !== undefined ? patch.part : m[1] });
+  }
   function parseHash(hash) {
     const st = Object.assign({}, DEFAULTS);
     const text = String(hash || '').replace(/^#/, '');
@@ -532,7 +538,7 @@
   }
 
   Object.assign(AWR, {
-    parseHash, formatHash, sig3, playNext, fmtNumber, fmtPctNumber, fmtPctLabel, fmtPctExact, fmtValid, fmtDate, esc, fill, decodePct, decodeSigned,
+    parseHash, resolveLegacy, formatHash, sig3, playNext, fmtNumber, fmtPctNumber, fmtPctLabel, fmtPctExact, fmtValid, fmtDate, esc, fill, decodePct, decodeSigned,
     semClass, zoneClass, shapeSvg, leadIndex, windowParts, reciprocal, barbSpec, barbPath, localXY, pairRunways, sketchLayout, scaleBar,
     shownArm, switchArm, sealOf, sealClass, tileOf, FIELD1_VARIANT, FIELD2_KEY, EXPERIMENTAL_RISKS, expBadge,
   });
@@ -673,6 +679,7 @@
 
   /** ``AWR.setState({h: 30})``: merge, write the URL, and update what depends on it.  ``push`` adds a history entry (screens). */
   AWR.setState = function (patch, push) {
+    patch = resolveLegacy(patch); // one place: an old screen name from any caller becomes the screen that carries it
     if (patch.screen && patch.screen !== state.screen && patch.part === undefined && state.part) patch = Object.assign({}, patch, { part: null });
     if (patch.screen && patch.screen !== 'works' && patch.view === undefined && state.view) patch = Object.assign({}, patch, { view: '' }); // leaving «How it works» drops its route
     const before = Object.assign({}, state);

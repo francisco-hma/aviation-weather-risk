@@ -32,6 +32,8 @@
   let lastP = {}; // probability shown in each cell before the last redraw: the numbers count from it to the new one
 
   AWR.verifStatus = statusOf;
+  /** The camera has finished its flight: the airport screen opens only if the Summary is still the screen and its map is the one that took off (it was not rebuilt, not left). */
+  AWR.flightStillWanted = (screen, started, current) => screen === 'summary' && !!started && started === current;
   /** Name of the model behind an arm in a cell: phase 2, frozen A0, new B of phase 7 or climatology (``static/models``, from served.json). */
   function modelClassOf(icao, risk, arm) {
     if (arm === 'C') return 'clim';
@@ -106,7 +108,7 @@
   // ------------------------------------------------------------------ the probability cell: only the number
   function tipOf(cv, icao, risk, tile, whenKey, dayIdx) {
     const p = tile.max_p;
-    const head = `<p class="tip-h"><b>${AWR.esc(icao)}</b> · ${AWR.esc(airportName(icao))} · ${AWR.esc(t('risk.' + risk))} · ${AWR.esc(t(whenKey))}</p>`;
+    const head = `<p class="tip-h"><b>${AWR.esc(icao)}</b> · ${AWR.esc(airportName(icao))} · ${AWR.esc(AWR.riskName(icao, risk))} · ${AWR.esc(t(whenKey))}</p>`;
     const val = p === null || p === undefined ? AWR.esc(t('app.no_data'))
       : `<b>${AWR.esc(t('tile.prob', { p: AWR.pct(p) }))}</b>`;
     const extra = AWR.dayLines(cv, dayIdx).map((l) => `<p class="xl${l.cls ? ' ' + AWR.esc(l.cls) : ''}"${l.title ? ` title="${AWR.esc(l.title)}"` : ''}>${AWR.esc(l.text)}${l.tag ? ` <span class="xtag" title="${AWR.esc(l.title)}">${AWR.esc(l.tag)}</span>` : ''}</p>`).join('');
@@ -118,8 +120,8 @@
     if (!cv) {
       const a = AWR.day().airports[icao];
       const reason = a && a.status === 'no_data' && a.reason ? a.reason : t('app.not_in_manifest');
-      const el = h('span', { class: 'tile nodata' + (current ? ' now' : ''), 'aria-label': `${icao}, ${t('risk.' + risk)}, ${t(whenKey)}: ${t('app.no_data')}`, text: '–' });
-      AWR.tip.bind(el, () => `<p class="tip-h"><b>${AWR.esc(icao)}</b> · ${AWR.esc(t('risk.' + risk))}</p><p>${AWR.esc(t('app.no_data'))}: ${AWR.esc(reason)}</p>`);
+      const el = h('span', { class: 'tile nodata' + (current ? ' now' : ''), 'aria-label': `${icao}, ${AWR.riskName(icao, risk)}, ${t(whenKey)}: ${t('app.no_data')}`, text: '–' });
+      AWR.tip.bind(el, () => `<p class="tip-h"><b>${AWR.esc(icao)}</b> · ${AWR.esc(AWR.riskName(icao, risk))}</p><p>${AWR.esc(t('app.no_data'))}: ${AWR.esc(reason)}</p>`);
       return el;
     }
     const tl = AWR.tileOf(cv.block, cv.arm, dayIdx, AWR.day().leads);
@@ -127,8 +129,8 @@
     const cls = AWR.sem(p);
     const el = h('button', {
       type: 'button', class: `tile sem-${cls}` + (current ? ' now' : ''), title: p === null ? null : AWR.pctExact(p) || null,
-      'aria-label': p === null ? `${icao}, ${t('risk.' + risk)}, ${t(whenKey)}: ${t('app.no_data')}`
-        : t('tile.aria', { airport: icao, risk: t('risk.' + risk), when: t(whenKey), p: AWR.pct(p), cls: t('legend.class.' + cls), seal: t(statusOf(cv).key) }),
+      'aria-label': p === null ? `${icao}, ${AWR.riskName(icao, risk)}, ${t(whenKey)}: ${t('app.no_data')}`
+        : t('tile.aria', { airport: icao, risk: AWR.riskName(icao, risk), when: t(whenKey), p: AWR.pct(p), cls: t('legend.class.' + cls), seal: t(statusOf(cv).key) }),
     }, h('span', { html: AWR.shapeSvg(cls, 16) }), h('b', { class: 't-p', text: p === null ? '–' : AWR.pct(p) }), p === null ? null : h('span', { class: 't-pc', text: '%' }));
     el.dataset.key = `${icao}|${risk}|${dayIdx}`;
     if (p !== null) el.dataset.p = String(p);
@@ -139,8 +141,8 @@
   function statusCell(icao, risk) {
     const cv = AWR.cellView(icao, risk);
     const st = statusOf(cv);
-    const el = h('span', { class: `vs vs-${st.cls}`, 'aria-label': `${icao}, ${t('risk.' + risk)}: ${t(st.key)}` }, h('span', { 'aria-hidden': 'true', text: st.icon }));
-    if (cv) AWR.tip.bind(el, () => `<p class="tip-h"><b>${AWR.esc(icao)}</b> · ${AWR.esc(t('risk.' + risk))}: ${AWR.esc(t(st.key))}</p>${AWR.sealHtml(cv, false)}`);
+    const el = h('span', { class: `vs vs-${st.cls}`, 'aria-label': `${icao}, ${AWR.riskName(icao, risk)}: ${t(st.key)}` }, h('span', { 'aria-hidden': 'true', text: st.icon }));
+    if (cv) AWR.tip.bind(el, () => `<p class="tip-h"><b>${AWR.esc(icao)}</b> · ${AWR.esc(AWR.riskName(icao, risk))}: ${AWR.esc(t(st.key))}</p>${AWR.sealHtml(cv, false)}`);
     else { el.setAttribute('tabindex', '-1'); el.classList.add('vs-none'); }
     return el;
   }
@@ -336,7 +338,7 @@
     if (stage) stage.classList.add('flying');
     AWR.arrive = { icao, center: [m.lon, m.lat], zoom: 13, at: Date.now() };
     let done = false;
-    const end = () => { if (done) return; done = true; go(); };
+    const end = () => { if (done) return; done = true; if (AWR.flightStillWanted(AWR.state.screen, ms, mapState)) go(); };
     map.once('moveend', end);
     setTimeout(end, 1700);
     map.flyTo({ center: [m.lon, m.lat], zoom: 13, duration: 1200, curve: 1.3, essential: true });
@@ -369,11 +371,11 @@
       pcs.replaceChildren();
       for (const [c, risk] of [[st.wind, 'wind'], [st.fog, 'fog']]) if (c.p !== null && c.p >= 0.1) pcs.appendChild(h('span', { class: `pc sem-${c.cls} ${risk}`, html: (risk === 'fog' ? '<i class="fg" aria-hidden="true">≋</i>' : AWR.shapeSvg(c.cls, 10)) + `<b>${AWR.esc(AWR.pct(c.p))}</b>%` }));
       el.querySelector('.mk-hover').innerHTML = `<b>${AWR.esc(icao)}</b>`
-        + `<span>${AWR.esc(t('risk.wind'))}: ${st.wind.p === null ? '–' : AWR.esc(AWR.pct(st.wind.p)) + ' %'}</span>`
+        + `<span>${AWR.esc(AWR.windName(icao))}: ${st.wind.p === null ? '–' : AWR.esc(AWR.pct(st.wind.p)) + ' %'}</span>`
         + `<span>${AWR.esc(t('risk.fog'))}: ${st.fog.p === null ? '–' : AWR.esc(AWR.pct(st.fog.p)) + ' %'}</span>`
         + (wind ? `<span>${AWR.esc(t('airport.wind_arrow', { speed: AWR.num(wind.kt, 0), dir: AWR.num(wind.dir, 0) }))}</span>` : '')
         + (st.nowcast ? `<span class="muted">${AWR.esc(ncSource(st.wind.src ? st.wind : st.fog, st.nowcast))}</span>` : '');
-      el.setAttribute('aria-label', `${icao}: ${t('risk.wind')} ${st.wind.p === null ? t('app.no_data') : AWR.pct(st.wind.p) + ' %'}; ${t('risk.fog')} ${st.fog.p === null ? t('app.no_data') : AWR.pct(st.fog.p) + ' %'}`
+      el.setAttribute('aria-label', `${icao}: ${AWR.windName(icao)} ${st.wind.p === null ? t('app.no_data') : AWR.pct(st.wind.p) + ' %'}; ${t('risk.fog')} ${st.fog.p === null ? t('app.no_data') : AWR.pct(st.fog.p) + ' %'}`
         + (wind ? `; ${t('airport.wind_arrow', { speed: AWR.num(wind.kt, 0), dir: AWR.num(wind.dir, 0) })}` : '') + '. ' + t('maps.open_airport'));
     }
     void animate;

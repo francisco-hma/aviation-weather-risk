@@ -304,7 +304,75 @@
     return out;
   }
 
-  Object.assign(R, { EARTH_KM, STEP_KM, CLIMB_FL_PER_KM, FL_MAX, haversineKm, gcPoint, bearingDeg, routeSamples, cellsAlong, profileShape, profileAlt, rowsAsc,
+  // ------------------------------------------------------------------ the surface of the first and last leg
+  const CRUISE_KMH = 800; // flight time of the arrival: great-circle km at this speed (the profile is typical, not a flight plan)
+  const flightHours = (km) => (Number.isFinite(km) && km > 0 ? km / CRUISE_KMH : 0);
+  /** The index of the lead used for ``hour``: ``before`` is the nearest lead at or before it (as the slider does), ``nearest`` the closest one, never past the last. ``-1``: none. */
+  function legLeadIndex(leads, hour, mode) {
+    if (!Array.isArray(leads) || !leads.length || !Number.isFinite(hour)) return -1;
+    if (mode === 'before') return AWR.leadIndex(leads, hour);
+    if (hour >= leads[leads.length - 1]) return leads.length - 1;
+    let best = 0;
+    leads.forEach((l, i) => { if (Math.abs(l - hour) < Math.abs(leads[best] - hour)) best = i; });
+    return best;
+  }
+  /**
+   * The probability of a surface block of the shown arm at forecast hour ``hour`` after the pass (``init`` is its ISO time): wind from the series at the lead chosen by ``mode``;
+   * fog only when that hour falls inside the forecast night (``night_start``..``night_end``).  ``null`` where there is no value: it is read as «no data», never as «no warning».
+   */
+  function surfaceAtHour(block, arm, risk, leads, init, hour, mode) {
+    if (!block || !block.p) return null;
+    if (risk === 'fog') {
+      const t0 = Date.parse(init) + hour * 3600000, a = Date.parse(block.night_start), b = Date.parse(block.night_end);
+      if (!(a <= t0 && t0 <= b)) return null;
+      const v = block.p[arm];
+      return typeof v === 'number' && Number.isFinite(v) ? v : null;
+    }
+    const series = block.p[arm], i = legLeadIndex(leads, hour, mode);
+    if (!Array.isArray(series) || i < 0) return null;
+    const v = series[i];
+    return typeof v === 'number' && Number.isFinite(v) ? v : null;
+  }
+
+  // ------------------------------------------------------------------ the field of a risk in the section (pure)
+  const cubic = (a, b, c, d, f) => b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
+  /**
+   * The probability at each pixel of a ``w`` by ``ph`` section, rows from the top (``flTop`` flight levels) to the bottom (0): Catmull-Rom along the route and in height between
+   * the levels of the product.  Only between the first and the last level (no levels invented above or below), and ``NaN`` wherever a level has no value at that place: a hole is
+   * never painted as zero.  ``rows`` are the levels from the lowest up (``{fl, values}``), ``n`` the points of the route.
+   */
+  function riskField(rows, n, w, ph, flTop) {
+    const out = new Float32Array(w * ph).fill(NaN), K = rows.length;
+    if (K < 2 || n < 2) return out;
+    const val = (v, i) => { const q = v[Math.max(0, Math.min(n - 1, i))]; return Number.isFinite(q) ? q : NaN; };
+    const cols = new Float32Array(K * w).fill(NaN);
+    for (let x = 0; x < w; x++) {
+      const s = ((x + 0.5) / w) * (n - 1), i1 = Math.min(n - 2, Math.floor(s)), f = s - i1;
+      for (let k = 0; k < K; k++) {
+        const v = rows[k].values, p1 = val(v, i1), p2 = val(v, i1 + 1);
+        if (!(p1 === p1 && p2 === p2)) continue; // one of the two points around has nothing: a gap here
+        const p0 = val(v, i1 - 1), p3 = val(v, i1 + 2);
+        cols[k * w + x] = Math.max(0, cubic(p0 === p0 ? p0 : p1, p1, p2, p3 === p3 ? p3 : p2, f));
+      }
+    }
+    const lo = rows[0].fl, hi = rows[K - 1].fl;
+    for (let y = 0; y < ph; y++) {
+      const fl = (1 - (y + 0.5) / ph) * flTop;
+      if (fl < lo || fl > hi) continue;
+      let k = 0;
+      while (k < K - 2 && fl > rows[k + 1].fl) k++;
+      const f = (fl - rows[k].fl) / (rows[k + 1].fl - rows[k].fl), k0 = Math.max(0, k - 1), k3 = Math.min(K - 1, k + 2);
+      for (let x = 0; x < w; x++) {
+        const c1 = cols[k * w + x], c2 = cols[(k + 1) * w + x];
+        if (!(c1 === c1 && c2 === c2)) continue;
+        const c0 = cols[k0 * w + x], c3 = cols[k3 * w + x];
+        out[y * w + x] = cubic(c0 === c0 ? c0 : c1, c1, c2, c3 === c3 ? c3 : c2, f);
+      }
+    }
+    return out;
+  }
+
+  Object.assign(R, { riskField, CRUISE_KMH, flightHours, legLeadIndex, surfaceAtHour, EARTH_KM, STEP_KM, CLIMB_FL_PER_KM, FL_MAX, haversineKm, gcPoint, bearingDeg, routeSamples, cellsAlong, profileShape, profileAlt, rowsAsc,
     verticalValue, sectionModel, maxAlong, legIndices, legValues, windAlong, niceStep,
     M_TO_FL, PIN_KM, profileOverTerrain, decodeTerrain, elevationAt, terrainProfile, terrainAtKm, minClearance });
 
@@ -356,25 +424,25 @@
   }
 
   /** The percentage the summary serves for a surface cell: the day's maximum of the day the aircraft departs (wind) or the next night (fog); ``null`` without data. */
-  function surfaceP(icao, risk) {
+  /** Take-off: the airport at the hour of the slider.  Arrival: the airport at that hour plus the flight time (great-circle km at 800 km/h). */
+  function surfaceP(icao, risk, arrival) {
     const cv = AWR.cellView(icao, risk);
     if (!cv) return null;
-    const d = AWR.day(), day = risk === 'wind' ? Math.min(2, Math.floor(AWR.state.h / 24)) : 0;
-    const tl = AWR.tileOf(cv.block, cv.arm, day, d.leads);
-    return tl && tl.max_p !== undefined && tl.max_p !== null ? tl.max_p : null;
+    const d = AWR.day(), h0 = AWR.state.h, hour = arrival ? h0 + flightHours(ui.route && ui.route.km) : h0;
+    return surfaceAtHour(cv.block, cv.arm, risk, d.leads, d.init_time, hour, arrival ? 'nearest' : 'before');
   }
 
   // ------------------------------------------------------------------ the four legs
   function legCards() {
     const r = ui.route, lv = ui.legs;
     const aloft = (v) => DRAW.map((k) => ({ name: t('fl.r.' + k), p: v[k], risk: k }));
-    const surf = (icao) => [{ name: tx('ph.xwind'), p: surfaceP(icao, 'wind') }, { name: tx('ph.fog'), p: surfaceP(icao, 'fog') }];
+    const surf = (icao, arrival) => [{ name: AWR.windName(icao), p: surfaceP(icao, 'wind', arrival) }, { name: tx('ph.fog'), p: surfaceP(icao, 'fog', arrival) }];
     const peakM = AWR.num(m100(r.shape.peak), 0);
     return [
       { id: 'takeoff', head: city(UP.ex.from), items: surf(UP.ex.from) },
       { id: 'climb', head: t('fl.up_to', { m: peakM }), items: aloft(lv.climb) },
       { id: 'cruise', head: t('fl.at', { m: peakM }), items: aloft(lv.cruise) },
-      { id: 'arrival', head: city(UP.ex.to), items: [...surf(UP.ex.to), ...aloft(lv.descent)] },
+      { id: 'arrival', head: city(UP.ex.to), items: [...surf(UP.ex.to, true), ...aloft(lv.descent)] },
     ];
   }
 
@@ -403,33 +471,14 @@
   // ------------------------------------------------------------------ the cross-section
   const smooth = (x) => x * x * (3 - 2 * x);
   const ramp = (v, a, b) => (v <= a ? 0 : v >= b ? 1 : smooth((v - a) / (b - a)));
-  const cubic = (a, b, c, d, f) => b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
 
   /** One hazard drawn into ``img`` (RGBA, ``w`` by ``ph`` pixels): Catmull-Rom along the route and in height between the levels of the product, two strengths. */
   function drawRisk(img, w, ph, model, colour, route) {
-    const rows = rowsAsc(model).filter((r) => r.field);
-    if (!rows.length) return;
-    const n = route.points.length;
-    // ghost levels of nothing a third of a level apart above and below the product: the zone ends softly instead of with a cut
-    const gap0 = rows.length > 1 ? rows[1].fl - rows[0].fl : 40, gap1 = rows.length > 1 ? rows[rows.length - 1].fl - rows[rows.length - 2].fl : 40;
-    const lv = [rows[0].fl - gap0 * 0.4, ...rows.map((r) => r.fl), rows[rows.length - 1].fl + gap1 * 0.4], K = lv.length;
-    const cols = new Float32Array(K * w);
-    for (let x = 0; x < w; x++) {
-      const s = ((x + 0.5) / w) * (n - 1), i1 = Math.min(n - 2, Math.floor(s)), f = s - i1;
-      for (let k = 1; k < K - 1; k++) {
-        const v = rows[k - 1].values, g = (i) => { const q = v[Math.max(0, Math.min(n - 1, i))]; return q === q ? q : 0; };
-        cols[k * w + x] = Math.max(0, cubic(g(i1 - 1), g(i1), g(i1 + 1), g(i1 + 2), f));
-      }
-    }
+    const field = riskField(rowsAsc(model).filter((r) => r.field), route.points.length, w, ph, M_MAX * M_TO_FL);
     for (let y = 0; y < ph; y++) {
-      const fl = ((1 - (y + 0.5) / ph) * M_MAX) * M_TO_FL;
-      if (fl < lv[0] || fl > lv[K - 1]) continue;
-      let k = 0;
-      while (k < K - 2 && fl > lv[k + 1]) k++;
-      const f = (fl - lv[k]) / (lv[k + 1] - lv[k]);
-      const k0 = Math.max(0, k - 1), k3 = Math.min(K - 1, k + 2);
       for (let x = 0; x < w; x++) {
-        const v = cubic(cols[k0 * w + x], cols[k * w + x], cols[(k + 1) * w + x], cols[k3 * w + x], f);
+        const v = field[y * w + x];
+        if (!(v >= 0)) continue; // no value here: nothing is painted
         const a = ramp(v, 0.085, 0.115) * 0.4 + ramp(v, 0.37, 0.43) * 0.42;
         if (a <= 0.004) continue;
         const o = (y * w + x) * 4, a0 = img.data[o + 3] / 255, na = a + a0 * (1 - a);

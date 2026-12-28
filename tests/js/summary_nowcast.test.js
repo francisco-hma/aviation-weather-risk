@@ -72,3 +72,15 @@ test('another state or no block: nothing is drawn and nothing fails', () => {
   assert.strictEqual(render({ state: 'weird' }).section, null);
   assert.strictEqual(render(null).section, null);
 });
+
+test('the flight into an airport opens its screen only if the Summary and its map are still the ones that took off', () => {
+  const AWR = { data: {}, registerScreen: () => {}, staticDay: () => null, publicCopy: () => null, h: () => null, t: (k) => k };
+  const context = { window: { AWR }, document: { createElementNS: () => ({}), createTextNode: (s) => s } };
+  for (const f of ['nowverif.js', 'summary.js']) vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../awr/panel/web/js', f), 'utf8'), context);
+  const map = {};
+  assert.equal(AWR.flightStillWanted('summary', map, map), true);
+  assert.equal(AWR.flightStillWanted('flight', map, map), false); // the user left the Summary
+  assert.equal(AWR.flightStillWanted('summary', map, {}), false); // the map was rebuilt
+  assert.equal(AWR.flightStillWanted('summary', map, null), false); // the map was destroyed
+  assert.equal(AWR.flightStillWanted('summary', null, null), false);
+});
