@@ -565,3 +565,22 @@ test('a night the fog forecast does not cover is told apart from a night without
   assert.equal(gap(50), true); // 02 UTC of the next night
   assert.equal(R.fogNotForecast(null, '2026-12-18T00:00:00Z', 30), true);
 });
+
+test('the same flight at each height: kilometres at risk, the best level and the levels that cannot be compared', () => {
+  const n = 41, km = 2000, points = Array.from({ length: n }, (_, i) => ({ km: (i * km) / (n - 1) })), route = { km, points, e0: 0, e1: 0, step: 50 };
+  const row = (level, v) => ({ level, field: {}, values: new Float32Array(n).fill(v) });
+  const model = (risk, lv) => ({ risk, rows: lv.map(([l, v]) => row(l, v)) }); // the highest first
+  const models = { turbulence: model('turbulence', [[390, 0.05], [340, 0.6], [300, 0.6], [240, 0.6]]) };
+  const th = { greenBelow: 0.1, redFrom: 0.4 }, o = R.heightOptions(models, route, [390, 350, 290, 200], th, ['turbulence']);
+  assert.equal(o[0].cells.length, n);
+  assert.ok(o[0].high < o[1].high && o[1].high <= o[0].km);
+  assert.equal(o[0].gap, null);
+  assert.equal(o[3].gap, 'turbulence'); // FL200 is under the lowest level: it has no figure and is never the best
+  assert.equal(o[3].high, 0);
+  assert.deepEqual(R.bestHeights(o), [390]);
+  assert.deepEqual(R.bestHeights([o[1], o[2]].map((x) => ({ ...x, high: 500, warn: 500 }))), []); // all alike
+  const as = (fl, high, warn) => ({ fl, high, warn, gap: null });
+  assert.deepEqual(R.bestHeights([as(390, 70, 120), as(370, 70, 120), as(330, 70, 190)]), [390, 370]); // two as good: both
+  assert.deepEqual(R.bestHeights([as(390, 300, 300), as(370, 100, 900), as(330, 110, 400)]), [330]); // red first, then amber
+  assert.deepEqual(R.bestHeights([o[0], o[3]]), []); // nothing to compare with
+});

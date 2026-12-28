@@ -340,6 +340,41 @@
     return new Date(t0).getUTCHours() < 12 && !(a <= t0 && t0 <= b);
   }
 
+  // ------------------------------------------------------------------ the same flight at each cruise level (pure)
+  /**
+   * The whole flight at every cruise level of ``levels``: ``[{fl, cells, high, warn, km, gap}]``.  ``cells`` has one class per point of the route, the worst hazard met there at the
+   * altitude of that profile (``r`` from ``th.redFrom``, ``a`` from ``th.greenBelow``, ``g`` below, ``n`` no value at all); ``high`` and ``warn`` are kilometres in red and in amber
+   * or red.  ``gap``: the hazard of ``need`` that has no value somewhere at the cruise level, or ``null`` (outside the levels of its product), so that level cannot be called better.
+   */
+  function heightOptions(models, route, levels, th, need) {
+    const risks = Object.keys(models), rows = Object.fromEntries(risks.map((r) => [r, rowsAsc(models[r])])), n = route.points.length;
+    return levels.map((fl) => {
+      const s = profileShape(route.km, fl, route.e0, route.e1), cells = [];
+      let high = 0, warn = 0, gap = null;
+      route.points.forEach((p, i) => {
+        const alt = profileAlt(p.km, route.km, fl, route.e0, route.e1);
+        let worst = null;
+        for (const r of risks) {
+          const v = verticalValue(rows[r], rows[r].map((x) => x.values[i]), alt);
+          if (v === v) { if (worst === null || v > worst) worst = v; } else if (need.includes(r) && p.km >= s.kC && p.km <= s.kD) gap = r;
+        }
+        const cls = worst === null ? 'n' : worst >= th.redFrom ? 'r' : worst >= th.greenBelow ? 'a' : 'g';
+        const len = route.km * (i === 0 || i === n - 1 ? 0.5 : 1) / Math.max(1, n - 1);
+        if (cls === 'r') high += len;
+        if (cls === 'r' || cls === 'a') warn += len;
+        cells.push(cls);
+      });
+      return { fl, cells, high, warn, km: route.km, gap };
+    });
+  }
+  /** The levels with the fewest kilometres in red, then in amber, among those without a gap (25 km of margin: more than one can be as good); empty when they are all alike or fewer than two can be compared. */
+  function bestHeights(options) {
+    const ok = options.filter((o) => !o.gap), least = (list, k) => { const m = Math.min(...list.map((o) => o[k])); return list.filter((o) => o[k] - m <= 25); };
+    if (ok.length < 2) return [];
+    const top = least(least(ok, 'high'), 'warn');
+    return top.length === ok.length ? [] : top.map((o) => o.fl);
+  }
+
   // ------------------------------------------------------------------ the field of a risk in the section (pure)
   const cubic = (a, b, c, d, f) => b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
   /**
@@ -378,7 +413,7 @@
     return out;
   }
 
-  Object.assign(R, { fogNotForecast, riskField, CRUISE_KMH, flightHours, legLeadIndex, surfaceAtHour, EARTH_KM, STEP_KM, CLIMB_FL_PER_KM, FL_MAX, haversineKm, gcPoint, bearingDeg, routeSamples, cellsAlong, profileShape, profileAlt, rowsAsc,
+  Object.assign(R, { heightOptions, bestHeights, fogNotForecast, riskField, CRUISE_KMH, flightHours, legLeadIndex, surfaceAtHour, EARTH_KM, STEP_KM, CLIMB_FL_PER_KM, FL_MAX, haversineKm, gcPoint, bearingDeg, routeSamples, cellsAlong, profileShape, profileAlt, rowsAsc,
     verticalValue, sectionModel, maxAlong, legIndices, legValues, windAlong, niceStep,
     M_TO_FL, PIN_KM, profileOverTerrain, decodeTerrain, elevationAt, terrainProfile, terrainAtKm, minClearance });
 
@@ -553,6 +588,12 @@
     }
     const pts = route.over ? Array.from(route.over, (fl, i) => [X(route.terrain.km[i]), Y(flToM(fl))]) : [[0, route.e0], [route.shape.kC, route.shape.peak], [route.shape.kD, route.shape.peak], [total, route.e1]].map(([km, fl]) => [X(km), Y(flToM(fl))]);
     const dProfile = 'M' + pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('L');
+    const good = heights().best;
+    if (good.length && !good.includes(UP.ex.cr)) { // the same flight at the nearest level with less risk, as a dotted line
+      const best = good.reduce((a, b) => (Math.abs(b - UP.ex.cr) < Math.abs(a - UP.ex.cr) ? b : a));
+      const y = (km) => Y(flToM(profileAlt(km, route.km, best, route.e0, route.e1))).toFixed(1), s = profileShape(route.km, best, route.e0, route.e1);
+      svg.appendChild(UP.svg('path', { class: 'profile-best', d: `M${[0, s.kC, s.kD, route.km].map((km) => `${X(km).toFixed(1)} ${y(km)}`).join('L')}` }));
+    }
     svg.appendChild(UP.svg('path', { class: 'profile-casing', d: dProfile }));
     svg.appendChild(UP.svg('path', { class: 'profile', d: dProfile }));
     ui.curLine = UP.svg('line', { class: 'cur', y1: BT, y2: BT + PH });
@@ -642,6 +683,24 @@
     return h('section', { class: 'fl-card-side', 'aria-label': t('fl.side.title') },
       h('div', { class: 'fl-side-head' }, h('h2', { text: t('fl.side.title') }), h('span', { class: 'muted fl-sub', text: t('fl.side.sub') }), cruiseSelector()),
       side, key, ui.slots.wind, h('p', { class: 'fl-exp' }, AWR.expBadge('icing')));
+  }
+
+  const heights = () => { const all = heightOptions(ui.models, ui.route, UP.CRUISE_LEVELS.slice().reverse(), AWR.thresholds(), ['turbulence', 'contrails']); return { all, best: bestHeights(all) }; };
+  /** «At which height is there less risk?»: one strip per cruise level, coloured where the flight would meet a warning; a click flies there. */
+  function paintHeights() {
+    const box = ui.slots.body.querySelector('.fl-heights');
+    if (!box) return;
+    const { all, best } = heights();
+    const runs = (cells) => { const out = []; for (const c of cells) { const l = out[out.length - 1]; if (l && l.c === c) l.n += 1; else out.push({ c, n: 1 }); } return out; };
+    box.replaceChildren(h('h2', { text: t('fl.h.title') }), h('p', { class: 'muted fl-h-sub', text: !best.length ? t('fl.h.same') : t('fl.h.sub') }),
+      h('div', { class: 'fl-h-rows', role: 'group', 'aria-label': t('fl.h.title') }, all.map((o) => {
+        const on = o.fl === UP.ex.cr, words = o.gap ? t('fl.h.gap', { risk: t('fl.r.' + o.gap).toLowerCase() }) : t('fl.h.km', { km: AWR.num(Math.round(o.high / 10) * 10, 0) });
+        return h('button', { type: 'button', class: 'fl-h' + (on ? ' on' : '') + (best.includes(o.fl) ? ' best' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-fl': String(o.fl),
+          onclick: () => { UP.ex.cr = o.fl; UP.writeHash(); routeChanged(); const b = ui.slots.body.querySelector(`.fl-h[data-fl="${o.fl}"]`); if (b) b.focus({ preventScroll: true }); } },
+          h('span', { class: 'fl-h-name' }, h('b', { text: `${AWR.num(m100(o.fl), 0)} m` }), h('span', { class: 'muted', text: ` FL${o.fl}` })),
+          h('span', { class: 'fl-h-strip', 'aria-hidden': 'true' }, runs(o.cells).map((r) => h('i', { class: 'c-' + r.c, style: `flex:${r.n}` }))),
+          h('span', { class: 'fl-h-km' }, best.includes(o.fl) ? h('span', { class: 'fl-h-tag', text: t('fl.h.best') }) : null, h('span', { text: words })));
+      })), h('p', { class: 'muted small fl-h-note', text: t('fl.h.note') }));
   }
 
   function paintSide() {
@@ -749,8 +808,8 @@
     const map = AWR.state.part === 'map';
     ui.view = map ? 'map' : 'side';
     ui.hatched = false;
-    ui.slots.body.replaceChildren(map ? mapCard() : sideCard(), h('div', { class: 'fl-more' }, UP.notes('route'), h('div', { class: 'fl-table' }), map ? null : AWR.attribution()));
-    if (map) startMap(); else { paintSide(); ui.slots.body.querySelector('.fl-table').replaceChildren(tableTwin()); }
+    ui.slots.body.replaceChildren(map ? mapCard() : sideCard(), map ? null : h('section', { class: 'fl-heights card-like' }), h('div', { class: 'fl-more' }, UP.notes('route'), h('div', { class: 'fl-table' }), map ? null : AWR.attribution()));
+    if (map) startMap(); else { paintSide(); paintHeights(); ui.slots.body.querySelector('.fl-table').replaceChildren(tableTwin()); }
   }
 
   function routeChanged() {
@@ -767,7 +826,7 @@
     if (!ui.route) return;
     ui.models = models(); ui.legs = legValues(ui.models, ui.route, UP.ex.cr, altAt);
     paintHead(); paintCards();
-    if (ui.view === 'side') { paintSide(); ui.slots.body.querySelector('.fl-table').replaceChildren(tableTwin()); } else ui.ctl && ui.ctl.update();
+    if (ui.view === 'side') { paintSide(); paintHeights(); ui.slots.body.querySelector('.fl-table').replaceChildren(tableTwin()); } else ui.ctl && ui.ctl.update();
   }
 
   function build() {
