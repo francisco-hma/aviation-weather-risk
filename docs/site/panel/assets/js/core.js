@@ -32,7 +32,9 @@
     }
     return null;
   };
-  const ALL_SCREENS = ['summary', 'nowcast', 'airport', 'enroute', 'route', 'history', 'scoreboard', 'verification', 'how'];
+  const ALL_SCREENS = ['summary', 'airport', 'flight', 'works', 'nowcast', 'history', 'scoreboard'];
+  /** The screens that were merged: ``s=route`` is the Flight screen, ``s=enroute`` its map view, ``s=verification`` and ``s=how`` the details of «Does it work?» (``[screen, part]``). */
+  const LEGACY = { route: ['flight', null], enroute: ['flight', 'map'], verification: ['works', 'res'], how: ['works', 'how'] };
   /** The screens of this page: all of them, or (public copy) the ones ``data-tabs`` lists; a tab that is not in the copy is not shown and its link goes to the summary. */
   const SCREENS = (() => {
     const el = typeof document !== 'undefined' && document.documentElement ? document.documentElement : null;
@@ -45,8 +47,8 @@
   const MAX_H = 72;
   const NBSP = ' ';
   const OPEN_H = publicCopy() ? 36 : 24; // a public copy opens at +36 h (noon tomorrow): at +24 h it is midnight UTC and the runway wind is not computed
-  const DEFAULTS = { screen: 'summary', ap: 'LEBL', risk: 'wind', h: OPEN_H, lang: 'en', day: null, model: 'default', cand: 0, pres: 0, map: 1 };
-  const HASH_KEYS = { s: 'screen', ap: 'ap', r: 'risk', h: 'h', l: 'lang', d: 'day', m: 'model', c: 'cand', p: 'pres', map: 'map', nh: 'at', v: 'view' }; // ``nh``: the hour chosen on the 0-6 h screen (no default: it follows the clock); ``v``: the route inside «How it works» (no default either: its screen follows it with ``AWR.onHash``)
+  const DEFAULTS = { screen: 'summary', ap: 'LEBL', risk: 'wind', h: OPEN_H, lang: 'en', day: null, model: 'default', cand: 0, pres: 0, map: 1, part: null };
+  const HASH_KEYS = { s: 'screen', ap: 'ap', r: 'risk', h: 'h', l: 'lang', d: 'day', m: 'model', c: 'cand', p: 'pres', map: 'map', nh: 'at', v: 'view', w: 'part' }; // ``nh``: the hour chosen on the 0-6 h screen (no default: it follows the clock); ``v``: the route inside «How it works» (no default either: its screen follows it with ``AWR.onHash``)
   // long names that people type are accepted too: ``#lang=es&tab=route`` is ``#l=es&s=route`` (the page writes the short ones)
   const HASH_ALIASES = { lang: 'l', tab: 's', screen: 's', airport: 'ap', risk: 'r', hour: 'h', day: 'd', model: 'm', compare: 'm' };
   const THRESHOLDS = { greenBelow: 0.1, redFrom: 0.4, zoneGreenBelow: 0.05, zoneRedFrom: 0.25 };
@@ -115,6 +117,7 @@
   function parseHash(hash) {
     const st = Object.assign({}, DEFAULTS);
     const text = String(hash || '').replace(/^#/, '');
+    let legacyPart = null;
     for (const part of text.split('&')) {
       if (!part) continue;
       const eq = part.indexOf('=');
@@ -123,7 +126,8 @@
       try { v = decodeURIComponent(v); } catch (e) { continue; }
       const name = HASH_KEYS[HASH_ALIASES[k] || k];
       if (!name) continue;
-      if (name === 'screen' && SCREENS.includes(v)) st.screen = v;
+      if (name === 'screen') { const m = LEGACY[v], to = m ? m[0] : v; if (SCREENS.includes(to)) { st.screen = to; if (m) legacyPart = m[1]; } }
+      else if (name === 'part') { if (['map', 'res', 'how'].includes(v)) st.part = v; }
       else if (name === 'ap' && AIRPORTS.includes(v)) st.ap = v;
       else if (name === 'risk' && RISKS.includes(v)) st.risk = v;
       else if (name === 'h') st.h = clampInt(v, 0, MAX_H, DEFAULTS.h);
@@ -134,6 +138,7 @@
       else if (name === 'model') st.model = v === 'alt' ? 'alt' : 'default'; // ``m=alt``: the other model of the airport screen (one click); older links with m=A0, m=C, m=new or f=<cell>: ignored (f is no key any more)
       else if (name === 'cand' || name === 'pres' || name === 'map') st[name] = v === '1' ? 1 : 0;
     }
+    if (!st.part && legacyPart) st.part = legacyPart;
     return st;
   }
 
@@ -143,7 +148,8 @@
     for (const [k, name] of Object.entries(HASH_KEYS)) {
       const v = state[name];
       if (v === undefined || v === null || v === DEFAULTS[name]) continue;
-      if (name === 'view' && (!v || state.screen !== 'how')) continue; // the route belongs to that screen only
+      if (name === 'part' && !['flight', 'works'].includes(state.screen)) continue;
+      if (name === 'view' && (!v || state.screen !== 'works')) continue; // the route belongs to that screen only
       out.push(k + '=' + encodeURIComponent(String(v)));
     }
     return out.join('&');
@@ -667,7 +673,8 @@
 
   /** ``AWR.setState({h: 30})``: merge, write the URL, and update what depends on it.  ``push`` adds a history entry (screens). */
   AWR.setState = function (patch, push) {
-    if (patch.screen && patch.screen !== 'how' && patch.view === undefined && state.view) patch = Object.assign({}, patch, { view: '' }); // leaving «How it works» drops its route
+    if (patch.screen && patch.screen !== state.screen && patch.part === undefined && state.part) patch = Object.assign({}, patch, { part: null });
+    if (patch.screen && patch.screen !== 'works' && patch.view === undefined && state.view) patch = Object.assign({}, patch, { view: '' }); // leaving «How it works» drops its route
     const before = Object.assign({}, state);
     if (state.model === 'alt' && patch.model === undefined && ((patch.ap !== undefined && patch.ap !== state.ap) || (patch.risk !== undefined && patch.risk !== state.risk) || (patch.screen !== undefined && patch.screen !== state.screen))) patch = Object.assign({}, patch, { model: 'default' }); // the alternative is chosen for the cell on screen: another cell or screen opens on its default
     Object.assign(state, patch);
@@ -963,7 +970,7 @@
   const reducedMotion = () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
   /** The first hour that has a product on the screen that is open: the surface leads for the airports, the upper-air leads for the route screens. */
   function filmOk(hour) {
-    if (state.screen === 'enroute' || state.screen === 'route') {
+    if (state.screen === 'flight') {
       const up = AWR.data[`days/${state.day}/upper`];
       const ls = up && up.layers ? up.layers.map((l) => l.lead_h) : [];
       return !ls.length || hour >= Math.min(...ls);
@@ -1018,6 +1025,7 @@
     document.querySelectorAll('#tabs [role=tab]').forEach((b) => {
       const on = b.dataset.screen === state.screen;
       b.setAttribute('aria-selected', on ? 'true' : 'false');
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
       b.tabIndex = on ? 0 : -1;
       if (on && tabs && tabs.scrollWidth > tabs.clientWidth + 1) { // the active tab comes into view, centred, inside the row only (the page does not move)
         tabs.scrollTo({ left: Math.max(0, b.offsetLeft - (tabs.clientWidth - b.offsetWidth) / 2), behavior: 'auto' }); // instant: the fade state is then the same from load to load

@@ -19,7 +19,7 @@ const haversine = (a, b) => {
 // ---------------------------------------------------------------- state in the URL
 test('the state survives the URL and an unknown or invalid value falls back to its default', () => {
   const st = AWR.parseHash('#s=airport&ap=GCLP&r=fog&h=30&l=es&d=20261215&m=new&c=1&p=1&map=0&f=GCXO%7Cwind,LEMG%7Cfog');  // f= (a cell switched to its other model) is no key any more
-  assert.deepEqual(st, { screen: 'airport', ap: 'GCLP', risk: 'fog', h: 30, lang: 'es', day: '20261215', model: 'default', cand: 1, pres: 1, map: 0 }); // m=new and f= are ignored: the probability shown does not depend on a comparison or on a switch
+  assert.deepEqual(st, { screen: 'airport', ap: 'GCLP', risk: 'fog', h: 30, lang: 'es', day: '20261215', model: 'default', cand: 1, pres: 1, map: 0, part: null }); // m=new and f= are ignored: the probability shown does not depend on a comparison or on a switch
   assert.deepEqual(AWR.parseHash(AWR.formatHash(st)), st);
   assert.deepEqual(AWR.parseHash(''), AWR.DEFAULTS);
   const bad = AWR.parseHash('#s=nope&ap=XXXX&h=900&l=fr&d=2026&m=zzz&c=2&x=1');
@@ -248,8 +248,8 @@ test('the hours of highest risk are UTC clock hours of the valid day, never "00:
 
 test('the long names of the URL are accepted: #lang=es&tab=route is #l=es&s=route', () => {
   const st = AWR.parseHash('#lang=es&tab=route&airport=GCLP&hour=36&compare=A0&from=LEMD&to=GCLP');
-  assert.equal(st.lang, 'es'); assert.equal(st.screen, 'route'); assert.equal(st.ap, 'GCLP'); assert.equal(st.h, 36); assert.equal(st.model, 'default'); // compare=A0 is ignored
-  assert.equal(AWR.formatHash(st), 's=route&ap=GCLP&h=36&l=es'); // what the page writes back; ``from`` and ``to`` belong to the route screen
+  assert.equal(st.lang, 'es'); assert.equal(st.screen, 'flight'); assert.equal(st.ap, 'GCLP'); assert.equal(st.h, 36); assert.equal(st.model, 'default'); // compare=A0 is ignored
+  assert.equal(AWR.formatHash(st), 's=flight&ap=GCLP&h=36&l=es'); // what the page writes back; ``from`` and ``to`` belong to the route screen
   assert.deepEqual(AWR.parseHash('#s=route&l=es'), AWR.parseHash('#tab=route&lang=es'));
 });
 

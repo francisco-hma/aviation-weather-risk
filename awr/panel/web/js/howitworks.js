@@ -843,7 +843,7 @@
   // the browser's back button changes only the fragment: the frame hands it to the screen, which says whether the route changed
   AWR.onHash = AWR.onHash || (() => {});
   AWR.onHash((hash) => {
-    if (AWR.state.screen !== 'how') return false;
+    if (AWR.state.screen !== 'works') return false;
     const next = AWR.parseHash(hash).view || '';
     if (next === (AWR.state.view || '')) return false;
     AWR.state.view = next;

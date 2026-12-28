@@ -355,27 +355,42 @@ test('the section at an hour without a field draws nothing and the one at +72 h 
   assert.equal(R.sectionModel(UPPER, 'contrails', 60, pts).lead, null);
 });
 
-test('the phases of the strip: the climb meets the icing of the climb, the cruise the turbulence and contrails at its level', () => {
-  // a long route over a domain where icing (FL050-FL100) is 20 % low down and the sections are uniform: only the phase logic is tested
+test('a risk belongs to the leg whose trajectory crosses it, read at the level where the aircraft is (never the nearest level outside the product)', () => {
   const dom = { lat_min: 30, lat_max: 40, lon_min: -10, lon_max: 0, step: 1, nlat: 11, nlon: 11 };
-  const n = 121;
-  const cells = (v) => new Array(n).fill(v);
+  const cells = (v) => new Array(121).fill(v);
   const up = { domain: dom, layers: [
     { risk: 'icing', level: 50, unit: 'FL', lead_h: 24, verified: true, grid: b64(cells(20)) },
     { risk: 'icing', level: 100, unit: 'FL', lead_h: 24, verified: true, grid: b64(cells(60)) },
     { risk: 'turbulence', level: 300, unit: 'FL', lead_h: 24, verified: true, grid: b64(cells(10)) },
     { risk: 'turbulence', level: 400, unit: 'FL', lead_h: 24, verified: true, grid: b64(cells(50)) },
-    { risk: 'contrails', level: 250, unit: 'hPa', lead_h: 24, verified: true, grid: b64(cells(30)) },
+    { risk: 'contrails', level: 300, unit: 'hPa', lead_h: 24, verified: true, grid: b64(cells(30)) },
+    { risk: 'contrails', level: 250, unit: 'hPa', lead_h: 24, verified: true, grid: b64(cells(70)) },
   ], winds: [] };
   const route = R.routeSamples({ lat: 38, lon: -9 }, { lat: 32, lon: -1 }, 25);
-  const models = { icing: R.sectionModel(up, 'icing', 24, route.points), turbulence: R.sectionModel(up, 'turbulence', 24, route.points), contrails: R.sectionModel(up, 'contrails', 24, route.points) };
-  const pv = R.phaseValues(models, route, 350);
-  assert.equal(route.km > 900, true);
-  assert.ok(pv.icing > 0.3 && pv.icing <= 0.6, String(pv.icing)); // the climb crosses FL050 (20 %) to FL100 (60 %) between the points; above FL100 there is no icing data
-  close(pv.turbulence, 0.3, 1e-6); // FL350 is between FL300 (10 %) and FL400 (50 %): 30 %
-  close(pv.contrails, 0.3, 1e-6); // FL340 and FL350: the single contrail level covers 10 FL around FL340: FL350 is inside
-  const none = R.phaseValues({ icing: R.sectionModel(up, 'icing', 70, route.points), turbulence: R.sectionModel(up, 'turbulence', 70, route.points), contrails: R.sectionModel(up, 'contrails', 70, route.points) }, route, 350);
-  assert.deepEqual(none, { icing: null, turbulence: null, contrails: null });
+  const mk = (h) => ({ icing: R.sectionModel(up, 'icing', h, route.points), turbulence: R.sectionModel(up, 'turbulence', h, route.points), contrails: R.sectionModel(up, 'contrails', h, route.points) });
+  const idx = R.legIndices(route, 350);
+  assert.ok(idx.climb.length > 3 && idx.cruise.length > 5 && idx.descent.length > 3);
+  assert.equal(idx.climb[idx.climb.length - 1] >= 0, true);
+  const lv = R.legValues(mk(24), route, 350);
+  assert.ok(lv.climb.icing > 0.2 && lv.climb.icing <= 0.6); // the climb crosses FL050-FL100
+  assert.equal(lv.cruise.icing, null); // the cruise is above the highest icing level: nothing is made up
+  assert.equal(lv.descent.icing > 0.2, true);
+  close(lv.cruise.turbulence, 0.3, 1e-6); // FL350 is between FL300 (10 %) and FL400 (50 %)
+  assert.equal(lv.climb.turbulence !== null && lv.climb.turbulence <= 0.3, true); // the climb reaches FL300 and above: a share of the turbulence layer belongs to it
+  // contrails: pressure levels 300 and 250 hPa are FL300 and FL340: the cruise at FL350 is above the highest level, the climb crosses them
+  assert.equal(lv.cruise.contrails, null);
+  assert.ok(lv.climb.contrails >= 0.3 && lv.climb.contrails <= 0.7);
+  // a cruise level inside the product reads it, one below it reads nothing
+  close(R.legValues(mk(24), route, 330).cruise.contrails, 0.3 + (0.7 - 0.3) * (330 - 300) / 40, 1e-6);
+  assert.equal(R.legValues(mk(24), route, 290).cruise.contrails, null);
+  const none = R.legValues(mk(70), route, 350);
+  assert.deepEqual(none.cruise, { icing: null, turbulence: null, contrails: null });
+});
+
+test('a route too short to reach the cruise level has one cruise point, nearest the peak', () => {
+  const route = R.routeSamples({ lat: 40, lon: -3 }, { lat: 40.8, lon: -3 }, 25);
+  const idx = R.legIndices(route, 350);
+  assert.equal(idx.cruise.length, 1);
 });
 
 test('the wind along the track: tail positive, only between FL240 and FL450, interpolated between levels', () => {
@@ -413,8 +428,13 @@ test('the extra keys of the URL survive a round trip; invalid values are dropped
   assert.equal(UP.formatExtra(UP.EXTRA_DEFAULTS), '');
   assert.equal(UP.formatExtra({ lay: 'icing', fl: 100, from: 'LEMD' }), 'fl=100');
   const st = AWR.parseHash('#s=enroute&h=30&lay=turbulence&fl=300&op=40');
-  assert.equal(st.screen, 'enroute');
+  assert.equal(st.screen, 'flight'); // the old en-route address opens the map view of the Flight screen
+  assert.equal(st.part, 'map');
   assert.equal(st.h, 30);
+  assert.equal(AWR.parseHash('#s=route').part, null);
+  assert.equal(AWR.parseHash('#s=verification').part, 'res');
+  assert.equal(AWR.parseHash('#s=verification').screen, 'works');
+  assert.equal(AWR.formatHash(Object.assign({}, st, { screen: 'summary' })), 'h=30'); // another screen never carries the part
 });
 
 // ---------------------------------------------------------------- the labels

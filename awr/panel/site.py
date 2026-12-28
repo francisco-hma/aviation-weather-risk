@@ -676,8 +676,8 @@ def app_css() -> str:
     """The palette's variables and seal rules (``awr.panel.palette``), the layout of ``web/app.css`` and the rules of the screens
     of T12 (``web/screens.css``: history, scoreboard, verification)."""
     head = "/* generated from awr/panel/palette.py: do not edit */\n" + palette.css_variables() + palette.seal_css() + "\n"
-    extra, small, maps, flight = WEB_DIR / "screens.css", WEB_DIR / "responsive.css", WEB_DIR / "maps.css", WEB_DIR / "flight.css"  # responsive.css last: the phone and tablet layouts override the desktop ones
-    return head + (WEB_DIR / "app.css").read_text() + (extra.read_text() if extra.is_file() else "") + (maps.read_text() if maps.is_file() else "") + (flight.read_text() if flight.is_file() else "") + (small.read_text() if small.is_file() else "")
+    extra, small, maps, flight = WEB_DIR / "screens.css", WEB_DIR / "responsive.css", WEB_DIR / "maps.css", WEB_DIR / "flight.css"  # flight.css (Flight, Does it work?, the phone's bottom bar) and responsive.css last: the phone and tablet layouts override the desktop ones
+    return head + (WEB_DIR / "app.css").read_text() + (extra.read_text() if extra.is_file() else "") + (maps.read_text() if maps.is_file() else "") + (small.read_text() if small.is_file() else "") + (flight.read_text() if flight.is_file() else "")
 
 
 def js_files() -> list[str]:

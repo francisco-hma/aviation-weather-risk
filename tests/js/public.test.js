@@ -21,13 +21,13 @@ const load = (attrs) => {
   const exported = require(CORE);
   return attrs ? globalThis.AWR : exported; // in a browser core.js puts AWR on the window; without one it exports it
 };
-const TABS = 'summary,airport,enroute,route,verification,how';
+const TABS = 'summary,airport,flight,works';
 
 test('the live panel is not a public copy: every tab, +24 h on opening, the default arm of the data', () => {
   const AWR = load(null);
   assert.equal(AWR.publicCopy(), null);
   assert.equal(AWR.staticDay(), null);
-  assert.equal(AWR.SCREENS.length, 9);
+  assert.equal(AWR.SCREENS.length, 7);
   assert.equal(AWR.DEFAULTS.h, 24);
   assert.equal(AWR.shownArm({ default_arm: 'A0', arms: ['A0', 'B', 'C'] }), 'A0');
   assert.equal(AWR.nameCodes('LEBL in fog'), 'LEBL in fog');
@@ -52,7 +52,7 @@ for (const [attr, mode] of [['data-public', 'public'], ['data-static', 'static']
 
 test('a flag that is not a date is no flag, and a missing data-tabs keeps every tab', () => {
   assert.equal(load({ 'data-public': 'yesterday' }).publicCopy(), null);
-  assert.equal(load({ 'data-public': '2026-12-28' }).SCREENS.length, 9);
+  assert.equal(load({ 'data-public': '2026-12-28' }).SCREENS.length, 7);
 });
 
 test('city first, then the code, wherever an airport is named inside a sentence (public copies only)', () => {

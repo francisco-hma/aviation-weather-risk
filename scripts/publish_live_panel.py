@@ -60,7 +60,7 @@ MAX_MB_LIVE = 6.0
 MAX_MB_STATIC = 9.0
 MIN_FREE_GB = 2.0
 TIME_LIMIT_S = 900
-PUBLIC_TABS = ("summary", "airport", "enroute", "route", "verification", "how")  # not: next 6 h, History, Scoreboard
+PUBLIC_TABS = ("summary", "airport", "flight", "works")  # not: next 6 h, History, Scoreboard (Flight holds the route and the en-route map; Does it work? the model performance and How it works)
 SEALED_FROM = "20261201"  # the window that is sealed: nothing observed on or after this day is published
 
 # what a public copy may hold; everything else (observations, scores, 0-6 h emissions and images, logs, the verification tables of the window) is out

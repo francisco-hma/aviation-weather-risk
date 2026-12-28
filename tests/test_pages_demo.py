@@ -98,7 +98,7 @@ def test_the_published_demo_folder_is_private_clean_and_small():
         pytest.skip("docs/site/panel not exported")
     assert (demo / "index.html").is_file() and (demo / "data" / "static" / "i18n.js").is_file()
     html = (demo / "index.html").read_text()
-    assert re.search(r'<html data-static="\d{4}-\d{2}-\d{2}" data-tabs="summary,airport,enroute,route,verification,how"', html)  # never published without saying it is a saved example
+    assert re.search(r'<html data-static="\d{4}-\d{2}-\d{2}" data-tabs="summary,airport,flight,works"', html)  # never published without saying it is a saved example
     assert 'rel="icon"' in html  # no favicon 404
     files = E.files_of(demo)
     assert sum(len(b) for b in files.values()) < 9e6  # the saved example: under 9 MB
@@ -148,7 +148,7 @@ def test_the_saved_example_holds_no_observation_score_or_nowcast(tmp_path):
     E.export(site, dest, ctx=E.L.NO_OWNER_CHECK, problems=lambda ctx, src: [])
     held = {p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file()}
     assert not any(r.startswith(("data/obs", "data/score", "data/nowcast")) for r in held)
-    assert 'data-tabs="summary,airport,enroute,route,verification,how"' in (dest / "index.html").read_text()
+    assert 'data-tabs="summary,airport,flight,works"' in (dest / "index.html").read_text()
 
 
 def test_export_without_a_context_checks_the_receipts_owner_and_refuses_a_site_that_names_it(tmp_path, monkeypatch):

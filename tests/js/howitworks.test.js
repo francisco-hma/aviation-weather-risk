@@ -53,10 +53,11 @@ test('the key v of the fragment is read, written only on its own screen and neve
   assert.equal(AWR.parseHash('#s=how&v=../etc').view, undefined);
   assert.equal(AWR.parseHash('#s=how&v=a/b/c').view, undefined);
   assert.equal(AWR.parseHash('#s=how&v=Wind').view, undefined);
-  assert.equal(AWR.parseHash('#s=how&v=wind').screen, 'how');
-  assert.ok(AWR.SCREENS.includes('how'));
+  assert.equal(AWR.parseHash('#s=how&v=wind').screen, 'works'); // the diagrams are folded into «Does it work?»
+  assert.equal(AWR.parseHash('#s=how').part, 'how');
+  assert.ok(AWR.SCREENS.includes('works'));
   const st = AWR.parseHash('#s=how&v=wind/v5&l=es');
-  assert.equal(AWR.formatHash(st), 's=how&l=es&v=wind%2Fv5');
+  assert.equal(AWR.formatHash(st), 's=works&l=es&v=wind%2Fv5&w=how');
   assert.equal(AWR.parseHash('#' + AWR.formatHash(st)).view, 'wind/v5');
   // another screen never carries it
   assert.equal(AWR.formatHash(Object.assign({}, st, { screen: 'summary' })), 'l=es');

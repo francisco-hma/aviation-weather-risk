@@ -134,7 +134,7 @@ def test_the_size_budgets_of_the_plan_hold(built):
     own = sum((out / r).stat().st_size for r in manifest if r in ("index.html", "assets/app.css") or (r.startswith("assets/js/")))
     vendor = sum((out / r).stat().st_size for r in manifest if r.startswith("assets/vendor/maplibre"))
     initial = sum((out / r).stat().st_size for r in manifest if not r.endswith(("upper.js", "verification.js")))
-    assert own <= 600_000, own  # plan 7.1: index + css + own scripts
+    assert own <= 640_000, own  # plan 7.1: index + css + own scripts (0.6 MB until 2026-12-28, 0.64 with the Flight and Does-it-work screens)
     assert vendor <= 1_500_000, vendor
     assert initial <= 3_500_000, initial
 

@@ -99,7 +99,7 @@ test('the state of the switches survives a reload of the URL (and an invalid val
   assert.equal(AWR.parseHash('#m=new').model, 'default'); // older links are ignored without breaking
   assert.equal(AWR.parseHash('#m=A0&m=C').model, 'default');
   // each screen of T12 is addressable
-  for (const s of ['history', 'scoreboard', 'verification']) assert.equal(AWR.parseHash(`#s=${s}`).screen, s);
+  for (const s of ['history', 'scoreboard', 'works']) assert.equal(AWR.parseHash(`#s=${s}`).screen, s);
   assert.equal(AWR.parseHash('#m=old').model, 'default');
   assert.equal(AWR.formatHash(Object.assign({}, AWR.DEFAULTS, { model: 'default' })), '', 'the default is not written');
 });

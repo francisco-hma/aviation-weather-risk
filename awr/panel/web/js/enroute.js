@@ -492,14 +492,14 @@
   const ICON_SHIELD = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>';
 
   /** The legend: the scale with its bands marked at 10 % and 40 %, a hatched swatch, and a small icon that goes to the Verification tab. */
-  UP.legend = function () {
+  UP.legend = function (opts) {
     const t = AWR.t;
     const stops = UP.stops();
     const grad = `linear-gradient(to right, ${stops.map((_, i) => `var(--layer-${i})`).join(', ')})`;
     const link = h('button', { type: 'button', class: 'up-verif', title: tx('up.verification'), 'aria-label': tx('up.verification'), html: ICON_SHIELD, onclick: () => AWR.setState({ screen: 'verification' }, true) });
     return h('section', { class: 'up-legend', 'aria-label': t('legend.title') },
       h('div', { class: 'up-legend-head' }, h('h2', { text: t('legend.title') }), link),
-      h('div', { class: 'up-expslot' }, AWR.expBadge(UP.ex.lay)),
+      h('div', { class: 'up-expslot' }, opts && opts.noBadge ? null : AWR.expBadge(UP.ex.lay)),
       h('div', { class: 'up-bandticks', 'aria-hidden': 'true' }, BANDS.map((v) => h('span', { style: `left:${v * 100}%`, text: AWR.num(v * 100, 0) + ' %' }))),
       h('div', { class: 'up-colorbar', style: `background:${grad}`, role: 'img', 'aria-label': t('enroute.colorbar') },
         h('i', { style: `left:${BANDS[0] * 100}%` }), h('i', { style: `left:${BANDS[1] * 100}%` })),
@@ -510,7 +510,7 @@
   /** The legend is built once; its badge slot follows the layer chosen (icing and turbulence carry it, contrails do not). */
   function syncLegendBadge(risk) {
     if (typeof document === 'undefined') return;
-    document.querySelectorAll('.up-legend .up-expslot').forEach((slot) => { const b = AWR.expBadge(risk); slot.replaceChildren(...(b ? [b] : [])); });
+    document.querySelectorAll('.up-legend .up-expslot').forEach((slot) => { const b = AWR.expBadge(risk); slot.replaceChildren(...(b && !slot.closest('.fl-card-map') ? [b] : [])); });
   }
 
   /** Risk buttons, level buttons, opacity and the wind switch.  ``on(what)`` is told what changed: ``risk``, ``level``, ``opacity``, ``wind``. */
@@ -529,8 +529,8 @@
       h('div', { class: 'segs', role: 'group', 'aria-label': t('enroute.level') }, levels.map(levelBtn))];
     const windLevels = AWR.wind ? AWR.wind.levels(upper) : [];
     const hasWind = level !== null && windLevels.includes(flOf(risk, level));
-    kids.push(AWR.switchEl('up-wind', tx('up.wind'), !!ex.wd, (v) => { ex.wd = v ? 1 : 0; UP.writeHash(); on('wind'); }));
-    if (!hasWind) kids.push(h('span', { class: 'up-nowind muted', text: tx('up.no_wind') }));
+    if (!opts.simple) kids.push(AWR.switchEl('up-wind', tx('up.wind'), !!ex.wd, (v) => { ex.wd = v ? 1 : 0; UP.writeHash(); on('wind'); })); // the Flight screen says the wind in words
+    if (!hasWind && !opts.simple) kids.push(h('span', { class: 'up-nowind muted', text: tx('up.no_wind') }));
     if (opts.opacity) {
       const op = h('input', { type: 'range', id: 'up-opacity', min: '10', max: '100', step: '5', value: String(ex.op), 'aria-label': t('enroute.opacity') });
       op.addEventListener('input', () => { ex.op = Number(op.value); UP.writeHash(); on('opacity'); });

@@ -213,9 +213,9 @@ def test_the_route_screen_carries_its_mandatory_labels_for_the_three_risks(pages
 @needs_chrome
 def test_the_route_screen_has_the_strip_of_four_phases_one_section_and_its_table_twin(pages):
     dom, text = pages("s=route&from=LEBL&to=GCLP&h=30")
-    for phase in ("takeoff", "climb", "cruise", "arrival"):
-        assert f'data-phase="{phase}"' in dom
-    assert dom.count('class="rt-section"') == 1 and dom.count('class="rt-canvas"') == 1  # one section for the risk chosen, not three panels
+    for leg in ("takeoff", "climb", "cruise", "arrival"):
+        assert f'data-leg="{leg}"' in dom
+    assert dom.count('class="fl-card-side"') == 1 and dom.count('class="fl-canvas"') == 1  # one section with the three hazards at once
     assert "<details class=\"table-view\"" in dom
     assert "LEBL" in text and "GCLP" in text
     assert _expected("label.great_circle", "en") in text  # the label is on the page, inside the folded notes
@@ -227,10 +227,8 @@ def test_the_notes_are_one_folded_block_per_screen_and_the_wind_says_when_there_
     for fragment in ("s=enroute&h=24", "s=route&h=24"):
         dom, _ = pages(fragment)
         assert dom.count('class="up-notes"') == 1 and "<details" in dom
-    _, text = pages("s=enroute&lay=icing&fl=100&h=24")
-    assert _squash("No upper wind below FL240") in text  # nothing is made up below FL240
-    _, text = pages("s=enroute&lay=turbulence&fl=300&h=24")
-    assert _squash("No upper wind below FL240") not in text
+    _, text = pages("s=route&from=LEMD&to=GCLP&h=24")
+    assert "along the route" in text or _squash("No upper-air wind at this level") in text  # the wind along the route is said in words (nothing is made up where there is none)
 
 
 @needs_chrome
@@ -241,19 +239,17 @@ def test_icing_and_turbulence_wear_the_visible_experimental_badge_and_contrails_
     for risk in ("icing", "turbulence", "contrails"):
         dom, text = pages(fragment.format(l=lang, r=risk))
         shown = dom.count('class="exp-badge"')
-        if risk == "contrails":
-            assert shown == 0 and (screen == "route" or 'class="exp-badge' not in dom), (screen, lang)  # (the route strip names icing and turbulence whatever the layer: small badges there)
+        if screen == "enroute" and risk == "contrails":  # the map of contrails carries none
+            assert shown == 0, (screen, lang)
             continue
-        want = 3 if screen == "route" else 2  # controls + legend (+ the section of the route screen); the route strip adds its own small badges
-        assert shown >= want, (screen, risk, lang, shown)
-        assert f'data-risk="{risk}"' in dom
+        assert shown == 1, (screen, risk, lang, shown)  # once on the screen, never repeated
         assert _expected("label.experimental_spain", lang) in text
 
 
 @needs_chrome
-def test_the_enroute_screen_says_when_there_is_no_field_for_the_hour(pages):
-    _, text = pages("s=enroute&lay=contrails&h=60")
-    assert _squash("No field for this hour") in text  # contrails are drawn around +24 h and +36 h only: nothing is drawn, never extrapolated
+def test_the_flight_screen_says_no_data_where_there_is_no_field_for_the_hour(pages):
+    _, text = pages("s=route&from=LEMD&to=GCLP&h=70")
+    assert _squash("No data") in text  # an hour without a field: the legs of the aloft products say so, nothing is made up
 
 
 if __name__ == "__main__":  # rewrite the fixture of tests/js/route.test.js

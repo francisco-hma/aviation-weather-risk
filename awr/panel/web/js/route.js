@@ -147,20 +147,45 @@
     return best;
   }
 
-  /** The values of the climb (icing), cruise (turbulence, contrails) phases of the profile: ``{icing, turbulence, contrails}`` (fractions or ``null``). */
-  function phaseValues(models, route, cruise) {
-    const shape = profileShape(route.km, cruise, route.e0, route.e1);
-    const alt = (km) => profileAlt(km, route.km, cruise, route.e0, route.e1);
-    const cruiseFrom = shape.kC, cruiseTo = shape.kD;
-    const atPeak = cruiseFrom === cruiseTo;
-    const cruiseAlt = atPeak ? () => shape.peak : () => cruise;
-    const nearMiddle = (lo, hi) => (atPeak ? [route.km / 2 - route.step / 2 - 1e-6, route.km / 2 + route.step / 2 + 1e-6] : [lo, hi]);
-    const [c0, c1] = nearMiddle(cruiseFrom, cruiseTo);
-    return {
-      icing: maxAlong(models.icing, route, 0, shape.kC, alt),
-      turbulence: maxAlong(models.turbulence, route, c0, c1, cruiseAlt),
-      contrails: maxAlong(models.contrails, route, c0, c1, cruiseAlt),
-    };
+  /**
+   * The points of the route that belong to each leg of the typical profile: ``{climb, cruise, descent}`` as lists of indices into ``route.points``.  The climb
+   * is up to the top of climb, the descent from the top of descent; on a route too short to reach the cruise level the cruise is the one point nearest the peak.
+   */
+  function legIndices(route, cruise) {
+    const s = profileShape(route.km, cruise, route.e0, route.e1), out = { climb: [], cruise: [], descent: [] };
+    route.points.forEach((p, i) => {
+      if (p.km <= s.kC + 1e-6) out.climb.push(i);
+      if (s.kC !== s.kD && p.km >= s.kC - 1e-6 && p.km <= s.kD + 1e-6) out.cruise.push(i);
+      if (p.km >= s.kD - 1e-6) out.descent.push(i);
+    });
+    if (s.kC === s.kD) out.cruise = [Math.max(0, Math.min(route.points.length - 1, Math.round(s.kC / route.step)))];
+    return out;
+  }
+
+  /**
+   * What each leg meets: ``{climb, cruise, descent}`` each ``{icing, turbulence, contrails}`` (fractions or ``null``).  A risk belongs to the leg whose trajectory
+   * crosses it: it is read at every point of the leg, at the altitude the aircraft has there (``altFn(km)``, flight levels), and the largest value is kept.
+   * Between two levels of the product the value is interpolated; above the highest or below the lowest level it is ``NaN`` (never the nearest level), so a leg that
+   * flies outside a product's levels gets ``null`` for it.
+   */
+  function legValues(models, route, cruise, altFn) {
+    const alt = altFn || ((km) => profileAlt(km, route.km, cruise, route.e0, route.e1));
+    const idx = legIndices(route, cruise), out = {};
+    for (const leg of Object.keys(idx)) {
+      out[leg] = {};
+      for (const risk of Object.keys(models)) {
+        const rows = rowsAsc(models[risk]);
+        let best = null;
+        if (rows.some((r) => r.field)) {
+          for (const i of idx[leg]) {
+            const v = verticalValue(rows, rows.map((r) => r.values[i]), alt(route.points[i].km));
+            if (v === v && (best === null || v > best)) best = v;
+          }
+        }
+        out[leg][risk] = best;
+      }
+    }
+    return out;
   }
 
   /**
@@ -280,7 +305,7 @@
   }
 
   Object.assign(R, { EARTH_KM, STEP_KM, CLIMB_FL_PER_KM, FL_MAX, haversineKm, gcPoint, bearingDeg, routeSamples, cellsAlong, profileShape, profileAlt, rowsAsc,
-    verticalValue, sectionModel, maxAlong, phaseValues, windAlong, niceStep,
+    verticalValue, sectionModel, maxAlong, legIndices, legValues, windAlong, niceStep,
     M_TO_FL, PIN_KM, profileOverTerrain, decodeTerrain, elevationAt, terrainProfile, terrainAtKm, minClearance });
 
   if (typeof document === 'undefined') {
@@ -288,455 +313,434 @@
     return; // node: the pure half only
   }
 
-  // =================================================================== browser: the screen
+  // =================================================================== browser: the Flight screen
   const h = AWR.h;
   const t = (k, p) => AWR.t(k, p);
   const tx = UP.tx;
-  // geometry of the section (viewBox units)
-  const SW = 960, SH = 330, ML = 52, MR = 16, MT = 14, MB = 30, PW = SW - ML - MR, PH = SH - MT - MB;
+  const HUE = { turbulence: [242, 132, 26], icing: [64, 196, 255], contrails: [190, 140, 255] }; // one hue per hazard, two strengths each
+  const DRAW = ['icing', 'turbulence', 'contrails'];
+  const M_MAX = 14000; // metres at the top of the section (FL450 is 13 716 m)
+  const flToM = (fl) => fl / M_TO_FL;
+  const m100 = (fl) => Math.round(flToM(fl) / 100) * 100;
   let ui = null;
 
-  const xOf = (km, total) => ML + (km / total) * PW;
-  const yOf = (fl) => MT + (1 - fl / FL_MAX) * PH;
-
-  function coordsOf(icao) {
-    const m = AWR.airportMeta(icao);
-    return Number.isFinite(m.lat) && Number.isFinite(m.lon) ? { lat: m.lat, lon: m.lon } : null;
-  }
+  const rgb = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  const city = (icao) => (AWR.publicCopy() ? AWR.cityOf(icao) : icao);
+  const apLabel = (icao) => (AWR.publicCopy() ? AWR.cityOf(icao) : AWR.apOption(icao));
+  const coordsOf = (icao) => { const m = AWR.airportMeta(icao); return Number.isFinite(m.lat) && Number.isFinite(m.lon) ? { lat: m.lat, lon: m.lon } : null; };
 
   function computeRoute() {
-    const ex = UP.ex;
-    const a = coordsOf(ex.from), b = coordsOf(ex.to);
+    const ex = UP.ex, a = coordsOf(ex.from), b = coordsOf(ex.to);
     if (!a || !b || ex.from === ex.to) return null;
     const m0 = AWR.airportMeta(ex.from).elev_m || 0, m1 = AWR.airportMeta(ex.to).elev_m || 0;
     const r = Object.assign({ a, b, bearing: bearingDeg(a.lat, a.lon, b.lat, b.lon), e0m: m0, e1m: m1, e0: m0 * M_TO_FL, e1: m1 * M_TO_FL }, routeSamples(a, b, STEP_KM));
-    const t = decodeTerrain(AWR.data['static/terrain']);
-    r.terrain = t ? terrainProfile(t, a, b, m0, m1) : null;
+    const tt = decodeTerrain(AWR.data['static/terrain']);
+    r.terrain = tt ? terrainProfile(tt, a, b, m0, m1) : null;
+    r.shape = profileShape(r.km, UP.ex.cr, r.e0, r.e1);
+    r.over = r.terrain ? profileOverTerrain(r.terrain, r.km, UP.ex.cr, r.e0, r.e1) : null; // flight levels at every point of the terrain profile
     return r;
   }
 
+  /** The flight level of the profile at ``km`` (raised over the terrain where it would cut it). */
+  function altAt(km) {
+    const r = ui.route;
+    if (!r.over) return profileAlt(km, r.km, UP.ex.cr, r.e0, r.e1);
+    const x = Math.min(r.over.length - 1, Math.max(0, km / r.terrain.step)), i = Math.min(r.over.length - 2, Math.floor(x));
+    return r.over.length < 2 ? r.over[0] : r.over[i] + (r.over[i + 1] - r.over[i]) * (x - i);
+  }
+
   function models() {
-    const up = AWR.upper();
-    const m = {};
+    const up = AWR.upper(), m = {};
     for (const r of UP.RISKS) m[r] = sectionModel(up, r, AWR.state.h, ui.route.points);
     return m;
   }
 
-  // ------------------------------------------------------------------ the strip: what the aircraft meets
-  const PH_ICONS = {
-    takeoff: '<path d="M3 19h18"/><path d="M5 15l14-5"/><path d="M15 10l-2-4"/>',
-    climb: '<path d="M4 18l16-12"/><path d="M14 6h6v6"/>',
-    cruise: '<path d="M3 12h18"/><path d="M15 7l6 5-6 5"/>',
-    arrival: '<path d="M4 6l16 12"/><path d="M14 18h6v-6"/>',
-  };
-  const phIcon = (id) => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${PH_ICONS[id]}</svg>`;
-
-  /**
-   * The percentage the summary serves for a surface cell, with the arm of the model switch: the day's maximum of the day the aircraft departs
-   * (wind: the day of the slider hour; fog: the next night).  ``null`` when the airport has no data in the pass of the day.
-   */
+  /** The percentage the summary serves for a surface cell: the day's maximum of the day the aircraft departs (wind) or the next night (fog); ``null`` without data. */
   function surfaceP(icao, risk) {
     const cv = AWR.cellView(icao, risk);
     if (!cv) return null;
-    const d = AWR.day();
-    const day = risk === 'wind' ? Math.min(2, Math.floor(AWR.state.h / 24)) : 0;
+    const d = AWR.day(), day = risk === 'wind' ? Math.min(2, Math.floor(AWR.state.h / 24)) : 0;
     const tl = AWR.tileOf(cv.block, cv.arm, day, d.leads);
     return tl && tl.max_p !== undefined && tl.max_p !== null ? tl.max_p : null;
   }
 
-  function phaseList() {
-    const m = ui.models, pv = phaseValues(m, ui.route, UP.ex.cr);
+  // ------------------------------------------------------------------ the four legs
+  function legCards() {
+    const r = ui.route, lv = ui.legs;
+    const aloft = (v) => DRAW.map((k) => ({ name: t('fl.r.' + k), p: v[k], risk: k }));
+    const surf = (icao) => [{ name: tx('ph.xwind'), p: surfaceP(icao, 'wind') }, { name: tx('ph.fog'), p: surfaceP(icao, 'fog') }];
+    const peakM = AWR.num(m100(r.shape.peak), 0);
     return [
-      { id: 'takeoff', where: UP.ex.from, items: [{ key: 'ph.xwind', p: surfaceP(UP.ex.from, 'wind') }] },
-      { id: 'climb', items: [{ key: 'risk.icing', p: pv.icing }] },
-      { id: 'cruise', items: [{ key: 'risk.turbulence', p: pv.turbulence }, { key: 'risk.contrails', p: pv.contrails }] },
-      { id: 'arrival', where: UP.ex.to, items: [{ key: 'ph.fog', p: surfaceP(UP.ex.to, 'fog') }, { key: 'ph.xwind', p: surfaceP(UP.ex.to, 'wind') }] },
+      { id: 'takeoff', head: city(UP.ex.from), items: surf(UP.ex.from) },
+      { id: 'climb', head: t('fl.up_to', { m: peakM }), items: aloft(lv.climb) },
+      { id: 'cruise', head: t('fl.at', { m: peakM }), items: aloft(lv.cruise) },
+      { id: 'arrival', head: city(UP.ex.to), items: [...surf(UP.ex.to), ...aloft(lv.descent)] },
     ];
   }
 
-  function valueChip(item) {
-    const p = item.p;
-    const cls = AWR.sem(p === null || p === undefined ? null : p);
-    return h('span', { class: `ph-val sem-${cls}`, title: tx(item.key) + (p === null || p === undefined || !AWR.pctExact(p) ? '' : ' · ' + AWR.pctExact(p)) },
-      h('span', { class: 'ph-shape', html: AWR.shapeSvg(cls, 12) }),
-      h('b', { class: 'ph-num', text: p === null || p === undefined ? '–' : AWR.pct(p, 0) }),
-      h('span', { class: 'ph-pct', text: p === null || p === undefined ? '' : '%' }),
-      h('span', { class: 'ph-name', text: tx(item.key) }));
+  function chip(it) {
+    const cls = AWR.sem(it.p);
+    return h('span', { class: `fl-chip sem-${cls}`, title: it.name + (it.p !== null && AWR.pctExact(it.p) ? ' · ' + AWR.pctExact(it.p) : '') }, `${it.name} ${AWR.pct(it.p, 0)} %`);
   }
 
-  function buildStrip() {
-    const list = phaseList();
-    const box = ui.slots.strip;
-    box.replaceChildren(...list.map((ph) => h('button', { type: 'button', class: 'ph' + (ui.phase === ph.id ? ' on' : ''), 'data-phase': ph.id, 'aria-pressed': ui.phase === ph.id ? 'true' : 'false',
-      onclick: () => focusPhase(ph.id) },
-    h('span', { class: 'ph-icon', html: phIcon(ph.id) }),
-    h('span', { class: 'ph-head' }, h('span', { class: 'ph-title', text: tx('ph.' + ph.id) }), ph.where ? h('span', { class: 'ph-where mono', text: ph.where }) : null),
-    h('span', { class: 'ph-vals' }, ph.items.map(valueChip)),
-    ...ph.items.map((it) => AWR.expBadge(String(it.key).replace('risk.', ''), 'sm')))));
-    box.setAttribute('role', 'group');
-    box.setAttribute('aria-label', tx('ph.strip'));
+  function paintCards() {
+    const lo = AWR.thresholds().greenBelow;
+    ui.slots.cards.replaceChildren(...legCards().map((c) => {
+      const shown = c.items.filter((i) => i.p !== null && i.p !== undefined && i.p >= lo).sort((a, b) => b.p - a.p);
+      const any = c.items.some((i) => i.p !== null && i.p !== undefined);
+      const chips = shown.length ? shown.map(chip) : [h('span', { class: 'fl-chip ' + (any ? 'sem-green' : 'sem-none'), text: any ? t('fl.none') : t('fl.nodata') })];
+      return h('button', { type: 'button', class: 'fl-card', 'data-leg': c.id, onclick: () => { if (ui.view === 'side') setCursor(indexAt(legCentre(c.id))); } },
+        h('span', { class: 'fl-card-k', text: t('fl.leg.' + c.id) }), h('b', { class: 'fl-card-h', text: c.head }), h('span', { class: 'fl-chips' }, chips));
+    }));
   }
 
-  /** The km range of a phase: ``[from, to]`` of the profile. */
-  function phaseRange(id) {
-    const r = ui.route, s = profileShape(r.km, UP.ex.cr, r.e0, r.e1);
-    return { takeoff: [0, Math.min(r.km, r.step * 2)], climb: [0, s.kC], cruise: [s.kC, s.kD], arrival: [r.km - Math.min(r.km, r.step * 2), r.km] }[id].map((v) => Math.max(0, Math.min(r.km, v)));
+  function legCentre(id) {
+    const r = ui.route, s = r.shape;
+    return { takeoff: 0, climb: s.kC / 2, cruise: (s.kC + s.kD) / 2, arrival: r.km }[id];
   }
-  const phaseCentre = (id) => { const [a, b] = phaseRange(id); return (a + b) / 2; };
   const indexAt = (km) => Math.max(0, Math.min(ui.route.points.length - 1, Math.round(km / ui.route.step)));
 
-  function focusPhase(id) {
-    if (!ui.route) return;
-    ui.phase = ui.phase === id ? null : id;
-    buildStrip();
-    paintPhaseBand();
-    if (!ui.phase) return;
-    setCursor(indexAt(phaseCentre(id)));
-    const map = ui.ctl && ui.ctl.map;
-    if (!map) return;
-    const [a, b] = phaseRange(id);
-    const pts = ui.route.points.filter((p) => p.km >= a - 1e-6 && p.km <= b + 1e-6);
-    const dur = UP.motion() ? 700 : 0;
-    if (id === 'takeoff' || id === 'arrival' || pts.length < 2) {
-      const mid = ui.route.points[indexAt(phaseCentre(id))];
-      const c = id === 'arrival' ? ui.route.b : id === 'takeoff' ? ui.route.a : mid;
-      map.flyTo({ center: [c.lon, c.lat], zoom: id === 'cruise' || id === 'climb' ? 7 : 8.2, duration: dur, essential: true });
-    } else {
-      const lons = pts.map((p) => p.lon), lats = pts.map((p) => p.lat);
-      map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 90, duration: dur, maxZoom: 7 });
-    }
-  }
+  // ------------------------------------------------------------------ the cross-section
+  const smooth = (x) => x * x * (3 - 2 * x);
+  const ramp = (v, a, b) => (v <= a ? 0 : v >= b ? 1 : smooth((v - a) / (b - a)));
+  const cubic = (a, b, c, d, f) => b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
 
-  // ------------------------------------------------------------------ the vertical section
-  function sectionField(model) {
-    const rows = rowsAsc(model);
-    const n = ui.route.points.length;
-    const nx = Math.min(560, Math.max(90, Math.ceil(ui.route.km / 5))), ny = 150;
-    const field = new Float32Array(nx * ny).fill(NaN);
-    if (!rows.length) return { field, nx, ny, rows };
-    const col = new Float32Array(rows.length);
-    for (let cx = 0; cx < nx; cx++) {
-      const s = Math.min(n - 1, ((cx + 0.5) / nx) * (n - 1));
-      const i0 = Math.min(n - 2, Math.floor(s)), f = s - i0;
-      for (let k = 0; k < rows.length; k++) {
-        const a = rows[k].values[i0], b = rows[k].values[i0 + 1];
-        col[k] = a !== a ? (b !== b ? NaN : b) : b !== b ? a : a + (b - a) * f;
+  /** One hazard drawn into ``img`` (RGBA, ``w`` by ``ph`` pixels): Catmull-Rom along the route and in height between the levels of the product, two strengths. */
+  function drawRisk(img, w, ph, model, colour, route) {
+    const rows = rowsAsc(model).filter((r) => r.field);
+    if (!rows.length) return;
+    const n = route.points.length;
+    // ghost levels of nothing a third of a level apart above and below the product: the zone ends softly instead of with a cut
+    const gap0 = rows.length > 1 ? rows[1].fl - rows[0].fl : 40, gap1 = rows.length > 1 ? rows[rows.length - 1].fl - rows[rows.length - 2].fl : 40;
+    const lv = [rows[0].fl - gap0 * 0.4, ...rows.map((r) => r.fl), rows[rows.length - 1].fl + gap1 * 0.4], K = lv.length;
+    const cols = new Float32Array(K * w);
+    for (let x = 0; x < w; x++) {
+      const s = ((x + 0.5) / w) * (n - 1), i1 = Math.min(n - 2, Math.floor(s)), f = s - i1;
+      for (let k = 1; k < K - 1; k++) {
+        const v = rows[k - 1].values, g = (i) => { const q = v[Math.max(0, Math.min(n - 1, i))]; return q === q ? q : 0; };
+        cols[k * w + x] = Math.max(0, cubic(g(i1 - 1), g(i1), g(i1 + 1), g(i1 + 2), f));
       }
-      for (let cy = 0; cy < ny; cy++) field[cy * nx + cx] = verticalValue(rows, col, FL_MAX * (1 - (cy + 0.5) / ny));
     }
-    return { field, nx, ny, rows };
+    for (let y = 0; y < ph; y++) {
+      const fl = ((1 - (y + 0.5) / ph) * M_MAX) * M_TO_FL;
+      if (fl < lv[0] || fl > lv[K - 1]) continue;
+      let k = 0;
+      while (k < K - 2 && fl > lv[k + 1]) k++;
+      const f = (fl - lv[k]) / (lv[k + 1] - lv[k]);
+      const k0 = Math.max(0, k - 1), k3 = Math.min(K - 1, k + 2);
+      for (let x = 0; x < w; x++) {
+        const v = cubic(cols[k0 * w + x], cols[k * w + x], cols[(k + 1) * w + x], cols[k3 * w + x], f);
+        const a = ramp(v, 0.085, 0.115) * 0.4 + ramp(v, 0.37, 0.43) * 0.42;
+        if (a <= 0.004) continue;
+        const o = (y * w + x) * 4, a0 = img.data[o + 3] / 255, na = a + a0 * (1 - a);
+        for (let c = 0; c < 3; c++) img.data[o + c] = (colour[c] * a + img.data[o + c] * a0 * (1 - a)) / na;
+        img.data[o + 3] = na * 255;
+      }
+    }
   }
 
-  function paintSectionCanvas(canvas, sf) {
-    canvas.width = sf.nx; canvas.height = sf.ny;
-    const ctx = canvas.getContext('2d');
-    const img = ctx.createImageData(sf.nx, sf.ny);
-    const stops = UP.stops();
-    for (let k = 0; k < sf.field.length; k++) {
-      const v = sf.field[k];
-      if (!(v >= 0)) continue;
-      const a = UP.zoneAlpha(v);
-      if (a <= 0) continue;
-      const c = UP.colorAt(v, stops);
-      img.data[k * 4] = c[0]; img.data[k * 4 + 1] = c[1]; img.data[k * 4 + 2] = c[2]; img.data[k * 4 + 3] = Math.round(a * 255 * (UP.ex.op / 100));
-    }
+  function paintHazards(canvas, pw, ph, dpr) {
+    const w = Math.round(pw * dpr), hh = Math.round(ph * dpr);
+    canvas.width = w; canvas.height = hh;
+    const ctx = canvas.getContext('2d'), img = ctx.createImageData(w, hh);
+    for (const risk of DRAW) drawRisk(img, w, hh, ui.models[risk], HUE[risk], ui.route);
     ctx.putImageData(img, 0, 0);
   }
 
-  function arrowPath(x, y, kt) {
-    const L = Math.min(38, 12 + 0.45 * Math.abs(kt)), dir = kt >= 0 ? 1 : -1;
-    const x0 = x - (dir * L) / 2, x1 = x + (dir * L) / 2;
-    return `M${x0.toFixed(1)} ${y}H${x1.toFixed(1)}M${(x1 - dir * 5).toFixed(1)} ${y - 4}L${x1.toFixed(1)} ${y}L${(x1 - dir * 5).toFixed(1)} ${y + 4}`;
+  /** The vertical bands (flight levels) the picture marks with stripes: a lead outside the verified range, or the least supported level of a risk. */
+  function hatchBands() {
+    const out = [];
+    for (const risk of DRAW) {
+      const m = ui.models[risk], rows = rowsAsc(m).filter((r) => r.field);
+      if (!rows.length) continue;
+      const g0 = rows.length > 1 ? rows[1].fl - rows[0].fl : 40, g1 = rows.length > 1 ? rows[rows.length - 1].fl - rows[rows.length - 2].fl : 40;
+      if (m.outside) out.push([rows[0].fl - g0 / 2, rows[rows.length - 1].fl + g1 / 2]);
+      else if (rows.length > 1) {
+        const i = rows.findIndex((r) => r.level === UP.LEAST_SUPPORTED[risk]);
+        if (i === 0) out.push([rows[0].fl - g0 / 2, rows[0].fl + g0 / 2]);
+        else if (i === rows.length - 1 && i > 0) out.push([rows[i].fl - g1 / 2, rows[i].fl + g1 / 2]);
+      }
+    }
+    return out;
   }
 
-  function buildSection() {
-    const route = ui.route, total = route.km;
-    const risk = UP.ex.lay;
-    const model = ui.models[risk];
-    const sf = sectionField(model);
-    ui.sf = sf;
-    const box = ui.slots.section;
-    const cruise = UP.ex.cr;
-    const shape = profileShape(total, cruise, route.e0, route.e1);
-
-    const canvas = h('canvas', { class: 'rt-canvas', 'aria-hidden': 'true', style: `left:${(ML / SW) * 100}%;top:${(MT / SH) * 100}%;width:${(PW / SW) * 100}%;height:${(PH / SH) * 100}%` });
-    paintSectionCanvas(canvas, sf);
-
-    const svg = UP.svg('svg', { viewBox: `0 0 ${SW} ${SH}`, class: 'rt-svg', role: 'group', tabindex: '0', 'aria-label': `${t('risk.' + risk)}. ${tx('route.profile')}` });
-    const defs = UP.svg('defs', {}, UP.svg('pattern', { id: 'rt-hatch', width: 7, height: 7, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, UP.svg('line', { class: 'hatchline', x1: 0, y1: 0, x2: 0, y2: 7 })));
-    svg.appendChild(defs);
-    // frame and altitude grid
-    svg.appendChild(UP.svg('rect', { class: 'frame', x: ML, y: MT, width: PW, height: PH }));
-    for (const fl of [0, 100, 200, 300, 400]) {
-      svg.appendChild(UP.svg('line', { class: 'gridline', x1: ML, x2: ML + PW, y1: yOf(fl), y2: yOf(fl) }));
-      svg.appendChild(UP.svg('text', { x: ML - 6, y: yOf(fl) + 4, 'text-anchor': 'end' }, fl === 0 ? '0' : 'FL' + fl));
+  function buildSide() {
+    const route = ui.route, total = route.km, box = ui.slots.side;
+    const W = Math.max(280, Math.floor(box.clientWidth || 900)), phone = W < 560;
+    const PH = phone ? Math.round(W * 0.78) : Math.round(Math.min(400, Math.max(300, W * 0.31)));
+    const BT = 8, BB = 30, SH = PH + BT + BB;
+    ui.geo = { W, PH, BT };
+    const X = (km) => (km / total) * W, Y = (m) => BT + (1 - m / M_MAX) * PH;
+    const dpr = Math.min(1.5, root.devicePixelRatio || 1);
+    const canvas = h('canvas', { class: 'fl-canvas', 'aria-hidden': 'true', style: `top:${BT}px;width:${W}px;height:${PH}px` });
+    paintHazards(canvas, W, PH, dpr);
+    const svg = UP.svg('svg', { class: 'fl-svg', viewBox: `0 0 ${W} ${SH}`, width: W, height: SH, role: 'slider', tabindex: '0', 'aria-label': t('fl.aircraft'), 'aria-valuemin': 0, 'aria-valuemax': Math.round(total) });
+    svg.appendChild(UP.svg('defs', {}, UP.svg('pattern', { id: 'fl-hatch', width: 7, height: 7, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, UP.svg('line', { class: 'hatchline', x1: 0, y1: 0, x2: 0, y2: 7 }))));
+    for (const m of [3000, 6000, 9000, 12000]) {
+      svg.appendChild(UP.svg('line', { class: 'gridline', x1: 0, x2: W, y1: Y(m), y2: Y(m) }));
+      svg.appendChild(UP.svg('text', { class: 'ax', x: 8, y: Y(m) - 6 }, AWR.num(m, 0) + ' m'));
     }
-    const step = niceStep(total, 8);
-    for (let km = 0; km <= total + 1e-6; km += step) {
-      svg.appendChild(UP.svg('line', { class: 'tickline', x1: xOf(km, total), x2: xOf(km, total), y1: MT + PH, y2: MT + PH + 4 }));
-      svg.appendChild(UP.svg('text', { x: xOf(km, total), y: SH - 8, 'text-anchor': 'middle' }, String(km)));
+    for (const [a, b] of hatchBands()) {
+      const y0 = Y(flToM(Math.min(450, b))), y1 = Y(flToM(Math.max(0, a)));
+      svg.appendChild(UP.svg('rect', { x: 0, y: y0, width: W, height: Math.max(0, y1 - y0), fill: 'url(#fl-hatch)', 'pointer-events': 'none' }));
     }
-    svg.appendChild(UP.svg('text', { x: ML - 8, y: SH - 8, 'text-anchor': 'end', class: 'unit' }, 'km'));
-    // hatch: a lead outside the verified range (the whole section) and the least supported level (its band)
-    const rows = sf.rows;
-    if (model.outside) svg.appendChild(UP.svg('rect', { x: ML, y: MT, width: PW, height: PH, fill: 'url(#rt-hatch)', 'pointer-events': 'none' }));
-    else if (rows.length > 1) {
-      const least = UP.LEAST_SUPPORTED[risk];
-      const i = rows.findIndex((r) => r.level === least);
-      if (i === 0) svg.appendChild(UP.svg('rect', { x: ML, y: yOf((rows[0].fl + rows[1].fl) / 2), width: PW, height: yOf(rows[0].fl - 1) - yOf((rows[0].fl + rows[1].fl) / 2) + 6, fill: 'url(#rt-hatch)', 'pointer-events': 'none' }));
-      else if (i === rows.length - 1) svg.appendChild(UP.svg('rect', { x: ML, y: yOf(rows[i].fl) - 6, width: PW, height: yOf((rows[i - 1].fl + rows[i].fl) / 2) - yOf(rows[i].fl) + 6, fill: 'url(#rt-hatch)', 'pointer-events': 'none' }));
-    }
-    // contours at the bands of the panel
-    for (const lv of UP.BANDS) {
-      const segs = UP.isoSegments(sf.field, sf.nx, sf.ny, lv);
-      if (!segs.length) continue;
-      const sx = PW / sf.nx, sy = PH / sf.ny;
-      const d = segs.map((s) => `M${(ML + (s[0] + 0.5) * sx).toFixed(1)} ${(MT + (s[1] + 0.5) * sy).toFixed(1)}L${(ML + (s[2] + 0.5) * sx).toFixed(1)} ${(MT + (s[3] + 0.5) * sy).toFixed(1)}`).join('');
-      svg.appendChild(UP.svg('path', { class: 'iso iso-' + Math.round(lv * 100), d }));
-    }
-    // the terrain: a dark silhouette from sea level up to the elevation, to scale (the highest cell of each 0.05 degree box)
     if (route.terrain) {
-      const tp = route.terrain;
-      const d = ['M' + xOf(0, total).toFixed(1) + ' ' + yOf(0).toFixed(1)];
-      for (let i = 0; i < tp.km.length; i++) d.push('L' + xOf(tp.km[i], total).toFixed(1) + ' ' + yOf(tp.m[i] * M_TO_FL).toFixed(1));
-      d.push('L' + xOf(total, total).toFixed(1) + ' ' + yOf(0).toFixed(1) + 'Z');
+      const tp = route.terrain, d = [`M0 ${Y(0)}`];
+      for (let i = 0; i < tp.km.length; i++) d.push(`L${X(tp.km[i]).toFixed(1)} ${Y(tp.m[i]).toFixed(1)}`);
+      d.push(`L${W} ${Y(0)}Z`);
       svg.appendChild(UP.svg('path', { class: 'terrain', d: d.join('') }));
     }
-    // the phase band (set by a click on the strip) and the profile
-    ui.phaseBand = UP.svg('rect', { class: 'phase-band', x: ML, y: MT, width: 0, height: PH, 'pointer-events': 'none' });
-    svg.appendChild(ui.phaseBand);
-    let pts = [[0, route.e0], [shape.kC, shape.peak], [shape.kD, shape.peak], [total, route.e1]].map(([km, fl]) => `${xOf(km, total).toFixed(1)} ${yOf(fl).toFixed(1)}`);
-    ui.overTerrain = null;
-    if (route.terrain) { // raised where the terrain would cut it
-      ui.overTerrain = profileOverTerrain(route.terrain, total, cruise, route.e0, route.e1);
-      pts = Array.from(ui.overTerrain, (fl, i) => `${xOf(route.terrain.km[i], total).toFixed(1)} ${yOf(fl).toFixed(1)}`);
-    }
-    const dProfile = 'M' + pts.join('L');
+    const pts = route.over ? Array.from(route.over, (fl, i) => [X(route.terrain.km[i]), Y(flToM(fl))]) : [[0, route.e0], [route.shape.kC, route.shape.peak], [route.shape.kD, route.shape.peak], [total, route.e1]].map(([km, fl]) => [X(km), Y(flToM(fl))]);
+    const dProfile = 'M' + pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('L');
     svg.appendChild(UP.svg('path', { class: 'profile-casing', d: dProfile }));
     svg.appendChild(UP.svg('path', { class: 'profile', d: dProfile }));
-    // wind along the track
-    const wa = AWR.wind ? windAlong(AWR.upper(), route, AWR.state.h, cruise, Math.max(1, Math.round(110 / route.step))) : [];
-    ui.windAlong = wa;
-    wa.forEach((w, n) => {
-      svg.appendChild(UP.svg('path', { class: 'wind-arrow', d: arrowPath(xOf(w.km, total), yOf(w.alt) - 13, w.kt) }));
-      if (n % 2 === 0) svg.appendChild(UP.svg('text', { class: 'wind-num', x: xOf(w.km, total), y: yOf(w.alt) - 22, 'text-anchor': 'middle' }, (w.kt >= 0 ? '+' : '−') + AWR.num(Math.abs(w.kt), 0)));
-    });
-    // cursor
-    ui.curLine = UP.svg('line', { class: 'cur', y1: MT, y2: MT + PH });
-    ui.curDot = UP.svg('circle', { class: 'cur-dot', r: 4.5 });
-    ui.curRing = UP.svg('circle', { class: 'cur-ring', r: 6 });
-    svg.appendChild(ui.curLine); svg.appendChild(ui.curRing); svg.appendChild(ui.curDot);
-    const at = (ev) => {
-      const r = svg.getBoundingClientRect();
-      const sx = ((ev.clientX - r.left) / r.width) * SW, sy = ((ev.clientY - r.top) / r.height) * SH;
-      ui.curFl = Math.max(0, Math.min(FL_MAX, (1 - (sy - MT) / PH) * FL_MAX)); // the pointer picks the altitude; the keys go back to the aircraft's
-      return indexAt(Math.min(total, Math.max(0, ((sx - ML) / PW) * total)));
-    };
-    svg.addEventListener('mousemove', (ev) => { if (!ui.pinned) setCursor(at(ev)); });
-    svg.addEventListener('click', (ev) => { ui.pinned = !ui.pinned; setCursor(at(ev)); });
+    ui.curLine = UP.svg('line', { class: 'cur', y1: BT, y2: BT + PH });
+    ui.plane = UP.svg('g', { class: 'plane' }, UP.svg('path', { d: 'M17 0c0-2.2-3.2-3.2-6.4-3.2H5.3L-3.2-15h-4.3l4.3 11.8h-7.4l-3.2-4.3h-3.2l2.1 7.5-2.1 7.5h3.2l3.2-4.3h7.4L-7.5 15h4.3L5.3 3.2h5.3C13.8 3.2 17 2.2 17 0z' }));
+    svg.append(ui.curLine, ui.plane);
+    svg.appendChild(UP.svg('text', { class: 'end', x: 2, y: SH - 8 }, city(UP.ex.from)));
+    svg.appendChild(UP.svg('text', { class: 'mid', x: W / 2, y: SH - 8, 'text-anchor': 'middle' }, `${AWR.num(total, 0)} km`));
+    svg.appendChild(UP.svg('text', { class: 'end', x: W - 2, y: SH - 8, 'text-anchor': 'end' }, city(UP.ex.to)));
+    const at = (ev) => { const r = svg.getBoundingClientRect(); return indexAt(Math.min(total, Math.max(0, ((ev.clientX - r.left) / r.width) * total))); };
+    let down = false;
+    svg.addEventListener('pointerdown', (ev) => { down = true; if (ev.pointerType !== 'mouse' && svg.setPointerCapture) svg.setPointerCapture(ev.pointerId); setCursor(at(ev)); });
+    svg.addEventListener('pointermove', (ev) => { if (ev.pointerType === 'mouse' || down) setCursor(at(ev)); });
+    svg.addEventListener('pointerup', () => { down = false; });
+    svg.addEventListener('pointercancel', () => { down = false; });
     svg.addEventListener('keydown', (ev) => {
       const d = { ArrowLeft: -1, ArrowRight: 1, PageUp: -10, PageDown: 10, Home: -1e6, End: 1e6 }[ev.key];
       if (!d) return;
       ev.preventDefault();
-      ui.curFl = null;
       setCursor(ui.cursor + d);
     });
-    ui.readout = h('p', { class: 'rt-readout', 'aria-live': 'off' });
-    const plot = h('div', { class: 'rt-plot' }, canvas, svg);
-    const cruiseSegs = h('div', { class: 'segs', role: 'group', 'aria-label': tx('route.cruise') }, UP.CRUISE_LEVELS.map((fl) => h('button', { type: 'button', class: 'seg' + (fl === cruise ? ' on' : ''), 'aria-pressed': fl === cruise ? 'true' : 'false', text: 'FL' + fl,
-      onclick: () => { UP.ex.cr = fl; UP.writeHash(); routeChanged(true); } })));
-    const head = h('div', { class: 'rt-sec-head' }, h('h2', { text: `${t('risk.' + risk)}` }), AWR.expBadge(risk), h('span', { class: 'muted' }, tx('route.cruise')), cruiseSegs,
-      h('span', { class: 'rt-note muted', text: tx('route.profile') }));
-    box.replaceChildren(head, plot, ui.readout, tableTwin(model, rows));
+    ui.readout = h('div', { class: 'fl-read', 'aria-live': 'off' });
+    box.replaceChildren(h('div', { class: 'fl-plot', style: `width:${W}px;height:${SH}px` }, canvas, svg), ui.readout);
     drawCursor();
-    paintPhaseBand();
-  }
-
-  function tableTwin(model, rows) {
-    const pts = ui.route.points, every = Math.max(1, Math.round(100 / ui.route.step));
-    const asc = rows.slice().reverse();
-    const body = [];
-    for (let i = 0; i < pts.length; i += every) {
-      body.push(h('tr', {}, h('th', { scope: 'row', text: AWR.num(pts[i].km, 0) }), ...asc.map((r) => h('td', { text: Number.isFinite(r.values[i]) ? AWR.pct(r.values[i], 0) + ' %' : '–' }))));
-    }
-    const head = h('tr', {}, h('th', { scope: 'col', text: tx('route.table_km') }), ...asc.map((r) => h('th', { scope: 'col', text: UP.levelText(model.risk, r.level) })));
-    return h('details', { class: 'table-view' }, h('summary', { text: tx('up.table') }), h('table', {}, h('thead', {}, head), h('tbody', {}, body)));
-  }
-
-  function paintPhaseBand() {
-    if (!ui || !ui.phaseBand || !ui.route) return;
-    if (!ui.phase) { ui.phaseBand.setAttribute('width', 0); return; }
-    const [a, b] = phaseRange(ui.phase);
-    const x0 = xOf(a, ui.route.km), x1 = xOf(Math.max(b, a + ui.route.step), ui.route.km);
-    ui.phaseBand.setAttribute('x', x0); ui.phaseBand.setAttribute('width', Math.max(2, x1 - x0));
   }
 
   function setCursor(i) {
-    if (!ui.route) return;
+    if (!ui || !ui.route) return;
     ui.cursor = Math.max(0, Math.min(ui.route.points.length - 1, i));
     drawCursor();
   }
 
+  function windSummary() {
+    const r = ui.route, s = r.shape, wa = ui.wind.filter((w) => w.km >= s.kC - 1e-6 && w.km <= s.kD + 1e-6);
+    if (!wa.length) return t('fl.wind.none');
+    const mean = wa.reduce((a, w) => a + w.kt, 0) / wa.length;
+    return mean < 0 ? t('fl.wind.head', { kt: AWR.num(Math.max(...wa.map((w) => -w.kt)), 0) }) : t('fl.wind.tail', { kt: AWR.num(Math.max(...wa.map((w) => w.kt)), 0) });
+  }
+
   function drawCursor() {
-    if (!ui || !ui.route || !ui.curLine) return;
-    const r = ui.route, p = r.points[ui.cursor];
-    const x = xOf(p.km, r.km);
-    const acAlt = ui.overTerrain && r.terrain ? ui.overTerrain[Math.min(ui.overTerrain.length - 1, Math.round(p.km / r.terrain.step))] : profileAlt(p.km, r.km, UP.ex.cr, r.e0, r.e1);
-    const alt = ui.curFl === null || ui.curFl === undefined ? acAlt : ui.curFl;
-    ui.curRing.setAttribute('cx', x); ui.curRing.setAttribute('cy', yOf(alt));
-    ui.curRing.setAttribute('visibility', ui.curFl === null || ui.curFl === undefined ? 'hidden' : 'visible');
+    if (!ui || !ui.route || !ui.plane || !ui.geo) return;
+    const r = ui.route, g = ui.geo, p = r.points[ui.cursor];
+    const X = (km) => (km / r.km) * g.W, Y = (fl) => g.BT + (1 - flToM(fl) / M_MAX) * g.PH;
+    const fl = altAt(p.km), x = X(p.km), y = Y(fl), q = Math.min(r.km, p.km + 30), o = Math.max(0, p.km - 30);
+    const ang = (Math.atan2(Y(altAt(q)) - Y(altAt(o)), X(q) - X(o)) * 180) / Math.PI;
+    ui.plane.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${ang.toFixed(1)})`);
     ui.curLine.setAttribute('x1', x); ui.curLine.setAttribute('x2', x);
-    ui.curDot.setAttribute('cx', x); ui.curDot.setAttribute('cy', yOf(acAlt));
-    const model = ui.models[UP.ex.lay];
-    const rows = rowsAsc(model);
-    const v = verticalValue(rows, rows.map((q) => q.values[ui.cursor]), alt);
-    const name = `${t('risk.' + UP.ex.lay)} FL${String(Math.round(alt)).padStart(3, '0')}`;
-    let s = Number.isFinite(v) ? tx('route.cursor', { km: AWR.num(p.km, 0), level: name, value: AWR.pct(v, 0) }) : tx('route.cursor_none', { km: AWR.num(p.km, 0), level: name });
-    const w = (ui.curFl === null || ui.curFl === undefined ? ui.windAlong || [] : []).reduce((best, q) => (!best || Math.abs(q.km - p.km) < Math.abs(best.km - p.km) ? q : best), null);
-    if (w && Math.abs(w.km - p.km) <= route_step_tol()) s += ' · ' + tx('route.cursor_wind', { kt: (w.kt >= 0 ? '+' : '−') + AWR.num(Math.abs(w.kt), 0), kind: tx(w.kt >= 0 ? 'route.tail' : 'route.head') });
-    if (r.terrain) s += ' · ' + tx('route.elevation', { m: AWR.num(Math.round(terrainAtKm(r.terrain, p.km)), 0) });
-    ui.readout.textContent = s;
+    const parts = DRAW.slice().reverse().map((k) => {
+      const m = ui.models[k], rows = rowsAsc(m), v = verticalValue(rows, rows.map((rw) => rw.values[ui.cursor]), fl);
+      return { k, v: Number.isFinite(v) ? v : null };
+    });
+    const pos = t('fl.read', { km: AWR.num(p.km, 0), m: AWR.num(m100(fl), 0), fl: String(Math.round(fl)).padStart(3, '0') });
+    const w = ui.wind.reduce((best, q2) => (!best || Math.abs(q2.km - p.km) < Math.abs(best.km - p.km) ? q2 : best), null);
+    const ground = r.terrain ? t('fl.elev', { m: AWR.num(Math.round(terrainAtKm(r.terrain, p.km)), 0) }) : '';
+    ui.readout.replaceChildren(h('b', { class: 'fl-pos', text: pos }),
+      ...parts.map((x2) => h('span', { class: 'fl-val', 'data-risk': x2.k }, h('i', { style: `background:${rgb(HUE[x2.k], 1)}` }), `${t('fl.r.' + x2.k)} `, h('b', { text: x2.v === null ? '–' : `${AWR.pct(x2.v, 0)} %` }))),
+      w && Math.abs(w.km - p.km) <= Math.max(60, r.step * 3) ? h('span', { class: 'fl-wind', text: `${w.kt >= 0 ? tx('route.tail') : tx('route.head')} ${AWR.num(Math.abs(w.kt), 0)} kt` }) : null,
+      ground ? h('span', { class: 'fl-ground muted', text: ground }) : null);
+    const svg = ui.plane.ownerSVGElement;
+    svg.setAttribute('aria-valuenow', Math.round(p.km));
+    svg.setAttribute('aria-valuetext', `${pos}. ${parts.map((x2) => `${t('fl.r.' + x2.k)} ${x2.v === null ? '–' : AWR.pct(x2.v, 0) + ' %'}`).join(', ')}`);
     const map = ui.ctl && ui.ctl.map;
     if (map && map.getSource && map.getSource('route-cur')) map.getSource('route-cur').setData({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [p.lon, p.lat] } }] });
   }
-  const route_step_tol = () => Math.max(60, ui.route.step * 3);
 
-  // ------------------------------------------------------------------ the map
-  function routeGeo() {
-    if (!ui.route) return { type: 'FeatureCollection', features: [] };
-    return { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: ui.route.points.map((p) => [p.lon, p.lat]) } }] };
+  function tableTwin() {
+    const pts = ui.route.points, every = Math.max(1, Math.round(100 / ui.route.step));
+    const risk = UP.ex.lay, model = ui.models[risk], asc = rowsAsc(model).reverse();
+    const body = [];
+    for (let i = 0; i < pts.length; i += every) body.push(h('tr', {}, h('th', { scope: 'row', text: AWR.num(pts[i].km, 0) }), ...asc.map((r) => h('td', { text: Number.isFinite(r.values[i]) ? AWR.pct(r.values[i], 0) + ' %' : '–' }))));
+    const head = h('tr', {}, h('th', { scope: 'col', text: `${tx('route.table_km')} · ${t('risk.' + risk)}` }), ...asc.map((r) => h('th', { scope: 'col', text: UP.levelText(risk, r.level) })));
+    return h('details', { class: 'table-view' }, h('summary', { text: t('fl.table') + ' · ' + t('risk.' + risk) }), h('table', {}, h('thead', {}, head), h('tbody', {}, body)));
   }
 
+  function cruiseSelector() {
+    return h('div', { class: 'fl-cruise' }, h('span', { class: 'muted', text: t('fl.cruise_level') }),
+      h('div', { class: 'segs', role: 'group', 'aria-label': t('fl.cruise_level') }, UP.CRUISE_LEVELS.map((fl) => h('button', { type: 'button', class: 'seg' + (fl === UP.ex.cr ? ' on' : ''), 'aria-pressed': fl === UP.ex.cr ? 'true' : 'false', text: `FL${fl}`, title: AWR.num(m100(fl), 0) + ' m',
+        onclick: () => { UP.ex.cr = fl; UP.writeHash(); routeChanged(); } }))));
+  }
+
+  function sideCard() {
+    const side = h('div', { class: 'fl-sidebox' });
+    ui.slots.side = side;
+    const key = h('div', { class: 'fl-key' }, DRAW.slice().reverse().map((k) => h('span', {}, h('i', { style: `background:${rgb(HUE[k], 1)}` }), t('risk.' + k))),
+      ui.hatched ? h('span', { class: 'fl-hatch-key' }, h('i', { class: 'hs' }), t('fl.hatch')) : null);
+    ui.slots.wind = h('p', { class: 'fl-windline' });
+    ui.slots.key = key;
+    return h('section', { class: 'fl-card-side', 'aria-label': t('fl.side.title') },
+      h('div', { class: 'fl-side-head' }, h('h2', { text: t('fl.side.title') }), h('span', { class: 'muted fl-sub', text: t('fl.side.sub') }), cruiseSelector()),
+      side, key, ui.slots.wind, h('p', { class: 'fl-exp' }, AWR.expBadge('icing')));
+  }
+
+  function paintSide() {
+    if (!ui.slots.side || !ui.slots.side.isConnected) return;
+    ui.wind = AWR.wind ? windAlong(AWR.upper(), ui.route, AWR.state.h, UP.ex.cr, Math.max(1, Math.round(60 / ui.route.step))) : [];
+    ui.hatched = hatchBands().length > 0;
+    const old = ui.slots.key;
+    buildSide();
+    const key = DRAW.slice().reverse().map((k) => h('span', {}, h('i', { style: `background:${rgb(HUE[k], 1)}` }), t('risk.' + k)));
+    if (ui.hatched) key.push(h('span', { class: 'fl-hatch-key' }, h('i', { class: 'hs' }), t('fl.hatch')));
+    old.replaceChildren(...key);
+    ui.slots.wind.textContent = windSummary();
+  }
+
+  // ------------------------------------------------------------------ the map view
+  const LAND = '#2c4663', SEA = '#030710', COAST = '#9cc6ee';
+  function baseLook(map) {
+    const st = map.getStyle();
+    if (!st) return;
+    const online = !!(st.sources && st.sources.openmaptiles);
+    const has = (id) => !!map.getLayer(id), paint = (id, k, v) => { if (has(id)) map.setPaintProperty(id, k, v); };
+    const coast = AWR.data['static/coast'], poly = coast && AWR.runwaymark ? AWR.runwaymark.landPolygons(coast, [-20, 25.5, 6, 46]) : null;
+    if (online) { // the tiles have the coast of the whole world: our own land (cut at its box) is only for the map without network
+      paint('background', 'background-color', LAND);
+      paint('water', 'fill-color', SEA);
+      for (const id of ['landcover_wood', 'landuse_park']) paint(id, 'fill-color', '#243a52');
+      for (const id of ['boundary_country_z0-4', 'boundary_country_z5-']) if (has(id)) { paint(id, 'line-color', '#5f7f9f'); map.setFilter(id, ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]]); } // no borders drawn on the sea
+      if (has('boundary_state')) map.setLayoutProperty('boundary_state', 'visibility', 'none');
+      for (const l of st.layers) if (l.type === 'symbol') { if (/^place_/.test(l.id) && !/^place_country_/.test(l.id)) map.setLayoutProperty(l.id, 'visibility', 'none'); else if (/^place_/.test(l.id)) { paint(l.id, 'text-color', '#8aa2bb'); paint(l.id, 'text-halo-color', '#0a121c'); } }
+    }
+    if (online || !poly || map.getSource('own-coast')) return;
+    map.addSource('own-coast', { type: 'geojson', data: coast });
+    map.addSource('own-land', { type: 'geojson', data: poly });
+    map.setPaintProperty('bg', 'background-color', SEA);
+    map.addLayer({ id: 'own-land', type: 'fill', source: 'own-land', paint: { 'fill-color': LAND, 'fill-antialias': true } });
+    map.addLayer({ id: 'own-coast-line', type: 'line', source: 'own-coast', layout: { 'line-join': 'round' }, paint: { 'line-color': COAST, 'line-width': 1.1, 'line-opacity': 0.75 } });
+  }
+
+  const routeGeo = () => ({ type: 'FeatureCollection', features: ui.route ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: ui.route.points.map((p) => [p.lon, p.lat]) } }] : [] });
+
   function addRouteLayers(map) {
+    baseLook(map);
+    if (map.getSource('route')) return;
     map.addSource('route', { type: 'geojson', data: routeGeo() });
-    map.addLayer({ id: 'route-halo', type: 'line', source: 'route', paint: { 'line-color': UP.cssVar('bg', '#0b1118'), 'line-width': 6 } });
-    map.addLayer({ id: 'route-line', type: 'line', source: 'route', paint: { 'line-color': UP.cssVar('text', '#e6edf3'), 'line-width': 2.4 } });
-    map.addSource('route-cur', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-    map.addLayer({ id: 'route-cur', type: 'circle', source: 'route-cur', paint: { 'circle-radius': 5.5, 'circle-color': UP.cssVar('accent', '#56b4e9'), 'circle-stroke-color': UP.cssVar('text', '#e6edf3'), 'circle-stroke-width': 2 } });
-    drawCursor();
+    map.addLayer({ id: 'route-halo', type: 'line', source: 'route', paint: { 'line-color': '#0b1118', 'line-width': 6 } });
+    map.addLayer({ id: 'route-line', type: 'line', source: 'route', paint: { 'line-color': '#ffffff', 'line-width': 2.6 } });
   }
 
   function placeMarkers() {
     const map = ui.ctl && ui.ctl.map;
     if (!map || !root.maplibregl) return;
     (ui.markers || []).forEach((m) => m.remove());
-    ui.markers = [];
-    if (!ui.route) return;
-    for (const [icao, c] of [[UP.ex.from, ui.route.a], [UP.ex.to, ui.route.b]]) {
-      ui.markers.push(new root.maplibregl.Marker({ element: h('div', { class: 'up-mk', text: icao }) }).setLngLat([c.lon, c.lat]).addTo(map));
-    }
+    ui.markers = [[UP.ex.from, ui.route.a], [UP.ex.to, ui.route.b]].map(([icao, c]) => new root.maplibregl.Marker({ element: h('div', { class: 'up-mk', text: city(icao) }) }).setLngLat([c.lon, c.lat]).addTo(map));
   }
 
-  function refreshMap(fit) {
-    const map = ui.ctl && ui.ctl.map;
+  function mapCard() {
+    const mapEl = h('div', { class: 'map fl-map', role: 'region', 'aria-label': t('a11y.map') });
+    const head = h('div', { class: 'up-head fl-maphead' });
+    ui.slots.maphead = head;
+    const paintHead = () => head.replaceChildren(...UP.layerControls(AWR.upper(), { simple: true, groupLabel: t('enroute.layer') }, (what) => { if (what === 'risk' || what === 'level') paintHead(); ui.ctl && ui.ctl.update(); }));
+    paintHead();
+    const card = h('section', { class: 'fl-card-map' }, h('div', { class: 'fl-side-head' }, h('h2', { text: t('fl.map.title') })), head, h('div', { class: 'up-mapbox' }, mapEl, AWR.attribution()), UP.legend({ noBadge: true }));
+    ui.pendingMap = mapEl;
+    return card;
+  }
+
+  function startMap() {
+    if (!ui.pendingMap) return;
+    const el = ui.pendingMap;
+    ui.pendingMap = null;
+    ui.ctl = UP.overlayMap(el, { center: [-6, 36], zoom: 4.2, cfg: () => Object.assign(UP.viewModel(), { windOn: false, windField: null }), onStyle: addRouteLayers });
+    const map = ui.ctl.map;
     if (!map) return;
-    if (map.getSource && map.getSource('route')) map.getSource('route').setData(routeGeo());
+    const lons = ui.route.points.map((p) => p.lon), lats = ui.route.points.map((p) => p.lat);
+    map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 60, duration: 0, maxZoom: 7 });
     placeMarkers();
-    if (fit && ui.route) {
-      const lons = ui.route.points.map((p) => p.lon), lats = ui.route.points.map((p) => p.lat);
-      map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 80, duration: 0, maxZoom: 7 });
-    }
-  }
-
-  /** The pointer on the map moves the cursor of the section to the nearest point of the route (within 40 px). */
-  function onMapProbe(ll) {
-    const map = ui.ctl && ui.ctl.map;
-    if (!map || !ll || !ui.route || ui.pinned) return;
-    const q = map.project(ll);
-    let best = -1, bd = 40 * 40;
-    ui.route.points.forEach((p, i) => { const s = map.project([p.lon, p.lat]); const d = (s.x - q.x) ** 2 + (s.y - q.y) ** 2; if (d < bd) { bd = d; best = i; } });
-    if (best >= 0) setCursor(best);
   }
 
   // ------------------------------------------------------------------ the screen
-  function paintInfo() {
-    const r = ui.route;
-    const box = ui.slots.info;
-    if (!r) { box.replaceChildren(h('p', { class: 'up-status', role: 'status', text: t('route.same') })); return; }
-    box.replaceChildren(
-      h('p', { class: 'up-now', text: AWR.publicCopy() ? `${AWR.cityOf(UP.ex.from)} → ${AWR.cityOf(UP.ex.to)}` : `${UP.ex.from} → ${UP.ex.to}` }),
-      h('p', { class: 'up-when mono', text: `${t('route.distance', { km: AWR.num(r.km, 0) })} · ${tx('route.bearing', { deg: AWR.num(r.bearing, 0) })}` }));
-  }
+  const dayText = () => {
+    const up = AWR.upper(), d = new Date(Date.parse(up.init_time) + AWR.state.h * 3600000);
+    const day = new Intl.DateTimeFormat(AWR.state.lang === 'es' ? 'es-ES' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(d);
+    return `${day}, ${String(d.getUTCHours()).padStart(2, '0')} h UTC`;
+  };
 
-  function airportSelect(id, key, labelKey) {
-    const sel = h('select', { id, 'aria-label': t(labelKey) }, AWR.AIRPORTS.map((i) => h('option', { value: i, text: AWR.apOption(i), selected: i === UP.ex[key] ? true : null })));
-    sel.value = UP.ex[key];
-    sel.addEventListener('change', () => { UP.ex[key] = sel.value; UP.writeHash(); routeChanged(true); });
-    return h('label', { class: 'fld', for: id }, t(labelKey), sel);
-  }
-
-  /** The route or the cruise level changed: everything that depends on them is redrawn (the map itself is not rebuilt). */
-  function routeChanged(fit) {
-    ui.route = computeRoute();
-    ui.cursor = ui.route ? Math.floor(ui.route.points.length / 2) : 0;
-    ui.pinned = false;
-    ui.phase = null;
-    paintHead();
-    paintInfo();
-    hourChanged();
-    refreshMap(fit);
-  }
-
-  /** The hour (or the model switch) changed: the strip and the section are recomputed; the map swaps its zones and wind, it is not rebuilt. */
-  function hourChanged() {
-    if (!ui.route) { ui.slots.strip.replaceChildren(); ui.slots.section.replaceChildren(); return; }
-    ui.models = models();
-    buildStrip();
-    buildSection();
-    if (ui.ctl) ui.ctl.update();
+  function sel(id, key) {
+    const s = h('select', { id, 'aria-label': t(key === 'from' ? 'route.from' : 'route.to') }, AWR.AIRPORTS.map((i) => h('option', { value: i, text: apLabel(i), selected: i === UP.ex[key] ? true : null })));
+    s.value = UP.ex[key];
+    s.addEventListener('change', () => { UP.ex[key] = s.value; UP.writeHash(); routeChanged(); });
+    return s;
   }
 
   function paintHead() {
-    const swap = h('button', { type: 'button', class: 'step', 'aria-label': tx('route.swap'), title: tx('route.swap'), text: '⇄', onclick: () => {
-      const a = UP.ex.from; UP.ex.from = UP.ex.to; UP.ex.to = a; UP.writeHash(); routeChanged(true);
-    } });
-    ui.slots.head.replaceChildren(airportSelect('route-from', 'from', 'route.from'), swap, airportSelect('route-to', 'to', 'route.to'),
-      ...UP.layerControls(AWR.upper(), { opacity: true, groupLabel: t('enroute.layer') }, (what) => {
-        if (what === 'risk' || what === 'level' || what === 'wind') paintHead();
-        if (what === 'risk') buildSection(); // the section is of the risk chosen above
-        ui.ctl && ui.ctl.update();
-      }));
+    const r = ui.route, map = AWR.state.part === 'map';
+    const swap = h('button', { type: 'button', class: 'fl-swap', 'aria-label': tx('route.swap'), title: tx('route.swap'), text: '⇄', onclick: () => { const a = UP.ex.from; UP.ex.from = UP.ex.to; UP.ex.to = a; UP.writeHash(); routeChanged(); } });
+    ui.slots.head.replaceChildren(h('div', { class: 'fl-title' }, sel('route-from', 'from'), swap, sel('route-to', 'to')),
+      r ? h('span', { class: 'fl-when', text: `${dayText()} · ${t('route.distance', { km: AWR.num(r.km, 0) })}` }) : null,
+      h('button', { type: 'button', class: 'fl-viewbtn secondary', text: map ? t('fl.view_side') : t('fl.view_map'), onclick: () => AWR.setState({ part: map ? null : 'map' }, true) }));
+  }
+
+  function paintBody() {
+    if (ui.ctl && ui.ctl.destroy) ui.ctl.destroy();
+    ui.ctl = null; ui.slots.side = null;
+    if (!ui.route) { ui.slots.body.replaceChildren(h('p', { class: 'up-status', role: 'status', text: t('route.same') })); return; }
+    const map = AWR.state.part === 'map';
+    ui.view = map ? 'map' : 'side';
+    ui.hatched = false;
+    ui.slots.body.replaceChildren(map ? mapCard() : sideCard(), h('div', { class: 'fl-more' }, UP.notes('route'), h('div', { class: 'fl-table' }), map ? null : AWR.attribution()));
+    if (map) startMap(); else { paintSide(); ui.slots.body.querySelector('.fl-table').replaceChildren(tableTwin()); }
+  }
+
+  function routeChanged() {
+    ui.route = computeRoute();
+    ui.cursor = ui.route ? Math.floor(ui.route.points.length / 2) : 0;
+    paintHead();
+    if (!ui.route) { ui.slots.cards.replaceChildren(); paintBody(); return; }
+    ui.models = models(); ui.legs = legValues(ui.models, ui.route, UP.ex.cr, altAt);
+    paintCards();
+    paintBody();
+  }
+
+  function hourChanged() {
+    if (!ui.route) return;
+    ui.models = models(); ui.legs = legValues(ui.models, ui.route, UP.ex.cr, altAt);
+    paintHead(); paintCards();
+    if (ui.view === 'side') { paintSide(); ui.slots.body.querySelector('.fl-table').replaceChildren(tableTwin()); } else ui.ctl && ui.ctl.update();
   }
 
   function build() {
-    const slots = { head: h('div', { class: 'up-head' }), info: h('div', {}), strip: h('div', { class: 'ph-strip' }), section: h('section', { class: 'rt-section' }) };
+    const slots = { head: h('div', { class: 'fl-head' }), cards: h('div', { class: 'fl-cards', role: 'group', 'aria-label': tx('ph.strip') }), body: h('div', { class: 'fl-body' }) };
     ui.slots = slots;
-    ui.route = computeRoute();
-    ui.cursor = ui.route ? Math.floor(ui.route.points.length / 2) : 0;
-    const mapEl = h('div', { class: 'map', id: 'route-map', role: 'region', 'aria-label': t('a11y.map') });
-    const side = h('aside', { class: 'up-side' }, slots.info, UP.legend(), UP.notes('route'));
-    ui.view.replaceChildren(h('div', { class: 'up' }, slots.head, slots.strip, h('div', { class: 'up-cols rt-cols' }, h('div', { class: 'up-mapbox' }, mapEl, AWR.attribution()), side), slots.section));
-    paintHead();
-    paintInfo();
-    ui.ctl = UP.overlayMap(mapEl, { center: [-6, 36], zoom: 4.2, cfg: UP.viewModel, onStyle: addRouteLayers, onProbe: onMapProbe });
-    refreshMap(true);
-    hourChanged();
-    if (AWR.motion && AWR.motion.enter) AWR.motion.enter([slots.strip, slots.info], { y: 6 });
+    ui.host.replaceChildren(h('div', { class: 'fl' }, slots.head, slots.cards, slots.body));
+    routeChanged();
+    if (AWR.motion && AWR.motion.enter) AWR.motion.enter([slots.cards], { y: 6 });
   }
 
-  function message(view, text) {
-    view.replaceChildren(h('div', { class: 'up' }, h('p', { class: 'up-status', role: 'status', text }), UP.notes('route')));
-  }
+  function message(host, text) { host.replaceChildren(h('div', { class: 'up' }, h('p', { class: 'up-status', role: 'status', text }), UP.notes('route'))); }
 
-  AWR.registerScreen('route', {
+  let onResize = null, lastW = 0, timer = null;
+  AWR.registerScreen('flight', {
     render(view) {
-      UP.begin('route');
-      ui = { view, gen: (ui ? ui.gen : 0) + 1, ctl: null, slots: null, route: null, models: null, cursor: 0, pinned: false, phase: null, markers: [] };
-      const gen = ui.gen;
-      const meta = AWR.meta();
+      UP.begin('flight');
+      ui = { host: view, gen: (ui ? ui.gen : 0) + 1, ctl: null, slots: null, route: null, markers: [], cursor: 0, view: 'side' };
+      const gen = ui.gen, meta = AWR.meta();
       if (meta && meta.files && meta.files.upper === null) { message(view, tx('up.no_upper')); return; }
-      const go = () => AWR.tryLoad('static/terrain').then(() => { if (ui && ui.gen === gen) build(); }); // the terrain is optional: without it the section has none
-      if (AWR.upper()) { go(); return; }
-      view.replaceChildren(h('p', { class: 'loading', text: t('app.loading') }));
-      AWR.load('days/' + AWR.state.day + '/upper').then(go, () => { if (ui && ui.gen === gen) message(view, tx('up.no_upper')); });
+      const go = () => AWR.tryLoad('static/terrain').then(() => { if (ui && ui.gen === gen) build(); });
+      if (AWR.upper()) go(); else { view.replaceChildren(h('p', { class: 'loading', text: t('app.loading') })); AWR.load('days/' + AWR.state.day + '/upper').then(go, () => { if (ui && ui.gen === gen) message(view, tx('up.no_upper')); }); }
+      lastW = 0;
+      onResize = () => { clearTimeout(timer); timer = setTimeout(() => { const el = ui && ui.slots && ui.slots.side; if (el && el.isConnected && Math.abs(el.clientWidth - lastW) > 2 && ui.view === 'side') { lastW = el.clientWidth; paintSide(); } }, 150); };
+      root.addEventListener('resize', onResize);
     },
     update(view, changed) {
       if (!ui || !ui.slots) return;
+      if (changed.includes('part')) { paintHead(); paintBody(); return; }
       if (changed.some((k) => k === 'h' || k === 'model')) hourChanged();
     },
     destroy() {
       if (ui && ui.ctl && ui.ctl.destroy) ui.ctl.destroy();
-      UP.end('route');
+      if (onResize) root.removeEventListener('resize', onResize);
+      UP.end('flight');
       ui = null;
     },
   });

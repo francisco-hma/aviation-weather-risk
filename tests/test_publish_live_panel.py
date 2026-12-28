@@ -101,7 +101,7 @@ def test_both_public_modes_write_their_own_flag_the_tabs_and_nothing_else(tmp_pa
         html = (out / "index.html").read_text()
         other = "public" if mode == "static" else "static"
         assert f'data-{mode}="2026-12-28"' in html and f"data-{other}=" not in html
-        assert 'data-tabs="summary,airport,enroute,route,verification,how"' in html
+        assert 'data-tabs="summary,airport,flight,works"' in html
         for tab in ("nowcast", "history", "scoreboard"):
             assert tab not in re.search(r'data-tabs="([^"]*)"', html).group(1)
     assert "data-static" not in (src / "index.html").read_text() and "data-public" not in (src / "index.html").read_text()  # the source is not touched
@@ -462,7 +462,7 @@ def test_the_daily_copy_has_only_its_tabs_opens_at_plus_36_and_names_the_cities(
     out, _ = synthetic_public
     dom = _dump(out, "s=summary&l=en", tmp_path)
     tabs = re.findall(r'role="tab"[^>]*data-screen="([a-z]+)"', dom)
-    assert tabs == ["summary", "airport", "enroute", "route", "verification", "how"]
+    assert tabs == ["summary", "airport", "flight", "works"]
     assert "+36 h" in _text(dom)  # the opening hour: noon tomorrow
     assert 'class="apcity"' in dom and 'class="apcode"' in dom  # the city first, the code small
     hist = _dump(out, "s=history&l=en", tmp_path)  # a link to a tab that is not in the copy falls back to the summary
