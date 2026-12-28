@@ -47,7 +47,7 @@
   const MAX_H = 72;
   const NBSP = ' ';
   const OPEN_H = publicCopy() ? 36 : 24; // a public copy opens at +36 h (noon tomorrow): at +24 h it is midnight UTC and the runway wind is not computed
-  const DEFAULTS = { screen: 'summary', ap: 'LEBL', risk: 'wind', h: OPEN_H, lang: 'en', day: null, model: 'default', cand: 0, pres: 0, map: 1, part: null };
+  const DEFAULTS = { screen: 'summary', ap: 'LEMD', risk: 'wind', h: OPEN_H, lang: 'en', day: null, model: 'default', cand: 0, pres: 0, map: 1, part: null };
   const HASH_KEYS = { s: 'screen', ap: 'ap', r: 'risk', h: 'h', l: 'lang', d: 'day', m: 'model', c: 'cand', p: 'pres', map: 'map', nh: 'at', v: 'view', w: 'part' }; // ``nh``: the hour chosen on the 0-6 h screen (no default: it follows the clock); ``v``: the route inside «How it works» (no default either: its screen follows it with ``AWR.onHash``)
   // long names that people type are accepted too: ``#lang=es&tab=route`` is ``#l=es&s=route`` (the page writes the short ones)
   const HASH_ALIASES = { lang: 'l', tab: 's', screen: 's', airport: 'ap', risk: 'r', hour: 'h', day: 'd', model: 'm', compare: 'm' };

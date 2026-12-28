@@ -26,7 +26,7 @@
   const HPA_TO_FL = { 300: 300, 250: 340, 200: 390 }; // pressure altitude of the contrail levels
   const BANDS = [0.1, 0.4]; // the traffic-light bands of the whole panel (palette.GREEN_BELOW, RED_FROM)
   const FALLBACK_STOPS = ['#243c6e', '#444f6c', '#5e626e', '#767676', '#8f8a78', '#a99f73', '#c5b568', '#e2cd54', '#fee838'];
-  const EXTRA_DEFAULTS = { lay: 'icing', fl: null, op: 85, wd: 1, from: 'LEMD', to: 'LEBL', cr: 350 };
+  const EXTRA_DEFAULTS = { lay: 'icing', fl: null, op: 85, wd: 1, from: 'LEMD', to: 'GCLP', cr: 350 };
   const CRUISE_LEVELS = [290, 330, 350, 370, 390];
   const AIRPORTS = ['LEMD', 'LEMG', 'LEBL', 'LEPA', 'LEAL', 'GCLP', 'GCTS', 'GCXO', 'LEVC', 'LEZL', 'LEBB', 'LEIB'];
 

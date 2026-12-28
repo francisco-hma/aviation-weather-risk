@@ -655,7 +655,7 @@
     const map = ui.ctl.map;
     if (!map) return;
     const lons = ui.route.points.map((p) => p.lon), lats = ui.route.points.map((p) => p.lat);
-    map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 60, duration: 0, maxZoom: 7 });
+    map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 60, duration: 0, maxZoom: 5.4 });
     placeMarkers();
   }
 

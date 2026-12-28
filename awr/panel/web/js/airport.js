@@ -124,14 +124,17 @@
   }
 
   // ------------------------------------------------------------------ fog: the bar of the next night
-  function fogPanel(cv) {
-    const f = cv.block, p = f.p[cv.arm], c = f.p.C, b = f.p.B;
-    const cmpP = 0;
-    const scale = Math.max(0.1, ...[p, c, cmpP].filter((v) => v !== null && v !== undefined)) * 1.15;
-    const bar = h('div', { class: 'fogbar', role: 'img', 'aria-label': t('airport.fog_bar') },
+  function fogBarEl(cv) {
+    const f = cv.block, p = f.p[cv.arm], c = f.p.C;
+    const scale = Math.max(0.4, ...[p, c, 0].filter((v) => v !== null && v !== undefined)) * 1.15;
+    return h('div', { class: 'fogbar', role: 'img', 'aria-label': t('airport.fog_bar') },
       h('div', { class: `fill sem-${AWR.sem(p)}`, style: `width:${Math.min(100, (100 * (p || 0)) / scale)}%` }),
-      c !== null && c !== undefined ? h('div', { class: 'mark c', style: `left:${Math.min(100, (100 * c) / scale)}%`, title: t('arm.C') + ' ' + AWR.pct(c, 1) + ' %' }) : null,
-      null);
+      c !== null && c !== undefined ? h('div', { class: 'mark c', style: `left:${Math.min(100, (100 * c) / scale)}%`, title: t('arm.C') + ' ' + AWR.pct(c, 1) + ' %' }) : null);
+  }
+
+  function fogPanel(cv) {
+    const f = cv.block, p = f.p[cv.arm], c = f.p.C;
+    const bar = fogBarEl(cv);
     const xClim = c ? p / c : null;
     return h('div', { class: 'fog' },
       h('h3', { text: t('airport.fog_bar') }),
@@ -643,6 +646,7 @@
     ui.cv = cv;
     const a = AWR.day().airports[st.ap];
     const colA = ui.slots.a, colC = ui.slots.c;
+    ui.slots.top.replaceChildren(cv ? AWR.alerts.top(cv, () => fogBarEl(cv)) : '');
     if (onlyHour && cv && st.risk === 'wind' && ui.chart) { // the slider moved: the chart stays, so that a drag on it goes on
       const next = readoutEl(cv);
       const prevP = ui.readout.dataset.p === '' ? null : Number(ui.readout.dataset.p);
@@ -701,15 +705,15 @@
   AWR.registerScreen('airport', {
     render(view) {
       ui = { view, gen: (ui ? ui.gen : 0) + 1, map: null, cv: null, slots: {}, chart: null, readout: null };
-      const a = h('section', { class: 'col-a' }), b = h('section', { class: 'col-b' }), c = h('section', { class: 'col-c' });
+      const a = h('section', { class: 'col-a' }), b = h('section', { class: 'col-b' }), c = h('section', { class: 'col-c' }), top = h('div', { class: 'ap-top' });
       const mapBox = h('div', { class: 'mapbox' });
       const attrib = h('div', { class: 'attrib-slot' });
-      ui.slots = { a, b, c, attrib, mapBox };
-      view.appendChild(h('div', { class: 'airport' }, header(), h('div', { class: 'ap-cols' }, h('div', { class: 'col-left' }, mapBox, b), h('div', { class: 'col-right' }, a, c))));
+      ui.slots = { a, b, c, top, attrib, mapBox };
+      view.appendChild(h('div', { class: 'airport' }, header(), h('div', { class: 'ap-cols' }, h('div', { class: 'col-left' }, mapBox), h('div', { class: 'col-right' }, top, h('details', { class: 'ap-more' }, h('summary', { text: t('airport.more') }), a, b, c)))));
       ui.cv = AWR.cellView(AWR.state.ap, AWR.state.risk);
       buildMap(mapBox);
       paint();
-      if (AWR.motion) AWR.motion.enter([ui.slots.a, ui.slots.c, ui.slots.b], { y: 10, amount: 0.25 });
+      if (AWR.motion) AWR.motion.enter([ui.slots.top, ui.slots.a], { y: 10, amount: 0.25 });
     },
     update(view, changed) {
       if (!ui) return;

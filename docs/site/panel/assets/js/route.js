@@ -603,22 +603,20 @@
     const online = !!(st.sources && st.sources.openmaptiles);
     const has = (id) => !!map.getLayer(id), paint = (id, k, v) => { if (has(id)) map.setPaintProperty(id, k, v); };
     const coast = AWR.data['static/coast'], poly = coast && AWR.runwaymark ? AWR.runwaymark.landPolygons(coast, [-20, 25.5, 6, 46]) : null;
-    const fade = (a, b) => ['interpolate', ['linear'], ['zoom'], 5.8, a, 6.6, b];
-    if (online) {
-      paint('background', 'background-color', poly ? fade(SEA, LAND) : LAND);
+    if (online) { // the tiles have the coast of the whole world: our own land (cut at its box) is only for the map without network
+      paint('background', 'background-color', LAND);
       paint('water', 'fill-color', SEA);
       for (const id of ['landcover_wood', 'landuse_park']) paint(id, 'fill-color', '#243a52');
-      for (const id of ['boundary_country_z0-4', 'boundary_country_z5-']) paint(id, 'line-color', '#5f7f9f');
-      paint('boundary_state', 'line-color', '#34495f');
+      for (const id of ['boundary_country_z0-4', 'boundary_country_z5-']) if (has(id)) { paint(id, 'line-color', '#5f7f9f'); map.setFilter(id, ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]]); } // no borders drawn on the sea
+      if (has('boundary_state')) map.setLayoutProperty('boundary_state', 'visibility', 'none');
       for (const l of st.layers) if (l.type === 'symbol') { if (/^place_/.test(l.id) && !/^place_country_/.test(l.id)) map.setLayoutProperty(l.id, 'visibility', 'none'); else if (/^place_/.test(l.id)) { paint(l.id, 'text-color', '#8aa2bb'); paint(l.id, 'text-halo-color', '#0a121c'); } }
     }
-    if (!poly || map.getSource('own-coast')) return;
+    if (online || !poly || map.getSource('own-coast')) return;
     map.addSource('own-coast', { type: 'geojson', data: coast });
     map.addSource('own-land', { type: 'geojson', data: poly });
-    const first = online ? 'water' : undefined, out = online ? fade(1, 0) : 1;
-    if (!online) map.setPaintProperty('bg', 'background-color', SEA);
-    map.addLayer({ id: 'own-land', type: 'fill', source: 'own-land', paint: { 'fill-color': LAND, 'fill-opacity': out, 'fill-antialias': true } }, first);
-    map.addLayer({ id: 'own-coast-line', type: 'line', source: 'own-coast', layout: { 'line-join': 'round' }, paint: { 'line-color': COAST, 'line-width': 1.1, 'line-opacity': online ? fade(0.75, 0) : 0.75 } }, first);
+    map.setPaintProperty('bg', 'background-color', SEA);
+    map.addLayer({ id: 'own-land', type: 'fill', source: 'own-land', paint: { 'fill-color': LAND, 'fill-antialias': true } });
+    map.addLayer({ id: 'own-coast-line', type: 'line', source: 'own-coast', layout: { 'line-join': 'round' }, paint: { 'line-color': COAST, 'line-width': 1.1, 'line-opacity': 0.75 } });
   }
 
   const routeGeo = () => ({ type: 'FeatureCollection', features: ui.route ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: ui.route.points.map((p) => [p.lon, p.lat]) } }] : [] });
@@ -657,7 +655,7 @@
     const map = ui.ctl.map;
     if (!map) return;
     const lons = ui.route.points.map((p) => p.lon), lats = ui.route.points.map((p) => p.lat);
-    map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 60, duration: 0, maxZoom: 7 });
+    map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 60, duration: 0, maxZoom: 5.4 });
     placeMarkers();
   }
 

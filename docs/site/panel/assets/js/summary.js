@@ -211,6 +211,22 @@
     return wrap;
   }
 
+  /** The compact «En route» card: the Peninsula and the Balearics, three days, one row of chips per hazard (the full strip, with the Canaries, is in the details). */
+  function routeCard(upper) {
+    const row = upper && upper.zones && upper.zones.iberia_baleares, d = AWR.day(), cur = dayOfSlider();
+    const dayName = (i) => (d ? AWR.alerts.clock(d.init_time, i * 24, AWR.state.lang).day.split(' ')[0] : t(DAY_KEYS[i]));
+    const chip = (risk, i) => {
+      const r = row && row[risk] && row[risk].find((x) => x.day === i), share = r ? r.area_share : null, cls = AWR.zone(share);
+      const el = h('span', { class: `zc sem-${cls}` + (i === cur ? ' now' : ''), 'aria-label': `${t('risk.' + risk)}, ${t(DAY_KEYS[i])}: ${share === null ? t('app.no_data') : AWR.pct(share) + ' %'}` },
+        h('i', { text: dayName(i) }), h('b', { text: share === null ? '–' : AWR.pct(share) }));
+      AWR.tip.bind(el, () => `<p class="tip-h"><b>${AWR.esc(t('risk.' + risk))}</b> · ${AWR.esc(t(DAY_KEYS[i]))}</p><p>${AWR.esc(share === null ? t('app.no_data') : t('zones.strip.share', { p: AWR.pct(share) }))}${r && r.worst_level ? ' · ' + AWR.esc(levelLabel(risk, r.worst_level)) : ''}</p><p class="muted">${AWR.esc(thresholdsText('zones.strip.legend', true))}</p>`);
+      return el;
+    };
+    return h('section', { class: 'routecard', 'aria-labelledby': 'rc-h' },
+      h('h2', { id: 'rc-h', text: t('board.route') }), h('span', { class: 'muted rc-sub', text: t('board.route.sub') }),
+      h('div', { class: 'rc-grid' }, UPPER.map(([risk, k]) => h('div', { class: 'rc-col' }, h('b', { text: t(k) }), h('div', { class: 'rc-chips' }, [0, 1, 2].map((i) => chip(risk, i)))))));
+  }
+
   // ------------------------------------------------------------------ legend and notes
   function legend() {
     const th = AWR.thresholds();
@@ -368,7 +384,7 @@
   const COAST_BOX = [-20, 25.5, 6, 46]; // the box the embedded coastline is clipped to (awr.panel.site.COAST_BOX)
   const KEEP_LABELS = /^place_country_/;
   /** After every style load: land lighter than sea, countries only; without tiles (or before they come) our own land and coast from ``static/coast``. */
-  function styleBase(map, main) {
+  function styleBase(map) {
     const st = map.getStyle();
     if (!st) return;
     const online = !!(st.sources && st.sources.openmaptiles);
@@ -376,12 +392,11 @@
     const paint = (id, k, v) => { if (has(id)) map.setPaintProperty(id, k, v); };
     const coast = AWR.data['static/coast'];
     const poly = coast && AWR.runwaymark ? AWR.runwaymark.landPolygons(coast, COAST_BOX) : null;
-    const fade = (a, b) => ['interpolate', ['linear'], ['zoom'], 5.8, a, 6.6, b];
     if (online) {
-      paint('background', 'background-color', main && poly ? fade(SEA, LAND) : LAND);
+      paint('background', 'background-color', LAND); // the tiles have the coast of the whole world; our own land (cut at its box) is only for the map without network
       paint('water', 'fill-color', SEA);
       for (const id of ['landcover_wood', 'landuse_park']) paint(id, 'fill-color', '#243a52');
-      for (const id of ['boundary_country_z0-4', 'boundary_country_z5-']) paint(id, 'line-color', '#5f7f9f');
+      for (const id of ['boundary_country_z0-4', 'boundary_country_z5-']) if (has(id)) { paint(id, 'line-color', '#5f7f9f'); map.setFilter(id, ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]]); } // no borders drawn on the sea
       paint('boundary_state', 'line-color', '#34495f');
       for (const l of st.layers) {
         if (l.type !== 'symbol') continue;
@@ -390,15 +405,13 @@
         else if (l.id === 'water_name') paint(l.id, 'text-color', '#46607a');
       }
     }
-    if (!poly || map.getSource('own-coast')) return;
+    if (online || !poly || map.getSource('own-coast')) return;
     map.addSource('own-coast', { type: 'geojson', data: coast });
     map.addSource('own-land', { type: 'geojson', data: poly });
-    const first = online ? 'water' : undefined; // under the vector water: where the tiles are there, they win
-    const fadeOut = main && online ? ['interpolate', ['linear'], ['zoom'], 5.8, 1, 6.6, 0] : 1;
-    if (!online) map.setPaintProperty('bg', 'background-color', SEA);
-    map.addLayer({ id: 'own-land', type: 'fill', source: 'own-land', paint: { 'fill-color': LAND, 'fill-opacity': fadeOut, 'fill-antialias': true } }, first);
-    map.addLayer({ id: 'own-coast-glow', type: 'line', source: 'own-coast', layout: { 'line-join': 'round' }, paint: { 'line-color': COAST, 'line-width': 5, 'line-blur': 4, 'line-opacity': main && online ? ['interpolate', ['linear'], ['zoom'], 5.8, 0.22, 6.6, 0] : 0.22 } }, first);
-    map.addLayer({ id: 'own-coast-line', type: 'line', source: 'own-coast', layout: { 'line-join': 'round' }, paint: { 'line-color': COAST, 'line-width': 1.1, 'line-opacity': main && online ? ['interpolate', ['linear'], ['zoom'], 5.8, 0.75, 6.6, 0] : 0.75 } }, first);
+    map.setPaintProperty('bg', 'background-color', SEA);
+    map.addLayer({ id: 'own-land', type: 'fill', source: 'own-land', paint: { 'fill-color': LAND, 'fill-antialias': true } });
+    map.addLayer({ id: 'own-coast-glow', type: 'line', source: 'own-coast', layout: { 'line-join': 'round' }, paint: { 'line-color': COAST, 'line-width': 5, 'line-blur': 4, 'line-opacity': 0.22 } });
+    map.addLayer({ id: 'own-coast-line', type: 'line', source: 'own-coast', layout: { 'line-join': 'round' }, paint: { 'line-color': COAST, 'line-width': 1.1, 'line-opacity': 0.75 } });
   }
 
   const IBERIA = [[-9.9, 35.7], [4.9, 44.1]];
@@ -680,7 +693,7 @@
   }
 
   /** The room the Iberian peninsula gets inside the map: a phone keeps a thin margin so that the marks stay legible. */
-  const fitPadding = (el) => (el.clientWidth < 520 ? { top: 28, bottom: 28, left: 14, right: 14 } : 40);
+  const fitPadding = (el) => (el.clientWidth < 520 ? { top: 22, bottom: 30, left: 20, right: 6 } : { top: 40, bottom: 40, left: 64, right: 30 });
 
   function buildMap(box) {
     const el = h('div', { class: 'map big', id: 'sum-map', role: 'region', 'aria-label': t('a11y.map') });
@@ -690,7 +703,7 @@
     box.appendChild(h('p', { class: 'map-nowcast small', id: 'map-nowcast', hidden: true, role: 'status' }));
     box.appendChild(h('div', { class: 'mapbox' }, stage, cruiseHost));
     box.appendChild(AWR.attribution());
-    let map = AWR.makeMap(el, { center: [-3.5, 40], zoom: 5 }, (m) => styleBase(m, true));
+    let map = AWR.makeMap(el, { center: [-3.5, 40], zoom: 5 }, (m) => styleBase(m));
     if (!map && AWR.state.map) { // no WebGL: the flat map; with ``map=0`` (tests) there is no map at all, as before
       el.querySelectorAll('.map-note').forEach((n) => n.remove());
       el.classList.add('flat');
@@ -710,13 +723,13 @@
     }
     if (!map) return;
     mapState = { map, inset: null, markers: {}, popup: null, cr: null };
-    AWR.tryLoad('static/coast').then(() => { for (const [m, main] of [[map, true], [mapState && mapState.inset, false]]) if (m && m.isStyleLoaded && m.isStyleLoaded()) styleBase(m, main); }).catch(() => {});
+    AWR.tryLoad('static/coast').then(() => { for (const m of [map, mapState && mapState.inset]) if (m && m.isStyleLoaded && m.isStyleLoaded()) styleBase(m); }).catch(() => {});
     map.fitBounds(IBERIA, { padding: fitPadding(el), animate: false });
     addMarkers(map, AWR.AIRPORTS.filter((i) => AWR.airportMeta(i).zone !== 'canarias'));
     // the Canary Islands are 1,700 km away: a framed inset, as on the maps of Spain, keeps their three airports apart
     const frame = h('div', { class: 'inset' }, h('div', { class: 'inset-map', id: 'sum-inset' }), h('p', { class: 'inset-t', text: t('zone.canarias') }));
     stage.appendChild(frame);
-    const inset = AWR.makeMap(frame.firstChild, { center: [-16.1, 28.2], zoom: 7 }, (m) => styleBase(m, false));
+    const inset = AWR.makeMap(frame.firstChild, { center: [-16.1, 28.2], zoom: 7 }, (m) => styleBase(m));
     if (inset) {
       mapState.inset = inset;
       inset.fitBounds(CANARIAS, { padding: insetPad(frame), animate: false });
@@ -738,25 +751,29 @@
   }
 
   // ------------------------------------------------------------------ screen
+  let board = null, renderedDay = -1;
   function fillLeft(sum, first) {
     AWR.tip.hide();
-    const left = sum.querySelector('.sum-left'), below = sum.querySelector('.sum-below');
-    left.replaceChildren(h('h2', { class: 'sr-only', text: t('tab.summary') }), h('div', { class: 'table-wrap' }, airportTable()));
+    const left = sum.querySelector('.sum-left'), below = sum.querySelector('.below-main');
+    renderedDay = dayOfSlider();
+    const table = h('div', { class: 'table-wrap' }, airportTable());
+    board = AWR.alerts.card(table);
+    left.replaceChildren(h('h2', { class: 'sr-only', text: t('tab.summary') }), board.el);
+    const st = sum.querySelector('.sum-title'), d = AWR.day();
+    if (st) st.replaceChildren(h('p', { class: 'st-h', text: board.title }), h('p', { class: 'muted st-sub', text: d ? t('board.forecast', { date: AWR.longDate(d.init_time.slice(0, 10), AWR.state.lang) }) : '' }));
     below.replaceChildren(h('div', { class: 'below-a' }, modelLine(), legend()), h('div', { class: 'below-b' }, h('div', { id: 'strip-slot' }), notes()));
     fillStrip(AWR.upper());
     const tiles = Array.from(left.querySelectorAll('#ap-table button.tile'));
     const now = {};
     tiles.forEach((el) => { if (el.dataset.p !== undefined) now[el.dataset.key] = Number(el.dataset.p); });
-    if (AWR.motion) {
-      if (first) AWR.motion.enter(left.querySelectorAll('#ap-table .tile'), { y: 6, amount: 0.45 });
-      else tiles.forEach((el) => { if (el.dataset.key in now && el.dataset.key in lastP) AWR.motion.count(el.querySelector('.t-p'), lastP[el.dataset.key], now[el.dataset.key], (v) => AWR.pct(v)); });
-    }
+    if (AWR.motion && !first) tiles.forEach((el) => { if (el.dataset.key in now && el.dataset.key in lastP) AWR.motion.count(el.querySelector('.t-p'), lastP[el.dataset.key], now[el.dataset.key], (v) => AWR.pct(v)); });
     lastP = now;
   }
 
   function fillStrip(upper) {
-    const slot = document.getElementById('strip-slot');
+    const slot = document.getElementById('strip-slot'), rc = document.getElementById('route-slot');
     if (slot) slot.replaceChildren(zoneStrip(upper));
+    if (rc) rc.replaceChildren(routeCard(upper));
   }
 
   function loadUpper(my) {
@@ -814,7 +831,7 @@
       const old = sum.querySelector('.sum-nowcast');
       if (old) old.remove();
       const el = AWR.nowSummarySection();
-      if (el) sum.appendChild(el);
+      if (el) sum.querySelector('.sum-more-in').appendChild(el);
     });
   }
 
@@ -846,7 +863,7 @@
   AWR.registerScreen('summary', {
     render(view) {
       gen += 1;
-      const sum = h('div', { class: 'summary' }, h('div', { class: 'sum-right' }), h('div', { class: 'sum-left' }), h('div', { class: 'sum-below' }));
+      const sum = h('div', { class: 'summary' }, h('div', { class: 'sum-title' }), h('div', { class: 'sum-right' }), h('div', { class: 'sum-left' }), h('div', { class: 'sum-route', id: 'route-slot' }), h('div', { class: 'sum-below' }, h('details', { class: 'sum-more' }, h('summary', { text: t('board.details') }), h('div', { class: 'sum-more-in' }, h('div', { class: 'below-main' })))));
       view.appendChild(sum);
       fillLeft(sum, true);
       buildMap(sum.querySelector('.sum-right'));
@@ -861,6 +878,12 @@
     update(view, changed) {
       const sum = view.querySelector('.summary');
       if (!sum) return;
+      if (changed.length && changed.every((k) => k === 'h') && board && dayOfSlider() === renderedDay) { // the slider inside the same day: the line of the board moves, nothing else is redrawn
+        board.hour();
+        refreshMarkers();
+        cruiseSetHour(AWR.state.h);
+        return;
+      }
       if (changed.some((k) => ['h', 'model', 'cand'].includes(k)) || changed.length === 0) {
         fillLeft(sum);
         refreshMarkers();

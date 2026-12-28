@@ -26,7 +26,7 @@ VENDOR_DIR = Path(__file__).resolve().parent / "vendor"
 VENDOR_FILES = ("maplibre-gl.js", "maplibre-gl.css", "Geist-Variable.woff2", "GeistMono-Variable.woff2", "OFL-Geist.txt", "gsap.min.js",
                 "LICENSES.md", "SHA256SUMS")
 # The screens, in loading order; a screen whose file does not exist yet (T11, T12) is simply not loaded.
-JS_ORDER = ("core", "motion", "summary", "compare", "perf", "nowverif", "airfield", "runwaymark", "airport", "wind", "enroute", "layers", "route", "history", "score", "verification", "nowcast", "howitworks", "works")
+JS_ORDER = ("core", "motion", "alerts", "summary", "compare", "perf", "nowverif", "airfield", "runwaymark", "airport", "wind", "enroute", "layers", "route", "history", "score", "verification", "nowcast", "howitworks", "works")
 COAST_BOX = (-20.0, 25.5, 6.0, 46.0)  # lon_min, lat_min, lon_max, lat_max of the embedded coast: the display domain with a margin
 COAST_FILE = "ne_50m_coastline.geojson"
 

@@ -80,8 +80,8 @@ def is_static_key(key: str) -> bool:
 TOKEN_PATTERNS = (re.compile(rb"gh[pousr]_[A-Za-z0-9]{20,}"), re.compile(rb"github_pat_[A-Za-z0-9_]{20,}"),
                   re.compile(rb"AWR_RECEIPTS_TOKEN"), re.compile(rb"/Users/"))
 
-# Budgets of plan 7 (MB and seconds); the report compares the measures with them.  static_data 1.0 -> 1.05 on 2026-12-28: the texts of the saved example and of the phone layout.  own_html_css_js 0.6 -> 0.64 on 2026-12-28: the Flight and Does-it-work screens (the base was 1 % over).
-SIZE_BUDGETS_MB = {"own_html_css_js": 0.64, "maplibre": 1.5, "static_data": 1.05, "surface_day": 0.4, "upper_day": 1.0,
+# Budgets of plan 7 (MB and seconds); the report compares the measures with them.  static_data 1.0 -> 1.05 on 2026-12-28: the texts of the saved example and of the phone layout.  own_html_css_js 0.6 -> 0.7 on 2026-12-28: the new Summary board, Airport headline, Flight and Does-it-work screens and the phone layout.
+SIZE_BUDGETS_MB = {"own_html_css_js": 0.7, "maplibre": 1.5, "static_data": 1.05, "surface_day": 0.4, "upper_day": 1.0,
                    "initial_load": 3.5, "zip_one_day": 5.0}
 TIME_BUDGETS_S = {"stage1": 120.0, "metar_and_score": 60.0, "upper_extraction": 2400.0, "stage2": 30.0}
 RSS_BUDGET_MB = 1000.0

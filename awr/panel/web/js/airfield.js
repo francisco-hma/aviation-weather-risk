@@ -249,7 +249,8 @@
       // the words sit beside the middle of the arrow, on the side away from the limit's value
       const mid = Math.max(L * 0.5, 30);
       const beyond = { x: tip.x + v.x * 16, y: tip.y + v.y * 16 + (v.y > 0.35 ? 12 : v.y < -0.35 ? -16 : 0), a: v.x > 0.35 ? 'start' : v.x < -0.35 ? 'end' : 'middle' };
-      labels.unshift({ cls: 'lab', at: [beyond, { x: v.x * mid - n.x * 30, y: v.y * mid - n.y * 30, a: 'middle' }, { x: v.x * mid + n.x * 30, y: v.y * mid + n.y * 30, a: 'middle' },
+      const side = v.x > 0 ? { x: host.clientWidth - p.x - 6, a: 'end' } : { x: 6 - p.x, a: 'start' }; // a narrow map: the words end at its edge, above or under the arrow
+      labels.unshift({ cls: 'lab', at: [beyond, ...[-44, 36].map((d) => Object.assign({ y: tip.y + d }, side)), { x: v.x * mid - n.x * 30, y: v.y * mid - n.y * 30, a: 'middle' }, { x: v.x * mid + n.x * 30, y: v.y * mid + n.y * 30, a: 'middle' },
       ...[48, -48, 66, -66].flatMap((d) => [0.35, 0.8].map((f) => ({ x: v.x * L * f + n.x * d, y: v.y * L * f + n.y * d, a: 'middle' })))], texts: [spec.label, spec.word] });
       svg.appendChild(g0);
       const bs = svg.getBoundingClientRect(), plates = Array.from(host.querySelectorAll('.rwl')).map((e) => e.getBoundingClientRect());
@@ -266,8 +267,8 @@
           t.remove();
           if (!placed) placed = null;
         }
-        if (!placed && lb.cls === 'lab') { // the arrow's words are never dropped: the first place, over whatever is there
-          const { x, y, a } = lb.at[0];
+        if (!placed && lb.cls === 'lab') { // the arrow's words are never dropped: at the edge of the map, over whatever is there
+          const { x, y, a } = lb.at[1];
           const t = svgEl('text', { class: lb.cls, x, y, 'text-anchor': a }, svgEl('tspan', { class: 'big' }, lb.texts[0]), svgEl('tspan', { class: 'wd', x, dy: '1.3em' }, lb.texts[1]));
           g0.appendChild(t); placed = { t, r: t.getBoundingClientRect() };
         }

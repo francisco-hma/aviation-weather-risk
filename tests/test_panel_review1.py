@@ -161,7 +161,7 @@ def test_the_route_and_the_layer_of_the_fragment_are_applied_with_the_screen_ope
         location.hash = '#s=route'; await sleep(150);                 // keys removed: back to their defaults
         R.defaults = [AWR.up.ex.from, AWR.up.ex.to];
     """, tmp)
-    assert route["to"] == "GCLP" and route["select"] == "GCLP" and route["from"] == "LEBL" and route["defaults"] == ["LEMD", "LEBL"]
+    assert route["to"] == "GCLP" and route["select"] == "GCLP" and route["from"] == "LEBL" and route["defaults"] == ["LEMD", "GCLP"]
     assert route["errors"] == []
     layer = _probe(built, "s=enroute&lay=icing", """
         location.hash = '#s=enroute&lay=contrails&fl=250'; await sleep(150);

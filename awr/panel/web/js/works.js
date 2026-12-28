@@ -82,7 +82,7 @@
     const figs = [];
     if (f.madrid !== null) figs.push(figure(`${AWR.num(f.madrid, 0)} %`, t('wk.fig.err', { city: AWR.cityOf('LEMD') })));
     if (f.malaga !== null) figs.push(figure(`${AWR.num(f.malaga, 0)} %`, t('wk.fig.err', { city: AWR.cityOf('LEMG') })));
-    if (f.total) figs.push(figure(`${f.notClear} / ${f.total}`, t('wk.fig.no')));
+    if (f.total) figs.push(figure(`${f.notClear}/${f.total}`, t('wk.fig.no')));
     return h('section', { class: 'wk-left card-like' }, h('h2', { text: t('wk.rel.title') }), h('p', { class: 'muted wk-subline', text: t('wk.rel.sub', { n: wind.cells || 10 }) }), reliability(perf), h('div', { class: 'wk-figs' }, figs));
   }
 
