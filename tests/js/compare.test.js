@@ -173,3 +173,12 @@ test('fewer than 5 events in the closed test: not evaluable (no bar, no number),
   assert.equal(C.evaluable({ events: { with: 5 } }).ok, true); assert.equal(C.evaluable({}).ok, true); assert.equal(C.evaluable(undefined).ok, true);
   assert.equal(C.MIN_EVENTS, 5);
 });
+
+test('the matrix compares one model per row: the new one, also where the sealed rule serves A0', () => {
+  const lebl = rawCells['LEBL|wind'];
+  assert.strictEqual(lebl.shown_arm, 'A0');
+  assert.strictEqual(C.rawRel(C.newModel(lebl)).p, lebl.by_arm.B.pct_less_error);
+  assert.notStrictEqual(C.rawRel(C.newModel(lebl)).p, C.rawRel(lebl).p);
+  assert.strictEqual(C.newModel(rawCells['LEMD|wind']), rawCells['LEMD|wind']); // one model only
+  assert.strictEqual(C.newModel(undefined), undefined);
+});

@@ -128,7 +128,7 @@
       h('p', { class: 'muted small', text: t('wk.d.table') }), h('p', { class: 'muted small', text: t('wk.d.note') }),
       fold('wk-res', t('wk.d.res'), 'verification', openRes), fold('wk-how', t('wk.d.how'), 'how', openHow));
     ui.root.replaceChildren(h('div', { class: 'wk' },
-      h('div', { class: 'wk-head' }, h('h1', { text: t('wk.title') }), per.length === 2 ? h('span', { class: 'wk-sub', text: t('wk.sub', { from: monthYear(per[0]), to: monthYear(per[1]) }) }) : null),
+      h('div', { class: 'wk-head' }, h('h1', { text: t('wk.title') }), h('span', { class: 'wk-sub', text: t('wk.sub') })),
       h('div', { class: 'wk-grid-top' }, right, leftCard(perf, per)), steps(), more));
   }
 

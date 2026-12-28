@@ -160,6 +160,12 @@
     return out;
   };
 
+  /**
+   * The same cell with the figures of the new model (arm B): ``vs_raw`` of the file is the arm the sealed rule serves, A0 at several airports, and the row
+   * would mix two models (its first column is always the new one).  Madrid, Málaga and the hazards aloft have one model only and stay as they are.
+   */
+  C.newModel = (cell) => (cell && cell.status === 'ok' && cell.by_arm && cell.by_arm.B ? Object.assign({}, cell, { vs_raw: cell.by_arm.B }) : cell);
+
   /** A raw-ensemble cell of ``vs_raw.json`` as a matrix cell: ``{p, lo, hi, src, inconclusive, few}`` (``src``: ``test``, ``dev`` or ``desc``) or ``null``. */
   C.rawRel = function (cell) {
     const l = C.raw(cell);
@@ -303,7 +309,7 @@
         const ev = C.evaluable(test[key]);
         const mC = ev.ok ? C.rel(l.vsC) : null; // fewer than 5 events in the test: no bar and no number in the headline figures
         if (mC) stats.clim[risk].push(mC.p);
-        const cr = raw[key], mR = C.rawRel(cr);
+        const cr = C.newModel(raw[key]), mR = C.rawRel(cr);
         let rawTd;
         if (mR) { if (risk === 'wind') stats.raw.wind.push(mR.p); const lr = C.raw(cr); rawTd = cellEl(mR, C.rawText(lr, t, num), rawTitle(cr, lang, [Number.isFinite(lr.n) ? t('cmp.tip_cases', { n: num(lr.n, 0) }) : null, Number.isFinite(lr.events) ? t('cmp.tip_events', { n: num(lr.events, 0) }) : null, lr.period].filter(Boolean).join(' \u00b7 '))); } else {
           const kind = C.raw(cr).kind, reason = pick(cr && cr.reason, lang);

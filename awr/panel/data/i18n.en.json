@@ -187,7 +187,7 @@
  "fl.aircraft": "Aircraft position along the route: arrow keys move it",
  "fl.map.title": "Hazards by level, on the map",
  "wk.title": "Does the model get it right?",
- "wk.sub": "Checked against what really happened, from {from} to {to}",
+ "wk.sub": "Checked against what really happened",
  "wk.rel.title": "When it says 80 %, it happens about 80 % of the time",
  "wk.rel.sub": "New model, wind, {n} airports. The closer to the line, the better.",
  "wk.rel.when": "{from} to {to}, computed after the test was opened.",

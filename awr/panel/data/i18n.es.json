@@ -187,7 +187,7 @@
  "fl.aircraft": "Posición del avión en la ruta: las flechas lo mueven",
  "fl.map.title": "Riesgos por nivel, en el mapa",
  "wk.title": "¿Acierta el modelo?",
- "wk.sub": "Comprobado con lo que pasó de verdad, de {from} a {to}",
+ "wk.sub": "Comprobado con lo que pasó de verdad",
  "wk.rel.title": "Cuando dice 80 %, pasa cerca del 80 %",
  "wk.rel.sub": "Modelo nuevo, viento, {n} aeropuertos. Cuanto más cerca de la línea, mejor.",
  "wk.rel.when": "De {from} a {to}, calculado después de abrir el test.",
