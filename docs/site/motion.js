@@ -86,7 +86,7 @@
   function layout() {
     if (!fly) {
       fly = document.createElement("div"); fly.id = "fly"; fly.setAttribute("aria-hidden", "true"); trail = document.createElement("canvas"); craft = document.createElement("canvas"); fly.append(trail, craft); document.body.append(fly);
-      draw3d = window.AWR_PLANE && window.AWR_PLANE(craft); if (!draw3d) { fly.remove(); fly = null; draw3d = 0; }
+      try { draw3d = window.AWR_PLANE && window.AWR_PLANE(craft); } catch (e) { draw3d = 0; } /* a failing aircraft means no aircraft, the rest of the page works */ if (!draw3d) { fly.remove(); fly = null; draw3d = 0; }
     }
     if (!draw3d) { apart(scrollY, innerHeight); return; }
     const W = root.clientWidth, vh = innerHeight, d = Math.min(2, devicePixelRatio || 1), end = root.scrollHeight - vh, page = (n) => { const r = n.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top + scrollY, b: r.bottom + scrollY, w: r.width }; };

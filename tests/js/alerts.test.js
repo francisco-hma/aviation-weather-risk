@@ -89,3 +89,33 @@ test('peak labels: the highest always, others from 20 % and apart, at most three
   assert.deepEqual(A.nights(0, 9, 72), [[17, 31], [41, 55], [65, 72]]);
   assert.equal(A.nearest(s, 0.5, 0, 33), 5);
 });
+
+test('fog at 40 % or more without a wind block: a row with no series, no curve and no crash; the airport is still an alert', () => {
+  const fogOnly = { status: 'ok', fog: { arms: ['B'], default_arm: 'B', p: { B: 0.6, C: 0.1 }, night_start: '2026-12-18T20:00:00Z', night_end: '2026-12-19T08:00:00Z' } };
+  const d = day({ LEAA: fogOnly, LEBB: wind([0, 0.1, 0.5, 0.92, 0.6, 0.1, 0.02, 0.02, 0.02, 0.02]) });
+  const row = A.rowOf('LEAA', d, O);
+  assert.equal(row.series, null);
+  assert.equal(row.peak, null);
+  assert.equal(row.fogRed, true);
+  const r = A.collect(d, Object.assign({ icaos: ['LEAA', 'LEBB'] }, O));
+  assert.deepEqual(r.alerts.map((x) => x.icao), ['LEBB', 'LEAA']); // 0.92 wind first, then the fog row
+  assert.deepEqual(A.labels([]), []);
+});
+
+test('airports without data are named apart and never counted as low; nothing to assess leaves everything empty', () => {
+  const d = day({ LEAA: wind([0, 0.02, 0.05, 0, 0, 0, 0, 0, 0, 0]), LEBB: { status: 'no_data' }, LEMD: { status: 'ok' } });
+  const r = A.collect(d, Object.assign({ icaos: ['LEAA', 'LEBB', 'LEMD', 'LEZZ'] }, O));
+  assert.deepEqual(r.rest.map((x) => x.icao), ['LEAA']);
+  assert.deepEqual(r.nodata, ['LEBB', 'LEMD', 'LEZZ']);
+  const none = A.collect(day({ LEBB: { status: 'no_data' } }), Object.assign({ icaos: ['LEBB'] }, O));
+  assert.deepEqual([none.alerts.length, none.rest.length, none.near.length, none.nodata.length], [0, 0, 0, 1]);
+});
+
+test('one rule names what the wind event limits: Barcelona wind, Palma and Ibiza tailwind, the rest from the day peak, crosswind by default', () => {
+  assert.equal(A.quantityOf({ event_id: 'aip_lebl_dia' }, { quantity: 'crosswind' }), 'wind');
+  assert.equal(A.quantityOf({ event_id: 'aip_lepa_cola' }, null), 'tailwind');
+  assert.equal(A.quantityOf({ event_id: 'aip_leib_cola' }, { quantity: 'crosswind' }), 'tailwind');
+  assert.equal(A.quantityOf({ event_id: 'aip_lemd' }, { quantity: 'tailwind' }), 'tailwind');
+  assert.equal(A.quantityOf({ event_id: 'aip_lemd' }, null), 'crosswind');
+  assert.equal(A.quantityOf(null, null), 'crosswind');
+});

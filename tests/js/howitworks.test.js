@@ -62,7 +62,7 @@ test('the key v of the fragment is read, written only on its own screen and neve
   // another screen never carries it
   assert.equal(AWR.formatHash(Object.assign({}, st, { screen: 'summary' })), 'l=es');
   // the other screens' fragments are what they were
-  assert.equal(AWR.formatHash(AWR.parseHash('#s=airport&ap=LEMD&h=30')), 's=airport&ap=LEMD&h=30');
+  assert.equal(AWR.formatHash(AWR.parseHash('#s=airport&ap=LEBL&h=30')), 's=airport&ap=LEBL&h=30');
 });
 
 for (const lang of LANGS) {

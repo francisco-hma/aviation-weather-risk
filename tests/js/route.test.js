@@ -519,3 +519,41 @@ test('the profile is raised over a ridge by 305 m and never cuts the terrain; at
   assert.ok(R.minClearance(tp, 500, 80, 3.3, 3.3) < 0, 'the nominal profile does cut it: that is why it is raised');
   assert.ok(R.minClearance(tp, 500, 150, 3.3, 3.3) > 0);
 });
+
+// ---------------------------------------------------------------- the surface of the first and last leg
+test('take-off reads the lead at or before the slider hour; arrival the nearest lead at hour + flight time, capped at the last', () => {
+  const leads = [9, 12, 15, 18, 21, 24];
+  const block = { p: { B: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6] } };
+  const at = (hour, mode) => R.surfaceAtHour(block, 'B', 'wind', leads, '2026-12-18T00:00:00Z', hour, mode);
+  assert.equal(at(16, 'before'), 0.3); // 15 h is the last lead at or before 16 h
+  assert.equal(at(8, 'before'), null); // nothing before the first lead: no data
+  assert.equal(at(16 + R.flightHours(800), 'nearest'), 0.4); // 17 h: the nearest lead is 18 h
+  assert.equal(at(40, 'nearest'), 0.6); // beyond the end: the last lead
+  close(R.flightHours(1600), 2, 1e-12, 'km / 800');
+  assert.equal(R.legLeadIndex(leads, 13.4, 'nearest'), 1);
+});
+
+test('fog counts only when the hour is inside the forecast night, and a missing value is null (no data)', () => {
+  const fog = { p: { B: 0.5, C: 0.1 }, night_start: '2026-12-18T20:00:00Z', night_end: '2026-12-19T08:00:00Z' };
+  const at = (hour) => R.surfaceAtHour(fog, 'B', 'fog', [9], '2026-12-18T00:00:00Z', hour, 'before');
+  assert.equal(at(19), null); // 19:00, the night has not started
+  assert.equal(at(20), 0.5);
+  assert.equal(at(32), 0.5); // 08:00 on the 19th, the last hour
+  assert.equal(at(33), null);
+  assert.equal(R.surfaceAtHour({ p: {} }, 'B', 'wind', [9], '2026-12-18T00:00:00Z', 12, 'before'), null);
+  assert.equal(R.surfaceAtHour(null, 'B', 'fog', [9], '2026-12-18T00:00:00Z', 12, 'before'), null);
+});
+
+// ---------------------------------------------------------------- the field of a risk in the section
+test('the field is painted only between the first and the last level, and a hole is no value, never a zero', () => {
+  const rows = [{ fl: 100, values: [0.5, 0.5, 0.5, 0.5, 0.5] }, { fl: 200, values: [0.5, 0.5, NaN, 0.5, 0.5] }, { fl: 300, values: [0.5, 0.5, 0.5, 0.5, 0.5] }];
+  const w = 8, ph = 40, top = 400, f = R.riskField(rows, 5, w, ph, top);
+  const at = (x, fl) => f[Math.min(ph - 1, Math.floor((1 - fl / top) * ph)) * w + x];
+  assert.ok(Number.isNaN(at(3, 50)), 'below the lowest level');
+  assert.ok(Number.isNaN(at(3, 350)), 'above the highest level');
+  assert.ok(at(0, 150) >= 0.4, 'a value between two levels');
+  assert.ok(Number.isNaN(at(3, 150)), 'the hole at the middle level leaves the cells around it unpainted');
+  assert.ok(Number.isNaN(at(3, 250)));
+  assert.ok(at(0, 250) >= 0.4 && at(7, 250) >= 0.4);
+  assert.equal(R.riskField([{ fl: 100, values: [0.5, 0.5] }], 2, 4, 4, 400).every(Number.isNaN), true); // one level: nothing to span
+});

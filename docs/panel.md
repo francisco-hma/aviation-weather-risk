@@ -275,7 +275,7 @@ embedded coastline is drawn instead.
 
 | Component | Use | Licence or condition (as read on 2 December 2026) |
 |---|---|---|
-| **PNOA orthophoto, Instituto Geográfico Nacional de España (IGN)**, WMTS `OI.OrthoimageCoverage` | Background of the airport screen (online only), used unmodified; runways drawn on top as vector layers | **CC BY 4.0** (`AccessConstraints: CC BY 4.0 scne.es`; fees: none). The attribution «Orthophoto: PNOA, Instituto Geográfico Nacional de España · CC BY 4.0 scne.es» is shown under every airport map, as the IGN licence document asks. |
+| **PNOA orthophoto, Instituto Geográfico Nacional de España (IGN)**, WMTS `OI.OrthoimageCoverage` | Background of the airport screen (online only), shown darkened and desaturated on screen; runways drawn on top as vector layers | **CC BY 4.0** (`AccessConstraints: CC BY 4.0 scne.es`; fees: none). The attribution «Orthophoto: PNOA, Instituto Geográfico Nacional de España · CC BY 4.0 scne.es» is shown under every airport map, as the IGN licence document asks. |
 | **OpenFreeMap** «Dark» style | Base map (online only), no key | Attribution required, shown on every map. |
 | **OpenMapTiles** and **OpenStreetMap** | Map data of the base map | Data from OpenStreetMap, ODbL (<https://www.openstreetmap.org/copyright>); attribution shown on every map. |
 | **Natural Earth** | Embedded coastline, offline fallback | Public domain. |

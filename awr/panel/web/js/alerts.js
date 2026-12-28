@@ -45,6 +45,13 @@
     while (ok(b + 1)) b += 1;
     return { a: series[a].lead, b: series[b].lead, ai: a, bi: b };
   };
+  /** What the wind event of an airport limits, the one rule of every label: Barcelona's day rule has a crosswind and a tailwind limit (``wind``), Palma and Ibiza are tailwind events, the rest follow the quantity of the day peak (crosswind when the file has none). */
+  A.quantityOf = (block, dayPeak) => {
+    const id = block && block.event_id;
+    if (id === 'aip_lebl_dia') return 'wind';
+    if (id === 'aip_lepa_cola' || id === 'aip_leib_cola') return 'tailwind';
+    return dayPeak && ['crosswind', 'tailwind', 'wind'].includes(dayPeak.quantity) ? dayPeak.quantity : 'crosswind';
+  };
   /** Wording class of a probability: ``sure``, ``likely``, ``possible`` or ``unlikely`` (the two inner cuts are the presentation thresholds). */
   A.band = (p, th) => (p >= SURE ? 'sure' : p >= th.redFrom ? 'likely' : p >= th.greenBelow ? 'possible' : 'unlikely');
   /** The leads a label goes on: the highest peak always, then the ones from 20 % that are at least 5 leads from a chosen one; at most three. */
@@ -106,8 +113,10 @@
   A.collect = (day, o) => {
     const rows = o.icaos.map((i) => A.rowOf(i, day, o)).filter(Boolean);
     const by = (x, y) => y.top - x.top || (x.icao < y.icao ? -1 : 1);
-    const alerts = rows.filter((r) => r.alert).sort(by), rest = rows.filter((r) => !r.alert).sort(by);
-    return { alerts, rest, near: alerts.length ? [] : rest.filter((r) => r.peak).slice(0, 3) };
+    // an airport with neither a wind series nor a fog value cannot be assessed: it is named apart, never counted as low
+    const ok = rows.filter((r) => r.peak || r.fog), nodata = o.icaos.filter((i) => !ok.some((r) => r.icao === i));
+    const alerts = ok.filter((r) => r.alert).sort(by), rest = ok.filter((r) => !r.alert).sort(by);
+    return { alerts, rest, nodata, near: alerts.length ? [] : rest.filter((r) => r.peak).slice(0, 3) };
   };
   /** The lead nearest to the horizontal fraction ``f`` (0..1) of the axis. */
   A.nearest = (series, f, w0, w1) => {
@@ -132,6 +141,10 @@
     return el;
   };
   const pctTxt = (p) => `${AWR.pct(p)} %`;
+  /** The name of the wind risk of an airport, capitalised, from the same rule as the headline: «Crosswind», «Tailwind» or «Wind». */
+  AWR.windName = (icao) => t('risk.wind.' + A.quantityOf(AWR.block(icao, 'wind'), null));
+  /** The name of a risk at an airport (the wind one follows its event). */
+  AWR.riskName = (icao, risk) => (risk === 'wind' ? AWR.windName(icao) : t('risk.' + risk));
   const nameOf = (icao) => (AWR.publicCopy() ? AWR.cityOf(icao) : icao);
   const PLOT_H = 36, TOP = 13;
   let uid = 0;
@@ -172,17 +185,18 @@
       sv('stop', { offset: lo, class: 'g-amber2' }), sv('stop', { offset: lo, class: 'g-low' }), sv('stop', { offset: 1, class: 'g-low' }))));
     for (const [a, b] of A.nights(pass, w0, w1)) s.appendChild(sv('rect', { class: 'night', x: X(a), y: 0, width: X(b) - X(a), height: H }));
     for (const l of [24, 48, 72].map((n) => n - pass)) if (l > w0 && l < w1) s.appendChild(sv('line', { class: 'daysep', x1: X(l), x2: X(l), y1: 0, y2: H }));
-    row.series.forEach((p, i) => {
-      if (p.p === null) { const x0 = i ? (X(row.series[i - 1].lead) + X(p.lead)) / 2 : X(p.lead), x1 = i < row.series.length - 1 ? (X(p.lead) + X(row.series[i + 1].lead)) / 2 : X(p.lead); s.appendChild(sv('rect', { class: 'gap', x: x0, y: 0, width: Math.max(2, x1 - x0), height: H })); }
+    const series = row.series || []; // fog without a wind block: no curve, the rest of the row is drawn as usual
+    series.forEach((p, i) => {
+      if (p.p === null) { const x0 = i ? (X(series[i - 1].lead) + X(p.lead)) / 2 : X(p.lead), x1 = i < series.length - 1 ? (X(p.lead) + X(series[i + 1].lead)) / 2 : X(p.lead); s.appendChild(sv('rect', { class: 'gap', x: x0, y: 0, width: Math.max(2, x1 - x0), height: H })); }
     });
     s.appendChild(sv('line', { class: 'thr', x1: 0, x2: W, y1: Y(th.redFrom), y2: Y(th.redFrom) }));
-    for (const seg of A.segments(row.series, X, Y, H)) {
+    for (const seg of A.segments(series, X, Y, H)) {
       if (seg.area) s.appendChild(sv('path', { class: 'area', d: seg.area, fill: `url(#${id})` }));
       s.appendChild(seg.pts.length > 1 ? sv('path', { class: 'edge', d: seg.d }) : sv('circle', { class: 'dot1', cx: seg.pts[0][0], cy: seg.pts[0][1], r: 3 }));
     }
-    for (const i of A.labels(row.series)) {
-      const x = Math.min(W - 18, Math.max(18, X(row.series[i].lead)));
-      s.appendChild(sv('text', { class: 'pk', x, y: Math.max(11, Y(row.series[i].p) - 5), 'text-anchor': 'middle' }, document.createTextNode(pctTxt(row.series[i].p))));
+    for (const i of A.labels(series)) {
+      const x = Math.min(W - 18, Math.max(18, X(series[i].lead)));
+      s.appendChild(sv('text', { class: 'pk', x, y: Math.max(11, Y(series[i].p) - 5), 'text-anchor': 'middle' }, document.createTextNode(pctTxt(series[i].p))));
     }
     return s;
   }
@@ -210,6 +224,8 @@
   /** Hover and touch on a curve: the hour and the probability of the nearest lead, with a hairline. */
   function wirePlot(li, d, w0, w1) {
     const plot = li._plot, row = li._row, cross = h('i', { class: 'al-cross', hidden: true }), tip = h('span', { class: 'al-tip', hidden: true });
+    plot.addEventListener('click', (ev) => { if (ev.pointerType === 'mouse' || ev.pointerType === undefined) li.querySelector('.al-open').click(); });
+    if (!row.series) return; // no wind block: nothing to read under the pointer
     plot.append(cross, tip);
     const show = (ev) => {
       const r = plot.getBoundingClientRect(), f = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)), i = A.nearest(row.series, f, w0, w1), s = row.series[i];
@@ -219,11 +235,11 @@
     };
     const hide = () => { cross.hidden = true; tip.hidden = true; };
     plot.addEventListener('pointermove', show); plot.addEventListener('pointerdown', show); plot.addEventListener('pointerleave', hide);
-    plot.addEventListener('click', (ev) => { if (ev.pointerType === 'mouse' || ev.pointerType === undefined) li.querySelector('.al-open').click(); });
   }
 
   /** The names of the airports without a warning, with the number where it is not low (a wind peak or fog from 10 %). */
   function lowLine(rest, th) {
+    if (!rest.length) return null;
     const items = rest.map((r) => {
       const bits = [];
       if (r.peak && r.peak.p >= th.greenBelow) bits.push(pctTxt(r.peak.p));
@@ -233,6 +249,12 @@
     const kids = [];
     items.forEach((el, i) => { if (i) kids.push(', '); kids.push(el); });
     return h('p', { class: 'board-low' }, h('i', { class: 'low-dot', 'aria-hidden': 'true' }), h('span', {}, h('b', { text: t('board.low') + ' ' }), ...kids));
+  }
+
+  /** «No data: Madrid, Málaga»: the airports the file has nothing to assess for. */
+  function noDataLine(icaos) {
+    if (!icaos.length) return null;
+    return h('p', { class: 'board-low board-nodata' }, h('i', { class: 'low-dot nodata-dot', 'aria-hidden': 'true' }), h('span', {}, h('b', { text: t('board.nodata') + ' ' }), icaos.map(nameOf).join(', ')));
   }
 
   // =================================================================== browser: the top of the airport screen
@@ -291,7 +313,7 @@
     const name = AWR.airportMeta(icao).name || icao, usualP = (p) => AWR.pct(p);
     const pk = wind ? row && row.peak : row && row.fog, p = wind ? pk && pk.p : pk && pk.p;
     if (!row || p === null || p === undefined) return h('div', { class: 'aptop' }, h('section', { class: 'headcard' }, h('p', { class: 'hc-top', text: name }), h('h2', { class: 'hc-title', text: t('app.no_data') })));
-    const cls = AWR.semClass(p, th), band = A.band(p, th), q = wind && cv.block.event_id === 'aip_lebl_dia' ? 'wind' : wind && row.dayPeak ? row.dayPeak.quantity : 'crosswind'; // Barcelona's day rule has a crosswind and a tailwind limit
+    const cls = AWR.semClass(p, th), band = A.band(p, th), q = A.quantityOf(cv.block, row.dayPeak); // Barcelona's day rule has a crosswind and a tailwind limit, Palma and Ibiza a tailwind one
     const nightD = wind ? '' : fogDay(row.fog, init), c0 = wind ? null : A.clock(init, Math.max(0, (Date.parse(row.fog.start) - Date.parse(init)) / 3600000), lang);
     const win = wind ? (row.win ? A.whenText(row.win.a, row.win.b, init, lang, t) : A.whenText(pk.lead, pk.lead, init, lang, t)) : t('board.fog.line', { d: nightD });
     const title = wind ? t('airport.head.' + band, { q: t('airport.head.q.' + q) }) : t('airport.head.fog.' + band, { d: nightD });
@@ -317,7 +339,7 @@
     const d = AWR.day(), th = AWR.thresholds();
     const data = A.collect(d, { icaos: AWR.AIRPORTS, th, arm: AWR.shownArm });
     const w0 = d.leads[0], w1 = d.leads[d.leads.length - 1];
-    const none = !data.alerts.length, shown = none ? data.near : data.alerts;
+    const none = !data.alerts.length, nothing = none && !data.rest.length, shown = none ? data.near : data.alerts;
     const n = data.alerts.length;
     const body = h('div', { class: 'board-body' });
     const axis = h('div', { class: 'board-axis' });
@@ -335,10 +357,11 @@
     const all = h('button', { type: 'button', class: 'board-btn', 'aria-expanded': 'false', 'aria-controls': 'twelve', text: t('board.twelve'),
       onclick: () => { wrap.hidden = !wrap.hidden; all.setAttribute('aria-expanded', String(!wrap.hidden)); all.textContent = wrap.hidden ? t('board.twelve') : t('board.twelve.hide'); } });
     const keyLine = h('p', { class: 'board-key small muted' }, h('i', { class: 'k-night', 'aria-hidden': 'true' }), t('board.key.night'), h('i', { class: 'k-thr', 'aria-hidden': 'true' }), t('board.key.thr', { p: AWR.pct(th.redFrom) }), h('i', { class: 'k-now', 'aria-hidden': 'true' }), t('board.key.now'));
+    const title = nothing ? t('board.title.nodata') : none ? t('board.title.none') : t(n === 1 ? 'board.title.one' : 'board.title.n', { n });
     const el = h('section', { class: 'board', 'aria-labelledby': 'board-h' },
-      h('header', { class: 'board-head' }, h('h2', { id: 'board-h', text: none ? t('board.title.none') : t(n === 1 ? 'board.title.one' : 'board.title.n', { n }) }),
-        h('span', { class: 'muted', text: t(none ? 'board.sub.none' : 'board.sub') })),
-      body, lowLine(data.rest.filter((r) => !shown.includes(r)), th),
+      h('header', { class: 'board-head' }, h('h2', { id: 'board-h', text: title }),
+        nothing ? null : h('span', { class: 'muted', text: t(none ? 'board.sub.none' : 'board.sub') })),
+      body, lowLine(data.rest.filter((r) => !shown.includes(r)), th), noDataLine(data.nodata),
       h('div', { class: 'board-foot' }, keyLine, more, all), wrap);
     const draw = () => {
       const W = Math.max(240, Math.round((rows[0] ? rows[0]._plot : list).clientWidth || list.clientWidth - 36 || 560));
@@ -356,6 +379,6 @@
     const settle = () => { const w = list.clientWidth; if (w && w !== last) { last = w; draw(); } };
     if (root.ResizeObserver) new root.ResizeObserver(() => root.requestAnimationFrame(settle)).observe(list);
     root.setTimeout(settle, 0);
-    return { el, hour, draw, title: none ? t('board.title.none') : t(n === 1 ? 'board.title.one' : 'board.title.n', { n }) };
+    return { el, hour, draw, title };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

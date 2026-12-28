@@ -35,7 +35,7 @@ CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES ARE DISCLAIMED.  (Abr
   (`https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf`, Orden FOM/2807/2015) requires the attribution to be shown
   visibly, legibly, at the foot of the map or image, with the formula of the service's `AccessConstraints` (a hyperlink to the
   producers' address where feasible).  The panel shows "Orthophoto: PNOA, Instituto Geográfico Nacional de España · CC BY 4.0 scne.es"
-  under every airport map.  The orthophoto is used unmodified (the runways are drawn on top as separate vector layers).
+  under every airport map.  The orthophoto is shown darkened and desaturated on screen (the runways are drawn on top as separate vector layers).
 * The service sends no CORS header, but MapLibre 5.24.1 draws it as a raster source from `file://` (tested in Chrome, 2026-12-02).
   If the tiles do not load the map falls back to the OpenFreeMap dark base map and then to a plain background.
 

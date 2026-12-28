@@ -7,9 +7,11 @@ to ``<body data-probe>``, which the test reads from the dumped DOM.  The tests t
 from __future__ import annotations
 
 import html
+import importlib.util
 import json
 import re
 import subprocess
+import sys
 
 import pytest
 from test_panel_site import CHROME, NODE, REPO, needs_chrome, needs_node
@@ -17,6 +19,13 @@ from test_panel_site import CHROME, NODE, REPO, needs_chrome, needs_node
 from awr.panel import i18n, site
 from awr.panel import schema as sch
 from tests import panel_factory as pf
+
+_spec = importlib.util.spec_from_file_location("phase7_panel", REPO / "scripts" / "phase7_panel.py")
+_panel = sys.modules.get("phase7_panel") or importlib.util.module_from_spec(_spec)
+if "phase7_panel" not in sys.modules:
+    sys.modules["phase7_panel"] = _panel
+    _spec.loader.exec_module(_panel)
+SIZE_BUDGETS_MB = _panel.SIZE_BUDGETS_MB  # the budgets of the generator, not copies of them
 
 DOC = json.loads((REPO / "awr/panel/data/how_it_works.json").read_text(encoding="utf-8"))
 PROBE = REPO / "tests/js/howitworks_probe.js"
@@ -58,8 +67,8 @@ def test_the_size_budgets_still_hold_with_the_tab(built):
     out, manifest = built
     own = sum((out / r).stat().st_size for r in manifest if r in ("index.html", "assets/app.css") or r.startswith("assets/js/"))
     static = sum((out / r).stat().st_size for r in manifest if re.fullmatch(r"data/static/[a-z0-9_]+\.js", r))
-    assert own <= 600_000, own  # plan 7.1: index + css + own scripts
-    assert static <= 1_000_000, static  # plan 7.1: the fixed data, both languages of the tab included
+    assert own <= SIZE_BUDGETS_MB["own_html_css_js"] * 1e6, own  # plan 7.1: index + css + own scripts
+    assert static <= SIZE_BUDGETS_MB["static_data"] * 1e6, static  # plan 7.1: the fixed data, both languages of the tab included
 
 
 def test_an_unknown_language_is_refused():
@@ -81,6 +90,15 @@ def test_the_interface_keys_of_the_tab_exist_in_both_languages():
 @needs_node
 def test_the_pure_half_of_the_screen():
     done = subprocess.run([NODE, "--test", str(REPO / "tests/js/howitworks.test.js")], capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout[-4000:] + done.stderr[-2000:]
+
+
+@needs_node
+def test_every_node_test_of_the_panel_passes():
+    """All of ``tests/js/*.test.js`` in one run, so that CI (pytest) sees every pure half of the screens."""
+    files = sorted(str(p) for p in (REPO / "tests/js").glob("*.test.js"))
+    assert files
+    done = subprocess.run([NODE, "--test", *files], capture_output=True, text=True, cwd=REPO)
     assert done.returncode == 0, done.stdout[-4000:] + done.stderr[-2000:]
 
 

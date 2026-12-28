@@ -392,8 +392,17 @@ def test_an_old_meta_left_by_a_killed_process_is_repaired_by_the_next_run(world)
     assert meta_js.read_bytes() == new
 
 
-def test_the_page_scripts_that_show_the_label_are_brought_up_to_date(world):
-    js = world.site / "assets" / "js" / "enroute.js"
-    js.write_text("// the page of an earlier version")
+def test_an_old_page_is_brought_up_to_date_whole_not_two_files(world):
+    from awr.panel import site
+
+    assets = [world.site / "index.html", world.site / "assets" / "app.css", *(world.site / "assets" / "js" / f"{n}.js" for n in site.js_files())]
+    (world.site / "assets" / "js" / "enroute.js").write_text("// the page of an earlier version")
+    (world.site / "assets" / "app.css").write_text("/* old */")
+    (world.site / "index.html").write_text("<!-- old -->")
+    (world.site / "assets" / "js" / "core.js").write_text("// old core")
     assert world.cli("refresh", now="2026-12-15T16:20:00Z") == 0
-    assert js.read_bytes() == (WEB / "enroute.js").read_bytes()
+    want = {"index.html": site.index_html().encode(), "assets/app.css": site.app_css().encode()}
+    want.update({f"assets/js/{n}.js": (WEB / f"{n}.js").read_bytes() for n in site.js_files()})
+    for rel, data in want.items():
+        assert (world.site / rel).read_bytes() == data, rel
+    assert len(assets) == len(want)

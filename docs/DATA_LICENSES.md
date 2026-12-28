@@ -160,7 +160,7 @@ redistributed (for a data release) is noted per source.
 
 ## Panel map layers (online only)
 
-- PNOA orthophoto, Instituto Geográfico Nacional de España (IGN): CC BY 4.0, shown unmodified with its attribution under
+- PNOA orthophoto, Instituto Geográfico Nacional de España (IGN): CC BY 4.0, shown darkened and desaturated on screen, with its attribution under
   every airport map. OpenFreeMap base map (OpenMapTiles, data from OpenStreetMap, ODbL) and Natural Earth (public
   domain, offline coastline): attribution shown on every map. Conditions read on 2026-12-02 and details in
   [`panel.md`](panel.md) and `awr/panel/vendor/LICENSES.md`.
