@@ -479,7 +479,7 @@ def test_init_and_render(tmp_path, authorities, monkeypatch):
         assert Path(plist["ProgramArguments"][1]).is_file()
         assert value(plist, "--repo-root") == str(root / "receipts_repo")
         assert value(plist, "--config") == str(config_file)
-        assert nc.openssl3(plist["EnvironmentVariables"]["PATH"]).startswith("/opt/homebrew")
+        assert Path(nc.openssl3(plist["EnvironmentVariables"]["PATH"])).is_file()  # any OpenSSL 3, not only Homebrew's
     assert value(seal, "--branch") == "ensayo/n"
     assert value(emit, "--panel-root") == f"{data}/panel"
     for flag, wanted in (("--lat-metar-min", "10"), ("--lat-sat-min", "20"),

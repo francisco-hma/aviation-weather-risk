@@ -79,7 +79,7 @@ flowchart LR
 
 ## Results by hazard
 
-The final model of each hazard, with its reference and its interval; the highlights are on the [README](../README.md#key-results).
+The final model of each hazard, with its reference and its interval; the highlights are on the [README](../README.md#results).
 
 <!-- BEGIN key-results-table -->
 | Hazard | What is forecast | Verified against | Skill of the final model (95 % CI) | Reference |

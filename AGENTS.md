@@ -1,58 +1,74 @@
 # AGENTS.md · Aviation Weather Risk
 
-Instrucciones del proyecto para Claude Code y Codex. Las normas generales están en `~/.codex/AGENTS.md`. Aquí solo va lo propio de AWR. Carga lo mínimo y lee por secciones: los documentos de `docs/` ocupan entre 10 y 70 KB.
+Guide for anyone contributing to this repository, human or AI assistant. Load only what you need: the documents in
+`docs/` are 10 to 70 KB each, so search first and read by sections.
 
-## Qué es
+## What this is
 
-Proyecto de investigación que convierte ensembles ECMWF y NOAA en riesgo aeronáutico para 12 aeropuertos españoles y el espacio aéreo español: viento cruzado, niebla/LVP, engelamiento, turbulencia y estelas persistentes. Es educativo y no operativo.
+A research project that turns ECMWF and NOAA ensemble forecasts into verified probabilistic aviation-weather risk for
+12 Spanish airports and Spanish airspace: runway crosswind, fog and low visibility, icing, clear-air turbulence and
+conditions favourable to persistent contrails. It is educational and **not operational**.
 
-## Estructura
+## Layout
 
-| Ruta | Contenido |
+| Path | Contents |
 |---|---|
-| `awr/` | Código por peligro: `crosswind*`, `fog*`, `icing*`, `turbulence`, `contrails`. Además: `m3_*`/`m4_*` (selección y congelación), `prospective_*` (evaluación prospectiva), `custody.py` y `frozen_refs.py` (custodia SHA-256), `panel/` (panel de 72 h), `sources/` y `upper/` (datos) |
-| `tests/` | pytest. El marcador `data` necesita datos locales o red |
-| `results/` | Resultados y manifiestos de custodia (`results/*/custody_manifest.json`) |
-| `docs/` | Protocolos, resultados y fuentes (índice abajo) |
-| `~/data/aviation-weather-risk/` | Datos crudos y logs, fuera del repo. El recolector de launchd escribe aquí: no lo toques |
+| `awr/` | Code by hazard (`crosswind*`, `fog*`, `icing*`, `turbulence`, `contrails`), model selection and freezing (`m3_*`, `m4_*`), prospective evaluation (`prospective_*`), SHA-256 custody (`custody.py`, `frozen_refs.py`), the 72-hour panel (`panel/`), the 0-6 h nowcast (`nowcast/`), data sources (`sources/`, `upper/`) |
+| `examples/` | A runnable quickstart on a small sample: start here (`python examples/quickstart.py`) |
+| `tests/` | pytest. Marker `data`: needs local data or network (skipped when there is none). Marker `slow`: over 10 minutes (deselected by default) |
+| `results/` | Results and custody manifests (`results/*/custody_manifest.json`) |
+| `docs/` | Protocols, results and sources (index below) |
+| `scripts/` | Command-line entry points for each phase, plus checks |
 
-## Comandos
+Raw data are not in the repository. Set `AWR_DATA_DIR` to the folder that holds them (default
+`~/data/aviation-weather-risk`); the daily collectors write there and must not be edited by hand.
 
+## Commands
+
+- Install: `pip install -e ".[ml,dev]"` (versions: `requirements.txt`, `requirements-lock.txt`, `requirements-full-lock.txt`)
 - Lint: `ruff check .`
-- Pruebas sin datos (las mismas que en CI): `pytest -q -m "not data"`
-- Pruebas completas: `pytest -q`. Guarda la salida larga en un archivo y lee solo el resumen.
+- Tests without data (the same as CI): `pytest -q -m "not data and not slow"`. Plain `pytest -q` also works without data.
+- Relative-link check: `python scripts/check_links.py`
 
-## Reglas científicas: no se negocian
+## Scientific rules (not negotiable)
 
-- **Protocolo antes que datos.** Los protocolos (`docs/*protocol*.md` y sus addenda) se congelan antes de ver los datos de test. Un cambio posterior es una enmienda fechada en un documento propio, nunca una edición silenciosa.
-- **Custodia.** Los datos de test sellados y los modelos congelados se verifican por SHA-256 (`awr/custody.py`, manifiestos en `results/`). No modifiques archivos fijados por el manifiesto de una fase cerrada.
-- **Ejecuciones `--final`.** Abren el test sellado: se lanzan una sola vez por fase, después de pasar sus puertas y nunca para explorar.
-- **Honestidad de resultados.** Con intervalos de confianza, contra la referencia declarada y con las limitaciones visibles. Ningún resultado se describe mejor de lo que dicen los números.
-- **Documentación bilingüe.** Lo que cambie en `README.md` o `docs/phases.md` se refleja en `README.es.md` o `docs/phases.es.md`.
+- **Protocol before data.** Protocols (`docs/*protocol*.md` and their addenda) are frozen before test data are seen. A later
+  change is a dated amendment in its own document, never a silent edit.
+- **Custody.** Sealed test data and frozen models are verified by SHA-256 (`awr/custody.py`, manifests in `results/`). Do not
+  modify files pinned by the manifest of a closed phase.
+- **`--final` runs.** They open the sealed test: once per phase, after its gates pass, never to explore.
+- **Honest results.** With confidence intervals, against the declared reference, with limitations visible. No result is
+  described as better than its numbers say. Prospective windows are sealed before the observation exists but are not
+  blind to the author.
+- **Bilingual docs.** A change to `README.md` or `docs/phases.md` is mirrored in `README.es.md` or `docs/phases.es.md`.
 
-## Enmienda o changelog (desde 2026-12-08, fase 8 y v2.0)
+## Amendment or changelog (from 2026-12-08, phase 8 and v2.0)
 
-Antes de abrir una enmienda, pregúntate: **¿este cambio puede alterar algún número del resultado?**
+Ask first: **can this change alter any number of the result?**
 
-- **Sí** → enmienda formal fechada, como hasta ahora. Ejemplos: qué datos o casos entran, métricas, periodos de entrenamiento y test, umbrales de los eventos, modelos que se comparan, referencias, reglas de exclusión.
-- **No** → sin enmienda ni ronda de revisión. Una línea fechada en `docs/CHANGELOG-ops.md` con qué cambia y por qué. Ejemplos: RAM, reintentos, tiempos y velocidad de descarga, límites de Kaggle, logs, procesos hijos, lo que solo se muestra en el panel.
+- **Yes**: a dated formal amendment. Examples: which data or cases enter, metrics, training and test periods, event
+  thresholds, the models compared, references, exclusion rules.
+- **No**: no amendment and no review round; one dated line in `docs/CHANGELOG-ops.md` saying what changes and why. Examples:
+  memory, retries, timings and download speed, logs, child processes, what is only shown in the panel.
 
-Si dudas, es operativo salvo que toque datos, métricas o modelos. Un límite (RAM, horas de Kaggle, tiempo de descarga) que obligue a usar otros datos, modelos o semillas es un **sí**. Las enmiendas A1–A4 no se reescriben. La nota de procedimiento está en la sección 11 de `docs/nowcast_protocol_annex_g0.md` (rama `fase8`).
+If in doubt, it is operational unless it touches data, metrics or models. A limit (memory, compute hours, download time)
+that forces different data, models or seeds is a **yes**. Amendments A1 to A4 are not rewritten; the procedure note is in
+section 11 of `docs/nowcast_protocol_annex_g0.md`.
 
-## Índice de `docs/`: qué leer y cuándo
+## Index of `docs/`
 
-| Documento | Léelo para |
+| Document | Read it for |
 |---|---|
-| `phases.md` (ES: `phases.es.md`) | Historia y estado de cada fase: el punto de entrada |
-| `crosswind.md`, `sources_phase1.md` | Peligro 1: viento cruzado en LEMD y LEMG; fuentes verificadas |
-| `phase2_protocol.md`, `phase2_results.md` | Postproceso que aprende de errores pasados |
-| `phase3_protocol.md`, `fog.md`, `sources_phase3.md` | Niebla, baja visibilidad y LVP |
-| `icing.md`, `icing_europe.md`, `phase4_iagos_protocol.md` | Engelamiento: PIREP de EE. UU. e IAGOS en Europa |
-| `turbulence.md` | Turbulencia en aire claro |
-| `contrails.md`, `contrails_iagos.md`, `contrails_opensky.md`, `phase6_*` | Estelas persistentes: ISSR, IAGOS, tráfico de OpenSky y addenda |
-| `sources_upper_air.md`, `upper_air_schema.md` | Datos de altura y su esquema |
-| `airports_protocol.md`, `airports_results.md`, `sources_phase7_airports.md` | Fase 7: test cerrado en los 12 aeropuertos |
-| `panel.md` | Panel de 72 horas |
-| `taf_comparison_protocol.md` | Comparación con el TAF oficial (enmienda E-7) |
-| `data_sources.md`, `DATA_LICENSES.md` | Auditoría de fuentes y licencias |
-| `archive/` | Borradores superados: no cargar salvo que se pida |
+| `phases.md` (ES: `phases.es.md`) | History and status of each phase: the entry point |
+| `crosswind.md`, `sources_phase1.md` | Hazard 1: crosswind at LEMD and LEMG; verified sources |
+| `phase2_protocol.md`, `phase2_results.md` | Post-processing that learns from past errors |
+| `phase3_protocol.md`, `fog.md`, `sources_phase3.md` | Fog, low visibility and LVP |
+| `icing.md`, `icing_europe.md`, `phase4_iagos_protocol.md` | Icing: US pilot reports and IAGOS over Europe |
+| `turbulence.md` | Clear-air turbulence |
+| `contrails.md`, `contrails_iagos.md`, `contrails_opensky.md`, `phase6_*`, `v2-contrails-scope.md` | Persistent contrails: ISSR, IAGOS, OpenSky traffic, addenda, v2 scope |
+| `sources_upper_air.md`, `upper_air_schema.md` | Upper-air data and schema |
+| `airports_protocol.md`, `airports_results.md`, `sources_phase7_airports.md` | Phase 7: closed test at the 12 airports |
+| `panel.md`, `nowcast.md` | The 72-hour panel; the 0-6 h nowcast |
+| `taf_comparison_protocol.md` | Comparison with the official TAF (amendment E-7) |
+| `data_sources.md`, `DATA_LICENSES.md` | Source audit and licences |
+| `archive/` | Superseded drafts: do not load unless asked |

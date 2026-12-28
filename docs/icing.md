@@ -172,8 +172,13 @@ Reading:
   control's `ICIP`, the climatology C, pressure and lead, exactly the covariates L1 has, so the +0.011 of
   L1 - DL is the ensemble's increment over all of that. The cleanest T/RH-only comparison is the raw index:
   E0 - D = +0.028. Both increments are real (intervals above 0) but small.
-- **The native NCEP icing field is beaten**: on the reports where `ICIP` exists, L1 is +0.039 above the
-  ensemble-mean `ICIP`. `ICIP` is a diagnostic product, not tuned on PIREPs; L1 is.
+- **Against the native NCEP icing field the result is mixed**: pooled over the reports where `ICIP` exists,
+  L1 is +0.039 above the ensemble-mean `ICIP`, but inside each region the advantage disappears. A post hoc
+  audit (2026-12-28, not part of the protocol; `scripts/audit_icing_within_region.py`,
+  `results/audit_2026_12/icing_within_region.csv`, recomputed from the case-level test predictions) gives a
+  pair-weighted within-region difference of -0.004 [-0.021, +0.014]: part of the pooled gain is telling
+  regions apart, which `ICIP` does not do. Only the West shows a clear gain (+0.082 [+0.037, +0.131]).
+  `ICIP` is a diagnostic product, not tuned on PIREPs; L1 is.
 - **Non-linear learners add a little** (L2 +0.015, L4 +0.013 over L1, both with intervals above 0; L3
   +0.009, interval touching 0). The delivered level, chosen on 2024 only (after the boundary fix of
   section 11), is L2 (test AUC 0.821; L4 0.820). No paired L2 - L4 difference was computed, so no claim

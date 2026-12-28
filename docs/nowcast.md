@@ -129,7 +129,8 @@ the live products behave the same was not made (section 5.1, deviation 7).
 
 1. **The labels are not blind.** The METAR labels of 2025 to November 2026 had been seen aggregated at daily scale in
    phase 7. No nowcast model was fitted or chosen with them, but the test is an **out-of-sample, pre-registered
-   test, not a blind confirmation**. The blind confirmation is the prospective window (section 6).
+   test, not a prospective confirmation**. The prospective confirmation is the window of section 6 (sealed before the
+   observation exists, but not blind to the author: the scoreboard was visible, see deviation E-4 in `panel.md`, section 7).
 2. **Gain over a baseline is not operational value.** The Brier differences for fog are tiny; a better Brier score
    does not mean forecasters or airlines would act differently.
 3. **Four of the six comparisons were underpowered in validation (H2, H3, H4, H6).** Validation power computations
@@ -175,7 +176,8 @@ here without softening:
 
 ## 6. The prospective window
 
-The blind confirmation is a prospective window that starts after the closed test:
+The prospective confirmation is a window that starts after the closed test. Its issues are sealed before the observation
+exists; it is not blind to the author, who could see the live scoreboard (deviation E-4, `panel.md` section 7):
 
 - **What is emitted:** every 30 minutes, at the 12 airports, the nowcast probability of wind and fog for each lead
   from +1 h to +6 h, together with the persistence, climatology, daily-model and TAF probabilities of the same case.
@@ -184,7 +186,7 @@ The blind confirmation is a prospective window that starts after the closed test
 - **Night coverage (decision P5 = B):** the machine that runs the emission also covers the nights, and fog is **not**
   declared descriptive. This was decided by the author on 2026-12-09.
 - **Sealing:** each manifest is stamped by two RFC 3161 time-stamping authorities (**DigiCert** and **Sectigo**) and
-  committed with a daily index to a **private receipts repository**. A lead counts as confirmatory only if the stamp
+  committed with a daily index to a **separate receipts repository** (`awr-receipts-nowcast`). A lead counts as confirmatory only if the stamp
   time of the first valid stamp is at or before its issue time, so that the forecast demonstrably predates what it
   forecasts.
 - **TAF:** a rival only, never a model input and never shown on the panel; its probability is decoded from the raw

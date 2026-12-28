@@ -87,7 +87,7 @@ flowchart LR
 
 ## Resultados por peligro
 
-El modelo final de cada peligro, con su referencia y su intervalo; los titulares están en el [README](../README.es.md#resultados-principales).
+El modelo final de cada peligro, con su referencia y su intervalo; los titulares están en el [README](../README.es.md#resultados).
 
 <!-- BEGIN key-results-table -->
 | Peligro | Qué se pronostica | Verificado con | Habilidad del modelo final (IC 95 %) | Referencia |
