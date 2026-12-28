@@ -1375,7 +1375,7 @@ def p7_readme_block(d: dict, lang: str = "en") -> str:
             f"sirve la regla sellada (viento: {a0w}: A0, {bw}: B; niebla: {a0f}: A0, {bf}: B, salvo LEMG y LEMD, que siguen en B), con el otro modelo (V5 en viento, N7 en niebla) a un clic y rotulado como alternativa post hoc "
             "que la regla no sirve. B conserva el sello que ganó en su propio "
             "test («mejora no demostrada en este aeropuerto» donde B - C no está demostrado); la comparación con el modelo "
-            "anterior A0 y con la climatología C está también en la pantalla «Rendimiento del modelo». Su primera versión (E-3, "
+            "anterior A0 y con la climatología C está también en la pantalla «¿Acierta?». Su primera versión (E-3, "
             "post-hoc: climatología por defecto en esos dos aeropuertos, rotulada «el modelo anterior no tiene habilidad aquí», "
             "con un interruptor al modelo nuevo, rotulado «mejora no demostrada en este aeropuerto») quedó superada el mismo "
 "día. La ventana prospectiva de 2027 decide si B pasa a ser el modelo servido.\n"
@@ -1399,7 +1399,7 @@ def p7_readme_block(d: dict, lang: str = "en") -> str:
         f"serves (wind: {a0w}: A0, {bw}: B; fog: {a0f}: A0, {bf}: B, except LEMG and LEMD, which stay on B), with the other model (V5 in wind, N7 in fog) one click away and labelled as a post hoc alternative that the rule "
         "does not serve. B keeps the seal its own test earned (\"improvement not demonstrated "
         "at this airport\" where B - C is not demonstrated); the comparison with the previous model A0 and with climatology "
-        "C is also in the «Model performance» screen. Its first version (E-3, post-hoc: climatology by default at these "
+        "C is also in the «Does it work?» screen. Its first version (E-3, post-hoc: climatology by default at these "
         "two airports, labelled \"the previous model has no skill here\", with a switch to the new model, labelled "
 "\"improvement not demonstrated at this airport\") was superseded the same day. The 2027 prospective window decides "
         "whether B becomes the served model.\n"
@@ -1424,13 +1424,13 @@ PANEL_TXT = {
     "en": {
         "intro": ("A static, interactive page regenerated every day after the prospective capture and opened from disk, with no "
                   "server: the forecasts of {n_airports} Spanish airports and the hazards aloft over Spain for the next 72 hours. "
-                  "Seven screens: **Summary** (a big map with the cruise layers and a traffic-light table), **Airport** (AIP runways "
-                  "over the PNOA orthophoto, live wind and the seal of the cell), **En route** (icing, turbulence and contrails by "
-                  "flight level), **Route** (vertical section with the terrain, and a strip by phase of flight), **History** "
-                  "(forecast against METAR), **Scoreboard** (provisional) and **Model performance** (skill, calibration and the "
-                  "whole protocol). English by default, Spanish with a switch."),
-        "alts": ("Summary screen of the panel (Spanish interface)", "Airport screen, LEBL wind, on the PNOA orthophoto (Spanish interface)",
-                 "Route screen, LEMD to GCLP, with the vertical section and its terrain (Spanish interface)", "En route screen, turbulence at FL300 (Spanish interface)"),
+                  "Four main screens: **Summary** (a map with the cruise layers and the 72-hour curve of every airport with a warning), **Airport** "
+                  "(the answer in one sentence, AIP runways over the PNOA orthophoto with live wind, hour by hour), **Flight** (icing, turbulence "
+                  "and contrails along a flight seen from the side, or on a map by flight level) and **Does it work?** (reliability, two real "
+                  "days, skill, calibration and the whole protocol). The local panel adds the 0-6 h nowcast, **History** (forecast against METAR) and "
+                  "**Scoreboard** (provisional). English by default, Spanish with a switch."),
+        "alts": ("Summary screen of the panel (Spanish interface)", "Airport screen, wind at Madrid, on the PNOA orthophoto (Spanish interface)",
+                 "Flight screen, Madrid to Gran Canaria seen from the side, with its terrain (Spanish interface)", "Does it work? screen: reliability and two real days (Spanish interface)"),
         "default": ("**What it shows.** Wind, at the ten airports added after phase 1: the page opens on the model the sealed rule serves "
                     "(decision of 10 Dec 2026, `frozen_rule_default` of `awr/panel/data/posthoc.json`): A0 at {a0w}; B (V5, the new global wind model) at {bw}. "
                     "The other model is one click away on the airport screen (`m=alt` in the page address), labelled: V5 is a post hoc "
@@ -1475,13 +1475,13 @@ PANEL_TXT = {
     "es": {
         "intro": ("Una página estática e interactiva que se regenera cada día tras la captura prospectiva y se abre desde disco, sin "
                   "servidor: los pronósticos de {n_airports} aeropuertos españoles y los peligros en altura sobre España para las "
-                  "próximas 72 horas. Siete pantallas: **Resumen** (mapa grande con las capas en crucero y una tabla de semáforo), "
-                  "**Aeropuerto** (pistas del AIP sobre la ortofoto PNOA, viento vivo y el sello de la celda), **En ruta** "
-                  "(engelamiento, turbulencia y estelas por nivel de vuelo), **Ruta** (corte vertical con el terreno y tira por "
-                  "fases de vuelo), **Histórico** (pronóstico frente al METAR), **Marcador** (provisional) y **Rendimiento del "
-                  "modelo** (habilidad, calibración y todo el protocolo). Inglés por defecto, español con un interruptor."),
-        "alts": ("Pantalla Resumen del panel", "Pantalla de aeropuerto, viento en LEBL, sobre la ortofoto PNOA",
-                 "Pantalla Ruta, LEMD a GCLP, con el corte vertical y su terreno", "Pantalla En ruta, turbulencia en FL300"),
+                  "próximas 72 horas. Cuatro pantallas principales: **Resumen** (mapa con las capas en crucero y la curva de 72 horas de cada aeropuerto con aviso), "
+                  "**Aeropuerto** (la respuesta en una frase, las pistas del AIP sobre la ortofoto PNOA con el viento, hora a hora), **Vuelo** "
+                  "(engelamiento, turbulencia y estelas a lo largo de un vuelo visto de lado, o en un mapa por nivel de vuelo) y **¿Acierta?** "
+                  "(fiabilidad, dos días reales, habilidad, calibración y todo el protocolo). El panel local añade el pronóstico de 0 a 6 h, **Histórico** "
+                  "(pronóstico frente al METAR) y **Marcador** (provisional). Inglés por defecto, español con un interruptor."),
+        "alts": ("Pantalla Resumen del panel", "Pantalla Aeropuerto, viento en Madrid, sobre la ortofoto PNOA",
+                 "Pantalla Vuelo, de Madrid a Gran Canaria visto de lado, con su terreno", "Pantalla ¿Acierta?: fiabilidad y dos días reales"),
         "default": ("**Qué muestra.** Viento, en los diez aeropuertos añadidos tras la fase 1: la página abre en el modelo que sirve la regla "
                     "sellada (decisión del 10-12-2026, `frozen_rule_default` de `awr/panel/data/posthoc.json`): A0 en {a0w}; B (V5, el nuevo "
                     "modelo global de viento) en {bw}. El otro modelo está a un clic en la pantalla de aeropuerto (`m=alt` en la dirección "
@@ -1526,7 +1526,7 @@ PANEL_TXT = {
                  "OpenStreetMap; Natural Earth; MapLibre; GSAP; Geist): [`docs/panel.md`](docs/panel.md) (en inglés)."),
     },
 }
-PANEL_IMAGES = ("phase7_panel_summary", "phase7_panel_airport_lebl", "phase7_panel_route_lemd_gclp", "phase7_panel_enroute_turbulence")
+PANEL_IMAGES = ("phase7_panel_summary", "phase7_panel_airport", "phase7_panel_flight", "phase7_panel_works")
 PANEL_MIN_EVENTS = 5  # fewer events in the test: «not evaluable» (awr/panel/web/js/perf.js, MIN_EVENTS)
 PANEL_SEAL_ORDER = ("demonstrated", "procedure_verified", "not_demonstrated", "no_evidence", "worse", "nr", "sensitivity")
 
@@ -1760,7 +1760,7 @@ def p7_served_block(d: dict) -> str:
         f"the latest model B of each risk. On 10 Dec 2026 a further decision of Francisco replaced it: the panel opens on the model "
         f"the sealed rule serves (wind: {a0w}: A0, {bw}: B; fog: {a0f}: A0, {bf}: B, except LEMG, kept on B under E-6, and LEMD, left as it was), with the other model (V5 in wind, N7 in fog) one click away and labelled as a post hoc alternative "
         "that the rule does not serve. The comparison with the previous model A0 and with climatology C is "
-        "also in the «Model performance» screen. B keeps the seal its own test earned: at GCLP and GCXO in wind, B − C is «no demostrado», so the "
+        "also in the «Does it work?» screen. B keeps the seal its own test earned: at GCLP and GCXO in wind, B − C is «no demostrado», so the "
 "label reads \"improvement not demonstrated at this airport\". See [`panel.md`](panel.md).\n\n"
         + p7_outside_test(d))
 
@@ -2778,15 +2778,13 @@ OVERVIEW_PANEL = {
                   "forecast carries a seal that says what its own test showed (for example «demonstrated» or «not "
                   "evaluable»)."),
         "head": "| Screen | What it shows |\n|---|---|\n",
-        "rows": (("Summary", "Traffic-light table of the airports for today, tomorrow and the day after, and a map of Spain "
-                  "with the cruise layers (the animation at the top of the README)."),
-                 ("Airport", "Probability by hour, the AIP runways on the PNOA orthophoto with live wind, and the seal."),
-                 ("En route", "Icing, turbulence or contrails by flight level."),
-                 ("Route", "Vertical section between two airports, with the terrain, and what the aircraft meets in each "
-                  "phase of flight."),
-                 ("History", "Past forecasts against what the METAR reported."),
-                 ("Scoreboard", "Running score of the prospective window (provisional)."),
-                 ("Model performance", "Skill, calibration and the whole protocol.")),
+        "rows": (("Summary", "The airports with a warning, each with its 72-hour curve, beside a map of Spain with the cruise layers (the "
+                  "animation at the top of the README)."),
+                 ("Airport", "The answer in one sentence, the AIP runways on the PNOA orthophoto with the wind across them, and the "
+                  "probability hour by hour."),
+                 ("Flight", "Icing, turbulence and contrails between two airports, seen from the side with the terrain, or on a map by flight level."),
+                 ("Does it work?", "Whether the percentages come true, a day it got right and a false alarm, and the whole protocol."),
+                 ("Local panel only", "The next 6 hours, past forecasts against the METAR, and the provisional score of the prospective window.")),
     },
     "es": {
         "intro": ("Una página web estática que se regenera cada día tras capturar el pronóstico y se abre desde disco, sin "
@@ -2794,16 +2792,13 @@ OVERVIEW_PANEL = {
                   "inglés o en español. Cada pronóstico lleva un sello que dice qué mostró su propio test (por ejemplo "
                   "«demostrado» o «no evaluable»)."),
         "head": "| Pantalla | Qué muestra |\n|---|---|\n",
-        "rows": (("Resumen", "Tabla de semáforo de los aeropuertos para hoy, mañana y pasado, y un mapa de España con las "
-                  "capas en crucero (la animación de arriba del README)."),
-                 ("Aeropuerto", "Probabilidad por hora, las pistas del AIP sobre la ortofoto PNOA con el viento en vivo, y "
-                  "el sello."),
-                 ("En ruta", "Engelamiento, turbulencia o estelas por nivel de vuelo."),
-                 ("Ruta", "Corte vertical entre dos aeropuertos, con el terreno, y lo que encuentra el avión en cada fase "
-                  "del vuelo."),
-                 ("Histórico", "Pronósticos pasados frente a lo que dijo el METAR."),
-                 ("Marcador", "Marcador de la ventana prospectiva (provisional)."),
-                 ("Rendimiento del modelo", "Habilidad, calibración y todo el protocolo.")),
+        "rows": (("Resumen", "Los aeropuertos con aviso, cada uno con su curva de 72 horas, junto a un mapa de España con las capas en crucero "
+                  "(la animación de arriba del README)."),
+                 ("Aeropuerto", "La respuesta en una frase, las pistas del AIP sobre la ortofoto PNOA con el viento cruzado, y la "
+                  "probabilidad hora a hora."),
+                 ("Vuelo", "Engelamiento, turbulencia y estelas entre dos aeropuertos, visto de lado con el terreno, o en un mapa por nivel de vuelo."),
+                 ("¿Acierta?", "Si los porcentajes se cumplen, un día que acertó y una falsa alarma, y todo el protocolo."),
+                 ("Solo en el panel local", "Las próximas 6 horas, los pronósticos pasados frente al METAR y el marcador provisional de la ventana prospectiva.")),
     },
 }
 

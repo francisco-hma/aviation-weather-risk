@@ -173,13 +173,11 @@ A static web page, rebuilt every day after the forecast capture and opened from 
 
 | Screen | What it shows |
 |---|---|
-| **Summary** | Traffic-light table of the airports for today, tomorrow and the day after, and a map of Spain with the cruise layers (the animation at the top of the README). |
-| **Airport** | Probability by hour, the AIP runways on the PNOA orthophoto with live wind, and the seal. |
-| **En route** | Icing, turbulence or contrails by flight level. |
-| **Route** | Vertical section between two airports, with the terrain, and what the aircraft meets in each phase of flight. |
-| **History** | Past forecasts against what the METAR reported. |
-| **Scoreboard** | Running score of the prospective window (provisional). |
-| **Model performance** | Skill, calibration and the whole protocol. |
+| **Summary** | The airports with a warning, each with its 72-hour curve, beside a map of Spain with the cruise layers (the animation at the top of the README). |
+| **Airport** | The answer in one sentence, the AIP runways on the PNOA orthophoto with the wind across them, and the probability hour by hour. |
+| **Flight** | Icing, turbulence and contrails between two airports, seen from the side with the terrain, or on a map by flight level. |
+| **Does it work?** | Whether the percentages come true, a day it got right and a false alarm, and the whole protocol. |
+| **Local panel only** | The next 6 hours, past forecasts against the METAR, and the provisional score of the prospective window. |
 <!-- END panel-short -->
 
 The screenshots, the colours and the build command are under «Phase 7: the 72-hour panel» below.
@@ -481,7 +479,7 @@ Readings are the labels declared in advance: «demostrado» (Holm-corrected p of
 
 - *In fog only 2 of 9 airports are reportable* (LEPA, GCXO): the rest do not reach the minimum sample of nights with and without fog.
 - *In wind, A0 does not transfer to the trade-wind Canary Islands.* The mean BSS of A0 against C is dragged down by GCLP -1.70, GCXO -2.69; without them, the descriptive mean of the other 6 is +0.18.
-- *The frozen rule serves A0 at GCLP and GCXO (wind), where A0 is demonstrably worse than climatology.* It is a consequence of the rule, which is not changed after the opening. What the panel shows is a separate decision (2 Dec 2026, with the test results known; replaced on 10 Dec 2026): the panel opens on the model the sealed rule serves (wind: GCLP, GCTS, GCXO, LEAL, LEBL, LEIB, LEVC: A0, LEBB, LEPA, LEZL: B; fog: GCLP, GCTS, LEAL, LEBB, LEBL, LEIB, LEPA, LEVC: A0, GCXO: B, except LEMG and LEMD, which stay on B), with the other model (V5 in wind, N7 in fog) one click away and labelled as a post hoc alternative that the rule does not serve. B keeps the seal its own test earned ("improvement not demonstrated at this airport" where B - C is not demonstrated); the comparison with the previous model A0 and with climatology C is also in the «Model performance» screen. Its first version (E-3, post-hoc: climatology by default at these two airports, labelled "the previous model has no skill here", with a switch to the new model, labelled "improvement not demonstrated at this airport") was superseded the same day. The 2027 prospective window decides whether B becomes the served model.
+- *The frozen rule serves A0 at GCLP and GCXO (wind), where A0 is demonstrably worse than climatology.* It is a consequence of the rule, which is not changed after the opening. What the panel shows is a separate decision (2 Dec 2026, with the test results known; replaced on 10 Dec 2026): the panel opens on the model the sealed rule serves (wind: GCLP, GCTS, GCXO, LEAL, LEBL, LEIB, LEVC: A0, LEBB, LEPA, LEZL: B; fog: GCLP, GCTS, LEAL, LEBB, LEBL, LEIB, LEPA, LEVC: A0, GCXO: B, except LEMG and LEMD, which stay on B), with the other model (V5 in wind, N7 in fog) one click away and labelled as a post hoc alternative that the rule does not serve. B keeps the seal its own test earned ("improvement not demonstrated at this airport" where B - C is not demonstrated); the comparison with the previous model A0 and with climatology C is also in the «Does it work?» screen. Its first version (E-3, post-hoc: climatology by default at these two airports, labelled "the previous model has no skill here", with a switch to the new model, labelled "improvement not demonstrated at this airport") was superseded the same day. The 2027 prospective window decides whether B becomes the served model.
 - B is served at LEPA, LEZL, LEBB (wind) and GCXO (fog); A0 everywhere else.
 
 Full per-airport table, the other limitations (list that is not the top 12, 2026 AIP applied backwards, assumed METAR latency, dependence on the IFS gust, opening attempt annulled before the seal) and deviations: [`docs/airports_results.md`](airports_results.md); design: [`docs/airports_protocol.md`](airports_protocol.md).
@@ -490,15 +488,15 @@ Full per-airport table, the other limitations (list that is not the top 12, 2026
 ## Phase 7: the 72-hour panel
 
 <!-- BEGIN panel -->
-A static, interactive page regenerated every day after the prospective capture and opened from disk, with no server: the forecasts of 12 Spanish airports and the hazards aloft over Spain for the next 72 hours. Seven screens: **Summary** (a big map with the cruise layers and a traffic-light table), **Airport** (AIP runways over the PNOA orthophoto, live wind and the seal of the cell), **En route** (icing, turbulence and contrails by flight level), **Route** (vertical section with the terrain, and a strip by phase of flight), **History** (forecast against METAR), **Scoreboard** (provisional) and **Model performance** (skill, calibration and the whole protocol). English by default, Spanish with a switch.
+A static, interactive page regenerated every day after the prospective capture and opened from disk, with no server: the forecasts of 12 Spanish airports and the hazards aloft over Spain for the next 72 hours. Four main screens: **Summary** (a map with the cruise layers and the 72-hour curve of every airport with a warning), **Airport** (the answer in one sentence, AIP runways over the PNOA orthophoto with live wind, hour by hour), **Flight** (icing, turbulence and contrails along a flight seen from the side, or on a map by flight level) and **Does it work?** (reliability, two real days, skill, calibration and the whole protocol). The local panel adds the 0-6 h nowcast, **History** (forecast against METAR) and **Scoreboard** (provisional). English by default, Spanish with a switch.
 
 ![Summary screen of the panel (Spanish interface)](img/phase7_panel_summary.png)
 
-![Airport screen, LEBL wind, on the PNOA orthophoto (Spanish interface)](img/phase7_panel_airport_lebl.png)
+![Airport screen, wind at Madrid, on the PNOA orthophoto (Spanish interface)](img/phase7_panel_airport.png)
 
-![Route screen, LEMD to GCLP, with the vertical section and its terrain (Spanish interface)](img/phase7_panel_route_lemd_gclp.png)
+![Flight screen, Madrid to Gran Canaria seen from the side, with its terrain (Spanish interface)](img/phase7_panel_flight.png)
 
-![En route screen, turbulence at FL300 (Spanish interface)](img/phase7_panel_enroute_turbulence.png)
+![Does it work? screen: reliability and two real days (Spanish interface)](img/phase7_panel_works.png)
 
 **What it shows.** Wind, at the ten airports added after phase 1: the page opens on the model the sealed rule serves (decision of 10 Dec 2026, `frozen_rule_default` of `awr/panel/data/posthoc.json`): A0 at GCLP, GCTS, GCXO, LEAL, LEBL, LEIB, LEVC; B (V5, the new global wind model) at LEBB, LEPA, LEZL. The other model is one click away on the airport screen (`m=alt` in the page address), labelled: V5 is a post hoc alternative, not the model the rule serves, and it reads «post hoc: better in the closed test, not verified blind» only where the closed test shows B better than A0, derived from the test results; where the rule serves B the alternative is the previous model A0. The wind of LEMD and LEMG is the phase-2 model already served, with no selector. Fog (decision of 10 Dec 2026, same criterion as wind): the page also opens on the model the sealed rule serves: A0 at GCLP, GCTS, LEAL, LEBB, LEBL, LEIB, LEPA, LEVC; B (N7, the new fog model) at GCXO; the other model is one click away, labelled as a post hoc alternative, not verified blind (the stronger label «better in the closed test» only where the contrast B minus A0 is demonstrated, as in wind). Two cells do not follow the rule and are left as they were: LEMG opens on B under E-6 (a rule fixed before it was computed, met only there) and LEMD on B (its A0 evidence is the phase-3 LVP event, while the panel shows V800 on night N1, so the served model and the event shown do not match); they have no closed test of the frozen B. GCLP (fog) shows the served A0 with its seal «n/r», printed next to the value: the 2025-26 test had 0 fog events there in 698 nights, so no skill can be judged («not evaluable», not skill); until 10 Dec 2026 the panel showed climatology there, a choice made after seeing the test, and the table below still counts that cell as climatology so that no count moves. Every cell keeps its own seal, and the seal of the model shown, e.g. «worse than climatology in the test», is printed next to the value; seals of the final model of each cell (B in wind), from `results/phase7/panel/switch.json`:
 

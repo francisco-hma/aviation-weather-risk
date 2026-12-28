@@ -8,7 +8,7 @@ English | [Español](README.es.md)
 ### [See the project page](https://francisco-hma.github.io/aviation-weather-risk/) · [Open the panel](https://francisco-hma.github.io/aviation-weather-risk/panel/index.html)
 <!-- END demo -->
 
-![Tour of the 72-hour panel: the map of Spain with the risk at each airport, the 72-hour timeline, an airport card and a route with its vertical profile](docs/img/panel_tour.gif)
+![Tour of the 72-hour panel: the map of Spain with the risk at each airport, the 72-hour timeline, an airport with the wind across its runways, and a flight seen from the side](docs/img/panel_tour.gif)
 
 <!-- BEGIN contact -->
 Francisco Heras Martínez-Amo, Aerospace Engineering student at UPM (Madrid) · [GitHub](https://github.com/francisco-hma) · [LinkedIn](https://www.linkedin.com/in/francisco-heras-martinez-amo)

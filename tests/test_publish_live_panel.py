@@ -467,5 +467,5 @@ def test_the_daily_copy_has_only_its_tabs_opens_at_plus_36_and_names_the_cities(
     assert 'class="apcity"' in dom and 'class="apcode"' in dom  # the city first, the code small
     hist = _dump(out, "s=history&l=en", tmp_path)  # a link to a tab that is not in the copy falls back to the summary
     assert 'class="summary"' in hist and 'class="history"' not in hist
-    es = _dump(out, "s=airport&l=es", tmp_path)
+    es = _dump(out, "s=airport&ap=LEBL&l=es", tmp_path)
     assert i18n.load("es")["app.static.model"] in _text(es) and "aip_" not in es  # the same notice as the saved example, and no internal identifier

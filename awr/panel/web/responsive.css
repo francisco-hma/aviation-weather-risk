@@ -292,3 +292,5 @@ body { min-width: 0; }
   .fig-t { font-size: var(--fs-xs); }
 }
 @media (min-width: 768px) { .mapstage[data-inset=tl] .inset { top: 52px; } } /* under the row of the cruise controls */
+.inset .map-note { display: none; } /* the main map already says it */
+@media (min-width: 1024px) and (max-width: 1340px) { .mapbox .cruise .chip-t:not(.muted) { display: none; } .passinfo { gap: var(--sp-2); } .passinfo .pass { white-space: nowrap; } } /* a narrow map: its controls fit beside the zoom */

@@ -2,8 +2,8 @@
 
 Drives a headless Chrome over the DevTools pipe (stdlib only, no Playwright or Selenium) through the demo panel and assembles the
 frames with ffmpeg (palettegen / paletteuse). The tour, ~18 s: summary map -> scrubbing the 72-hour timeline -> an airport
-(LEMD) -> the route LEMD to GCLP with its vertical profile -> model performance. Screens are reached by the hash routes of
-the panel (``#s=route&from=LEMD&to=GCLP``, see docs/panel.md); nothing is computed here, the GIF only shows the page.
+(LEMD) -> the flight LEMD to GCLP seen from the side -> does it work? (reliability and two real days). Screens are reached by the
+hash routes of the panel (``#s=flight&from=LEMD&to=GCLP``, see docs/panel.md); nothing is computed here, the GIF only shows the page.
 
     ~/.venvs/awr/bin/python scripts/render_panel_tour.py                 # both languages, docs/img/panel_tour{,.es}.gif
     ~/.venvs/awr/bin/python scripts/render_panel_tour.py --lang en --site /path/to/site/index.html
@@ -37,19 +37,19 @@ MAX_BYTES = 4_000_000  # README budget: under 4 MB
 MAX_WIDTH = 800  # readable on GitHub and light
 
 CAPTIONS = {
-    "en": {"summary": "The next 72 hours at 12 Spanish airports", "slider": "Move the time and the risk changes",
+    "en": {"summary": "The next 72 hours at 12 Spanish airports", "slider": "Each curve is the risk, hour by hour",
            "airport": "Madrid: the wind across the runway, over its limit", "route": "Madrid to Gran Canaria: the hazards along the flight",
-           "perf": "How the model did on past data"},
-    "es": {"summary": "Las próximas 72 horas en 12 aeropuertos", "slider": "Mueve la hora y cambia el riesgo",
+           "perf": "Does it work? A day it got right and a false alarm"},
+    "es": {"summary": "Las próximas 72 horas en 12 aeropuertos", "slider": "Cada curva es el riesgo, hora a hora",
            "airport": "Madrid: el viento cruzado supera el límite de la pista", "route": "De Madrid a Gran Canaria: los riesgos de la ruta",
-           "perf": "Cómo acertó el modelo con datos pasados"},
+           "perf": "¿Acierta? Un día que acertó y una falsa alarma"},
 }
 
 
 class Chrome:
     """A headless Chrome driven over ``--remote-debugging-pipe`` (messages are JSON ended by a NUL byte)."""
 
-    def __init__(self, width: int, height: int):
+    def __init__(self, width: int, height: int, gpu: bool = False):
         exe = os.environ.get("CHROME") or next((c for c in CHROME_CANDIDATES if shutil.which(c) or Path(c).is_file()), None)
         if exe is None:
             raise SystemExit("Google Chrome not found (set CHROME=/path/to/chrome)")
@@ -66,8 +66,8 @@ class Chrome:
 
         args = [exe, "--headless=new", f"--user-data-dir={self.tmp}", "--remote-debugging-pipe", "--no-first-run",
                 "--no-default-browser-check", "--use-mock-keychain", "--password-store=basic", "--hide-scrollbars",
-                "--mute-audio", "--force-device-scale-factor=1", "--ignore-gpu-blocklist", "--use-angle=swiftshader",
-                "--enable-unsafe-swiftshader", f"--window-size={width},{height}", "about:blank"]
+                "--mute-audio", "--force-device-scale-factor=1", "--ignore-gpu-blocklist",
+                *(["--use-angle=metal"] if gpu else ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]), f"--window-size={width},{height}", "about:blank"]
         self.proc = subprocess.Popen(args, preexec_fn=child_fds, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                      start_new_session=True, pass_fds=(3, 4))
         os.close(to_chrome_r)
@@ -207,8 +207,8 @@ def goto(chrome: Chrome, url: str, ready_js: str, wait_s: float = 1.2):
 def caption(chrome: Chrome, text: str):
     chrome.js("""(() => { let c = document.getElementById('tour-caption');
       if (!c) { c = document.createElement('div'); c.id = 'tour-caption';
-        c.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:99999;padding:7px 14px;border-radius:8px;font:600 15px system-ui,sans-serif;' +
-          'color:#fff;background:rgba(20,28,40,.86);box-shadow:0 2px 10px rgba(0,0,0,.35);pointer-events:none';
+        c.style.cssText = 'position:fixed;left:0;right:0;top:0;height:33px;line-height:33px;text-align:center;z-index:99999;font-weight:650;font-size:17px;font-family:var(--font-sans),system-ui,sans-serif;' +
+          'color:#06101a;background:#56b4e9;pointer-events:none';
         document.body.appendChild(c); }
       c.textContent = @TEXT@; return 0; })()""".replace("@TEXT@", json.dumps(text)))
 
@@ -221,18 +221,6 @@ def _timed(seconds: float, step):
         step(f)
         if f >= 1.0:
             return
-
-
-def scroll_to(chrome: Chrome, frac: float, seconds: float):
-    """Smooth scroll of the page to ``frac`` of its scrollable height."""
-    start = chrome.js("window.scrollY")
-    end = chrome.js(f"Math.max(0, (document.documentElement.scrollHeight - innerHeight)) * {frac}")
-
-    def step(f):
-        e = f * f * (3 - 2 * f)  # smoothstep
-        chrome.js(f"window.scrollTo(0, {start + (end - start) * e}); 0")
-
-    _timed(seconds, step)
 
 
 def scrub(chrome: Chrome, lo: int, hi: int, seconds: float):
@@ -250,39 +238,43 @@ def tour(chrome: Chrome, site: Path, lang: str, start_recording):
     cap = CAPTIONS[lang]
     base = site.resolve().as_uri()
     ready = "!!document.getElementById('slider') && !document.querySelector('.loading') && !!document.querySelector('#view *')"
-    for screen in (f"s=airport&ap=LEMD&r=wind&h=36&l={lang}", f"s=route&from=LEMD&to=GCLP&h=36&l={lang}",
-                   f"s=verification&l={lang}"):  # warm-up, not recorded: every screen loads its data files and map tiles once
-        goto(chrome, f"{base}#{screen}", ready, wait_s=2.0)
+    flight = f"s=flight&from=LEMD&to=GCLP&h=36&l={lang}"
+    for screen in (f"s=airport&ap=LEMD&r=wind&h=36&l={lang}", flight, f"s=works&l={lang}"):  # warm-up, not recorded: data files and map tiles load once
+        goto(chrome, f"{base}#{screen}", ready, wait_s=3.0)
     chrome.js("window.scrollTo(0, 0); 0")
-    goto(chrome, f"{base}#s=summary&h=24&l={lang}", ready, wait_s=5.0)
+    goto(chrome, f"{base}#s=summary&h=24&l={lang}", ready, wait_s=6.0)
     caption(chrome, cap["summary"])
     start_recording()
+    chrome.mark_still = time.time() + 1.5
     time.sleep(1.8)
     caption(chrome, cap["slider"])
-    scrub(chrome, 24, 6, 0.6)
-    scrub(chrome, 6, 60, 3.0)
-    scrub(chrome, 60, 36, 0.8)
+    scrub(chrome, 24, 60, 3.0)
+    scrub(chrome, 60, 36, 1.0)
     time.sleep(1.0)
     caption(chrome, cap["airport"])
     goto(chrome, f"{base}#s=airport&ap=LEMD&r=wind&h=36&l={lang}", ready, wait_s=0.8)
-    time.sleep(2.6)
-    chrome.mark_still = time.time()
-    scroll_to(chrome, 0.4, 1.2)
-    time.sleep(0.5)
+    time.sleep(2.2)
     caption(chrome, cap["route"])
-    chrome.js("window.scrollTo(0, 0); 0")
-    time.sleep(0.25)  # let the scroll reset paint before the screen changes (otherwise one frame mixes both pages)
-    goto(chrome, f"{base}#s=route&from=LEMD&to=GCLP&h=36&l={lang}", ready, wait_s=0.9)
-    time.sleep(0.4)
-    scroll_to(chrome, 0.85, 1.4)
-    time.sleep(0.8)
+    goto(chrome, f"{base}#{flight}", ready, wait_s=0.8)
+    chrome.js("window.scrollTo({ top: 190, behavior: 'smooth' }); 0")
+    time.sleep(0.9)
+    fly_along(chrome, 3.6)
+    time.sleep(0.6)
     caption(chrome, cap["perf"])
     chrome.js("window.scrollTo(0, 0); 0")
-    time.sleep(0.25)
-    goto(chrome, f"{base}#s=verification&l={lang}", ready, wait_s=0.7)
-    time.sleep(0.5)
-    scroll_to(chrome, 0.22, 1.5)
-    time.sleep(0.6)
+    goto(chrome, f"{base}#s=works&l={lang}", ready, wait_s=0.8)
+    time.sleep(2.2)
+
+
+def fly_along(chrome: Chrome, seconds: float):
+    """Move the pointer along the side view, as a hand would: the aircraft follows it."""
+    box = json.loads(chrome.js("(() => { const r = document.querySelector('.fl-canvas').getBoundingClientRect(); return JSON.stringify([r.left, r.top, r.width, r.height]); })()"))
+
+    def step(f):
+        e = f * f * (3 - 2 * f)
+        chrome.call("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": box[0] + box[2] * (0.02 + 0.94 * e), "y": box[1] + box[3] * 0.5}, session=True)
+
+    _timed(seconds, step)
 
 
 def gifsicle() -> str | None:
@@ -316,7 +308,7 @@ def video(frames: list[tuple[float, Path]], t_end: float, lang: str, still: floa
     lst = workdir / "video.txt"
     lst.write_text("\n".join([*lines, f"file '{frames[-1][1]}'"]) + "\n")
     mp4 = SITE_IMG / f"tour.{lang}.mp4"
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-vf", "fps=25,scale=1200:-2", "-c:v", "libx264",
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-vf", "fps=25,scale=1280:-2", "-c:v", "libx264",
                     "-crf", "27", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "faststart", str(mp4)], check=True)
     pic = [p for t, p in frames if t <= still] or [frames[0][1]]
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(pic[-1]), "-q:v", "4", str(mp4.with_suffix(".jpg"))], check=True)
@@ -324,11 +316,11 @@ def video(frames: list[tuple[float, Path]], t_end: float, lang: str, still: floa
 
 
 def render(site: Path, lang: str, out: Path, width: int, fps: int, keep: Path | None):
-    height = 800
+    height = 900
     work = Path(tempfile.mkdtemp(prefix="awr_tour_frames_"))
-    chrome = Chrome(1200, height)
+    chrome = Chrome(1280, height, gpu=sys.platform == "darwin")
     try:
-        rec = Recorder(chrome, work, 1200, height)
+        rec = Recorder(chrome, work, 1280, height)
         mark = {}
 
         def start_recording():
@@ -369,7 +361,7 @@ def main(argv=None) -> int:
     ap.add_argument("--site", type=Path, default=DEFAULT_SITE, help="index.html of the demo panel")
     ap.add_argument("--lang", choices=("en", "es", "both"), default="both")
     ap.add_argument("--width", type=int, default=MAX_WIDTH)
-    ap.add_argument("--fps", type=int, default=10)
+    ap.add_argument("--fps", type=int, default=8)
     ap.add_argument("--keep-frames", type=Path, help="copy a dozen sample frames here (to look at them)")
     args = ap.parse_args(argv)
     if not args.site.is_file():

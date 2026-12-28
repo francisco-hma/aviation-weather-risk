@@ -129,7 +129,7 @@ def test_at_72_h_the_sheet_does_not_mix_the_hour_with_the_window_of_another_day(
 # =========================================================================== 10 and 11. the fragment of the URL
 @needs_chrome
 def test_a_date_the_site_does_not_have_or_no_date_goes_to_the_latest_day_with_the_screen_open(built, tmp):
-    res = _probe(built, "s=route&to=GCLP", """
+    res = _probe(built, "s=route&to=LEPA", """
         while (!AWR.upper()) await sleep(50);
         const idx = AWR.data['days/index'], latest = idx.latest, old = '20261214';
         for (const k of ['meta', 'surface', 'upper']) AWR.data[`days/${old}/${k}`] = JSON.parse(JSON.stringify(AWR.data[`days/${latest}/${k}`]));
@@ -142,12 +142,12 @@ def test_a_date_the_site_does_not_have_or_no_date_goes_to_the_latest_day_with_th
         location.hash = '#s=summary&d=' + old; await sleep(100);
         location.hash = '#s=summary'; await sleep(100);              // d deleted
         R.deleted = AWR.state.day;
-        location.hash = '#s=route&to=GCLP&d=20990101'; await sleep(100);
+        location.hash = '#s=route&to=LEPA&d=20990101'; await sleep(100);
         R.kept = location.hash;
     """, tmp)
     assert res["old"] == "20261214" and res["missing"] == res["latest"] and res["deleted"] == res["latest"]
     assert f"d={res['latest']}" in res["fragment"]  # the fragment says the day that is really shown
-    assert "to=GCLP" in res["kept"] and f"d={res['latest']}" in res["kept"]  # the keys of a screen survive the correction
+    assert "to=LEPA" in res["kept"] and f"d={res['latest']}" in res["kept"]  # the keys of a screen survive the correction
     assert res["errors"] == []  # no promise left unhandled
 
 

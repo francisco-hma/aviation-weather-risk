@@ -1,82 +1,51 @@
-"""Draw docs/img/social_preview.png (1280 x 640, the GitHub social preview) from a frame of docs/img/panel_tour.gif.
+"""Draw docs/img/social_preview.png (1280 x 640: the GitHub social preview and the picture of a shared link) from the project page.
 
-The panel frame goes to the right with a drop shadow; the title, one line of description and the tagline go to the left, large
-enough to read at 300 px wide. Deterministic: a fixed frame, a system font and no randomness, so the same inputs give the same
-PNG. The text is fixed wording, not a result: no figure of results/ appears.
+It is the top of ``docs/site/index.html`` with larger words and the airliner in the foreground, so the picture and the page always look the same. The
+photo of Barajas keeps its credit. Needs Google Chrome (see render_panel_tour.py).
 
     ~/.venvs/awr/bin/python scripts/render_social_preview.py
 """
 from __future__ import annotations
 
+import base64
+import io
 import sys
+import time
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from render_panel_tour import Chrome  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
-GIF = REPO / "docs" / "img" / "panel_tour.gif"
-OUT = REPO / "docs" / "img" / "social_preview.png"
-FRAME = 5  # the summary screen, whose own caption reads «Summary: 12 airports and the cruise layers over Spain»
+OUTS = (REPO / "docs" / "img" / "social_preview.png", REPO / "docs" / "site" / "img" / "social_preview.png")
 SIZE = (1280, 640)
-FONT = Path("/System/Library/Fonts/Helvetica.ttc")  # index 0 regular, 1 bold
-BG, INK, MUTED, ACCENT = (11, 18, 32), (244, 247, 252), (160, 174, 196), (86, 170, 245)
-TITLE = ("Aviation", "Weather Risk")
-LINE = "Calibrated aviation-weather risk for 12 Spanish airports"
-TAGLINE = "Open research · sealed protocols"
-PANEL_W = 680  # the 800 x 480 frame, scaled to 680 x 408
-
-
-def _font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(str(FONT), size, index=1 if bold else 0)
-
-
-def _wrap(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont, width: int) -> list[str]:
-    lines, cur = [], ""
-    for word in text.split():
-        trial = f"{cur} {word}".strip()
-        if cur and draw.textlength(trial, font=font) > width:
-            lines.append(cur)
-            cur = word
-        else:
-            cur = trial
-    return lines + [cur]
-
-
-def render(out: Path = OUT) -> Path:
-    with Image.open(GIF) as gif:
-        gif.seek(FRAME)
-        frame = gif.convert("RGB")
-    h = round(frame.height * PANEL_W / frame.width)
-    frame = frame.resize((PANEL_W, h), Image.LANCZOS)
-    img = Image.new("RGB", SIZE, BG)
-    x0, y0 = SIZE[0] - PANEL_W - 36, (SIZE[1] - h) // 2
-    shadow = Image.new("RGBA", SIZE, (0, 0, 0, 0))
-    ImageDraw.Draw(shadow).rounded_rectangle((x0, y0 + 14, x0 + PANEL_W, y0 + h + 14), 14, fill=(0, 0, 0, 200))
-    img.paste(Image.alpha_composite(img.convert("RGBA"), shadow.filter(ImageFilter.GaussianBlur(18))).convert("RGB"))
-    mask = Image.new("L", frame.size, 0)
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, *frame.size), 12, fill=255)
-    img.paste(frame, (x0, y0), mask)
-    d = ImageDraw.Draw(img)
-    left, width = 56, x0 - 56 - 40
-    y = 128
-    big = _font(72, True)
-    for t in TITLE:
-        d.text((left, y), t, font=big, fill=INK)
-        y += 80
-    d.rectangle((left, y + 14, left + 96, y + 20), fill=ACCENT)
-    y += 52
-    mid = _font(34)
-    for t in _wrap(d, LINE, mid, width):
-        d.text((left, y), t, font=mid, fill=MUTED)
-        y += 44
-    d.text((left, SIZE[1] - 96), TAGLINE, font=_font(30, True), fill=ACCENT)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    img.save(out, optimize=False)
-    return out
+CSS = """.bar, .cta, .lead, .figs, #days, #try, #how, #results, #limits, #author, #fly, .by { display: none !important; }
+.hero { min-height: 0 !important; height: 640px !important; padding: 0 !important; } .hero .say { position: absolute !important; left: 60px; top: 74px; max-width: 610px; padding: 0 !important; }
+.hero h1 { font-size: 66px !important; line-height: 1.04 !important; } .who { margin-top: 26px; font-size: 27px; line-height: 1.4; color: #c3d0df; } .who b { color: #56b4e9; font-weight: 650; }
+.big { position: absolute; z-index: 3; width: 470px; height: 470px; right: 6px; bottom: -42px; } text.xw { display: none; }"""
+JS = """(() => { const s = document.createElement('style'); s.textContent = @CSS@; document.head.append(s); window.scrollTo(0, 0);
+  const p = document.createElement('p'); p.className = 'who'; p.innerHTML = '<b>Aviation Weather Risk</b><br>12 Spanish airports, 72 hours ahead,<br>checked against what really happened'; document.querySelector('.hero .say').append(p);
+  const c = document.createElement('canvas'); c.className = 'big'; c.width = c.height = 940; document.querySelector('.hero').append(c);
+  window.AWR_PLANE(c)({ heading: 2.62, roll: -0.2, pitch: 0.05, elev: 0.72 }); return 0; })()"""
 
 
 def main() -> int:
-    print("wrote", render().relative_to(REPO))
+    chrome = Chrome(*SIZE, gpu=sys.platform == "darwin")
+    try:
+        chrome.call("Page.navigate", {"url": (REPO / "docs" / "site" / "index.html").as_uri() + "?lang=en"}, session=True)
+        time.sleep(3.0)
+        chrome.js(JS.replace("@CSS@", repr(CSS.replace("\n", " "))))
+        time.sleep(1.5)
+        shot = base64.b64decode(chrome.call("Page.captureScreenshot", {"format": "png"}, session=True)["data"])
+    finally:
+        chrome.close()
+    img = Image.open(io.BytesIO(shot)).convert("RGB")
+    assert img.size == SIZE, img.size
+    for out in OUTS:
+        img.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG).save(out, optimize=True)
+        print("wrote", out.relative_to(REPO), f"{out.stat().st_size / 1000:.0f} kB")
     return 0
 
 

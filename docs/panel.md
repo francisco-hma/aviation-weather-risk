@@ -11,37 +11,36 @@ capture, every seal from `results/phase7/panel/cells.json` (which `awr/panel_cel
 `results/phase7/test/`), and the generator refuses to write the site if `cells.json` is not what that module regenerates.
 The interface is in English by default, with a switch to Spanish.
 
-![Summary screen: traffic-light table by airport and day, big map with the cruise layers](img/phase7_panel_summary.png)
+![Summary screen: map with the cruise layers and the 72-hour curve of every airport with a warning](img/phase7_panel_summary.png)
 
 *Summary screen (Spanish interface).*
 
 ## 1. The screens
 
-The page has nine tabs (the ninth, «How it works», is section 7c). The lead-time slider (hours after the 00 UTC run) is shared by the screens; its state is kept in the URL
+The page has four main tabs: Summary, Airport, Flight and Does it work? The local panel adds Next 6 h, History and Scoreboard after them. Old addresses (`s=route`, `s=enroute`, `s=verification`, `s=how`) still open the right place. The lead-time slider (hours after the 00 UTC run) is shared by the screens; its state is kept in the URL
 (the probability shown is always the final model's, section 3: the old `m=` and `f=` keys of the address are ignored).
 
 | Tab | What it shows |
 |---|---|
 | **Summary** | Two columns on a desktop. Left, the map of Spain (Canary Islands in an inset; the **cruise layers** and the legend behind one chip) and under it the card «En route» (Peninsula and Balearics, three days). Right, the card «N airports with a warning»: one time axis, then one row per airport whose shown model reaches the red class (40 %), sorted by probability, with the window in words (the run of consecutive leads at 10 % or more around the peak), the expected peak wind against the limit, and the 72 h curve (peak labels, night shading, the 40 % line, a line at the slider hour, gaps where a lead has no product). A red fog night adds a fog line to the row, an amber one a chip; the airports without a warning are listed under the rows. With no warning the three highest are shown. The 12-airport grid (today, tomorrow, day after, fog, seals) is behind «Show all 12»; legend, notes, models and the 0-6 h test are in a folded block. On a phone: title, map, rows, en route. Code: `web/js/alerts.js` (pure half tested in `tests/js/alerts.test.js`). |
-| **Airport** | One airport: probability by hour for the model shown and for climatology, the hours of highest risk, the expected peak crosswind or tailwind of the day, the next-night fog bar, the seal panel, and a to-scale sketch of the AIP runways on the **PNOA orthophoto** with live wind (fine streaks and a compass driven by the members at the slider hour) and the crosswind and tailwind at each runway end that the event looks at. |
-| **En route** | Icing, turbulence or contrails as a coloured layer by flight level, over the base map, with opacity, a legend, the 10 % and 40 % contours, hatching where a lead is outside the verified range or the level is the least supported one, and the particle wind from FL240. |
-| **Route** | Two airports, great circle. A strip with what the aircraft meets by phase (take-off: crosswind of the origin; climb: icing; cruise: turbulence and contrails; arrival: fog and crosswind of the destination), the map with the route, and a **vertical section** (distance by altitude) of the chosen risk with the profile of a typical aircraft, the **terrain** under it (ETOPO 2022, section 2) and the wind along the track where there is wind. |
+| **Airport** | One airport. The answer first: one sentence in the class colour, three figures (highest probability, expected peak wind against the limit, what is usual at this time of year), the AIP runways on the **PNOA orthophoto** with the wind across them at the slider hour, and the probability hour by hour (a click moves the slider; the thin line is climatology). In the fog view the night takes the place of the hours. The model, the seal panel and the wind at each runway end are in a folded block. |
+| **Flight** | Two airports, great circle. Four legs (take-off, climb, cruise, arrival) with their warnings, worst first, and the flight **seen from the side**: contrails, turbulence and icing by height, one colour each and stronger from 40 %, with the profile of a typical aircraft and the **terrain** (ETOPO 2022, section 2). The aircraft follows the pointer, a finger or the arrow keys and the values under it are read out. Hatching: outside the verified range. «See on the map» opens the hazards by flight level with the route on top. Code: `web/js/route.js`, `enroute.js`. |
 | **History** | Any archived day: what the pass forecast against what the METAR said afterwards (probability curve with the observed event per valid hour, observed wind against the p10-p90 band of the members; in fog, the forecast night against the observed night). A valid hour or night with no usable report is «not yet observed», never «no event». |
 | **Scoreboard** | The provisional scoreboard of the prospective window (amendment E-4), surface risks only (section 7). |
-| **Model performance** | How the final model did in the closed 2025+ test, descriptively (section 7b), and the whole protocol on one page: the seals with their figures and intervals, the headlines of phases 1 to 6, the limitations, the amendments (E-1 to E-6), provenance and the mandatory label of each risk. |
+| **Does it work?** | When the model says 80 %, does it happen 80 % of the time? The reliability of the wind, three figures against the raw forecasts, and two real days at Madrid, a hit and a false alarm, chosen by a fixed rule (`scripts/phase7_panel_cases.py`, `results/phase7/panel/cases.json`). Then how it works in four steps and, folded, the closed 2025+ test (section 7b), the seals, the headlines of phases 1 to 6, the limitations, the amendments (E-1 to E-6) and the diagrams of section 7c. Code: `web/js/works.js`. |
 | **Next 6 h** | The 0-6 h nowcast of wind and fog of the last emission (every 30 minutes): time of the emission and age of the data, whether the satellite inputs were available, the last METAR reports, the satellite image for viewing only, and a 72 h line that joins the nowcast (+1 to +6 h) with the daily model B per hour after it; the two are never blended. Research project; see [`nowcast.md`](nowcast.md). |
 
-![Airport screen, LEBL wind: AIP runways over the PNOA orthophoto, wind, probability by hour and seal](img/phase7_panel_airport_lebl.png)
+![Airport screen, wind at Madrid: the answer in one sentence, the runways with the wind across them, hour by hour](img/phase7_panel_airport.png)
 
 *Airport screen (Spanish interface).*
 
-![Route screen, LEMD to GCLP: strip by flight phase and the map of the route](img/phase7_panel_route_lemd_gclp.png)
+![Flight screen, Madrid to Gran Canaria seen from the side](img/phase7_panel_flight.png)
 
-*Route screen (Spanish interface).*
+*Flight screen (Spanish interface).*
 
-![En route screen, turbulence at FL300 with moving wind](img/phase7_panel_enroute_turbulence.png)
+![Does it work? screen: reliability and two real days](img/phase7_panel_works.png)
 
-*En route screen (Spanish interface).*
+*Does it work? screen (Spanish interface).*
 
 ## 2. Where each number comes from
 
@@ -60,7 +59,7 @@ The page has nine tabs (the ninth, «How it works», is section 7c). The lead-ti
 | Terrain in the vertical section | ETOPO 2022 Global Relief Model, 60 arc-second grid, NOAA NCEI (public domain), downloaded by `scripts/phase7_panel_terrain.py`; the highest cell of every 0.05 degree box, so that a summit is never hidden; the sea is 0; pinned to the aerodrome elevation within 10 km of an airport. |
 | Model performance | `results/phase7/panel/perf_final.json` and `vs_raw.json`, from `results/phase7/descriptive_final/` and `results/phase7/descriptive_raw_ens/` (section 7b). |
 | Strip by zone on the Summary | Share of the area (cos(latitude) weighted) where the product is at least 0.5 at the worst level; green below 5 %, amber to 25 %, red from 25 %. Zones: Peninsula and Balearics, Canary Islands. |
-| Route | Great circle sampled every 25 km, each point on the nearest 0.5 degree cell of the same grids as the En route map; nothing is precomputed. A Python copy of the great-circle functions is checked against the JavaScript one in `tests/test_panel_route.py`. |
+| Flight | Great circle sampled every 25 km, each point on the nearest 0.5 degree cell of the same grids as its map view; nothing is precomputed. A Python copy of the great-circle functions is checked against the JavaScript one in `tests/test_panel_route.py`. |
 | History | METAR of the capture, labelled by the same code the verification uses (`awr.panel.observed`; fewer than 4 reports in the window gives no label). |
 | Scoreboard | The forecasts of the sealed manifests from day 0 of the window that have an observation, against the same observations (section 7). |
 
@@ -99,7 +98,7 @@ note under the chart says whether the model on screen is the default or a chosen
   shows the served A0 with its seal «n/r» (not evaluable) printed next to the value; the earlier choice is kept as history.
 
 The seal of the model shown is printed next to the value in every case. The comparison with A0 and with climatology C is also
-in the «Model performance» screen, as «X % less error». A B without proven improvement keeps the seal «not demonstrated» (full
+in the «Does it work?» screen, as «X % less error». A B without proven improvement keeps the seal «not demonstrated» (full
 colour, thin dashed border) and an «n/r» tile is slightly dimmed, both with their label. The earlier fog decision of
 2 December (`latest_model`: B, N7, at every airport where it exists; climatology at GCLP) is kept as history (`superseded`
 in `posthoc.json`) and survives only at LEMD, fog.
@@ -185,11 +184,11 @@ with the raw ensemble: it gives no probability of visibility. Sources: `results/
 
 ## 7c. How it works
 
-A ninth tab, **How it works** (`#s=how`), draws the whole system in three depths: the overview (one row per hazard: data, variables, model,
+The diagrams of **How it works** (`#s=how`, folded at the end of «Does it work?») draw the whole system in three depths: the overview (one row per hazard: data, variables, model,
 output, what it is verified with, verdict), the step-by-step path of one hazard (`#s=how&v=wind`) and the architecture of one model
 (`#s=how&v=wind/v5`), with breadcrumbs and the browser's back button. A model is drawn from its real parameters (trees, depth, layers, GRU
-steps and widths, inputs); a parameter the data does not carry is not drawn. The tab is **presentation only**: it computes nothing and
-changes no figure, metric, model, protocol or result. Every sentence, number and verdict comes from `awr/panel/data/how_it_works.json`
+steps and widths, inputs); a parameter the data does not carry is not drawn. They are **presentation only**: they compute nothing and
+change no figure, metric, model, protocol or result. Every sentence, number and verdict comes from `awr/panel/data/how_it_works.json`
 (EN and ES), written by `scripts/render_how_it_works.py` from `results/how_it_works/architecture.json` (frozen artefacts read with their
 SHA-256 checked) and from the same functions as the README «Key results»; the script `web/js/howitworks.js` only draws and navigates.
 The site carries one file per language (`data/static/how_en.js`, `how_es.js`) and loads only the one in use; the page asks for nothing
@@ -287,7 +286,7 @@ The Summary tab ends with a compact block, "Nowcasting 0-6 h · closed test 2025
 
 ### 0-6 h block in the Verification tab
 
-The Model performance (Verification) tab has a block "Nowcast, 0 to 6 h: closed test" (`awr/panel/nowverif.py`, `static/nowverif`), the same block the Summary tab reads. It has figures only when `results/phase8/test_opened.json` records a completed opening and every output file is byte for byte the one recorded; before that it is `pending`, and if a file does not match it is `unavailable`, with no figure in either case. When opened it shows the six principal contrasts H1-H6 (Brier difference, interval, adjusted p, reading), the skill against climatology by lead, reliability, scores, the contribution of each airport and the coverage by contrast. Nothing is computed in the browser or in the block: every value is that of the CSV or of `summary.json` of the opening. Details of the test: [`nowcast.md`](nowcast.md).
+The results block of «Does it work?» has a section "Nowcast, 0 to 6 h: closed test" (`awr/panel/nowverif.py`, `static/nowverif`), the same block the Summary tab reads. It has figures only when `results/phase8/test_opened.json` records a completed opening and every output file is byte for byte the one recorded; before that it is `pending`, and if a file does not match it is `unavailable`, with no figure in either case. When opened it shows the six principal contrasts H1-H6 (Brier difference, interval, adjusted p, reading), the skill against climatology by lead, reliability, scores, the contribution of each airport and the coverage by contrast. Nothing is computed in the browser or in the block: every value is that of the CSV or of `summary.json` of the opening. Details of the test: [`nowcast.md`](nowcast.md).
 
 ### Labels of the 0-6 h nowcast
 

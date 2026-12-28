@@ -111,9 +111,9 @@
   const EDGE_DEG = 2; // degrees over which the wind fades out at the border of the domain
   const BIN_ALPHA = [0.2, 0.3, 0.45, 0.6, 0.78, 0.92];
   const BIN_WIDTH = [0.9, 1.0, 1.2, 1.4, 1.6, 1.9];
-  const BOLD_ALPHA = [0.4, 0.48, 0.56, 0.64, 0.7, 0.76];
+  const BOLD_ALPHA = [0.3, 0.36, 0.44, 0.52, 0.6, 0.68];
   const BOLD_WIDTH = [1.2, 1.3, 1.4, 1.5, 1.6, 1.7];
-  const RAMP_SHARE = 0.45; // the Summary map: few and fine streaks, the wind is the background and the airports are what is read
+  const RAMP_SHARE = 0.24; // the Summary map: few and fine streaks, the wind is the background and the airports are what is read
   const mercY = (lat) => (1 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / Math.PI) / 2;
   const latOfY = (my) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * my))) * 180) / Math.PI;
 

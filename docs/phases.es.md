@@ -181,13 +181,11 @@ Una página web estática que se regenera cada día tras capturar el pronóstico
 
 | Pantalla | Qué muestra |
 |---|---|
-| **Resumen** | Tabla de semáforo de los aeropuertos para hoy, mañana y pasado, y un mapa de España con las capas en crucero (la animación de arriba del README). |
-| **Aeropuerto** | Probabilidad por hora, las pistas del AIP sobre la ortofoto PNOA con el viento en vivo, y el sello. |
-| **En ruta** | Engelamiento, turbulencia o estelas por nivel de vuelo. |
-| **Ruta** | Corte vertical entre dos aeropuertos, con el terreno, y lo que encuentra el avión en cada fase del vuelo. |
-| **Histórico** | Pronósticos pasados frente a lo que dijo el METAR. |
-| **Marcador** | Marcador de la ventana prospectiva (provisional). |
-| **Rendimiento del modelo** | Habilidad, calibración y todo el protocolo. |
+| **Resumen** | Los aeropuertos con aviso, cada uno con su curva de 72 horas, junto a un mapa de España con las capas en crucero (la animación de arriba del README). |
+| **Aeropuerto** | La respuesta en una frase, las pistas del AIP sobre la ortofoto PNOA con el viento cruzado, y la probabilidad hora a hora. |
+| **Vuelo** | Engelamiento, turbulencia y estelas entre dos aeropuertos, visto de lado con el terreno, o en un mapa por nivel de vuelo. |
+| **¿Acierta?** | Si los porcentajes se cumplen, un día que acertó y una falsa alarma, y todo el protocolo. |
+| **Solo en el panel local** | Las próximas 6 horas, los pronósticos pasados frente al METAR y el marcador provisional de la ventana prospectiva. |
 <!-- END panel-short -->
 
 Las capturas, los colores y el comando para generarlo están más abajo, en «Fase 7: el panel de 72 horas».
@@ -492,7 +490,7 @@ Las lecturas son las etiquetas declaradas de antemano: «demostrado» (p corregi
 
 - *En niebla solo hay 2 de 9 aeropuertos reportables* (LEPA, GCXO): el resto no llega a la muestra mínima de noches con y sin niebla.
 - *En viento A0 no transfiere a las Canarias con alisio.* La media de BSS de A0 frente a C la arrastran GCLP -1.70, GCXO -2.69; sin ellos, la media descriptiva de los otros 6 es +0.18.
-- *La regla congelada sirve A0 en GCLP y GCXO (viento), donde A0 es demostrablemente peor que la climatología.* Es una consecuencia de la regla, que no se cambia tras abrir el test. Lo que enseña el panel es una decisión aparte (2-12-2026, ya conocido el test; sustituida el 10-12-2026): el panel abre en el modelo que sirve la regla sellada (viento: GCLP, GCTS, GCXO, LEAL, LEBL, LEIB, LEVC: A0, LEBB, LEPA, LEZL: B; niebla: GCLP, GCTS, LEAL, LEBB, LEBL, LEIB, LEPA, LEVC: A0, GCXO: B, salvo LEMG y LEMD, que siguen en B), con el otro modelo (V5 en viento, N7 en niebla) a un clic y rotulado como alternativa post hoc que la regla no sirve. B conserva el sello que ganó en su propio test («mejora no demostrada en este aeropuerto» donde B - C no está demostrado); la comparación con el modelo anterior A0 y con la climatología C está también en la pantalla «Rendimiento del modelo». Su primera versión (E-3, post-hoc: climatología por defecto en esos dos aeropuertos, rotulada «el modelo anterior no tiene habilidad aquí», con un interruptor al modelo nuevo, rotulado «mejora no demostrada en este aeropuerto») quedó superada el mismo día. La ventana prospectiva de 2027 decide si B pasa a ser el modelo servido.
+- *La regla congelada sirve A0 en GCLP y GCXO (viento), donde A0 es demostrablemente peor que la climatología.* Es una consecuencia de la regla, que no se cambia tras abrir el test. Lo que enseña el panel es una decisión aparte (2-12-2026, ya conocido el test; sustituida el 10-12-2026): el panel abre en el modelo que sirve la regla sellada (viento: GCLP, GCTS, GCXO, LEAL, LEBL, LEIB, LEVC: A0, LEBB, LEPA, LEZL: B; niebla: GCLP, GCTS, LEAL, LEBB, LEBL, LEIB, LEPA, LEVC: A0, GCXO: B, salvo LEMG y LEMD, que siguen en B), con el otro modelo (V5 en viento, N7 en niebla) a un clic y rotulado como alternativa post hoc que la regla no sirve. B conserva el sello que ganó en su propio test («mejora no demostrada en este aeropuerto» donde B - C no está demostrado); la comparación con el modelo anterior A0 y con la climatología C está también en la pantalla «¿Acierta?». Su primera versión (E-3, post-hoc: climatología por defecto en esos dos aeropuertos, rotulada «el modelo anterior no tiene habilidad aquí», con un interruptor al modelo nuevo, rotulado «mejora no demostrada en este aeropuerto») quedó superada el mismo día. La ventana prospectiva de 2027 decide si B pasa a ser el modelo servido.
 - Se sirve B en LEPA, LEZL, LEBB (viento) y en GCXO (niebla); A0 en el resto.
 
 Tabla completa por aeropuerto, resto de limitaciones (lista que no es el top 12, AIP de 2026 aplicado hacia atrás, latencia de METAR asumida, dependencia de la ráfaga IFS, intento de apertura anulado antes del sellado) y desviaciones: [`docs/airports_results.md`](airports_results.md); diseño: [`docs/airports_protocol.md`](airports_protocol.md).
@@ -501,15 +499,15 @@ Tabla completa por aeropuerto, resto de limitaciones (lista que no es el top 12,
 ## Fase 7: el panel de 72 horas
 
 <!-- BEGIN panel -->
-Una página estática e interactiva que se regenera cada día tras la captura prospectiva y se abre desde disco, sin servidor: los pronósticos de 12 aeropuertos españoles y los peligros en altura sobre España para las próximas 72 horas. Siete pantallas: **Resumen** (mapa grande con las capas en crucero y una tabla de semáforo), **Aeropuerto** (pistas del AIP sobre la ortofoto PNOA, viento vivo y el sello de la celda), **En ruta** (engelamiento, turbulencia y estelas por nivel de vuelo), **Ruta** (corte vertical con el terreno y tira por fases de vuelo), **Histórico** (pronóstico frente al METAR), **Marcador** (provisional) y **Rendimiento del modelo** (habilidad, calibración y todo el protocolo). Inglés por defecto, español con un interruptor.
+Una página estática e interactiva que se regenera cada día tras la captura prospectiva y se abre desde disco, sin servidor: los pronósticos de 12 aeropuertos españoles y los peligros en altura sobre España para las próximas 72 horas. Cuatro pantallas principales: **Resumen** (mapa con las capas en crucero y la curva de 72 horas de cada aeropuerto con aviso), **Aeropuerto** (la respuesta en una frase, las pistas del AIP sobre la ortofoto PNOA con el viento, hora a hora), **Vuelo** (engelamiento, turbulencia y estelas a lo largo de un vuelo visto de lado, o en un mapa por nivel de vuelo) y **¿Acierta?** (fiabilidad, dos días reales, habilidad, calibración y todo el protocolo). El panel local añade el pronóstico de 0 a 6 h, **Histórico** (pronóstico frente al METAR) y **Marcador** (provisional). Inglés por defecto, español con un interruptor.
 
 ![Pantalla Resumen del panel](img/phase7_panel_summary.png)
 
-![Pantalla de aeropuerto, viento en LEBL, sobre la ortofoto PNOA](img/phase7_panel_airport_lebl.png)
+![Pantalla Aeropuerto, viento en Madrid, sobre la ortofoto PNOA](img/phase7_panel_airport.png)
 
-![Pantalla Ruta, LEMD a GCLP, con el corte vertical y su terreno](img/phase7_panel_route_lemd_gclp.png)
+![Pantalla Vuelo, de Madrid a Gran Canaria visto de lado, con su terreno](img/phase7_panel_flight.png)
 
-![Pantalla En ruta, turbulencia en FL300](img/phase7_panel_enroute_turbulence.png)
+![Pantalla ¿Acierta?: fiabilidad y dos días reales](img/phase7_panel_works.png)
 
 **Qué muestra.** Viento, en los diez aeropuertos añadidos tras la fase 1: la página abre en el modelo que sirve la regla sellada (decisión del 10-12-2026, `frozen_rule_default` de `awr/panel/data/posthoc.json`): A0 en GCLP, GCTS, GCXO, LEAL, LEBL, LEIB, LEVC; B (V5, el nuevo modelo global de viento) en LEBB, LEPA, LEZL. El otro modelo está a un clic en la pantalla de aeropuerto (`m=alt` en la dirección de la página), rotulado: V5 es una alternativa post hoc, no el modelo que sirve la regla, y dice «post hoc: mejor en el test cerrado, no verificado a ciegas» solo donde el test cerrado muestra B mejor que A0, derivado de los resultados del test; donde la regla sirve B la alternativa es el modelo anterior A0. El viento de LEMD y LEMG es el modelo de la fase 2 ya servido, sin selector. Niebla (decisión del 10-12-2026, mismo criterio que en viento): la página también abre en el modelo que sirve la regla sellada: A0 en GCLP, GCTS, LEAL, LEBB, LEBL, LEIB, LEPA, LEVC; B (N7, el nuevo modelo de niebla) en GCXO; el otro modelo está a un clic, rotulado como alternativa post hoc, no verificada a ciegas (el rótulo más fuerte «mejor en el test cerrado» solo donde el contraste B menos A0 está demostrado, como en viento). Dos celdas no siguen la regla y se dejan como estaban: LEMG abre en B por E-6 (regla fijada antes de calcularse, cumplida solo allí) y LEMD en B (su evidencia de A0 es el evento LVP de la fase 3, mientras que el panel muestra V800 en la noche N1, así que el modelo servido y el evento mostrado no coinciden); no tienen test cerrado del B congelado. GCLP (niebla) muestra el A0 servido con su sello «n/r», impreso junto al valor: el test 2025-26 tuvo 0 eventos de niebla allí en 698 noches, así que no se puede juzgar la habilidad («no evaluable», no habilidad); hasta el 10-12-2026 el panel mostraba allí la climatología, elección hecha tras ver el test, y la tabla siguiente sigue contando esa celda como climatología para que no se mueva ninguna cifra. Cada celda conserva su propio sello, y el sello del modelo mostrado, p. ej. «peor que la climatología en el test», se imprime junto al valor; sellos del modelo final de cada celda (B en viento), de `results/phase7/panel/switch.json`:
 
