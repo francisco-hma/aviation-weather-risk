@@ -459,7 +459,7 @@
        "text": "no demonstrated benefit",
        "source": "plain:nowcast",
        "subject": "Satellite",
-       "full": "No additional predictive benefit was demonstrated from the satellite cloud products used."
+       "full": "Satellite clouds. Adding them to the forecast of the next six hours gave no measurable improvement."
       },
       {
        "class": "neutral",
@@ -1503,7 +1503,7 @@
        "against": "conditioned persistence (BSS; Brier difference)",
        "result": "BSS +0.290; Brier difference -0.0102 [-0.0111, -0.0094]",
        "verdict": "demonstrated (Holm)",
-       "scope": "METAR + MSG cloud products; closed test 2025-26, out of sample and pre-registered; labels not blind (the blind confirmation is the prospective window)"
+       "scope": "METAR + MSG cloud products; closed test 2025-26, out of sample and pre-registered; labels not blind (the sealed confirmation is the prospective window)"
       },
       {
        "row": "p8_fog",
@@ -1515,7 +1515,7 @@
       },
       {
        "row": "plain",
-       "text": "No additional predictive benefit was demonstrated from the satellite cloud products used."
+       "text": "Satellite clouds. Adding them to the forecast of the next six hours gave no measurable improvement."
       }
      ]
     },
@@ -2911,7 +2911,7 @@
        "text": "sin beneficio demostrado",
        "source": "plain:nowcast",
        "subject": "Satélite",
-       "full": "No se demostró una mejora predictiva adicional con los productos satelitales utilizados."
+       "full": "Nubes por satélite. Añadirlas al pronóstico de las próximas seis horas no aportó una mejora medible."
       },
       {
        "class": "neutral",
@@ -3955,7 +3955,7 @@
        "against": "persistencia condicionada (BSS; diferencia de Brier)",
        "result": "BSS +0,290; diferencia de Brier -0,0102 [-0,0111, -0,0094]",
        "verdict": "demostrado (Holm)",
-       "scope": "METAR + productos de nubes MSG; test cerrado 2025-26, fuera de muestra y preregistrado; etiquetas no ciegas (la confirmación ciega es la ventana prospectiva)"
+       "scope": "METAR + productos de nubes MSG; test cerrado 2025-26, fuera de muestra y preregistrado; etiquetas no ciegas (la confirmación sellada es la ventana prospectiva)"
       },
       {
        "row": "p8_fog",
@@ -3967,7 +3967,7 @@
       },
       {
        "row": "plain",
-       "text": "No se demostró una mejora predictiva adicional con los productos satelitales utilizados."
+       "text": "Nubes por satélite. Añadirlas al pronóstico de las próximas seis horas no aportó una mejora medible."
       }
      ]
     },

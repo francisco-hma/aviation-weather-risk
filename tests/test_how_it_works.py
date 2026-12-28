@@ -82,15 +82,15 @@ def test_badges_are_the_readme_words(lang):
                 table_lines = [ln for ln in lines if ln.startswith("|") and cells[0] in ln]
                 assert any(b["text"] in ln for ln in table_lines), f"{b['text']!r} is not in the README table row of {rid}"
             elif kind == "plain":
-                assert re.sub(r"\s+", " ", b["full"]) in flat, b  # the README sentence is kept whole; the badge carries a short form of it
+                assert re.sub(r"\s+", " ", b["full"]) in flat.replace("**", ""), b  # the README sentence is kept whole; the badge carries a short form of it
             else:
                 assert kind == "glossary" and b["text"] == H.GLOSSARY[rest[0]][lang]
     assert n >= 15
 
 
 @pytest.mark.parametrize("lang,sat,malaga", [
-    ("en", "No additional predictive benefit was demonstrated from the satellite cloud products used.", "no skill at Málaga"),
-    ("es", "No se demostró una mejora predictiva adicional con los productos satelitales utilizados.", "sin habilidad en Málaga")])
+    ("en", "Satellite clouds. Adding them to the forecast of the next six hours gave no measurable improvement.", "no skill at Málaga"),
+    ("es", "Nubes por satélite. Añadirlas al pronóstico de las próximas seis horas no aportó una mejora medible.", "sin habilidad en Málaga")])
 def test_literal_readme_phrases(lang, sat, malaga):
     rows = {r["id"]: r for r in DOC[lang]["rows"]}
     assert sat in [b.get("full") for b in rows["now"]["verdict"]["badges"]]
@@ -115,7 +115,7 @@ def test_wind_other_airports_use_the_readme_wording(lang):
     d = R.load()
     k = d["p7"]["summary"]["reportable"]["wind"].split(" de ")[0]
     det = [x for x in DOC[lang]["pipelines"]["wind"]["verdict"]["detail"] if x["row"] == "plain"][0]["text"]
-    assert f" {k} " in det and ("concentrated" in R.overview_plain_results(d, lang) or True)
+    assert f" {k} " in det
     assert "GCLP" in det or "Gran Canaria" in det
     rows = {r["id"]: r for r in DOC[lang]["rows"]}
     assert str(k) in rows["wind"]["verdict"]["badges"][0]["text"]

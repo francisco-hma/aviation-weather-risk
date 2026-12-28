@@ -1,7 +1,7 @@
 """Data of the panel tab «How the system works» (EN + ES): ``awr/panel/data/how_it_works.json``.
 
 Presentation only: it computes no result. Every verdict comes from the same functions as the README «Key results» table
-(``render_readme.front_rows``, ``overview_plain_results``), every architecture figure from
+(``render_readme.front_rows``, ``overview_misses``), every architecture figure from
 ``results/how_it_works/architecture.json`` (written by ``scripts/extract_architecture.py``), every window from the manifests.
 The hand-written prose lives here with markers ``{key}`` for the figures (no digit may be typed in it), and the words that
 the tab uses for a verdict live in one glossary (``GLOSSARY``).
@@ -22,6 +22,8 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "scripts"))
 import render_readme as R  # noqa: E402
+
+from awr.panel.site import AIRPORT_NAMES  # noqa: E402
 
 OUT = REPO / "awr" / "panel" / "data" / "how_it_works.json"
 ARCH = REPO / "results" / "how_it_works" / "architecture.json"
@@ -216,6 +218,27 @@ def agree(text: str, gender: str | None) -> str:
     return re.sub(r"demostrad[oa]\b", "demostrada" if gender == "f" else "demostrado", text)
 
 
+def wind_sentence(d: dict, lang: str) -> str:
+    """The wind result in one line, with its scope; the figures come from results/ with the functions of the README."""
+    fv = R.figure_values(d)["wind_vs_raw"]["values"]
+    md, mg = (round(fv[k][0]) for k in ("LEMD", "LEMG"))
+    years = d["p2"]["summary"]["configs_run"][d["p2"]["post"]["primary_config"]]
+    yrs, ty = f"{years[0]}-{years[-1]}", R._test_years(d)
+    n_w = sum(1 for c in d["p7"]["contrasts"]["contrast_id"] if c.startswith("seal.wind.") and c.endswith(".B-A0"))
+    k = d["p7"]["summary"]["reportable"]["wind"].split(" de ")[0]
+    wi = next(x for x in R._p7_principal(d) if x["hazard"] == "wind" and x["kind"] == "improvement")
+    assert wi["k_of_n"].split()[0] == k, (wi["k_of_n"], k)
+    n1, n2 = (AIRPORT_NAMES[a] for a in R.A0_DOMINANT)
+    assert R._wind_gain_split(d)["share"] > 50, "the gain is concentrated in the two airports"
+    if lang == "es":
+        return (f"🌬️ **Viento en pista.** Madrid-Barajas: un Brier score un {md} % menor que el conjunto ECMWF + NOAA en bruto, y Málaga un {mg} % menor "
+                f"(retrospectivo: test walk-forward {yrs}, sin reserva sellada). Los otros {n_w} aeropuertos: de media mejora al modelo anterior "
+                f"(promedio sobre los {k} reportables), y la mayor parte de la ganancia viene de {n1} y {n2} (test cerrado {ty}).")
+    return (f"🌬️ **Runway wind.** Madrid-Barajas: {md} % lower Brier score than the raw ECMWF + NOAA ensemble, and Málaga {mg} % (retrospective: "
+            f"walk-forward test {yrs}, no sealed holdout). The other {n_w} airports: on average it improves on the previous model (averaged over the "
+            f"{k} reportable airports), with most of the gain coming from {n1} and {n2} (closed test {ty}).")
+
+
 def verdicts(d: dict, lang: str) -> dict:
     """{hazard: {"badges": [...], "line": str, "detail": [...]}}: every text is a README string or a glossary entry."""
     fr = R.front_rows(d, lang)
@@ -226,11 +249,8 @@ def verdicts(d: dict, lang: str) -> dict:
     assert retro in rows["wind_clim"][3].lower(), "the README says «retrospective» in the wind row"
     malaga = rows["fog"][4].split("; ")[-1]
     assert "Málaga" in malaga, malaga
-    plain = R.overview_plain_results(d, lang).splitlines()
-    now_bullet = next(x for x in plain if "0-6" in x)
-    satellite = re.split(r"(?<=\.) ", now_bullet.rstrip())[-1]
-    assert "atellit" in satellite or "satelit" in satellite, satellite
-    wind_bullet = next(x for x in plain if x.startswith("- 🌬️"))
+    # the README's own words about the satellite («What did not work»), without the bold marks
+    satellite = next(x for x in R.overview_misses(d, lang).splitlines() if "atellite" in x or "satélite" in x).removeprefix("- ").replace("**", "")
 
     def subject(key, rid):
         en, es, needs = SUBJECTS[key]
@@ -265,13 +285,6 @@ def verdicts(d: dict, lang: str) -> dict:
         a, s = rows[rid][1], rows[rid][4]
         return f"{a} · {s}" if len(s) <= 72 else a
 
-    # the wind line of the README, with the glossary word where the README says «evaluated»
-    k_n = (d["p7"]["summary"]["reportable"]["wind"]).split(" de ")
-    if lang == "en":
-        wind_text = re.sub(r"the \d+ that could be evaluated", f"the {k_n[0]} reportable airports", wind_bullet)
-    else:
-        wind_text = re.sub(r"los \d+ que se pudieron evaluar", f"los {k_n[0]} reportables", wind_bullet)
-    assert wind_text != wind_bullet, "the README wording about the evaluable airports changed"
     i = 0 if lang == "en" else 1
     pro = badge("neutral", g("prospective_none"), "glossary:prospective_none")
     unv = badge("unverified", g("unverified"), "glossary:unverified", SUBJECTS["spain"][i])
@@ -284,7 +297,7 @@ def verdicts(d: dict, lang: str) -> dict:
     out = {
         "wind": {"badges": [front("wind10"), badge("retro", retro, "front:wind_clim:3", subject("wind_clim", "wind_clim")), pro], "line": line("wind10"),
                  "detail": [detail("wind10"), detail("wind_clim"), detail("wind_raw"), detail("wind12"),
-                            {"row": "plain", "text": wind_text.lstrip("- ").strip()}]},
+                            {"row": "plain", "text": wind_sentence(d, lang)}]},
         "fog": {"badges": [front("fog"), mal_badge, front("fog9"), pro], "line": line("fog"),
                 "detail": [detail("fog"), detail("fog9")]},
         "ice": {"badges": [front("ice"), unv], "line": line("ice"),
