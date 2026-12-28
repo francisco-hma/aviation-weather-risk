@@ -444,7 +444,7 @@ output of run 1, unchanged).
 - **Names.** The script is `scripts/phase5_turbulence.py` (the plan said `phase5_cat.py`). No
   `docs/phase5_protocol.md` and no git tag: the frozen protocol is `frozen_choices.json` (verdict rule,
   splits, refit policy, timestamp, code hashes); git is not touched in this build.
-- **Gates.** G1 (Opus and Francisco) and G2 have not happened. The G3 review (Codex) found protocol
+- **Gates.** G1 (AI reviewer and Francisco) and G2 have not happened. The G3 review (AI reviewer) found protocol
   problems after run 1; the test was opened a second time after the fixes (section 12). The 0.02 margin is
   still pending Francisco's validation.
 - **T0 / T2 partial.** No MADIS request. Readings with source: Brown, Dutton and the Ellrod restatement in
@@ -488,7 +488,7 @@ The test was opened twice, both times logged in `test_opened.json`: **run 1** at
 at 12:12 UTC, `frozen_choices.json`; outputs archived unchanged in `results/phase5/run1_original/`) and
 **run 2** at 14:50 UTC (choices re-frozen at 14:45 UTC, `frozen_choices_recheck.json`, bound to the code
 hashes and to the hash of `dev_rerun_check.json` through `rerun_decision.json`). Every number in sections
-1-7 is from run 2. The G3 review (Codex) reproduced run 1 and found protocol problems, not numerical ones.
+1-7 is from run 2. The G3 review (AI reviewer) reproduced run 1 and found protocol problems, not numerical ones.
 
 **Prior access in run 1, disclosed.** (a) The feature build and the label cache read the label columns of
 every month, test months included, and the development stage loaded that cache whole and dropped test-period
@@ -543,7 +543,7 @@ the Benjamini-Hochberg line (bootstrap p 0.083 -> 0.039) for a difference of +0.
 borderline flip of a negligible gain, not a reason to prefer L4 (the delivered level was fixed on
 validation and stays L1).
 
-**Hardening after run 2 (code only; nothing rerun, the test not reopened).** The second Codex pass asked
+**Hardening after run 2 (code only; nothing rerun, the test not reopened).** The second AI review pass asked
 for three guards, added to `scripts/phase5_turbulence.py` after run 2 and tested in
 `tests/test_turbulence.py`: (1) the approval is bound to the exact re-frozen record: `dev_rerun_check.json`
 and `rerun_decision.json` must carry the hash of the canonical JSON of `frozen_choices_recheck.json`

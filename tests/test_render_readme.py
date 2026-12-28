@@ -224,11 +224,11 @@ def test_the_secondary_satellite_contrast_is_worded_as_not_demonstrated():
 
 def test_lower_brier_score_and_ai_wording():
     text = READMES["en"].read_text()
-    assert "lower Brier score" in text and "Claude, an AI assistant, wrote most of the code, and OpenAI Codex reviewed part of it." in text
+    assert "lower Brier score" in text and "I built it with AI tools, which wrote most of the code" in text
     text = READMES["es"].read_text()
-    assert "menos de Brier score" in text and "Claude, un asistente de IA, escribió la mayor parte del código, y OpenAI Codex revisó una parte." in text
+    assert "menos de Brier score" in text and "Lo desarrollé con herramientas de IA, que escribieron la mayor parte del código" in text
     page = (R.DOCS / "site" / "index.html").read_text()
-    assert "Claude, an AI assistant, wrote most of the code." in page and "Claude, un asistente de IA, escribió la mayor parte del código." in page
+    assert "I built it with AI tools, which wrote most of the code" in page and "Lo desarrollé con herramientas de IA, que escribieron la mayor parte del código" in page
     figtxt = (R.REPO / "scripts" / "render_key_results_figure.py").read_text()
     assert "lower Brier score" in figtxt and "menos de Brier score" in figtxt
 
@@ -299,8 +299,8 @@ def test_release_files_version_and_social_preview():
 
 def test_honest_framing_experimental_label_and_one_line_receipts():
     exp = R.expected(R.load())
-    for lang, needles in (("en", ("built between 30 November and 10 December 2026, and an AI assistant (Claude) wrote most of the code", "not a blind pre-registration", "sealed, with a receipt, before its observation exists", "not the same as blind")),
-                          ("es", ("se construyó entre el 30 de noviembre y el 10 de diciembre de 2026, y un asistente de IA (Claude) escribió la mayor parte del código", "no son un preregistro a ciegas", "se sella, con un recibo, antes de que exista su observación", "no es lo mismo que «a ciegas»"))):
+    for lang, needles in (("en", ("built between 30 November and 10 December 2026, and AI tools wrote most of the code", "not a blind pre-registration", "sealed, with a receipt, before its observation exists", "not the same as blind")),
+                          ("es", ("se construyó entre el 30 de noviembre y el 10 de diciembre de 2026, y las herramientas de IA escribieron la mayor parte del código", "no son un preregistro a ciegas", "se sella, con un recibo, antes de que exista su observación", "no es lo mismo que «a ciegas»"))):
         for name in ("verification", "verification-short"):  # the README's six lines and the full design in docs/phases*.md
             ver = exp[lang][1][name]
             for n in needles:
@@ -713,13 +713,14 @@ def test_badges_state_only_checkable_facts():
 
 
 def test_author_line_and_how_it_was_built(monkeypatch):
-    for path, needles in ((READMES["en"], ("Aerospace Engineering student at UPM (Madrid)", "not endorsed by UPM", "I answer for every result",
+    for path, needles in ((READMES["en"], ("Aerospace Engineering student at UPM (Madrid)", "not endorsed by UPM", "I chose which hazards to study",
                                            "do not use it for flight planning or navigation")),
-                          (READMES["es"], ("estudiante de Ingeniería Aeroespacial en la UPM (Madrid)", "sin respaldo de la UPM", "respondo de cada resultado",
+                          (READMES["es"], ("estudiante de Ingeniería Aeroespacial en la UPM (Madrid)", "sin respaldo de la UPM", "Elegí qué riesgos estudiar",
                                            "no lo uses para planificar vuelos ni para navegar"))):
         text = path.read_text()
         assert all(n in text for n in needles) and "TODO" not in text
         assert f"[GitHub]({R.GITHUB_PROFILE}) · [LinkedIn]({R.LINKEDIN_URL})" in text
+        assert not any(name in text for name in ("Claude", "Codex", "OpenAI", "Anthropic"))
     monkeypatch.setattr(R, "LINKEDIN_URL", None)
     assert "LinkedIn" not in R.overview_contact("en")
     monkeypatch.setattr(R, "LINKEDIN_URL", "https://www.linkedin.com/in/example")

@@ -2447,7 +2447,7 @@ def overview_verification_short(d: dict, lang: str = "en") -> str:
     link = f"docs/phases{'.es' if lang == 'es' else ''}.md"
     if lang == "es":
         return (
-            "- **Qué es y qué no es esta evidencia.** El proyecto se construyó entre el 30 de noviembre y el 10 de diciembre de 2026, y un asistente de IA (Claude) escribió la "
+            "- **Qué es y qué no es esta evidencia.** El proyecto se construyó entre el 30 de noviembre y el 10 de diciembre de 2026, y las herramientas de IA escribieron la "
             "mayor parte del código. Los tests históricos son una verificación retrospectiva, con los modelos fijados antes de cada apertura de "
             "sus datos de test; no son un preregistro a ciegas. La evidencia más fuerte vendrá de las dos ventanas "
             f"prospectivas de abajo. {SEALED_NOT_BLIND['es']}\n"
@@ -2470,7 +2470,7 @@ def overview_verification_short(d: dict, lang: str = "en") -> str:
             "comparación se fijó antes de comparar nada.\n\n"
             f"El diseño completo y las veces que se abrió cada test: [`{link}`]({link}#cómo-se-verifica).\n")
     return (
-        "- **What this evidence is, and is not.** The project was built between 30 November and 10 December 2026, and an AI assistant (Claude) wrote most of the code. The "
+        "- **What this evidence is, and is not.** The project was built between 30 November and 10 December 2026, and AI tools wrote most of the code. The "
         "historical tests are retrospective verification, with the models fixed before each opening of their test data; they "
         "are not a blind pre-registration. The strongest evidence will come from the two prospective windows below. "
         f"{SEALED_NOT_BLIND['en']}\n"
@@ -2514,7 +2514,7 @@ def overview_verification(d: dict, lang: str = "en") -> str:
     sha = hashlib.sha256(TAF_PROTOCOL.read_bytes()).hexdigest()
     if lang == "es":
         return (
-            "- **Qué es y qué no es esta evidencia.** El proyecto se construyó entre el 30 de noviembre y el 10 de diciembre de 2026, y un asistente de IA (Claude) escribió la "
+            "- **Qué es y qué no es esta evidencia.** El proyecto se construyó entre el 30 de noviembre y el 10 de diciembre de 2026, y las herramientas de IA escribieron la "
             "mayor parte del código. Los tests históricos son una verificación retrospectiva, con los modelos fijados antes de cada apertura de "
             "sus datos de test; no son un preregistro a ciegas. La evidencia más fuerte vendrá de la ventana "
             f"prospectiva que empezó el {day0.date().isoformat()}. {SEALED_NOT_BLIND['es']}\n"
@@ -2539,7 +2539,7 @@ def overview_verification(d: dict, lang: str = "en") -> str:
             "comparación se fijó antes de comparar nada ([`docs/taf_comparison_protocol.md`](docs/taf_comparison_protocol.md), "
             f"SHA-256 `{sha[:16]}…`); la comparación se abre en 2027.\n\n" + overview_openings(d, lang))
     return (
-        "- **What this evidence is, and is not.** The project was built between 30 November and 10 December 2026, and an AI assistant (Claude) wrote most of the code. The "
+        "- **What this evidence is, and is not.** The project was built between 30 November and 10 December 2026, and AI tools wrote most of the code. The "
         "historical tests are retrospective verification, with the models fixed before each opening of their test data; they "
         "are not a blind pre-registration. The strongest evidence will come from the prospective window that started on "
         f"{day0.date().isoformat()}. {SEALED_NOT_BLIND['en']}\n"

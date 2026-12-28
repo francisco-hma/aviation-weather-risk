@@ -71,7 +71,7 @@ python3.12 -m venv .venv && .venv/bin/pip install certifi numpy pandas scipy mat
 
 ## Cómo se hizo
 
-Elegí las preguntas, los datos, las comparaciones y qué contaría como éxito, y respondo de cada resultado. Claude, un asistente de IA, escribió la mayor parte del código, y OpenAI Codex revisó una parte. Está hecho con Python (NumPy, pandas, scikit-learn, PyTorch), JavaScript sin librerías de interfaz para el panel y cuadernos gratuitos de Kaggle para el cálculo pesado.
+Elegí qué riesgos estudiar, en qué aeropuertos y con qué datos. Pedí comparar métodos sencillos con redes neuronales y combinaciones, y centrar las mejoras en lo que peor funcionaba. También decidí enseñar lo que no salió bien. Lo desarrollé con herramientas de IA, que escribieron la mayor parte del código y propusieron los detalles estadísticos. Está hecho con Python (NumPy, pandas, scikit-learn, PyTorch), JavaScript sin librerías de interfaz para el panel y cuadernos gratuitos de Kaggle para el cálculo pesado.
 
 Es un proyecto independiente de un estudiante, sin respaldo de la UPM ni de ningún proveedor de datos. No es un servicio de meteorología aeronáutica: no lo uses para planificar vuelos ni para navegar.
 
@@ -115,7 +115,7 @@ Resultados por aeropuerto, reglas declaradas de antemano y veces que se abrió c
 ## Cómo se verifica
 
 <!-- BEGIN verification-short -->
-- **Qué es y qué no es esta evidencia.** El proyecto se construyó entre el 30 de noviembre y el 10 de diciembre de 2026, y un asistente de IA (Claude) escribió la mayor parte del código. Los tests históricos son una verificación retrospectiva, con los modelos fijados antes de cada apertura de sus datos de test; no son un preregistro a ciegas. La evidencia más fuerte vendrá de las dos ventanas prospectivas de abajo. Cada pronóstico se sella, con un recibo, antes de que exista su observación. Eso no es lo mismo que «a ciegas»: el panel enseña al autor puntuaciones provisionales.
+- **Qué es y qué no es esta evidencia.** El proyecto se construyó entre el 30 de noviembre y el 10 de diciembre de 2026, y las herramientas de IA escribieron la mayor parte del código. Los tests históricos son una verificación retrospectiva, con los modelos fijados antes de cada apertura de sus datos de test; no son un preregistro a ciegas. La evidencia más fuerte vendrá de las dos ventanas prospectivas de abajo. Cada pronóstico se sella, con un recibo, antes de que exista su observación. Eso no es lo mismo que «a ciegas»: el panel enseña al autor puntuaciones provisionales.
 - **Congelado antes de puntuar.** Cada modelo, su referencia y su regla de éxito se fijaron, con su SHA-256, antes de mirar el periodo de test, salvo en las fases 1 y 2. Los tests reabiertos se declaran, con su motivo.
 - **Fuera de muestra, frente a referencias.** Madrid y Málaga: test walk-forward por años (2022-2026). Los otros diez aeropuertos: un test cerrado del 2025-01-01 al 2026-11-30, abierto una sola vez. Referencias: climatología walk-forward, persistencia, conjunto en bruto y modelo anterior.
 - **Incertidumbre.** Bootstrap por bloques de 7 días, corrección de Holm en los titulares del test cerrado; por debajo de la muestra mínima declarada, «n/r», sin p-valor.

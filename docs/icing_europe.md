@@ -150,8 +150,8 @@ referenced by hash in the next one):
 | version | frozen (UTC) | SHA-256 (first 16) | reason |
 |---|---|---|---|
 | 1 | 2026-12-01 17:56 | `696032c51e4dfdff` | first freeze, after T0 and T2 |
-| 2 | 2026-12-01 18:27 | `0ce21213a5cd104b` | Codex review 1 (no-go): physical development / reserved separation, pins of everything consumed, reconciliation with `v0.4.0`, learning curve without validation layers, ERA5 snapshot, minimum sample on every table |
-| 3 | 2026-12-01 18:54 | `a89fa4e9a3f2bbdd` | Codex review 2 (no-go): reserved L2 files in custody, an access object for humidity, membership from whole flight times, bytes hashed and consumed once, ERA5 `expver` per dataset and rows bound by hash |
+| 2 | 2026-12-01 18:27 | `0ce21213a5cd104b` | AI review 1 (no-go): physical development / reserved separation, pins of everything consumed, reconciliation with `v0.4.0`, learning curve without validation layers, ERA5 snapshot, minimum sample on every table |
+| 3 | 2026-12-01 18:54 | `a89fa4e9a3f2bbdd` | AI review 2 (no-go): reserved L2 files in custody, an access object for humidity, membership from whole flight times, bytes hashed and consumed once, ERA5 `expver` per dataset and rows bound by hash |
 | **4** (opened) | 2026-12-01 19:22 | `94668c5e828a381d` | documentation only: E7 records the lock of the phase-6 `profiles/` files 2024-08..12 before the opening; code, settings and inputs unchanged, development rerun only to bind it to the freeze, identical choices |
 
 ## 5. Limitations, in the order they matter

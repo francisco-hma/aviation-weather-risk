@@ -6,7 +6,7 @@ The code that enforces it is [`awr/upper/schema.py`](../awr/upper/schema.py) (`v
 column, dtype, level or duplicated key; `tests/test_upper.py` checks this page against the code).
 Any change is a **new version**: bump `SCHEMA_VERSION`, update this page, never mix versions in one directory.
 
-Version history: **v1** (2026-12-01, never extracted) was rejected by an independent review (Codex):
+Version history: **v1** (2026-12-01, never extracted) was rejected by an independent review (AI reviewer):
 no `ICSEV`, no `ICIP` at 300 hPa, icing T/RH without a level on the low-pressure side of 400 hPa
 (FL240 ≈ 393 hPa), no CAT level above 150 hPa (FL450 ≈ 147 hPa), contrail levels without two-sided
 neighbours, no Spanish route cells (the Canary corridor lies outside the Iberian box), member values only

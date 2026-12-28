@@ -1,4 +1,4 @@
-"""Phase 2: post-run reporting of the confirmatory run (Codex review 1, 2026-12-02).
+"""Phase 2: post-run reporting of the confirmatory run (AI review 1, 2026-12-02).
 
 Reads the finished run (``results/phase2`` and ``<run>/cache/predictions_<config>.parquet``)
 and the ensemble archive; never refits and never touches the frozen code (the freeze

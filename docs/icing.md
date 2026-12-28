@@ -304,7 +304,7 @@ FL050 over Spain is the least supported level (`domain_check.csv`).
   outside ICE_MOG either way; for ICE_ANY it is dropped instead of counted as yes). One report
   (`MOD CLR 150-120 NEG AT 110`) is ambiguous: the highest-intensity rule gives MOD, but the right label
   depends on the report's level.
-- Independent review (G3, Codex): the result reproduces; its findings are fixed in section 11.
+- Independent review (G3, AI reviewer): the result reproduces; its findings are fixed in section 11.
 ## 8. Limitations (read these first if you use the numbers)
 
 - **Verified over the US only.** Every number here comes from CONUS PIREPs. Nothing is claimed for Spain;

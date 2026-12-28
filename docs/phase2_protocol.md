@@ -304,7 +304,7 @@ Deviations after this freeze: see section 11.
 ## 11. Amendments (registered before the confirmatory run)
 
 The confirmatory IFS + GEFS run has not been made. Both amendments were written after an
-independent adversarial review (Codex, 2026-12-01) of the code and of a development run on
+independent adversarial review (by an AI tool, 2026-12-01) of the code and of a development run on
 current data, and after the user asked for more methods. Some development numbers had been
 seen (the GEFS-only test years and an interim IFS + GEFS year), so these are amendments to
 a pre-registered protocol, not part of the original registration.

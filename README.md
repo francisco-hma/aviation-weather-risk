@@ -71,7 +71,7 @@ python3.12 -m venv .venv && .venv/bin/pip install certifi numpy pandas scipy mat
 
 ## How it was built
 
-I chose the questions, the data, the comparisons and what would count as success, and I answer for every result. Claude, an AI assistant, wrote most of the code, and OpenAI Codex reviewed part of it. The stack is Python (NumPy, pandas, scikit-learn, PyTorch), plain JavaScript for the panel, and free Kaggle notebooks for the heavy computing.
+I chose which hazards to study, at which airports and with which data. I asked to compare simple methods with neural networks and combinations of both, and to aim the improvements at what worked worst. I also decided to show what did not work. I built it with AI tools, which wrote most of the code and proposed the statistical details. The stack is Python (NumPy, pandas, scikit-learn, PyTorch), plain JavaScript for the panel, and free Kaggle notebooks for the heavy computing.
 
 This is an independent student project, not endorsed by UPM or by any data provider. It is not an aeronautical weather service: do not use it for flight planning or navigation.
 
@@ -115,7 +115,7 @@ Results by airport, the rules declared in advance and how many times each test w
 ## How it is verified
 
 <!-- BEGIN verification-short -->
-- **What this evidence is, and is not.** The project was built between 30 November and 10 December 2026, and an AI assistant (Claude) wrote most of the code. The historical tests are retrospective verification, with the models fixed before each opening of their test data; they are not a blind pre-registration. The strongest evidence will come from the two prospective windows below. Each forecast is sealed, with a receipt, before its observation exists. That is not the same as blind: the panel shows the author provisional scores.
+- **What this evidence is, and is not.** The project was built between 30 November and 10 December 2026, and AI tools wrote most of the code. The historical tests are retrospective verification, with the models fixed before each opening of their test data; they are not a blind pre-registration. The strongest evidence will come from the two prospective windows below. Each forecast is sealed, with a receipt, before its observation exists. That is not the same as blind: the panel shows the author provisional scores.
 - **Frozen before scoring.** Each model, its reference and its success rule were fixed, with their SHA-256, before the test period was looked at, except in phases 1 and 2. Reopened tests are declared, with the reason.
 - **Out of sample, against references.** Madrid and Málaga: walk-forward test by year (2022-2026). The other ten airports: a closed test from 2025-01-01 to 2026-11-30, opened once. References: walk-forward climatology, persistence, the raw ensemble and the previous model.
 - **Uncertainty.** 7-day block bootstrap, Holm correction on the headlines of the closed test; below the declared minimum sample a cell is «n/r», with no p-value.
