@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aviation Weather Risk · Francisco Heras</title>
+<meta name="description" content="How likely is the wind to change the runways tomorrow? Weather-risk probabilities for 12 Spanish airports, checked against what really happened.">
+<meta property="og:title" content="Aviation Weather Risk">
+<meta property="og:description" content="Weather-risk probabilities for 12 Spanish airports, checked against what really happened.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://francisco-hma.github.io/aviation-weather-risk/">
+<meta property="og:image" content="https://francisco-hma.github.io/aviation-weather-risk/img/social_preview.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a111c'/%3E%3Cpath d='M7 21 25 11' stroke='%2356b4e9' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M7 11h9' stroke='%23e69f00' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#main"><span lang="en">Skip to content</span><span lang="es">Ir al contenido</span></a>
+<header class="bar">
+  <a class="brand" href="#top">Aviation Weather Risk</a>
+  <nav>
+    <a href="#how"><span lang="en">How it works</span><span lang="es">Cómo funciona</span></a>
+    <a href="#results"><span lang="en">Results</span><span lang="es">Resultados</span></a>
+    <a href="#limits"><span lang="en">Limits</span><span lang="es">Límites</span></a>
+    <a href="#author"><span lang="en">Author</span><span lang="es">Autor</span></a>
+  </nav>
+  <div class="langs" role="group" aria-label="Language / Idioma">
+    <button type="button" data-set="en" aria-pressed="true">EN</button><button type="button" data-set="es" aria-pressed="false">ES</button>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero" id="top">
+  <h1><span lang="en">Will the wind change the runways in Madrid tomorrow?</span><span lang="es">¿Cambiará mañana el viento las pistas de Barajas?</span></h1>
+  <p class="lead"><span lang="en">I built a system that answers with a probability, for 12 Spanish airports and up to 72 hours ahead. Then I checked whether those probabilities come true.</span><span lang="es">He construido un sistema que responde con una probabilidad, para 12 aeropuertos españoles y hasta 72 horas antes. Después he comprobado si esas probabilidades se cumplen.</span></p>
+  <p class="cta">
+    <a class="btn main" href="panel/index.html"><span lang="en">Open the panel</span><span lang="es">Abrir el panel</span></a>
+    <a class="btn" href="https://github.com/francisco-hma/aviation-weather-risk"><span lang="en">See the code</span><span lang="es">Ver el código</span></a>
+  </p>
+  <p class="by">Francisco Heras Martínez-Amo · <span lang="en">Aerospace Engineering student, UPM (Madrid)</span><span lang="es">estudiante de Ingeniería Aeroespacial, UPM (Madrid)</span></p>
+  <a class="shot" href="panel/index.html">
+    <video data-tour muted loop playsinline preload="metadata" width="1280" height="800" aria-label="Tour of the 72-hour panel / Recorrido por el panel de 72 horas"></video>
+  </a>
+  <p class="cap"><span lang="en">The panel with a saved example from 9 December 2026. Wind and fog at each airport; icing, turbulence and contrail conditions on the way.</span><span lang="es">El panel con un ejemplo guardado del 9 de diciembre de 2026. Viento y niebla en cada aeropuerto; hielo, turbulencia y condiciones de estelas en ruta.</span></p>
+</section>
+
+<section id="how">
+  <h2><span lang="en">From 82 forecasts to one number</span><span lang="es">De 82 pronósticos a un número</span></h2>
+  <ol class="steps">
+    <li>
+      <svg id="s1" viewBox="0 0 260 150" role="img" aria-label="Drawing: many wind forecasts, some of them above a limit"></svg>
+      <h3><span lang="en">82 versions of tomorrow</span><span lang="es">82 versiones de mañana</span></h3>
+      <p><span lang="en">Every night the European and American weather centres run the future many times, with small changes. I collect all of them.</span><span lang="es">Cada noche, los centros europeo y americano calculan el futuro muchas veces con pequeños cambios. Yo las recojo todas.</span></p>
+    </li>
+    <li>
+      <svg id="s2" viewBox="0 0 260 150" role="img" aria-label="Drawing: a runway and the part of the wind that blows across it"></svg>
+      <h3><span lang="en">The rule of each runway</span><span lang="es">La regla de cada pista</span></h3>
+      <p><span lang="en">I turn each version into the question an airport asks: does the wind go past the limit published for this runway?</span><span lang="es">Convierto cada versión en la pregunta que se hace un aeropuerto: ¿supera el viento el límite publicado para esta pista?</span></p>
+    </li>
+    <li>
+      <svg id="s3" viewBox="0 0 260 150" role="img" aria-label="Drawing: the raw probability is moved to the value that history supports"></svg>
+      <h3><span lang="en">Learn from past mistakes</span><span lang="es">Aprender de los errores</span></h3>
+      <p><span lang="en">Counting versions is overconfident. A model trained on years of airport reports corrects the number.</span><span lang="es">Contar versiones da un número demasiado seguro. Un modelo entrenado con años de partes de aeropuerto lo corrige.</span></p>
+    </li>
+    <li>
+      <svg id="s4" viewBox="0 0 260 150" role="img" aria-label="Drawing: a forecast is sealed before the hour arrives and compared with the observation"></svg>
+      <h3><span lang="en">Then reality decides</span><span lang="es">Y luego decide la realidad</span></h3>
+      <p><span lang="en">Each forecast is compared with what the airport reported. Since 3 December 2026 they are sealed before the hour arrives.</span><span lang="es">Cada pronóstico se compara con lo que informó el aeropuerto. Desde el 3 de diciembre de 2026 se sellan antes de que llegue la hora.</span></p>
+    </li>
+  </ol>
+</section>
+
+<section id="results">
+  <h2><span lang="en">Do the probabilities come true?</span><span lang="es">¿Se cumplen las probabilidades?</span></h2>
+  <div class="cards">
+    <figure class="card">
+      <h3><span lang="en">Wind in Madrid: the percentages now mean what they say</span><span lang="es">Viento en Madrid: los porcentajes ya significan lo que dicen</span></h3>
+      <p><span lang="en">When the raw forecast said <b data-v="raw_p"></b>, the wind crossed the limit <b data-v="raw_o"></b> of the time. When my model says <b data-v="own_p"></b>, it happens <b data-v="own_o"></b> of the time.</span><span lang="es">Cuando el pronóstico en bruto decía <b data-v="raw_p"></b>, el viento superó el límite el <b data-v="raw_o"></b> de las veces. Cuando mi modelo dice <b data-v="own_p"></b>, ocurre el <b data-v="own_o"></b> de las veces.</span></p>
+      <div class="plot"><svg id="rel" role="img" aria-label="Forecast probability against how often it happened, Madrid"></svg><div class="tip" hidden></div></div>
+      <figcaption><span lang="en">Test years <span data-v="years"></span>, <span data-v="n_md"></span> forecasts. Each year was predicted with a model that had only seen earlier years.</span><span lang="es">Años de prueba <span data-v="years"></span>, <span data-v="n_md"></span> pronósticos. Cada año se predijo con un modelo que solo había visto los anteriores.</span></figcaption>
+    </figure>
+    <figure class="card">
+      <h3><span lang="en">How much error it removes</span><span lang="es">Cuánto error quita</span></h3>
+      <p><span lang="en">Always against a simple alternative that anyone could use. Zero would mean my work adds nothing.</span><span lang="es">Siempre frente a una alternativa sencilla que cualquiera podría usar. Cero querría decir que mi trabajo no aporta nada.</span></p>
+      <div id="bars" class="bars"></div>
+      <figcaption><span lang="en">Reduction of the Brier score, the usual error of a probability. Thin line: 95 % interval, where it was computed. Tests on past data.</span><span lang="es">Reducción del índice de Brier, el error habitual de una probabilidad. Línea fina: intervalo del 95 %, donde se calculó. Pruebas con datos pasados.</span></figcaption>
+    </figure>
+  </div>
+  <div class="contrail">
+    <div>
+      <h3><span lang="en">The result I like most: contrails</span><span lang="es">El resultado que más me gusta: las estelas</span></h3>
+      <p><span lang="en">Some of the warming caused by aviation comes from contrails that last, and they only last in very humid, cold air. I trained a model with weather balloons to forecast that air, and tested it on <span data-v="flights"></span> airliner flights that measured the humidity on their way. It had never seen aircraft data. Given one stretch with that air and one without, it picks the right one <span data-v="auc"></span> of the time.</span><span lang="es">Parte del calentamiento que causa la aviación viene de las estelas que duran, y solo duran en aire muy frío y húmedo. Entrené un modelo con globos sonda para predecir ese aire y lo probé con <span data-v="flights"></span> vuelos de línea que midieron la humedad en su ruta. Nunca había visto datos de aviones. Entre un tramo con ese aire y otro sin él, acierta cuál es el <span data-v="auc"></span> de las veces.</span></p>
+      <p class="small"><span lang="en">It forecasts the conditions for a lasting contrail, not the contrail itself.</span><span lang="es">Predice las condiciones para que una estela dure, no la estela.</span></p>
+    </div>
+    <div id="ctr" class="pair"></div>
+  </div>
+</section>
+
+<section id="limits">
+  <h2><span lang="en">What did not work</span><span lang="es">Lo que no salió</span></h2>
+  <dl class="fails">
+    <div><dt><span lang="en">Fog outside Madrid</span><span lang="es">Niebla fuera de Madrid</span></dt>
+      <dd><span lang="en">It is so rare that only <span data-v="fog_k"></span> of <span data-v="fog_n"></span> other airports had enough foggy nights to judge the forecast.</span><span lang="es">Es tan rara que solo <span data-v="fog_k"></span> de otros <span data-v="fog_n"></span> aeropuertos tuvieron noches de niebla suficientes para juzgar el pronóstico.</span></dd></div>
+    <div><dt><span lang="en">Icing in Europe</span><span lang="es">Hielo en Europa</span></dt>
+      <dd><span lang="en">Trained with American pilot reports, my model did worse over Europe than a simple index the American centre already publishes.</span><span lang="es">Entrenado con informes de pilotos de EE. UU., mi modelo lo hizo peor en Europa que un índice sencillo que ya publica el centro americano.</span></dd></div>
+    <div><dt><span lang="en">Satellite clouds</span><span lang="es">Nubes por satélite</span></dt>
+      <dd><span lang="en">I added satellite cloud maps to the forecast of the next six hours. They gave no measurable improvement.</span><span lang="es">Añadí mapas de nubes por satélite al pronóstico de las próximas seis horas. No aportaron una mejora medible.</span></dd></div>
+    <div><dt><span lang="en">The final exam is still running</span><span lang="es">El examen final sigue en marcha</span></dt>
+      <dd><span lang="en">These tests use past data. The sealed daily forecasts will be scored in October 2027 (wind) and March 2028 (fog).</span><span lang="es">Estas pruebas usan datos pasados. Los pronósticos diarios sellados se puntuarán en octubre de 2027 (viento) y marzo de 2028 (niebla).</span></dd></div>
+  </dl>
+  <p class="small"><span lang="en">A learning project. Not for flight planning or operational use.</span><span lang="es">Proyecto de aprendizaje. No sirve para planificar vuelos ni para uso operativo.</span></p>
+</section>
+
+<section id="author" class="author">
+  <h2><span lang="en">Who made this</span><span lang="es">Quién lo ha hecho</span></h2>
+  <p><span lang="en">I am Francisco Heras Martínez-Amo, an Aerospace Engineering student at the Universidad Politécnica de Madrid. I chose the questions, the data, the comparisons and what would count as success, and I answer for every result. Claude, an AI assistant, wrote most of the code.</span><span lang="es">Soy Francisco Heras Martínez-Amo, estudiante de Ingeniería Aeroespacial en la Universidad Politécnica de Madrid. Elegí las preguntas, los datos, las comparaciones y qué contaría como éxito, y respondo de cada resultado. Claude, un asistente de IA, escribió la mayor parte del código.</span></p>
+  <p><span lang="en">Built with Python, PyTorch, scikit-learn and JavaScript, on open data from ECMWF, NOAA, IAGOS, EUMETSAT and airport weather reports. An independent project, not endorsed by any of them or by UPM.</span><span lang="es">Hecho con Python, PyTorch, scikit-learn y JavaScript, con datos abiertos de ECMWF, NOAA, IAGOS, EUMETSAT y los partes de los aeropuertos. Proyecto independiente, sin respaldo de ninguno de ellos ni de la UPM.</span></p>
+  <p class="cta">
+    <a class="btn main" href="https://www.linkedin.com/in/francisco-heras-martinez-amo">LinkedIn</a>
+    <a class="btn" href="https://github.com/francisco-hma/aviation-weather-risk">GitHub</a>
+    <a class="btn" href="https://github.com/francisco-hma/aviation-weather-risk/blob/main/docs/phases.md"><span lang="en">Full method and results</span><span lang="es">Método y resultados completos</span></a>
+  </p>
+</section>
+</main>
+<script src="data.js"></script>
+<script src="site.js"></script>
+</body>
+</html>

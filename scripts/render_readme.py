@@ -3090,6 +3090,58 @@ def expected(d: dict) -> dict[str, tuple[dict, dict]]:
     return out
 
 
+# --------------------------------------------------------------------------- landing page (docs/site)
+STORY_JS = DOCS / "site" / "data.js"
+STORY_FIGURE = {"en": DOCS / "img" / "results.png", "es": DOCS / "img" / "results.es.png"}
+
+
+def story_values(d: dict) -> dict:
+    """Every number of the landing page docs/site/index.html and of docs/img/results*.png, read from results/.
+
+    ``curves``: forecast probability against observed frequency at Madrid, the raw pool (L0) and the level behind the published
+    «less error than the raw ensemble»; ``marks``: the point of each curve closest to 90 %; ``bars``: % less Brier score than
+    each reference with its 95 % interval, None where results/ has no interval for it."""
+    fv = figure_values(d)
+    raw = d["p7"]["panel"]["vs_raw"]["cells"]["LEMD|wind"]
+    level = raw["link"].rsplit(".", 1)[1]
+    rel = pd.read_csv(RES2 / "reliability.csv")
+    rel = rel[(rel["config"] == "ifs_gefs") & (rel["site"] == "LEMD") & (rel["event"] == "E3")]
+    curves, marks = {}, {}
+    for key, lv in (("raw", "L0"), ("own", level)):
+        c = rel[rel["level"] == lv][["p", "recalibrated"]].drop_duplicates()
+        assert len(c), f"no reliability curve for {lv}"
+        curves[key] = [[round(float(a), 3), round(float(b), 3)] for a, b in c.to_numpy()]
+        marks[key] = min(curves[key], key=lambda q: abs(q[0] - 0.9))
+    s8 = json.loads((REPO / "results" / "phase8" / "test" / "summary.json").read_text())["success"]
+    fog = _p3_row(d, P3_PRIMARY, "L1")
+    hundred = lambda t: [round(100 * float(x), 1) for x in t]  # noqa: E731
+    one = lambda t: [round(float(x), 1) for x in t]  # noqa: E731
+    bars = [
+        {"ref": "raw_ref", "rows": [["md", *one(fv["wind_vs_raw"]["values"]["LEMD"])], ["mg", *one(fv["wind_vs_raw"]["values"]["LEMG"])]]},
+        {"ref": "stay_ref", "rows": [["now_w", *hundred([s8["wind"]["bss_vs_P"]]), None, None],
+                                     ["now_f", *hundred([s8["fog"]["bss_vs_P"]]), None, None]]},
+        {"ref": "usual_ref", "rows": [["iagos", *hundred(fv["contrails"]["iagos"])], ["sound", *hundred(fv["contrails"]["soundings"])],
+                                      ["fog", *hundred([fog["bss_C"], fog["bss_C_lo"], fog["bss_C_hi"]])]]},
+    ]
+    ia = _iagos_row(d, "primary: all years", "L1")
+    inv = pd.read_csv(RES6 / "iagos" / "inventory_segments.csv")
+    inv = inv[(inv["match"] == "extracted") & (inv["region"] == "iberia+canaries")]
+    assert int(inv["segments_primary"].sum()) == int(ia["n"]), "the flights are those of the scored segments"
+    fi = next(x for x in _p7_principal(d) if x["hazard"] == "fog" and x["kind"] == "improvement")
+    k, n = re.match(r"(\d+)\D+(\d+)", fi["k_of_n"]).groups()
+    pc = lambda x: f"{round(100 * x)} %"  # noqa: E731
+    text = {"raw_p": pc(marks["raw"][0]), "raw_o": pc(marks["raw"][1]), "own_p": pc(marks["own"][0]), "own_o": pc(marks["own"][1]),
+            "years": raw["vs_raw"]["period"], "n_md": {lg: nf(raw["vs_raw"]["n_cases"], lg) for lg in I18N},
+            "flights": str(int(inv["flights_primary"].sum())), "fog_k": k, "fog_n": n,
+            "auc": pc(float(ia["auc"]))}
+    return {"curves": curves, "marks": marks, "bars": bars, "text": text,
+            "contrail": {"forecast": round(100 * float(ia["mean_p"]), 1), "observed": round(100 * float(ia["base_rate"]), 1)}}
+
+
+def story_js(d: dict) -> str:
+    return "/* Written by scripts/render_readme.py from results/. Do not edit. */\nwindow.AWR_STORY = " + json.dumps(story_values(d), ensure_ascii=False, indent=1) + ";\n"
+
+
 # --------------------------------------------------------------------------- render
 def render(text: str, v: dict[str, str], b: dict[str, str]) -> str:
     def blk(m):
@@ -3139,6 +3191,11 @@ def main(argv=None) -> int:
             stale.append(path)
             if not args.check:
                 path.write_text(new)
+    js = story_js(d)
+    if not STORY_JS.is_file() or STORY_JS.read_text() != js:
+        stale.append(STORY_JS)
+        if not args.check:
+            STORY_JS.write_text(js)
     fig_stale = figure_stale(d)
     stale += fig_stale
     if fig_stale and not args.check:
