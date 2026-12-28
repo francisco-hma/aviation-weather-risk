@@ -12,6 +12,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3]  # the test files, dealt out in four groups that run at the same time
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -35,4 +39,6 @@ jobs:
       - name: Quickstart example (offline, on its committed sample)
         run: python examples/quickstart.py
       - name: Tests (offline; `data` tests skip without local data, `slow` ones are deselected by default)
-        run: pytest -q -m "not data and not slow"
+        run: |
+          files=$(ls tests/test_*.py | awk -v p=${{ matrix.part }} '(NR - 1) % 4 == p')
+          pytest -q --durations=5 -m "not data and not slow" $files
