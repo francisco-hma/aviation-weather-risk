@@ -29,7 +29,7 @@ dependencies = [
 [project.optional-dependencies]
 satellite = ["eccodes>=2.50,<3"]
 ml = [
-    "torch>=2.15,<3",
+    "torch>=2.15,<2.16",
     "scikit-learn>=1.9,<2",
     "lightgbm>=4.7,<5",
 ]

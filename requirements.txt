@@ -1,5 +1,5 @@
 # Python 3.12+. Dependencies live in pyproject.toml; this installs the package with all extras (quick start).
-# CPU-only torch: pip install torch --index-url https://download.pytorch.org/whl/cpu
+# CPU-only torch: pip install "torch==2.15.0" --index-url https://download.pytorch.org/whl/cpu
 # Which file to use:
 #   requirements.txt            quick start, current compatible versions
 #   requirements-lock.txt       direct dependencies pinned by hash (the versions the numbers were produced with)
