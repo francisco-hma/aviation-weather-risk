@@ -18,6 +18,7 @@
 <header class="bar">
   <a class="brand" href="#top">Aviation Weather Risk</a>
   <nav>
+    <a href="#days"><span lang="en">Real days</span><span lang="es">Días reales</span></a>
     <a href="#how"><span lang="en">How it works</span><span lang="es">Cómo funciona</span></a>
     <a href="#results"><span lang="en">Results</span><span lang="es">Resultados</span></a>
     <a href="#limits"><span lang="en">Limits</span><span lang="es">Límites</span></a>
@@ -30,15 +31,36 @@
 
 <main id="main">
 <section class="hero" id="top">
-  <h1><span lang="en">Will the wind change the runways in Madrid tomorrow?</span><span lang="es">¿Cambiará mañana el viento las pistas de Barajas?</span></h1>
-  <p class="lead"><span lang="en">I built a system that answers with a probability, for 12 Spanish airports and up to 72 hours ahead. Then I checked whether those probabilities come true.</span><span lang="es">He construido un sistema que responde con una probabilidad, para 12 aeropuertos españoles y hasta 72 horas antes. Después he comprobado si esas probabilidades se cumplen.</span></p>
-  <p class="cta">
-    <a class="btn main" href="panel/index.html"><span lang="en">Open the panel</span><span lang="es">Abrir el panel</span></a>
-    <a class="btn" href="https://github.com/francisco-hma/aviation-weather-risk"><span lang="en">See the code</span><span lang="es">Ver el código</span></a>
-  </p>
-  <p class="by">Francisco Heras Martínez-Amo · <span lang="en">Aerospace Engineering student, UPM (Madrid)</span><span lang="es">estudiante de Ingeniería Aeroespacial, UPM (Madrid)</span></p>
+  <div class="air" role="img" aria-label="Madrid-Barajas from above, with its runways in red and the wind across them / Barajas desde el aire, con sus pistas en rojo y el viento de lado"></div>
+  <div class="say">
+    <h1><span lang="en">Will the wind change the runways in Madrid tomorrow?</span><span lang="es">¿Cambiará mañana el viento las pistas de Barajas?</span></h1>
+    <p class="lead"><span lang="en">My system answers with a probability for 12 Spanish airports, up to 72 hours ahead. Then it checks whether it was right.</span><span lang="es">Mi sistema responde con una probabilidad para 12 aeropuertos españoles, hasta 72 horas antes. Y después comprueba si acertó.</span></p>
+    <p class="cta">
+      <a class="btn main" href="panel/index.html"><span lang="en">Open the panel</span><span lang="es">Abrir el panel</span></a>
+      <a class="btn" href="https://github.com/francisco-hma/aviation-weather-risk"><span lang="en">See the code</span><span lang="es">Ver el código</span></a>
+    </p>
+    <p class="by">Francisco Heras Martínez-Amo<br><span lang="en">Aerospace Engineering student, UPM (Madrid)</span><span lang="es">Estudiante de Ingeniería Aeroespacial, UPM (Madrid)</span></p>
+  </div>
+  <p class="photo"><span lang="en">Forecast for 19 December 2026. Aerial photo:</span><span lang="es">Pronóstico para el 19 de diciembre de 2026. Ortofoto:</span> <a href="https://pnoa.ign.es/">PNOA</a>, IGN España · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> scne.es</p>
+</section>
+
+<section class="figs" aria-label="Three results / Tres resultados">
+  <p><b data-v="md_less"></b><span lang="en">error in Madrid, against the European and American forecasts as they come</span><span lang="es">de error en Madrid frente al pronóstico europeo y americano sin corregir</span></p>
+  <p><b><span data-v="own_p"></span> → <span data-v="own_o"></span></b><span lang="en">in Madrid, what my model says and how often it then happens</span><span lang="es">en Madrid, lo que dice mi modelo y las veces que luego ocurre</span></p>
+  <p><b><span data-v="flights"></span> <span lang="en">flights</span><span lang="es">vuelos</span></b><span lang="en">of airliners that measured humidity, used to check the contrail forecast</span><span lang="es">de línea que midieron la humedad, con los que comprobé el pronóstico de estelas</span></p>
+</section>
+
+<section id="days">
+  <h2><span lang="en">Two real days in Madrid</span><span lang="es">Dos días reales en Madrid</span></h2>
+  <p class="under"><span lang="en">Bars: what the model said the day before. Circles: the gusts that came, in knots; orange means the wind went past the runway limit.</span><span lang="es">Barras: lo que dijo el modelo el día antes. Círculos: las rachas que hubo, en nudos; en naranja, el viento superó el límite de las pistas.</span></p>
+  <div class="days" id="cases"></div>
+  <p class="small"><span lang="en">Chosen by a fixed rule among <span data-v="case_days"></span> days: of the days with the limit exceeded all day, the one the model saw most clearly; of the days without that wind, its biggest false alarm.</span><span lang="es">Elegidos con una regla fija entre <span data-v="case_days"></span> días: de los días con el límite superado a todas horas, el que el modelo vio más claro; de los días sin ese viento, su mayor falsa alarma.</span></p>
+</section>
+
+<section id="try">
+  <h2><span lang="en">Try it</span><span lang="es">Pruébalo</span></h2>
   <a class="shot" href="panel/index.html">
-    <video data-tour muted loop playsinline preload="metadata" width="1280" height="800" aria-label="Tour of the 72-hour panel / Recorrido por el panel de 72 horas"></video>
+    <video data-tour muted loop playsinline preload="metadata" width="1200" height="800" aria-label="Tour of the 72-hour panel / Recorrido por el panel de 72 horas"></video>
   </a>
   <p class="cap"><span lang="en">The panel with a saved example: the forecast of 18 December 2026, a day of strong wind. Wind and fog at each airport; icing, turbulence and contrail conditions on the way.</span><span lang="es">El panel con un ejemplo guardado: la previsión del 18 de diciembre de 2026, un día de viento fuerte. Viento y niebla en cada aeropuerto; hielo, turbulencia y condiciones de estelas en ruta.</span></p>
 </section>

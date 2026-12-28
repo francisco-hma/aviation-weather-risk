@@ -3139,8 +3139,12 @@ def story_values(d: dict) -> dict:
     text = {"raw_p": pc(marks["raw"][0]), "raw_o": pc(marks["raw"][1]), "own_p": pc(marks["own"][0]), "own_o": pc(marks["own"][1]),
             "years": raw["vs_raw"]["period"], "n_md": {lg: nf(raw["vs_raw"]["n_cases"], lg) for lg in I18N},
             "flights": str(int(inv["flights_primary"].sum())), "fog_k": k, "fog_n": n,
-            "auc": pc(float(ia["auc"]))}
-    return {"curves": curves, "marks": marks, "bars": bars, "text": text,
+            "auc": pc(float(ia["auc"])), "md_less": f"−{round(fv['wind_vs_raw']['values']['LEMD'][0])} %"}
+    cj = json.loads((RES7 / "panel" / "cases.json").read_text())
+    text["case_days"] = str(cj["n_days"])
+    cases = [{"id": c["id"], "day": c["day"], "rows": [{"h": pd.Timestamp(q["valid"]).hour, "p": q["p"], "gust": round(q["gust_kt"]), "over": q["over"]}
+                                                       for q in c["rows"] if q["over"] is not None]} for c in cj["cases"]]
+    return {"curves": curves, "marks": marks, "bars": bars, "text": text, "cases": cases,
             "contrail": {"forecast": round(100 * float(ia["mean_p"]), 1), "observed": round(100 * float(ia["base_rate"]), 1)}}
 
 

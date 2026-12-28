@@ -285,6 +285,22 @@ def tour(chrome: Chrome, site: Path, lang: str, start_recording):
     time.sleep(0.6)
 
 
+def hero(chrome: Chrome, site: Path, lang: str, h: int = 39):
+    """The picture behind the title of the project page: the airport map of Madrid of the saved example, alone and large (docs/site/img/hero.{en,es}.jpg)."""
+    chrome.call("Emulation.setDeviceMetricsOverride", {"width": 1240, "height": 860, "deviceScaleFactor": 1.4, "mobile": False}, session=True)
+    ready = "!!document.querySelector('.af-gauge') && !document.querySelector('.loading')"
+    goto(chrome, f"{site.resolve().as_uri()}#s=airport&ap=LEMD&r=wind&h={h}&l={lang}", ready, wait_s=3.0)
+    chrome.js("""(() => { const m = document.querySelector('.af-gauge').closest('.map');
+      for (let e = m.parentElement; e; e = e.parentElement) { e.style.transform = 'none'; e.style.overflow = 'visible'; e.style.filter = 'none'; e.style.contain = 'none'; }
+      m.style.cssText += ';position:fixed;inset:0;width:1240px;height:860px;z-index:99999;border-radius:0';
+      m.querySelectorAll('.maplibregl-control-container').forEach((c) => { c.style.display = 'none'; });
+      window.dispatchEvent(new Event('resize')); return 0; })()""")
+    time.sleep(9.0)
+    out = SITE_IMG / f"hero.{lang}.jpg"
+    out.write_bytes(base64.b64decode(chrome.call("Page.captureScreenshot", {"format": "jpeg", "quality": 78}, session=True)["data"]))
+    print(f"{out.name}: {out.stat().st_size / 1e3:.0f} kB")
+
+
 def gifsicle() -> str | None:
     """gifsicle (lossy LZW keeps the frame rate and cuts the size about in half): $GIFSICLE, else the one on PATH."""
     return os.environ.get("GIFSICLE") or shutil.which("gifsicle")
@@ -370,13 +386,23 @@ def main(argv=None) -> int:
     ap.add_argument("--lang", choices=("en", "es", "both"), default="both")
     ap.add_argument("--width", type=int, default=MAX_WIDTH)
     ap.add_argument("--fps", type=int, default=10)
+    ap.add_argument("--hero", action="store_true", help="only the picture of the project page's title")
     ap.add_argument("--keep-frames", type=Path, help="copy a dozen sample frames here (to look at them)")
     args = ap.parse_args(argv)
     if not args.site.is_file():
         raise SystemExit(f"{args.site}: no such panel; build the demo with scripts/phase7_panel.py")
     if shutil.which("ffmpeg") is None:
         raise SystemExit("ffmpeg not found")
-    for lang in (("en", "es") if args.lang == "both" else (args.lang,)):
+    langs = ("en", "es") if args.lang == "both" else (args.lang,)
+    if args.hero:
+        chrome = Chrome(1240, 860)
+        try:
+            for lang in langs:
+                hero(chrome, args.site, lang)
+        finally:
+            chrome.close()
+        return 0
+    for lang in langs:
         out = OUT / ("panel_tour.gif" if lang == "en" else "panel_tour.es.gif")
         render(args.site, lang, out, args.width, args.fps, args.keep_frames)
     return 0

@@ -6,11 +6,11 @@
     en: { x: "What the forecast said", y: "How often it happened", raw: "Raw forecast", own: "My model", perfect: "perfect", said: "said", was: "happened",
       raw_ref: "Against the raw forecast", stay_ref: "Against “the next hours will be like now”", usual_ref: "Against “what is usual on this date”",
       md: "Wind, Madrid", mg: "Wind, Málaga", now_w: "Wind, next 6 h", now_f: "Fog, next 6 h", iagos: "Contrail conditions, on airliners", sound: "Contrail conditions, on balloons", fog: "Fog, Madrid",
-      fc: "Forecast, on average", ob: "Measured by the aircraft", limit: "limit" },
+      fc: "Forecast, on average", ob: "Measured by the aircraft", limit: "limit", hit: "It was right", false_alarm: "False alarm", bars: "forecast", gust: "gust" },
     es: { x: "Lo que decía el pronóstico", y: "Cuántas veces ocurrió", raw: "Pronóstico en bruto", own: "Mi modelo", perfect: "perfecto", said: "decía", was: "ocurrió",
       raw_ref: "Frente al pronóstico en bruto", stay_ref: "Frente a «las próximas horas serán como ahora»", usual_ref: "Frente a «lo normal en esta fecha»",
       md: "Viento, Madrid", mg: "Viento, Málaga", now_w: "Viento, próximas 6 h", now_f: "Niebla, próximas 6 h", iagos: "Condiciones de estelas, en aviones", sound: "Condiciones de estelas, en globos", fog: "Niebla, Madrid",
-      fc: "Pronóstico, de media", ob: "Medido por los aviones", limit: "límite" },
+      fc: "Pronóstico, de media", ob: "Medido por los aviones", limit: "límite", hit: "Acertó", false_alarm: "Falsa alarma", bars: "pronóstico", gust: "racha" },
   };
   let lang = "en";
   const pct = (x, d = 0) => x.toFixed(d).replace(".", lang === "es" ? "," : ".") + "\u00a0%";
@@ -74,6 +74,25 @@
     }
   }
 
+  function cases() {  // the two days of results/phase7/panel/cases.json: only the hours that are scored
+    const t = T[lang], box = $("#cases"), W = 500, H = 178, base = 116, top = 92; box.replaceChildren();
+    for (const c of D.cases) {
+      const d = document.createElement("div"), good = c.id === "hit"; d.className = "day"; d.innerHTML = "<em></em><h3></h3>";
+      $("em", d).textContent = t[c.id]; $("em", d).style.color = good ? "#5fd3a8" : "#ffb98a";
+      $("h3", d).textContent = new Date(c.day + "T12:00:00Z").toLocaleDateString(lang === "es" ? "es-ES" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+      const svg = el(d, "svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": c.rows.map((r) => `${r.h} h: ${t.bars} ${pct(r.p * 100)}, ${t.gust} ${r.gust} kt`).join("; ") }), bw = W / c.rows.length;
+      c.rows.forEach((r, i) => {
+        const x = (i + .5) * bw, h = Math.max(3, r.p * top), hot = r.p >= .4, mid = r.p >= .1;
+        el(svg, "rect", { x: i * bw + 4, y: base - h, width: bw - 8, height: h, rx: 5, fill: hot ? "#d95f0e" : mid ? "#e0a100" : "var(--rail)" });
+        el(svg, "text", { x, y: base - h - 7, "text-anchor": "middle", class: "on" }, r.p > .99 ? ">\u200999\u00a0%" : pct(r.p * 100));
+        el(svg, "text", { x, y: base + 18, "text-anchor": "middle", style: "font-size:13px" }, `${String(r.h).padStart(2, "0")} h`);
+        el(svg, "circle", { cx: x, cy: base + 43, r: 15, fill: r.over ? "#d95f0e" : "#12303a", stroke: r.over ? "#ffb27a" : "#2f7f74", "stroke-width": 1.5 });
+        el(svg, "text", { x, y: base + 48, "text-anchor": "middle", class: "on" }, r.gust);
+      });
+      box.append(d);
+    }
+  }
+
   function drawings() {  // illustrations of the method, not data
     const t = T[lang]; let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, gauss = () => (rnd() + rnd() + rnd() + rnd() - 2);
     const a = $("#s1"); a.replaceChildren(); const lim = 58;
@@ -111,7 +130,7 @@
     $("[data-pdf]").href = `summary.${lang}.pdf`;
     const vid = $("[data-tour]"), src = `img/tour.${lang}.mp4`;
     if (vid.getAttribute("src") !== src) { vid.poster = `img/tour.${lang}.jpg`; vid.src = src; if (!matchMedia("(prefers-reduced-motion: reduce)").matches) vid.play().catch(() => {}); }
-    reliability(); bars(); pair(); drawings();
+    cases(); reliability(); bars(); pair(); drawings();
   }
   $$("[data-set]").forEach((b) => b.addEventListener("click", () => setLang(b.dataset.set)));
   let last = innerWidth; addEventListener("resize", () => { if (innerWidth !== last) { last = innerWidth; reliability(); } });
