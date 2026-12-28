@@ -27,7 +27,8 @@ import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 
-from awr import crosswind as cw
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # runs from a clone, installed or not
+from awr import crosswind as cw  # noqa: E402
 
 HERE, SITE = Path(__file__).resolve().parent, "LEMD"
 TEST_START = pd.Timestamp("2024-01-01")  # fit before this date, test from it: fixed in advance
