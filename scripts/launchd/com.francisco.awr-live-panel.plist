@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TEMPLATE of the agent that publishes the daily public panel (scripts/publish_live_panel.py). NOT installed and not loaded: Francisco turns it on
+     when the repository is public and ~/.config/awr/live_panel.json says {"enabled": true, "remote": "...", "branch": "live"}. Without that file the run
+     does nothing and says so. The paths are markers: substitute them when installing, e.g.
+       sed -e "s|__PYTHON__|$HOME/.venvs/awr/bin/python|g" -e "s|__REPO__|$HOME/portfolio/aviation-weather-risk|g" \
+           -e "s|__DATA_DIR__|$HOME/data/aviation-weather-risk|g" \
+           scripts/launchd/com.francisco.awr-live-panel.plist > ~/Library/LaunchAgents/com.francisco.awr-live-panel.plist
+       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.francisco.awr-live-panel.plist
+     It follows the panel (com.francisco.awr-panel), whose daily build rewrites the day index:
+       * WatchPaths: runs as soon as panel/site/data/days/index.js changes (a new pass is written);
+       * StartCalendarInterval: two fallback hours (10:15 and 15:15 local time), in case the Mac slept or the watch did not fire.
+     `publish` is safe to repeat: it takes its own lock, builds the copy aside and checks it, pushes nothing if the pass on the branch is the same or newer, and
+     one line per run goes to ~/.cache/awr/live_panel.log. It stops itself after 15 minutes (the script's alarm; ExitTimeOut is the launchd side).
+     Low priority (Nice 15, low-priority IO) so that the capture and the nowcast are never slowed down. No network: exit code 3 and a log line; the next trigger retries. -->
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.francisco.awr-live-panel</string>
+  <key>ProgramArguments</key><array>
+    <string>__PYTHON__</string>
+    <string>__REPO__/scripts/publish_live_panel.py</string>
+    <string>publish</string>
+  </array>
+  <key>WorkingDirectory</key><string>__REPO__</string>
+  <key>EnvironmentVariables</key><dict>
+    <key>PATH</key><string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>AWR_DATA_DIR</key><string>__DATA_DIR__</string>
+    <key>OMP_NUM_THREADS</key><string>1</string>
+  </dict>
+  <key>WatchPaths</key><array>
+    <string>__DATA_DIR__/panel/site/data/days/index.js</string>
+  </array>
+  <key>StartCalendarInterval</key><array>
+    <dict><key>Hour</key><integer>10</integer><key>Minute</key><integer>15</integer></dict>
+    <dict><key>Hour</key><integer>15</integer><key>Minute</key><integer>15</integer></dict>
+  </array>
+  <key>ThrottleInterval</key><integer>300</integer>
+  <key>ExitTimeOut</key><integer>900</integer>
+  <key>StandardOutPath</key><string>__DATA_DIR__/logs/live_panel.out</string>
+  <key>StandardErrorPath</key><string>__DATA_DIR__/logs/live_panel.err</string>
+  <key>LowPriorityIO</key><true/><key>Nice</key><integer>15</integer>
+</dict></plist>

@@ -274,3 +274,20 @@ test('only icing and turbulence carry the «Experimental over Spain» badge', ()
   assert.deepEqual(AWR.EXPERIMENTAL_RISKS, ['icing', 'turbulence']);
   for (const risk of ['wind', 'fog', 'contrails', undefined]) assert.equal(AWR.expBadge(risk), null);
 });
+
+// ---------------------------------------------------------------- the saved example (<html data-static>)
+test('the static flag opens every cell on the new model B, except a cell that opens on climatology; the live panel keeps the default of its data', () => {
+  const blockA0 = { default_arm: 'A0', arms: ['A0', 'B', 'C'] }, blockC = { default_arm: 'C', arms: ['A0', 'B', 'C'] };
+  const blockNoB = { default_arm: 'A0', arms: ['A0', 'C'] }, blockB = { default_arm: 'B', arms: ['A0', 'B', 'C'] };
+  assert.deepEqual([blockA0, blockC, blockNoB, blockB].map((b) => AWR.shownArm(b)), ['A0', 'C', 'A0', 'B']); // live: switch.json default as written in the day
+  const prev = global.document;
+  global.document = { documentElement: { getAttribute: (k) => (k === 'data-static' ? '2026-12-09' : null) } };
+  try {
+    assert.equal(AWR.staticDay(), '2026-12-09');
+    assert.deepEqual([blockA0, blockC, blockNoB, blockB].map((b) => AWR.shownArm(b)), ['B', 'C', 'A0', 'B']); // static: B, C stays C, no B stays as it is
+  } finally {
+    if (prev === undefined) delete global.document; else global.document = prev;
+  }
+  assert.equal(AWR.staticDay(), null);
+  assert.deepEqual([blockA0, blockC].map((b) => AWR.shownArm(b)), ['A0', 'C']);
+});

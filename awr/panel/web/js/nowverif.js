@@ -201,7 +201,7 @@
     if (!data) return null;
     const section = h('section', { class: 'vblock nv-section', id: 'v-nowcast', 'data-state': data.state }, h('h2', { text: t('nowverif.title') }));
     if (data.state !== 'opened') {
-      if (data.state === 'pending') section.appendChild(h('p', { class: 'cmp-lead', text: t('nowcast.label.pending') }));
+      if (data.state === 'pending' && !AWR.staticDay()) section.appendChild(h('p', { class: 'cmp-lead', text: t('nowcast.label.pending') }));
       section.appendChild(h('p', { class: 'nodata-msg', text: t(data.state === 'pending' ? 'nowverif.pending' : 'nowverif.unavailable') }));
       return section;
     }

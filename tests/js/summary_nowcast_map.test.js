@@ -15,7 +15,7 @@ const LATEST = () => ({
 
 function load(latest, nowIso, h, clock, document = {}) {
   const AWR = {
-    data: latest ? { 'nowcast/latest': latest } : {}, state: { h }, registerScreen: () => {},
+    data: latest ? { 'nowcast/latest': latest } : {}, state: { h }, registerScreen: () => {}, staticDay: () => null, publicCopy: () => null, now: () => (clock ? clock.now : Date.parse(nowIso)),
     h: () => ({}), t: (k) => k, num: String, pct: (p) => String(Math.round(p * 100)), sem,
     day: () => ({ init_time: INIT, leads: [0, 24, 48] }), leadIndex: () => 0,
     cellView: () => ({ block: {}, arm: 'B' }), tileOf: () => ({ max_p: 0.03, x_clim: null }),

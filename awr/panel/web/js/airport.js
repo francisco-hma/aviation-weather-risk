@@ -533,7 +533,7 @@
    */
   function modelNote(cv, cls, risk) {
     if (!cv) return null;
-    const alt = cv.arm !== cv.block.default_arm;
+    const alt = cv.arm !== AWR.shownArm(cv.block);
     if (risk === 'wind') return cls !== 'a0' ? h('li', { text: t('model.note.' + cls + (cls === 'b' && alt ? '_alt' : '')) }) : null;
     if (cls === 'a0fog') return h('li', { text: t('model.note.a0_fog' + (alt ? '_alt' : '')) });
     if (cls === 'b') return h('li', { text: t('model.note.b_fog' + (alt ? '_alt' : '')) });
@@ -551,7 +551,7 @@
   // ------------------------------------------------------------------ the screen
   function header() {
     const st = AWR.state;
-    const sel = h('select', { id: 'ap-select', 'aria-label': t('airport.select') }, AWR.AIRPORTS.map((i) => h('option', { value: i, text: `${i} · ${AWR.airportMeta(i).name}`, selected: i === st.ap ? true : null })));
+    const sel = h('select', { id: 'ap-select', 'aria-label': t('airport.select') }, AWR.AIRPORTS.map((i) => h('option', { value: i, text: AWR.apOption(i), selected: i === st.ap ? true : null })));
     sel.value = st.ap;
     sel.addEventListener('change', () => AWR.setState({ ap: sel.value }));
     const step = (dir) => () => AWR.setState({ ap: AWR.AIRPORTS[(AWR.AIRPORTS.indexOf(st.ap) + dir + AWR.AIRPORTS.length) % AWR.AIRPORTS.length] });
@@ -564,7 +564,7 @@
   /** The event in plain words, with its code small and its exact definition (what was measured) on hover. */
   function eventEl(cv) {
     return h('p', { class: 'event', title: cv.cell ? AWR.measuredText(cv.cell.measured) : null },
-      h('b', { text: t('airport.event.' + cv.risk) }), h('span', { class: 'event-code', text: cv.block.event_id }));
+      h('b', { text: t('airport.event.' + cv.risk) }), AWR.publicCopy() ? null : h('span', { class: 'event-code', text: cv.block.event_id })); // no internal identifier on a public copy
   }
 
   function readoutEl(cv) {
@@ -577,6 +577,8 @@
     const extra = AWR.dayLines(cv, day, idx).map((l) => h('p', { class: 'xl' + (l.cls ? ' ' + l.cls : ''), title: l.title }, l.text, l.tag ? h('span', { class: 'xtag', text: l.tag, title: l.title }) : null));
     return h('div', { class: 'readout', 'data-p': p === null ? '' : String(p) }, bigTile(cv, p, xClim),
       h('div', { class: 'ro-text' }, h('p', { text: idx < 0 ? t('slider.no_product') : t('slider.value', { h: lead, time: AWR.fmtValid(AWR.day().init_time, lead, AWR.state.lang) }) }),
+        // an hour outside the window the wind model covers at this airport: said in words, not as two dashes
+        idx >= 0 && p === null && cv.risk === 'wind' ? h('p', { class: 'muted no-hour', text: t('airport.no_hour', { time: String((AWR.day().valid_times || [])[idx] || '').slice(11, 16) || '' }) }) : null,
         ...extra));
   }
 
@@ -597,7 +599,7 @@
    */
   function modelToggleEl(cv) {
     const alt = AWR.altArm(AWR.state.ap, cv.risk);
-    const def = cv.block.default_arm;
+    const def = AWR.shownArm(cv.block); // the arm the page opens on (the new model B in the saved example)
     if (!alt) return null;
     const row = AWR.switchRow(AWR.state.ap, cv.risk);
     const served = row ? row.served_by_rule : def; // the tag «sealed rule» goes on the arm the rule serves, which is not always the default (LEMD fog)
@@ -660,6 +662,7 @@
       colA.appendChild(valueSealEl(cv));
       const tog = modelToggleEl(cv);
       if (tog) colA.appendChild(tog);
+      if (AWR.staticModelNote()) colA.appendChild(AWR.staticModelNote());
       colA.appendChild(h('h3', { text: t('airport.curves') }));
       colA.appendChild(c2.svg);
       colA.appendChild(legendRow(cv));
@@ -669,6 +672,7 @@
       colA.appendChild(valueSealEl(cv));
       const togFog = modelToggleEl(cv);
       if (togFog) colA.appendChild(togFog);
+      if (AWR.staticModelNote()) colA.appendChild(AWR.staticModelNote());
       fillPreviousNights(st.ap, ui.gen);
     }
     // labels of this airport and risk

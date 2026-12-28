@@ -224,7 +224,42 @@ that do not (LEMG under E-6, LEMD as it was).
   as soon as the capture of the day ends (it watches `done/latest.json` of the capture and also has four calendar triggers
   in case the Mac slept). The **prospective capture** (`com.francisco.awr-prospective-pass`) is already loaded; it is the
   one that seals the passes the panel shows.
+- **Phones and the static copy.** Below 1100 px the panel is one column (map, then table); below 760 px the header stacks, the tabs are one swipeable
+  row (fade on the side with more, the active tab centred), the slider is full width and the tables scroll inside their own box
+  (`web/responsive.css`, last in `assets/app.css`). On the Summary map the Canary inset and the legend take the first corner that holds no airport
+  mark (`placeOverlays` in `summary.js`; on a phone the legend is a «Legend» chip). The public demo is a static copy made by
+  `scripts/export_pages_demo.py` into `docs/site/panel/` (the Pages workflow publishes `docs/site/`, whose `index.html` is the project landing page):
+  the exporter alone writes `<html data-static="YYYY-MM-DD">`. In that mode there is no «data are N h old», no age chip, gauge or «Expired»; the
+  header and the 0-6 h screen say «Saved example · date», the 0-6 h clock stands 20 min after the saved emission, one short bar (active language) links back to
+  `../index.html`, and «test pending» is replaced by the closed-test reading. The saved example has no 0-6 h, History or Scoreboard screen (see «The public daily panel»: both copies are made by one function and one filter). In that mode every cell opens on the new model B (climatology where the day's own `default_arm` is `C`), decided at one point (`shownArm` in `core.js`; the one-click alternative is the model the sealed rule serves), with one line saying so on the screens that choose a model and the «How it works» sentences about what the panel opens with reworded as «live panel»; the seals shown are those of the model on screen. A display default of the saved example only: the rule, `switch.json`, the seals and the live panel do not change. The live panel never has the flag and keeps its staleness logic.
 - Tests: `~/.venvs/awr/bin/python -m pytest tests/test_panel_*.py` and `node --test tests/js/*.test.js`.
+
+## 8b. The public daily panel
+
+A visitor of the project page can open today's forecast, not a snapshot: `scripts/publish_live_panel.py` takes a public copy of the latest pass of the
+live panel (read only) and, when it is switched on, publishes it. No model runs and nothing is downloaded.
+
+- **One function, one filter.** `public_copy` makes both public copies, the saved example (`scripts/export_pages_demo.py`, `data-static`) and the daily one
+  (`data-public`). It copies only a whitelist (the page, `assets/`, `data/static/*`, `data/days/index.js` and the `meta`, `surface` and `upper` files of the days
+  kept), rewrites the day index without the observation months, drops `data/static/verification.js` (the tables of the sealed window) and the 0-6 h, History and
+  Scoreboard screens (`data-tabs` lists the six that remain), and writes the flag. `public_problems` then checks the copy by path, key and date, never by value:
+  a file outside the whitelist (observations, scores, 0-6 h emissions and images, logs, receipts), the key of an observation (`metar`, `observed`, `obs`),
+  a date of the sealed window (2026-12-01 on) on a path that names an observation, a label, a score or a case, a tab that is not public, a token, a local path or
+  the owner of the receipts repositories. A copy with a problem is never written to its destination.
+- **What a visitor sees.** One line, in the language on screen: «Forecast issued on 28 December 2026. Student project, not for flight planning.» (more than 36 h
+  after the pass: «Last forecast: …, not updated since»), a link back to the project page, no staleness chip. Every cell opens on the new model B (as in the
+  saved example, with the same note), the page opens at +36 h (noon tomorrow; at +24 h it is midnight UTC and the runway wind is not computed, and an hour
+  outside the window of the model says so in words), and the airports are named by city first with the code small and muted. Attribution of ECMWF, NOAA and
+  the map layers is the footer and map credit of the panel.
+- **Which passes.** The latest pass and the two before it (under 6 MB), and only passes whose sealed manifest has its push receipt stored in the receipts
+  working copy (`receipts/<commit>.json` naming that manifest and its SHA-256); the latest pass without one is refused. The panel's own check runs on the
+  source site first.
+- **Transport.** `build --out DIR` makes the copy and touches nothing else. `publish` needs `~/.config/awr/live_panel.json` =
+  `{"enabled": true, "remote": "...", "branch": "live"}`; without it nothing happens. It pushes ONE commit (the whole copy, replacing the last) to
+  `refs/heads/live`, refuses any other branch, never touches `main`, does nothing if the pass on `live` is the same or newer, and `--dry-run` stops before the
+  push. A lock, a 15 min limit, one log line per run in `~/.cache/awr/live_panel.log`, at least 2 GB free; no network is exit code 3 and a retry at the next
+  trigger. `.github/workflows/pages.yml` also runs on a push to `live`: it takes `docs/site` from `main` and puts the content of `live` in `docs/site/live/`
+  (without the branch it deploys without it). `scripts/launchd/com.francisco.awr-live-panel.plist` is a template that is not installed.
 
 ## 9. Licences and attributions
 

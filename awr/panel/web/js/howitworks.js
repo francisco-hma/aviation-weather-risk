@@ -812,17 +812,31 @@
     ui.root.setAttribute('data-how-ready', '1');
   }
 
+  /**
+   * The saved example opens on the new model, so a sentence that says what «the panel» opens with describes the live panel: those sentences (and only those)
+   * say «the live panel» / «el panel en directo».  A copy of the document; the file is not touched.
+   */
+  function liveWording(node) {
+    if (typeof node === 'string') {
+      if (!/opens on|shows it by default|abre en|lo muestra por defecto/.test(node)) return node;
+      return node.replace(/\b(T|t)he panel\b/g, '$1he live panel').replace(/\b(E|e)l panel\b/g, '$1l panel en directo');
+    }
+    if (Array.isArray(node)) return node.map(liveWording);
+    if (node && typeof node === 'object') return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, liveWording(v)]));
+    return node;
+  }
+
   async function paint() {
     const mine = ui;
     ui.root.removeAttribute('data-how-ready');
     const obj = await AWR.load('static/how_' + AWR.state.lang);
     if (root.document.fonts && root.document.fonts.load) { try { await Promise.all([root.document.fonts.load('12px Geist'), root.document.fonts.load('700 12px Geist')]); } catch (e) { /* the system font is measured instead */ } }
     if (ui !== mine) return;
-    const doc = obj.doc;
+    const doc = AWR.staticDay() ? liveWording(obj.doc) : obj.doc;
     const bad = how.validate(doc);
     if (bad.length) throw new Error('how it works: ' + bad.slice(0, 3).join('; '));
     ui.doc = doc;
-    ui.header.replaceChildren(h('h1', { class: 'screen-title', text: doc.howto.title }), h('p', { class: 'hw-intro', text: t('how.intro') }), guide(doc));
+    ui.header.replaceChildren(h('h1', { class: 'screen-title', text: doc.howto.title }), h('p', { class: 'hw-intro', text: t('how.intro') }), AWR.staticModelNote(), guide(doc));
     paintBody(doc);
   }
 

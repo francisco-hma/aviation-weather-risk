@@ -56,6 +56,27 @@ def test_the_site_has_its_pages_scripts_vendor_and_data(built):
     assert "{{" not in html
 
 
+def test_the_live_build_never_carries_the_static_flag_and_has_a_favicon(built):
+    html = (built[0] / "index.html").read_text()
+    assert "data-static" not in html  # only scripts/export_pages_demo.py writes it
+    assert 'rel="icon"' in html and "data:image/svg+xml" in html  # no /favicon.ico request
+    assert "data-static" not in site.index_html()
+
+
+def test_the_responsive_layouts_are_part_of_the_css(built):
+    css = (built[0] / "assets" / "app.css").read_text()
+    assert "@media (max-width: 760px)" in css and "@media (max-width: 1100px)" in css
+    assert css.rindex("@media (max-width: 760px)") > css.index(".summary .sum-below")  # last: the phone layout wins over the desktop one
+
+
+def test_the_summary_sentence_does_not_call_icing_and_turbulence_calibrated_probabilities():
+    for lang, experimental in (("en", "experimental"), ("es", "experimentales")):
+        text = site.UI_EXTRA[lang]["summary.calibrated"]
+        assert experimental in text and re.search(r"icing|engelamiento", text.lower()) and "turbulen" in text.lower()
+    assert site.UI_EXTRA["en"]["summary.calibrated"].startswith("Crosswind and fog percentages")
+    assert site.UI_EXTRA["es"]["summary.calibrated"].startswith("Los porcentajes de viento cruzado y niebla")
+
+
 def test_every_data_file_is_valid_javascript_that_follows_its_schema(built):
     out, files, _ = built
     for key in files:
@@ -297,6 +318,26 @@ def test_the_summary_carries_every_mandatory_label_in_both_languages(pages, lang
     for key in sorted(keys):
         assert _expected(key, lang) in text, f"{lang}: {key}"
     assert 'lang="' + lang + '"' in dom
+
+
+@needs_chrome
+@pytest.mark.parametrize("lang,saved,notice", [("en", "Saved example · 9 December 2026", "Static copy of the pass of 9 December 2026"),
+                                               ("es", "Ejemplo guardado · 9 de diciembre de 2026", "Copia estática de la pasada del 9 de diciembre de 2026")])
+def test_the_static_flag_gives_a_saved_example_in_one_language(built, tmp_path, lang, saved, notice):
+    out = tmp_path / "static"
+    shutil.copytree(built[0], out)
+    idx = out / "index.html"
+    idx.write_text(idx.read_text().replace("<html", '<html data-static="2026-12-09"', 1))
+    dom, text = _dump(out, f"s=summary&l={lang}", tmp_path)
+    assert _squash(saved) in text and _squash(notice) in text
+    assert 'class="stale"' not in dom and "Expired" not in text and "Caducad" not in text
+    assert 'href="../index.html"' in dom
+    model_note = _squash(i18n.load(lang)["app.static.model"])
+    assert model_note in text  # the saved example says it opens on the new model, once where the models are listed
+    other = "Copia estática" if lang == "en" else "Static copy"
+    assert other not in text  # the bar speaks the active language only
+    live, live_text = _dump(built[0], f"s=summary&l={lang}", tmp_path)
+    assert "saved-chip" not in live and "snapshot-notice" not in live and _squash(saved) not in live_text and model_note not in live_text
 
 
 @needs_chrome

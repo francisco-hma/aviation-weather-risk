@@ -654,12 +654,12 @@
     const box = ui.slots.info;
     if (!r) { box.replaceChildren(h('p', { class: 'up-status', role: 'status', text: t('route.same') })); return; }
     box.replaceChildren(
-      h('p', { class: 'up-now', text: `${UP.ex.from} → ${UP.ex.to}` }),
+      h('p', { class: 'up-now', text: AWR.publicCopy() ? `${AWR.cityOf(UP.ex.from)} → ${AWR.cityOf(UP.ex.to)}` : `${UP.ex.from} → ${UP.ex.to}` }),
       h('p', { class: 'up-when mono', text: `${t('route.distance', { km: AWR.num(r.km, 0) })} · ${tx('route.bearing', { deg: AWR.num(r.bearing, 0) })}` }));
   }
 
   function airportSelect(id, key, labelKey) {
-    const sel = h('select', { id, 'aria-label': t(labelKey) }, AWR.AIRPORTS.map((i) => h('option', { value: i, text: `${i} · ${AWR.airportMeta(i).name}`, selected: i === UP.ex[key] ? true : null })));
+    const sel = h('select', { id, 'aria-label': t(labelKey) }, AWR.AIRPORTS.map((i) => h('option', { value: i, text: AWR.apOption(i), selected: i === UP.ex[key] ? true : null })));
     sel.value = UP.ex[key];
     sel.addEventListener('change', () => { UP.ex[key] = sel.value; UP.writeHash(); routeChanged(true); });
     return h('label', { class: 'fld', for: id }, t(labelKey), sel);

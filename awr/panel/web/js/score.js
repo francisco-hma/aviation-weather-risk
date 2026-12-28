@@ -99,6 +99,7 @@
     const day0 = base && base.day0;
     const out = [
       h('h1', { class: 'screen-title', text: t('score.title') }),
+      AWR.staticModelNote(),
       h('p', { class: 'prov-tag', text: t('label.provisional') }),
       h('div', { class: 'e4-box', role: 'note' }, h('p', { text: t('label.provisional_box') })),
       h('p', { class: 'small muted', text: t('score.surface_only') }),

@@ -154,8 +154,9 @@
     const head2 = h('tr', {}, ...DAY_KEYS.map((k, i) => h('th', { scope: 'col', class: i === cur ? 'now' : '', text: t(k) })),
       h('th', { scope: 'col', class: 'vs-h', text: t('summary.col.status') }), h('th', { scope: 'col', text: t('night.next') }), h('th', { scope: 'col', class: 'vs-h', text: t('summary.col.status') }));
     const body = AWR.AIRPORTS.map((icao) => h('tr', { 'data-icao': icao },
-      h('th', { scope: 'row', class: 'ap-col' }, h('button', { type: 'button', class: 'apbtn', title: t('airport.select') + ': ' + icao, onclick: () => AWR.setState({ screen: 'airport', ap: icao }, true) },
-        h('b', { text: icao }), h('span', { class: 'apname', text: airportName(icao) }))),
+      h('th', { scope: 'row', class: 'ap-col' }, h('button', { type: 'button', class: 'apbtn', title: t('airport.select') + ': ' + (AWR.publicCopy() ? AWR.cityOf(icao) : icao), onclick: () => AWR.setState({ screen: 'airport', ap: icao }, true) },
+        ...(AWR.publicCopy() ? [h('b', { class: 'apcity', text: AWR.cityOf(icao) }), h('span', { class: 'apcode', text: icao })] // the city first, the code small and muted
+          : [h('b', { text: icao }), h('span', { class: 'apname', text: airportName(icao) })]))),
       ...DAY_KEYS.map((k, i) => h('td', { class: i === cur ? 'now' : '' }, probCell(icao, 'wind', i, k, i === cur))),
       h('td', { class: 'vs-c' }, statusCell(icao, 'wind')),
       h('td', {}, probCell(icao, 'fog', 0, 'night.next', false)),
@@ -171,9 +172,9 @@
       const g = modelClassOf(icao, risk, cv.arm);
       (groups[g][risk] = groups[g][risk] || []).push(icao);
     }
-    const text = (g) => ['wind', 'fog'].filter((r) => groups[g][r]).map((r) => `${groups[g][r].join(', ')} (${t('risk.' + r)})`).join('; ');
+    const text = (g) => ['wind', 'fog'].filter((r) => groups[g][r]).map((r) => `${AWR.nameCodes(groups[g][r].join(', '))} (${t('risk.' + r)})`).join('; ');
     const rows = [['phase2', 'summary.model.phase2'], ['a0', 'summary.model.a0'], ['a0fog', 'summary.model.a0fog'], ['b', 'summary.model.improved'], ['clim', 'summary.model.clim']].filter(([g]) => text(g));
-    return h('div', { class: 'modelline' }, h('p', { class: 'small', text: t('summary.calibrated') }),
+    return h('div', { class: 'modelline' }, AWR.staticModelNote(), h('p', { class: 'small', text: t('summary.calibrated') }),
       h('ul', {}, rows.map(([g, k]) => h('li', {}, h('b', { text: t(k) + ': ' }), text(g)))));
   }
 
@@ -253,7 +254,7 @@
     if (!p || !p.airports || !d || !d.init_time) return null;
     const t0 = Date.parse(p.t0), valid = Date.parse(d.init_time) + AWR.state.h * NC_HOUR;
     if (!Number.isFinite(t0) || !Number.isFinite(valid)) return null;
-    const age = ((now === undefined ? Date.now() : now) - t0) / 60000;
+    const age = ((now === undefined ? AWR.now() : now) - t0) / 60000;
     if (!(age <= NC_MAX_AGE_MIN)) return null;
     const lead = (Math.floor(valid / NC_HOUR) - Math.floor(t0 / NC_HOUR));
     if (lead < 1 || lead > 6) return null;
@@ -311,7 +312,8 @@
     const el = h('button', { type: 'button', class: 'mk2', 'data-icao': icao },
       h('span', { class: 'halo' }), h('span', { class: 'arrow' }),
       h('span', { class: 'badge' }, h('span', { class: 'half hw' }), h('span', { class: 'half hf' })),
-      h('span', { class: 'mk2-l', text: icao }), h('span', { class: 'mk-hover' }));
+      AWR.publicCopy() ? h('span', { class: 'mk2-l' }, h('span', { class: 'ln', text: AWR.cityOf(icao) }), h('span', { class: 'lc', text: icao })) // phone: the code; 768 px and up: city and code
+        : h('span', { class: 'mk2-l', text: icao }), h('span', { class: 'mk-hover' }));
     el.addEventListener('click', (ev) => { ev.stopPropagation(); openCard(icao); });
     return el;
   }
@@ -364,7 +366,7 @@
     const m = AWR.airportMeta(icao), st = markState(icao);
     const row = (risk, c, whenKey, nv) => h('div', { class: 'crow' }, h('span', { class: `tile small sem-${c.cls}`, html: AWR.shapeSvg(c.cls, 12) + `<b>${c.p === null ? '–' : AWR.esc(AWR.pct(c.p))}</b>${c.p === null ? '' : '<span class="t-pc">%</span>'}` }),
       h('span', { class: 'ct' }, h('b', { text: t('risk.' + risk) }), h('span', { class: 'muted small', text: nv ? (ncSource(c, nv) || t('app.no_data')) : t(whenKey) + (c.band ? ' · ' + t('tile.clim.' + c.band) : '') })));
-    const body = h('div', { class: 'mk-card' }, h('p', { class: 'ch' }, h('b', { text: icao }), h('span', { class: 'muted', text: ' ' + m.name })),
+    const body = h('div', { class: 'mk-card' }, h('p', { class: 'ch' }, ...(AWR.publicCopy() ? [h('b', { text: AWR.cityOf(icao) }), h('span', { class: 'muted', text: ' ' + icao })] : [h('b', { text: icao }), h('span', { class: 'muted', text: ' ' + m.name })])),
       row('wind', st.wind, st.nowcast ? null : DAY_KEYS[dayOfSlider()], st.nowcast), row('fog', st.fog, st.nowcast ? null : 'night.next', st.nowcast),
       ...(st.nowcast ? [] : cardExtras(icao)),
       st.arrow ? h('p', { class: 'muted small', text: t('airport.wind_arrow', { speed: AWR.num(st.arrow.kt, 0), dir: AWR.num(st.arrow.dir, 0) }) }) : null,
@@ -456,20 +458,82 @@
         h('button', { type: 'button', class: 'zoombtn', text: t('summary.cruise.turnoff'), onclick: () => set({ on: false }) })];
     }
     box.replaceChildren(...kids);
-    const lg = document.getElementById('maplegend');
+    const lg = document.getElementById('maplegend-body');
     if (lg) lg.replaceChildren(h('p', { text: t('summary.legend.marks') }),
       cr.available && cr.on ? h('p', { text: t(cr.risk === 'icing' ? 'summary.legend.bg_icing' : 'summary.legend.bg_turb', { fl }) }) : null,
       cr.available && cr.on ? AWR.expBadge(cr.risk) : null);
     const note = cr.available && cr.on && AWR.up.refreshNote(AWR.upper());
     if (lg && note) lg.appendChild(h('p', { class: 'up-refresh', text: note }));
+    schedulePlace(); // the chip and the legend change size with the background
   }
 
-  function cruiseControl(box) {
+  /**
+   * The key of the map: marks and background.  On a desktop it is the always-open card it has been; on a phone it is a «Legend» chip that opens the same
+   * text over the map when touched.  The text goes into ``#maplegend-body`` (renderCruise).
+   */
+  function legendBox(...body) {
+    const wrap = h('div', { class: 'maplegend', id: 'maplegend' });
+    const btn = h('button', { type: 'button', class: 'legend-btn', 'aria-expanded': 'false', 'aria-controls': 'maplegend-body', text: 'ⓘ ' + t('legend.title') });
+    btn.addEventListener('click', () => {
+      const open = !wrap.classList.contains('open');
+      wrap.classList.toggle('open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.textContent = (open ? '× ' : 'ⓘ ') + t('legend.title');
+      placeOverlays();
+    });
+    wrap.append(btn, h('div', { class: 'legend-body', id: 'maplegend-body' }, ...body));
+    return wrap;
+  }
+
+  /**
+   * The Canary inset and the legend sit in a corner of the map that holds no airport mark.  The corners are tried in a fixed order; each trial
+   * measures the real boxes of the marks (badge and code) against the inset, the legend and the background chip, and the first corner pair with
+   * no overlap wins (then a smaller inset, then the pair with the fewest overlaps).  Runs after the first fit, on every resize and when the legend opens.
+   * Only the initial view is guarded: a person who pans or zooms moves the marks on purpose.
+   */
+  const SLOTS = [['br', 'bl'], ['bl', 'br'], ['br', 'tl'], ['bl', 'tr'], ['tl', 'br'], ['tr', 'bl'], ['tl', 'bl'], ['tr', 'br']];
+  const rectOf = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
+  const hit = (a, b, pad) => a.w > 0 && b.w > 0 && a.l < b.r + pad && a.r > b.l - pad && a.t < b.b + pad && a.b > b.t - pad;
+  function overlayHits(stage, inset, legend, cruise) {
+    const marks = [];
+    stage.querySelectorAll('.mk2').forEach((m) => { if (inset && inset.contains(m)) return; m.querySelectorAll('.badge, .mk2-l').forEach((x) => marks.push(rectOf(x))); });
+    const boxes = [inset, legend, cruise].filter(Boolean).map((e) => ({ e, r: rectOf(e) }));
+    let n = 0;
+    for (const { e, r } of boxes) if (e !== cruise) for (const m of marks) if (hit(r, m, 4)) n += 1;
+    if (cruise) for (const m of marks) if (hit(rectOf(cruise), m, 2)) n += 1;
+    if (inset && legend && hit(rectOf(inset), rectOf(legend), 6)) n += 1;
+    if (inset && cruise && hit(rectOf(inset), rectOf(cruise), 6)) n += 1;
+    if (legend && cruise && hit(rectOf(legend), rectOf(cruise), 6)) n += 1;
+    return n;
+  }
+  function placeOverlays() {
+    const stage = document.getElementById('sum-stage');
+    if (!stage) return;
+    const inset = stage.querySelector('.inset'), legend = stage.querySelector('.maplegend'), cruise = document.getElementById('cruise-box');
+    let best = null;
+    for (const compact of [false, true]) {
+      stage.toggleAttribute('data-compact', compact);
+      for (const [a, b] of SLOTS) {
+        stage.setAttribute('data-inset', a);
+        stage.setAttribute('data-legend', b);
+        const n = overlayHits(stage, inset, legend, cruise);
+        if (best === null || n < best.n) best = { n, a, b, compact };
+        if (n === 0) return;
+      }
+    }
+    stage.toggleAttribute('data-compact', best.compact);
+    stage.setAttribute('data-inset', best.a);
+    stage.setAttribute('data-legend', best.b);
+  }
+  let overlayTimer = 0;
+  const schedulePlace = () => { root.cancelAnimationFrame(overlayTimer); overlayTimer = root.requestAnimationFrame(() => { overlayTimer = root.requestAnimationFrame(placeOverlays); }); };
+
+  function cruiseControl(box) { // ``box``: ``{stage, cruiseHost}`` of buildMap
     const meta = AWR.meta();
     const hasUpper = !!(meta && meta.files && meta.files.upper) && !!AWR.up;
     mapState.cr = { on: true, risk: 'turbulence', level: null, available: hasUpper, zones: null, wind: null };
-    box.appendChild(h('div', { class: 'cruise', id: 'cruise-box', role: 'group', 'aria-label': t('summary.bg.label') }));
-    box.appendChild(h('div', { class: 'maplegend', id: 'maplegend' }));
+    box.cruiseHost.appendChild(h('div', { class: 'cruise', id: 'cruise-box', role: 'group', 'aria-label': t('summary.bg.label') }));
+    box.stage.appendChild(legendBox());
     renderCruise();
     if (!hasUpper) return;
     const my = gen;
@@ -534,10 +598,16 @@
     };
   }
 
+  /** The room the Iberian peninsula gets inside the map: a phone keeps a thin margin so that the marks stay legible. */
+  const fitPadding = (el) => (el.clientWidth < 520 ? { top: 28, bottom: 28, left: 14, right: 14 } : 40);
+
   function buildMap(box) {
     const el = h('div', { class: 'map big', id: 'sum-map', role: 'region', 'aria-label': t('a11y.map') });
+    // stage: the map and what sits on it (inset, legend); cruise: the background controls, over the map on a desktop and under it on a phone
+    const stage = h('div', { class: 'mapstage', id: 'sum-stage', 'data-inset': 'br', 'data-legend': 'bl' }, el);
+    const cruiseHost = h('div', { class: 'cruise-host' });
     box.appendChild(h('p', { class: 'map-nowcast small', id: 'map-nowcast', hidden: true, role: 'status' }));
-    box.appendChild(el);
+    box.appendChild(h('div', { class: 'mapbox' }, stage, cruiseHost));
     box.appendChild(AWR.attribution());
     let map = AWR.makeMap(el, { center: [-3.5, 40], zoom: 5 }, () => {});
     if (!map && AWR.state.map) { // no WebGL: the flat map; with ``map=0`` (tests) there is no map at all, as before
@@ -547,32 +617,42 @@
       mapState = { map, inset: null, markers: {}, popup: null, cr: null };
       addMarkers(map, AWR.AIRPORTS.filter((i) => AWR.airportMeta(i).zone !== 'canarias'));
       const frame = h('div', { class: 'inset flat' }, h('div', { class: 'inset-map', id: 'sum-inset' }), h('p', { class: 'inset-t', text: t('zone.canarias') }));
-      el.appendChild(frame);
+      stage.appendChild(frame);
       mapState.inset = flatMap(frame.firstChild, CANARIAS);
       addMarkers(mapState.inset, AWR.AIRPORTS.filter((i) => AWR.airportMeta(i).zone === 'canarias'));
-      el.appendChild(h('div', { class: 'maplegend', id: 'maplegend' }, h('p', { text: t('summary.legend.marks') }), h('p', { text: t('app.offline_gl') })));
+      stage.appendChild(legendBox(h('p', { text: t('summary.legend.marks') }), h('p', { text: t('app.offline_gl') })));
       refreshMarkers(false);
       if (AWR.motion) AWR.motion.enter(el.querySelectorAll('.mk2 .badge'), { y: 0, scale: 0.4, amount: 0.5, delay: 0.25 });
+      if (root.ResizeObserver) new root.ResizeObserver(schedulePlace).observe(el);
+      schedulePlace();
       return;
     }
     if (!map) return;
     mapState = { map, inset: null, markers: {}, popup: null, cr: null };
-    map.fitBounds(IBERIA, { padding: 40, animate: false });
+    map.fitBounds(IBERIA, { padding: fitPadding(el), animate: false });
     addMarkers(map, AWR.AIRPORTS.filter((i) => AWR.airportMeta(i).zone !== 'canarias'));
     // the Canary Islands are 1,700 km away: a framed inset, as on the maps of Spain, keeps their three airports apart
     const frame = h('div', { class: 'inset' }, h('div', { class: 'inset-map', id: 'sum-inset' }), h('p', { class: 'inset-t', text: t('zone.canarias') }));
-    el.appendChild(frame);
+    stage.appendChild(frame);
     const inset = AWR.makeMap(frame.firstChild, { center: [-16.1, 28.2], zoom: 7 }, () => {});
     if (inset) {
       mapState.inset = inset;
       inset.fitBounds(CANARIAS, { padding: 22, animate: false });
       addMarkers(inset, AWR.AIRPORTS.filter((i) => AWR.airportMeta(i).zone === 'canarias'));
+      inset.on('resize', () => inset.fitBounds(CANARIAS, { padding: frame.clientWidth < 220 ? 12 : 22, animate: false }));
     }
     const zoomed = () => el.classList.toggle('zoomed', map.getZoom() >= 6.4); // the percentages appear on the marks with zoom
     map.on('zoom', zoomed);
-    cruiseControl(el);
+    // a turn of the phone or a window resize refits the peninsula, unless a person has already moved the map
+    let moved = false;
+    map.on('dragstart', () => { moved = true; });
+    map.on('zoomstart', (ev) => { if (ev.originalEvent) moved = true; });
+    map.on('resize', () => { if (!moved) map.fitBounds(IBERIA, { padding: fitPadding(el), animate: false }); schedulePlace(); });
+    cruiseControl({ stage, cruiseHost });
     refreshMarkers(false);
     if (AWR.motion) AWR.motion.enter(el.querySelectorAll('.mk2 .badge'), { y: 0, scale: 0.4, amount: 0.5, delay: 0.25 }); // not the marker itself: MapLibre positions it with its transform
+    map.once('idle', schedulePlace);
+    schedulePlace();
   }
 
   // ------------------------------------------------------------------ screen
@@ -618,6 +698,7 @@
     const verdict = f.verdict || ((v) => String(v));
     const sec = h('section', { class: 'sum-nowcast', 'data-state': data.state }, h('h2', { text: t('summary.nowcast.title') }));
     if (data.state !== 'opened') {
+      if (AWR.staticDay() && data.state === 'pending') return null; // the closed test is done: «test pending» would be wrong in the saved example
       sec.appendChild(h('p', { class: 'small muted', text: t(data.state === 'pending' ? 'nowcast.label.pending' : 'summary.nowcast.unavailable') }));
       return sec;
     }
@@ -691,8 +772,9 @@
       loadUpper(gen);
       const my = gen;
       fillNowcast(sum, my);
+      // (a public copy holds no 0-6 h emission, so nothing is polled)
       if (mapWatch) mapWatch.stop(); // no emission yet: the map stays the daily model until one arrives
-      mapWatch = watchNowcast({ setInterval: (fn, ms) => root.setInterval(fn, ms), clearInterval: (id) => root.clearInterval(id), insert: (url) => AWR.nowcast.insert(url), now: () => Date.now() }, my);
+      if (!AWR.publicCopy()) mapWatch = watchNowcast({ setInterval: (fn, ms) => root.setInterval(fn, ms), clearInterval: (id) => root.clearInterval(id), insert: (url) => AWR.nowcast.insert(url), now: () => AWR.now() }, my);
       AWR.load('static/models').then(() => { if (my === gen) { const ml = sum.querySelector('.modelline'); if (ml) ml.replaceWith(modelLine()); } }).catch(() => {});
     },
     update(view, changed) {

@@ -249,7 +249,7 @@
     const daySel = h('select', { id: 'hist-day', 'aria-label': t('history.date') }, days.map((d) => h('option', { value: d, text: AWR.fmtDate(d), selected: d === st.day ? true : null })));
     daySel.value = st.day || '';
     daySel.addEventListener('change', () => AWR.setState({ day: daySel.value }));
-    const sel = h('select', { id: 'hist-ap', 'aria-label': t('airport.select') }, AWR.AIRPORTS.map((i) => h('option', { value: i, text: `${i} · ${AWR.airportMeta(i).name}`, selected: i === st.ap ? true : null })));
+    const sel = h('select', { id: 'hist-ap', 'aria-label': t('airport.select') }, AWR.AIRPORTS.map((i) => h('option', { value: i, text: AWR.apOption(i), selected: i === st.ap ? true : null })));
     sel.value = st.ap;
     sel.addEventListener('change', () => AWR.setState({ ap: sel.value }));
     const riskBtn = (r) => h('button', { type: 'button', class: 'seg' + (st.risk === r ? ' on' : ''), 'aria-pressed': st.risk === r ? 'true' : 'false', text: t('risk.' + r), onclick: () => AWR.setState({ risk: r }) });
@@ -305,7 +305,7 @@
   async function paint(view, g) {
     const st = AWR.state;
     const body = h('div', { class: 'hist-body' });
-    view.replaceChildren(h('div', { class: 'history' }, h('h1', { class: 'screen-title', text: t('history.title') }), header(), body));
+    view.replaceChildren(h('div', { class: 'history' }, h('h1', { class: 'screen-title', text: t('history.title') }), AWR.staticModelNote(), header(), body));
     const d = AWR.day();
     if (!st.day || !d) { body.appendChild(h('p', { class: 'nodata-msg', text: t('history.no_days') })); return; }
     body.append(...[lostPasses(AWR.meta())].filter(Boolean));

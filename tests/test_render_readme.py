@@ -511,7 +511,7 @@ def test_pages_link_and_linkedin_address():
         assert R.PAGES_URL in text and R.LINKEDIN_URL in text
     header = (R.REPO / ".github" / "workflows" / "pages.yml").read_text().split("name: Pages demo")[0]
     assert "DISABLED" not in header and "PAGES_LIVE = True" in header
-    assert (R.REPO / "docs" / "demo" / "index.html").is_file()
+    assert (R.REPO / "docs" / "site" / "panel" / "index.html").is_file()
 
 
 def test_phase5_status_row_is_done_with_headline():

@@ -63,7 +63,7 @@ function render(data) {
     return el;
   };
   const AWR = {
-    data: { 'static/nowverif': data }, perf: { logBar: () => 0.5 },
+    data: { 'static/nowverif': data }, perf: { logBar: () => 0.5 }, staticDay: () => null, publicCopy: () => null,
     h: (tag, attrs, ...kids) => make(tag, attrs, kids), t: (k, p) => (p ? `${k}:${Object.values(p).join(',')}` : k), num: (v, d) => v.toFixed(d),
   };
   const document = { createElementNS: (ns, tag) => make(tag, {}, []), createTextNode: (s) => s };

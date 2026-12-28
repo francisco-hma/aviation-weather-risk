@@ -219,7 +219,7 @@ UI_EXTRA: dict[str, dict[str, str]] = {
         "seal.headline.none": "Climatology: the reference, no skill claimed",
         "seal.field2.previous_phase": "not applicable: model delivered by the previous phase",
         "summary.model.clim": "Climatology (post-hoc, E-3)",
-        "summary.calibrated": "The percentages are calibrated probabilities of the model named below; the Model performance tab says how far each one can be trusted.",
+        "summary.calibrated": "Crosswind and fog percentages are calibrated probabilities of the model named below (see Model performance); icing and turbulence are experimental scores.",
     },
     "es": {
         "map.pnoa_attribution": "Ortofoto: PNOA, Instituto Geográfico Nacional de España · CC BY 4.0 scne.es",
@@ -401,7 +401,7 @@ UI_EXTRA: dict[str, dict[str, str]] = {
         "seal.headline.none": "Climatología: la referencia, sin habilidad que afirmar",
         "seal.field2.previous_phase": "no aplica: modelo entregado por la fase anterior",
         "summary.model.clim": "Climatología (post-hoc, E-3)",
-        "summary.calibrated": "Los porcentajes son probabilidades calibradas del modelo que se indica debajo; la pestaña Rendimiento del modelo dice hasta dónde fiarse de cada una.",
+        "summary.calibrated": "Los porcentajes de viento cruzado y niebla son probabilidades calibradas del modelo que se indica debajo (véase Rendimiento del modelo); engelamiento y turbulencia son puntuaciones experimentales.",
     },
 }
 LANGS = ("en", "es")
@@ -669,8 +669,8 @@ def app_css() -> str:
     """The palette's variables and seal rules (``awr.panel.palette``), the layout of ``web/app.css`` and the rules of the screens
     of T12 (``web/screens.css``: history, scoreboard, verification)."""
     head = "/* generated from awr/panel/palette.py: do not edit */\n" + palette.css_variables() + palette.seal_css() + "\n"
-    extra = WEB_DIR / "screens.css"
-    return head + (WEB_DIR / "app.css").read_text() + (extra.read_text() if extra.is_file() else "")
+    extra, small = WEB_DIR / "screens.css", WEB_DIR / "responsive.css"  # responsive.css last: the phone and tablet layouts override the desktop ones
+    return head + (WEB_DIR / "app.css").read_text() + (extra.read_text() if extra.is_file() else "") + (small.read_text() if small.is_file() else "")
 
 
 def js_files() -> list[str]:

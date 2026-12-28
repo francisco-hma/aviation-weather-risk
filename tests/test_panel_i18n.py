@@ -115,11 +115,11 @@ def test_the_sentences_are_the_ones_of_the_code():
         labels.imported_text("icing_us", "en") == icing.SPAIN_SENTENCE
 
 
-def test_the_footer_is_the_readme_disclaimer_in_each_language():
+def test_the_footer_is_the_disclaimer_of_the_phase_history_in_each_language():
     en = i18n.t("label.footer", "en")
     es = i18n.t("label.footer", "es")
-    assert en in _flat((REPO / "README.md").read_text())
-    assert es in _flat((REPO / "README.es.md").read_text())
+    assert en in _flat((REPO / "docs" / "phases.md").read_text())
+    assert es in _flat((REPO / "docs" / "phases.es.md").read_text())
     for part in ("not an aeronautical meteorological service", "Annex 3", "2017/373", "not for flight planning",
                  "AIRAC AMDT 11/26", "not for navigation"):
         assert part.lower() in en.lower(), part

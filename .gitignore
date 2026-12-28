@@ -14,7 +14,7 @@ data/
 # ...except the small fixtures and the panel's own tables, which the code and the tests need
 !awr/panel/data/
 !tests/data/
-!docs/demo/data/
+!docs/site/panel/data/
 .cache/
 *.parquet
 *.zarr/

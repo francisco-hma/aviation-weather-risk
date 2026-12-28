@@ -5,13 +5,19 @@
 #   2. Settings > Pages > Source: GitHub Actions;
 #   3. run the workflow "Pages demo" by hand (Actions tab > Pages demo > Run workflow).
 #
-# The panel cannot be built in CI (it needs local forecast and observation data), so docs/demo/ is a prebuilt static copy of a
+# The panel cannot be built in CI (it needs local forecast and observation data), so docs/site/panel/ is a prebuilt static copy of a
 # panel site, written on the author's machine by `python scripts/export_pages_demo.py` (which runs the panel's own privacy
-# check first).  This workflow only publishes that folder.
+# check first).  This workflow publishes docs/site/ (the landing page and panel/).
+#
+# The daily panel (scripts/publish_live_panel.py, switched off until the repository is public) is ONE commit on the branch `live`, replaced each
+# day.  A push to `live` runs this workflow too: it takes docs/site from `main` and puts the content of `live` in docs/site/live/.  While the branch
+# does not exist the workflow deploys without it.
 name: Pages demo
 
 on:
   workflow_dispatch:
+  push:
+    branches: [live]
 
 permissions:
   contents: read
@@ -30,9 +36,21 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Add the daily panel (branch live), if there is one
+        run: |
+          if git fetch --depth 1 origin live:refs/remotes/origin/live 2>/dev/null; then
+            mkdir -p docs/site/live
+            git archive origin/live | tar -x -C docs/site/live
+            echo "live panel: $(git log -1 --format=%s origin/live)"
+          else
+            echo "no live branch yet: deploying without the daily panel"
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: docs/demo
+          path: docs/site
       - id: deployment
         uses: actions/deploy-pages@v4

@@ -15,7 +15,7 @@ const make = (tag, attrs, kids) => {
 
 function render(data) {
   const AWR = {
-    data: data === undefined ? {} : { 'static/nowverif': data }, registerScreen: () => {},
+    data: data === undefined ? {} : { 'static/nowverif': data }, registerScreen: () => {}, staticDay: () => null, publicCopy: () => null,
     h: (tag, attrs, ...kids) => make(tag, attrs, kids), t: (k, p) => (p ? `${k}:${Object.values(p).join(',')}` : k), num: (v, d) => v.toFixed(d),
   };
   const document = { createElementNS: (ns, tag) => make(tag, {}, []), createTextNode: (s) => s };

@@ -121,7 +121,7 @@
     if (!AWR.data['static/nowverif']) await AWR.tryLoad('static/nowverif'); // the 0-6 h block (nowverif.js)
     if (g !== gen) return;
     view.replaceChildren(h('div', { class: 'verification' },
-      h('h1', { class: 'screen-title', text: t('tab.verification') }), indexEl(),
+      h('h1', { class: 'screen-title', text: t('tab.verification') }), AWR.staticModelNote(), indexEl(),
       AWR.compareSection ? AWR.compareSection() : null, AWR.perfSection ? AWR.perfSection() : null, AWR.nowVerifSection ? AWR.nowVerifSection() : null, notesEl(),
       h('p', { class: 'small muted vdocs', text: t('verif.docs_line') })));
   }

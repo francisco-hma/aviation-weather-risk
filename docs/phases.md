@@ -7,6 +7,10 @@ design of the verification with the times each test was opened, every limitation
 primary result declared in advance for each phase, the method comparisons, the reopenings and every caveat. Every figure is written by `scripts/render_readme.py` from
 `results/`; the detailed method of each hazard is in the document linked at the end of its section.
 
+> **Research and educational project.** Not an aeronautical meteorological service (ICAO Annex 3 /
+> Regulation (EU) 2017/373); not for flight planning or operational use. Runway data from AIP España,
+> AIRAC AMDT 11/26: not for navigation.
+
 ## What each output is
 
 | Hazard | Kind of output | What is verified |

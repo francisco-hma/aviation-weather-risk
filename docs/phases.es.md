@@ -9,6 +9,10 @@ reaperturas y todas las salvedades. Cada cifra la escribe
 `scripts/render_readme.py` a partir de `results/`; el método detallado de cada peligro está en el documento
 enlazado al final de su sección (en inglés).
 
+> **Proyecto de investigación y divulgación.** No es un servicio de meteorología aeronáutica (ICAO Anexo 3 /
+> Reglamento (UE) 2017/373); no sirve para planificar vuelos ni para uso operativo. Datos de pistas del AIP
+> España, AIRAC AMDT 11/26: no para navegación.
+
 ## Qué es cada salida
 
 | Peligro | Tipo de salida | Qué se verifica |

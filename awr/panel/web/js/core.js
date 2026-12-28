@@ -17,13 +17,35 @@
   AWR.screens = AWR.screens || {};
   AWR.SCHEMA = 1;
 
-  const SCREENS = ['summary', 'nowcast', 'airport', 'enroute', 'route', 'history', 'scoreboard', 'verification', 'how'];
+  /**
+   * Is this page a public copy?  ``<html data-static="2026-12-09">`` (the saved example) or ``<html data-public="2026-12-28">`` (the daily copy) is written by
+   * ``scripts/publish_live_panel.py`` (the one function that makes both) and by nothing else: the live panel never has either.  ``data-tabs`` lists the screens the copy holds.
+   * ``{mode: 'static' | 'public', date}`` or ``null``.  Every public behaviour (model B on opening, the notice, no staleness text, the opening hour, the names of the
+   * airports) asks THIS function; only the saved-example wording asks for ``mode === 'static'`` as well.
+   */
+  const publicCopy = () => {
+    const el = typeof document !== 'undefined' && document.documentElement ? document.documentElement : null;
+    if (!el) return null;
+    for (const [attr, mode] of [['data-static', 'static'], ['data-public', 'public']]) {
+      const d = el.getAttribute(attr);
+      if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) return { mode, date: d };
+    }
+    return null;
+  };
+  const ALL_SCREENS = ['summary', 'nowcast', 'airport', 'enroute', 'route', 'history', 'scoreboard', 'verification', 'how'];
+  /** The screens of this page: all of them, or (public copy) the ones ``data-tabs`` lists; a tab that is not in the copy is not shown and its link goes to the summary. */
+  const SCREENS = (() => {
+    const el = typeof document !== 'undefined' && document.documentElement ? document.documentElement : null;
+    const want = el && publicCopy() ? String(el.getAttribute('data-tabs') || '').split(',').filter((x) => ALL_SCREENS.includes(x)) : [];
+    return want.length ? ALL_SCREENS.filter((x) => want.includes(x)) : ALL_SCREENS;
+  })();
   const AIRPORTS = ['LEMD', 'LEMG', 'LEBL', 'LEPA', 'LEAL', 'GCLP', 'GCTS', 'GCXO', 'LEVC', 'LEZL', 'LEBB', 'LEIB'];
   const RISKS = ['wind', 'fog'];
   const LANGS = ['en', 'es'];
   const MAX_H = 72;
   const NBSP = ' ';
-  const DEFAULTS = { screen: 'summary', ap: 'LEBL', risk: 'wind', h: 24, lang: 'en', day: null, model: 'default', cand: 0, pres: 0, map: 1 };
+  const OPEN_H = publicCopy() ? 36 : 24; // a public copy opens at +36 h (noon tomorrow): at +24 h it is midnight UTC and the runway wind is not computed
+  const DEFAULTS = { screen: 'summary', ap: 'LEBL', risk: 'wind', h: OPEN_H, lang: 'en', day: null, model: 'default', cand: 0, pres: 0, map: 1 };
   const HASH_KEYS = { s: 'screen', ap: 'ap', r: 'risk', h: 'h', l: 'lang', d: 'day', m: 'model', c: 'cand', p: 'pres', map: 'map', nh: 'at', v: 'view' }; // ``nh``: the hour chosen on the 0-6 h screen (no default: it follows the clock); ``v``: the route inside «How it works» (no default either: its screen follows it with ``AWR.onHash``)
   // long names that people type are accepted too: ``#lang=es&tab=route`` is ``#l=es&s=route`` (the page writes the short ones)
   const HASH_ALIASES = { lang: 'l', tab: 's', screen: 's', airport: 'ap', risk: 'r', hour: 'h', day: 'd', model: 'm', compare: 'm' };
@@ -39,6 +61,49 @@
   }
 
   Object.assign(AWR, { SCREENS, AIRPORTS, RISKS, LANGS, MAX_H, DEFAULTS, THRESHOLDS });
+
+  // =================================================================== the static copy
+  /**
+   * ``<html data-static="2026-12-09">`` is written by the exporter (``scripts/export_pages_demo.py``) and by nothing else: the live panel never
+   * has it.  In that mode the page is a saved example: no «data are N h old», no age chips, gauges or «Expired», and the clock of the 0-6 h
+   * screens stands 20 min after the emission, as it did when the copy was saved.
+   */
+  const STATIC_CLOCK_MS = 20 * 60000;
+  AWR.publicCopy = publicCopy;
+  AWR.staticDay = () => { const c = publicCopy(); return c && c.mode === 'static' ? c.date : null; };
+  /** ``2026-12-09`` as the language writes it: «9 December 2026», «9 de diciembre de 2026». */
+  AWR.longDate = (iso, lang) => {
+    const d = new Date(iso + 'T00:00:00Z');
+    if (Number.isNaN(d.getTime())) return iso;
+    return new Intl.DateTimeFormat(lang === 'es' ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d);
+  };
+  /** The clock of the panel: the browser's, or (static copy) 20 min after the emission of the saved 0-6 h file. */
+  AWR.now = () => {
+    if (!AWR.staticDay()) return Date.now();
+    const p = AWR.data['nowcast/latest'];
+    const t0 = p && p.t0 ? Date.parse(p.t0) : NaN;
+    return Number.isFinite(t0) ? t0 + STATIC_CLOCK_MS : Date.parse(AWR.staticDay() + 'T12:00:00Z');
+  };
+  /** One line, once per screen that chooses a model: the saved example opens on the new model and says why the live panel does not. */
+  AWR.staticModelNote = () => (publicCopy() ? AWR.h('p', { class: 'static-model-note small', role: 'note', text: AWR.t('app.static.model') }) : null);
+  AWR.savedExample = () => AWR.t('app.static.saved', { date: AWR.longDate(AWR.staticDay(), AWR.state.lang) });
+
+  /**
+   * For a reader who does not know the ICAO codes (public copies only): the city first, the code after it, wherever an airport is named inside a sentence.
+   * ``cityOf`` is the name of ``static/airports`` up to the hyphen («Madrid-Barajas» -> «Madrid»); a code on its own in a table or a pill is drawn by its screen.
+   */
+  const cityOf = (icao) => {
+    const a = ((AWR.data['static/airports'] || {}).airports || {})[icao];
+    return a && a.name ? String(a.name).split('-')[0].replace(' de Mallorca', '') : icao;
+  };
+  AWR.cityOf = cityOf;
+  function nameCodes(text) {
+    if (!publicCopy() || typeof text !== 'string') return text;
+    return text.replace(/\b(?:LE|GC)[A-Z]{2}\b/g, (c, off, all) => (AIRPORTS.includes(c) && all[off + c.length] !== ')' && all.slice(Math.max(0, off - 2), off) !== ' (' ? `${cityOf(c)} (${c})` : c));
+  }
+  AWR.nameCodes = nameCodes;
+  /** The text of an airport in a list: «LEBL · Barcelona-El Prat», or on a public copy the city first, «Barcelona-El Prat · LEBL». */
+  AWR.apOption = (icao) => { const a = ((AWR.data['static/airports'] || {}).airports || {})[icao], n = a && a.name ? a.name : icao; return publicCopy() && n ? `${n} · ${icao}` : `${icao} · ${n}`; };
 
   // =================================================================== state in the URL
   function clampInt(v, lo, hi, dflt) {
@@ -386,7 +451,10 @@
    * (older ``m=`` and ``f=`` links are ignored); the second argument is kept for the callers that still pass it and is not read.
    */
   function shownArm(block) {
-    return block ? block.default_arm : null;
+    if (!block) return null;
+    // the saved example opens every cell on the new model B, except a cell whose own day says it opens on climatology (C); the rule, the seals and the live panel are untouched
+    if (AWR.publicCopy() && block.default_arm !== 'C' && Array.isArray(block.arms) && block.arms.includes('B')) return 'B';
+    return block.default_arm;
   }
 
   /** The arm the model-switch table of a cell points to (Verification and Scoreboard compare models; it never changes the arm shown): from the latest model B to the previous model, from anything else to B (climatology when there is no B). */
@@ -498,7 +566,7 @@
   AWR.t = function (key, params) {
     const bundle = AWR.data['static/i18n'] || {};
     const text = (bundle[state.lang] && bundle[state.lang][key]) ?? (bundle.en && bundle.en[key]);
-    return text === undefined ? key : fill(text, params);
+    return text === undefined ? key : nameCodes(fill(text, params));
   };
   AWR.has = (key) => !!(AWR.data['static/i18n'] && AWR.data['static/i18n'][state.lang] && AWR.data['static/i18n'][state.lang][key] !== undefined);
   AWR.num = (x, d) => fmtNumber(x, state.lang, d);
@@ -561,7 +629,12 @@
    * serves A0, the previous model A0 where it serves B.  ``null`` where the cell has no entry (LEMD, LEMG) or the arm is not in the file.
    */
   AWR.altArm = (icao, risk, block) => {
+    const b0 = block || AWR.block(icao, risk);
     const row = AWR.switchRow(icao, risk);
+    if (AWR.publicCopy() && b0 && row && shownArm(b0) !== 'C') { // saved example: the one click goes to the model the sealed rule serves, when it is not the one on screen
+      const served = row.served_by_rule;
+      if (served && served !== 'C' && served !== shownArm(b0) && b0.arms.includes(served)) return served;
+    }
     const alt = row && row.posthoc ? row.posthoc.switch_arm : null;
     if (alt === 'C') return null; // climatology is no model: the E-6 entry of LEMG fog (default B) offers no selector
     const b = block || AWR.block(icao, risk);
@@ -931,12 +1004,26 @@
   AWR.film = { toggle: filmToggle, stop: filmStop, isPlaying: () => film.on, setSpeed: (x) => { film.speed = x === 2 ? 2 : 1; filmPaint(); } };
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) filmStop(); });
 
+  /** ``data-more`` on the tab row says which sides still hide tabs («l», «r»): the CSS fades those edges (phones scroll the row). */
+  function syncTabsMore() {
+    const tabs = document.getElementById('tabs');
+    if (!tabs) return;
+    if (!(root.matchMedia && root.matchMedia('(max-width: 760px)').matches)) { tabs.removeAttribute('data-more'); return; } // the fade is a phone thing (and the DOM of a desktop stays the same from load to load)
+    const l = tabs.scrollLeft > 4, r = tabs.scrollLeft + tabs.clientWidth < tabs.scrollWidth - 4;
+    tabs.setAttribute('data-more', (l ? 'l' : '') + (r ? 'r' : ''));
+  }
   function updateTabs() {
+    const tabs = document.getElementById('tabs');
+    document.body.setAttribute('data-screen', state.screen); // CSS: a phone hides the lead slider on the screens that do not use it
     document.querySelectorAll('#tabs [role=tab]').forEach((b) => {
       const on = b.dataset.screen === state.screen;
       b.setAttribute('aria-selected', on ? 'true' : 'false');
       b.tabIndex = on ? 0 : -1;
+      if (on && tabs && tabs.scrollWidth > tabs.clientWidth + 1) { // the active tab comes into view, centred, inside the row only (the page does not move)
+        tabs.scrollTo({ left: Math.max(0, b.offsetLeft - (tabs.clientWidth - b.offsetWidth) / 2), behavior: 'auto' }); // instant: the fade state is then the same from load to load
+      }
     });
+    syncTabsMore();
   }
 
   function switchEl(id, label, checked, onchange, note) {
@@ -954,7 +1041,7 @@
     const meta = AWR.meta();
     const idx = AWR.data['days/index'] || { days: [] };
     const age = meta ? (Date.now() - Date.parse(meta.generated_at)) / 3600000 : null;
-    const stale = meta && (meta.stale_hours > 0 || (age !== null && age > 30)) ? Math.round(meta.stale_hours > 0 ? meta.stale_hours : age) : null;
+    const stale = !AWR.publicCopy() && meta && (meta.stale_hours > 0 || (age !== null && age > 30)) ? Math.round(meta.stale_hours > 0 ? meta.stale_hours : age) : null;
     const daySel = h('select', { id: 'day-select', 'aria-label': t('app.day') },
       ...idx.days.map((d) => h('option', { value: d, text: fmtDate(d), selected: d === state.day ? true : null })));
     daySel.value = state.day || '';
@@ -965,6 +1052,7 @@
       h('div', { class: 'passinfo' },
         meta ? h('span', { class: 'pass', text: t('app.pass', { date: fmtDate(meta.pass_date), time: meta.init_time.slice(11, 16) }) }) : null,
         stale !== null ? h('span', { class: 'stale', role: 'status', text: t('app.stale', { hours: stale }) }) : null,
+        AWR.staticDay() ? h('span', { class: 'saved-chip', text: AWR.savedExample() }) : null,
         idx.days.length > 1 ? daySel : null),
       h('div', { class: 'tools' },
         h('div', { class: 'langs', role: 'group', 'aria-label': t('app.language') }, langBtn('en'), langBtn('es')),
@@ -978,7 +1066,21 @@
       const j = ev.key === 'ArrowRight' ? Math.min(SCREENS.length - 1, i + 1) : ev.key === 'ArrowLeft' ? Math.max(0, i - 1) : i;
       if (j !== i) { ev.preventDefault(); AWR.setState({ screen: SCREENS[j] }, true); const b = tabs.querySelector(`[data-screen=${SCREENS[j]}]`); b && b.focus(); }
     };
+    if (!tabs.dataset.watching) { tabs.dataset.watching = '1'; tabs.addEventListener('scroll', syncTabsMore, { passive: true }); root.addEventListener('resize', syncTabsMore); }
     updateTabs();
+
+    // a public copy says what it is in one line, in the language on screen, and leads back to the project page
+    let note = document.getElementById('snapshot-notice');
+    const copy = AWR.publicCopy();
+    if (copy) {
+      if (!note) { note = h('div', { id: 'snapshot-notice', class: 'snapshot-notice', role: 'note' }); header.before(note); }
+      const day = AWR.longDate(copy.date, state.lang);
+      // the daily copy says plainly when its forecast is more than 36 h old at viewing time (the Mac was off); the saved example is a fixed example
+      const old = copy.mode === 'public' && Date.now() - Date.parse(copy.date + 'T00:00:00Z') > 36 * 3600000;
+      const key = copy.mode === 'static' ? 'app.static.notice' : old ? 'app.public.old' : 'app.public.banner';
+      note.classList.toggle('old', !!old);
+      note.replaceChildren(h('a', { class: 'about-link', href: '../index.html', text: t('app.static.about') }), h('span', { text: t(key, { day }) }));
+    } else if (note) note.remove();
 
     const bar = document.getElementById('sliderbar');
     const input = h('input', { type: 'range', id: 'slider', min: '0', max: String(MAX_H), step: '1', value: String(state.h), 'aria-label': t('a11y.slider'), 'aria-valuemin': '0', 'aria-valuemax': String(MAX_H) });
@@ -997,7 +1099,7 @@
     const skip = document.querySelector('.skip');
     if (skip) skip.textContent = t('app.skip_to_content');
     const foot = document.getElementById('foot');
-    foot.replaceChildren(h('p', { class: 'footer-text', text: t('label.footer') }));
+    foot.replaceChildren(h('p', { class: 'footer-text', text: t('label.footer') }), AWR.publicCopy() ? h('p', { class: 'footer-text footer-credits', text: t('app.public.credits') }) : null); // a public copy credits the forecast data in full
   }
   AWR.buildChrome = buildChrome;
 

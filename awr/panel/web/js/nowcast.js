@@ -171,21 +171,23 @@
   }
 
   function header(p, model) {
-    const sat = p.satellite === 'msg_l2';
+    const sat = p.satellite === 'msg_l2', stat = !!AWR.staticDay();
     return h('div', { class: 'nc-head' },
       h('p', { class: 'nc-status' },
         h('span', { class: 'nc-chip', text: t('nowcast.emission', { time: when(p.t0) }) }),
-        h('span', { class: `nc-chip nc-age age-${model.level}`, role: 'status', text: t('nowcast.age', { minutes: AWR.num(Math.max(0, Math.floor(model.age)), 0) }) }),
+        // the saved example has no age and no gauge: one chip says it is a saved example, and the closed test is what counts as evidence
+        stat ? h('span', { class: 'nc-chip nc-saved', text: AWR.savedExample() })
+          : h('span', { class: `nc-chip nc-age age-${model.level}`, role: 'status', text: t('nowcast.age', { minutes: AWR.num(Math.max(0, Math.floor(model.age)), 0) }) }),
         h('span', { class: 'nc-chip', text: sat ? t('nowcast.sat_ok') : t('nowcast.sat_none') })),
-      gaugeBar(model),
+      stat ? null : gaugeBar(model),
       sat ? null : h('p', { class: 'nc-note', text: t('nowcast.label.no_satellite') }),
-      h('p', { class: 'nc-note', text: p.evidence === 'test_pending' ? t('nowcast.label.pending') : t('nowcast.label.test') }),
+      h('p', { class: 'nc-note', text: p.evidence === 'test_pending' && !stat ? t('nowcast.label.pending') : t('nowcast.label.test') }),
       h('p', { class: 'muted small', text: t('nowcast.label.research') }));
   }
 
   function pickers() {
     const st = AWR.state;
-    const sel = h('select', { id: 'nc-ap', 'aria-label': t('airport.select') }, AWR.AIRPORTS.map((i) => h('option', { value: i, text: `${i} · ${AWR.airportMeta(i).name}`, selected: i === st.ap ? true : null })));
+    const sel = h('select', { id: 'nc-ap', 'aria-label': t('airport.select') }, AWR.AIRPORTS.map((i) => h('option', { value: i, text: AWR.apOption(i), selected: i === st.ap ? true : null })));
     sel.value = st.ap;
     sel.addEventListener('change', () => AWR.setState({ ap: sel.value }));
     const riskBtn = (r) => h('button', { type: 'button', class: 'seg' + (st.risk === r ? ' on' : ''), 'data-risk': r, 'aria-pressed': st.risk === r ? 'true' : 'false', text: t('risk.' + r), onclick: () => AWR.setState({ risk: r }) });
@@ -408,7 +410,7 @@
     ui.chart = null;
     const p = latest;
     if (!p) { ui.body.replaceChildren(h('p', { class: 'pending', role: 'status', text: t('nowcast.none') }), h('p', { class: 'muted small', text: t('nowcast.label.research') })); return; }
-    const now = Date.now();
+    const now = AWR.now();
     const model = line(p, AWR.state.ap, AWR.state.risk, now);
     ui.body.replaceChildren(header(p, model), pickers(), leadSection(model), lineSection(model),
       h('section', { class: 'nc-block nc-tables' }, h('h3', { text: t('tab.nowcast') }), table(p, 'wind', now), table(p, 'fog', now)),
@@ -427,7 +429,7 @@
       document.body.classList.add('nc-open'); // the slider of the daily pass is not the one of this screen
       const loader = reloader({
         setInterval: (fn, ms) => root.setInterval(fn, ms), clearInterval: (id) => root.clearInterval(id), insert, paint,
-        now: () => Date.now(), t0: () => (latest ? Date.parse(latest.t0) : null), reloadPage: () => root.location.reload(),
+        now: () => AWR.now(), t0: () => (latest ? Date.parse(latest.t0) : null), reloadPage: () => root.location.reload(),
       });
       ui = { view, body, loader, chart: null };
       if (latest) paint();
