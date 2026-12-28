@@ -171,6 +171,13 @@ in the sealed window, in the receipts or in `results/`. Everything on it is labe
 confirmatory window was not blind to its author, its opening stays fixed by the calendar, and no frozen choice changes
 because of what the scoreboard shows. This is the deviation E-4.
 
+**What the history of the repository contains (note of 2026-12-28).** Old demo copies of the panel, committed between 2 and 10
+December 2026 under `docs/demo/` and later removed, hold airport reports of the first days of December 2026 and the event labels
+computed from them, besides the scoreboard. Those days belong to the prospective window. The rules, models and inputs of the window
+were frozen before it began (tag `p7-surface-freeze-2`, 2 December 2026) and do not change because of them; the reports are public
+data. The history is kept as it is because its dates and hashes are the record of when each thing was frozen. From 28 December 2026
+no public copy carries observations, labels or scores of the window (`scripts/publish_live_panel.py` refuses them).
+
 ## 7b. Model performance
 
 Descriptive, computed after the 2025+ test was opened: it is not a contrast of the plan and draws no verdict; the confirmatory
