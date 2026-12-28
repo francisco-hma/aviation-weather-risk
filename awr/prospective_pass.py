@@ -43,6 +43,7 @@ from awr import prospective as pr
 from awr import prospective_sites as ps
 from awr import receipts as rc
 from awr.config import DATA_DIR
+from awr.nowcast.gentime import timestamp_time as token_time
 from awr.prospective_common import (
     FOG_WINDOW_END,
     REPO,
@@ -552,11 +553,14 @@ def write_manifest_at(repo: Path, man: dict, rel: str) -> str:
 
 def stamp_at(repo: Path, manifest_rel: str, tsr_rel: str, cfg: rc.ReceiptsConfig, http_post=None) -> str | None:
     """RFC 3161 stamp of the manifest's SHA-256 into ``tsr_rel``; only the digest leaves the machine.  None if the
-    authority did not answer (the stamp is retried by :func:`stamp_pending`; it never blocks the push)."""
+    authority did not answer or did not grant a valid stamp: nothing is written then, so the stamp is retried by
+    :func:`stamp_pending` and never blocks the push."""
     if not cfg.tsa_url:
         return None
     try:
         resp = rc.request_timestamp(sha256_file(Path(repo) / manifest_rel), cfg.tsa_url, http_post)
+        if stamp_response_time(repo, manifest_rel, resp) is None:
+            return None
     except Exception:
         return None
     path = Path(repo) / tsr_rel
@@ -565,20 +569,33 @@ def stamp_at(repo: Path, manifest_rel: str, tsr_rel: str, cfg: rc.ReceiptsConfig
     return tsr_rel
 
 
+def stamp_response_time(repo: Path, manifest_rel: str, resp: bytes) -> pd.Timestamp | None:
+    """The stamped time of a response, or None if it is a rejection or does not verify against the manifest and the
+    authority's chain kept in ``tsa/`` (without that chain only a readable token is asked for)."""
+    repo = Path(repo)
+    ca, crt = repo / "tsa" / "cacert.pem", repo / "tsa" / "tsa.crt"
+    if ca.is_file() and not rc.verify_timestamp(
+        resp, sha256_file(repo / manifest_rel), ca, crt if crt.is_file() else None
+    ):
+        return None
+    try:
+        return token_time(resp)
+    except ProspectiveError:
+        return None
+
+
 def verify_stamp_at(repo: Path, manifest_rel: str, tsr_rel: str) -> pd.Timestamp | None:
     """The stamped time if the ``.tsr`` verifies against the manifest and the authority's chain kept in ``tsa/``."""
     repo = Path(repo)
-    tsr, ca, crt = repo / tsr_rel, repo / "tsa" / "cacert.pem", repo / "tsa" / "tsa.crt"
-    if not (tsr.is_file() and ca.is_file()):
+    tsr = repo / tsr_rel
+    if not (tsr.is_file() and (repo / "tsa" / "cacert.pem").is_file()):
         return None
-    resp = tsr.read_bytes()
-    if not rc.verify_timestamp(resp, sha256_file(repo / manifest_rel), ca, crt if crt.is_file() else None):
-        return None
-    return rc.timestamp_time(resp)
+    return stamp_response_time(repo, manifest_rel, tsr.read_bytes())
 
 
 def stamp_pending(repo: Path, cfg: rc.ReceiptsConfig, http_post=None) -> list[str]:
-    """Stamp every manifest that has no ``.tsr`` yet (a late stamp proves a later time, and says so)."""
+    """Stamp every manifest whose ``.tsr`` is missing or is not a valid stamp (a late stamp proves a later time, and
+    says so).  A valid stamp is never asked for again."""
     done = []
     repo = Path(repo)
     for base in ("", "rehearsal/"):
@@ -586,7 +603,9 @@ def stamp_pending(repo: Path, cfg: rc.ReceiptsConfig, http_post=None) -> list[st
             for p in sorted((repo / base / "manifest" / risk).glob("*.json")):
                 rel = p.relative_to(repo).as_posix()
                 tsr = base + rc.stamp_path(rel.removeprefix(base))
-                if not (repo / tsr).is_file() and stamp_at(repo, rel, tsr, cfg, http_post):
+                if (repo / tsr).is_file() and stamp_response_time(repo, rel, (repo / tsr).read_bytes()) is not None:
+                    continue
+                if stamp_at(repo, rel, tsr, cfg, http_post):
                     done.append(tsr)
     return done
 

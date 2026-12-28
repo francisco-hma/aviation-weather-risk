@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from test_receipts import Server
+from test_receipts import tsa as tsa
 
 from awr import prospective as pr
 from awr import prospective_common as pc
@@ -303,3 +304,47 @@ def test_done_witness_says_sealed_or_lost_and_when_complete(env):
     assert s["done"]["complete"] and done["risks"]["wind"]["status"] == "sealed"
     assert pc.is_sha256(done["risks"]["wind"]["manifest_sha256"]) and done["risks"]["wind"]["arms"]["A0"]
     assert pc.read_json(store / "done" / "latest.json")["day"] == "2027-01-05"
+
+
+# --------------------------------------------------------------------------- stamps: only a valid one is kept
+def _stamp_repo(tmp_path, folder):
+    repo = tmp_path / "repo"
+    (repo / "manifest" / "wind").mkdir(parents=True)
+    (repo / "tsa").mkdir()
+    (repo / "tsa" / "cacert.pem").write_bytes((folder / "tsa.crt").read_bytes())
+    (repo / "manifest" / "wind" / "20270102.json").write_text('{"risk": "wind"}\n')
+    return repo, "manifest/wind/20270102.json", "timestamps/wind/20270102.tsr"
+
+
+def test_a_rejected_answer_is_not_kept_and_the_stamp_is_asked_for_again(tmp_path, tsa):
+    folder, post, _ = tsa
+    repo, man, tsr = _stamp_repo(tmp_path, folder)
+    cfg = rc.ReceiptsConfig(owner="acme", repo="awr-receipts", tsa_url="http://tsa.invalid")
+    assert pp.stamp_at(repo, man, tsr, cfg, lambda *_: b"0\x03\x02\x01\x02") is None  # PKIStatusInfo: rejection
+    assert not (repo / tsr).exists()
+    assert pp.stamp_pending(repo, cfg, post) == [tsr]
+    assert pp.verify_stamp_at(repo, man, tsr) is not None
+
+
+def test_an_invalid_stored_stamp_is_replaced_and_a_valid_one_is_left_alone(tmp_path, tsa):
+    folder, post, _ = tsa
+    repo, man, tsr = _stamp_repo(tmp_path, folder)
+    cfg = rc.ReceiptsConfig(owner="acme", repo="awr-receipts", tsa_url="http://tsa.invalid")
+    (repo / tsr).parent.mkdir(parents=True)
+    (repo / tsr).write_bytes(b"0\x03\x02\x01\x02")
+    assert pp.verify_stamp_at(repo, man, tsr) is None
+    # the authority is down: the old file is not lost and nothing is reported as done
+    assert pp.stamp_pending(repo, cfg, lambda *_: (_ for _ in ()).throw(OSError("down"))) == []
+    assert pp.stamp_pending(repo, cfg, post) == [tsr]
+    good = (repo / tsr).read_bytes()
+    assert pp.stamp_pending(repo, cfg, lambda *_: pytest.fail("asked again")) == []
+    assert (repo / tsr).read_bytes() == good
+
+
+def test_a_stamp_of_another_manifest_is_not_accepted(tmp_path, tsa):
+    folder, post, _ = tsa
+    repo, man, tsr = _stamp_repo(tmp_path, folder)
+    cfg = rc.ReceiptsConfig(owner="acme", repo="awr-receipts", tsa_url="http://tsa.invalid")
+    assert pp.stamp_at(repo, man, tsr, cfg, post) == tsr
+    (repo / man).write_text('{"risk": "changed"}\n')
+    assert pp.verify_stamp_at(repo, man, tsr) is None
