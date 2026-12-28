@@ -206,8 +206,7 @@ redistributed (for a data release) is noted per source.
   (<https://www.weather.gov/disclaimer>, read 2026-12-09), which says that the information of NWS web pages "is in the
   public domain, unless specifically noted otherwise" and may be used without charge for any lawful purpose, provided
   it is not presented as one's own, as endorsed by NOAA/NWS, or as official government material after being modified.
-  The raw responses stay outside the repository, except that the demo of the panel (`docs/demo/`) shows some raw METAR text
-  of the 12 airports as an example of what the nowcast reads.
+  The raw responses stay outside the repository.
 
 ## Vendored files
 
