@@ -1,12 +1,14 @@
 # Vendored libraries of the panel
 
+**The MIT licence of this repository does not cover the files in this folder**: each keeps its own licence (BSD-3-Clause for MapLibre GL JS, with the full text in `LICENSE-maplibre-gl.txt`; SIL OFL for the Geist fonts in `OFL-Geist.txt`; see the table and the sections below for the rest).
+
 | File | Library | Version | License | SHA-256 |
 |---|---|---|---|---|
 | `maplibre-gl.js` | MapLibre GL JS (UMD build) | 5.24.1 | BSD-3-Clause | `a9c9e2aa36d4d5b63b131f27c1272f1a28883eeecc0eddd1e0dbfae4033bc7c9` |
 | `maplibre-gl.css` | MapLibre GL JS (styles) | 5.24.1 | BSD-3-Clause | `ab1e70d59ec40465bae7e7030da2f3ccf28133fd502e62bd598eefbadfd7a732` |
 
 Source: <https://github.com/maplibre/maplibre-gl-js/releases/tag/v5.24.1> (files `dist/maplibre-gl.js` and `dist/maplibre-gl.css`),
-checked in task T1 (2026-12-02).  Full licence text: <https://github.com/maplibre/maplibre-gl-js/blob/v5.24.1/LICENSE.txt>.
+checked in task T1 (2026-12-02).  Full licence text: [`LICENSE-maplibre-gl.txt`](LICENSE-maplibre-gl.txt) (copy of <https://github.com/maplibre/maplibre-gl-js/blob/v5.24.1/LICENSE.txt>).
 
 **Why 5.24.1 and not 6.x.**  The 6.x series is ES-module only and does not load from `file://` in Chrome or Safari, and the panel is
 opened by double click.  Do not update while the panel is opened from disk (`fase7-t1-prueba.md`).
