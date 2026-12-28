@@ -1430,7 +1430,7 @@ PANEL_TXT = {
                   "days, skill, calibration and the whole protocol). The local panel adds the 0-6 h nowcast, **History** (forecast against METAR) and "
                   "**Scoreboard** (provisional). English by default, Spanish with a switch."),
         "alts": ("Summary screen of the panel (Spanish interface)", "Airport screen, wind at Madrid, on the PNOA orthophoto (Spanish interface)",
-                 "Flight screen, Madrid to Gran Canaria seen from the side, with its terrain (Spanish interface)", "Does it work? screen: reliability and two real days (Spanish interface)"),
+                 "Flight screen, Madrid to Gran Canaria seen from the side, with its terrain, and compared at five heights (Spanish interface)", "Does it work? screen: reliability and two real days (Spanish interface)"),
         "default": ("**What it shows.** Wind, at the ten airports added after phase 1: the page opens on the model the sealed rule serves "
                     "(decision of 10 Dec 2026, `frozen_rule_default` of `awr/panel/data/posthoc.json`): A0 at {a0w}; B (V5, the new global wind model) at {bw}. "
                     "The other model is one click away on the airport screen (`m=alt` in the page address), labelled: V5 is a post hoc "
@@ -1481,7 +1481,7 @@ PANEL_TXT = {
                   "(fiabilidad, dos días reales, habilidad, calibración y todo el protocolo). El panel local añade el pronóstico de 0 a 6 h, **Histórico** "
                   "(pronóstico frente al METAR) y **Marcador** (provisional). Inglés por defecto, español con un interruptor."),
         "alts": ("Pantalla Resumen del panel", "Pantalla Aeropuerto, viento en Madrid, sobre la ortofoto PNOA",
-                 "Pantalla Vuelo, de Madrid a Gran Canaria visto de lado, con su terreno", "Pantalla ¿Acierta?: fiabilidad y dos días reales"),
+                 "Pantalla Vuelo, de Madrid a Gran Canaria visto de lado, con su terreno, y comparado a cinco alturas", "Pantalla ¿Acierta?: fiabilidad y dos días reales"),
         "default": ("**Qué muestra.** Viento, en los diez aeropuertos añadidos tras la fase 1: la página abre en el modelo que sirve la regla "
                     "sellada (decisión del 10-12-2026, `frozen_rule_default` de `awr/panel/data/posthoc.json`): A0 en {a0w}; B (V5, el nuevo "
                     "modelo global de viento) en {bw}. El otro modelo está a un clic en la pantalla de aeropuerto (`m=alt` en la dirección "
