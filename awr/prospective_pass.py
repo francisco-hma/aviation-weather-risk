@@ -557,11 +557,12 @@ def stamp_at(repo: Path, manifest_rel: str, tsr_rel: str, cfg: rc.ReceiptsConfig
     :func:`stamp_pending` and never blocks the push."""
     if not cfg.tsa_url:
         return None
+    digest = sha256_file(Path(repo) / manifest_rel)
     try:
-        resp = rc.request_timestamp(sha256_file(Path(repo) / manifest_rel), cfg.tsa_url, http_post)
+        resp = rc.request_timestamp(digest, cfg.tsa_url, http_post)
     except Exception:
         return None
-    if not is_granted(resp):  # verified apart (``verify_stamp_at``): a chain problem must not lose a granted stamp
+    if not is_granted(resp, digest):  # verified apart (``verify_stamp_at``): a chain problem must not lose a granted stamp
         return None
     path = Path(repo) / tsr_rel
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -584,23 +585,32 @@ def stamp_response_time(repo: Path, manifest_rel: str, resp: bytes) -> pd.Timest
         return None
 
 
-def is_granted(resp: bytes) -> bool:
-    """Whether a time-stamp response says «granted» (PKIStatus 0 or 1), read from its first bytes.  It decides only
-    whether a stored answer can be replaced, so it must not depend on a chain, a clock or a program that may fail."""
+def is_granted(resp: bytes, digest: str) -> bool:
+    """Whether a time-stamp response is complete, says «granted» (PKIStatus 0 or 1) and stamps this SHA-256.  It decides
+    what is stored and whether a stored answer can be replaced, so it must not depend on a chain, a clock or a program
+    that may fail; the signature is verified apart (:func:`verify_stamp_at`)."""
 
-    def body(b: bytes, tag: int) -> bytes | None:
+    def split(b: bytes, tag: int) -> tuple[bytes, bytes] | None:
+        """(content, rest) of the first DER element, or None if it is not ``tag`` or is cut short."""
         if len(b) < 2 or b[0] != tag:
             return None
         n, at = b[1], 2
         if n & 0x80:
             k = n & 0x7F
+            if not 1 <= k <= 4 or len(b) < 2 + k:
+                return None
             n, at = int.from_bytes(b[2 : 2 + k], "big"), 2 + k
-        return b[at : at + n]
+        return (b[at : at + n], b[at + n :]) if len(b) >= at + n else None
 
-    outer = body(resp, 0x30)
-    info = body(outer, 0x30) if outer else None
-    status = body(info, 0x02) if info else None
-    return status in (b"\x00", b"\x01")
+    outer = split(resp, 0x30)
+    if outer is None or outer[1]:
+        return False
+    info = split(outer[0], 0x30)
+    status = split(info[0], 0x02) if info else None
+    if status is None or status[0] not in (b"\x00", b"\x01"):
+        return False
+    token = split(info[1], 0x30)  # ContentInfo of the signed token, whose messageImprint is an OCTET STRING of 32 bytes
+    return token is not None and not token[1] and b"\x04\x20" + bytes.fromhex(digest) in token[0]
 
 
 def verify_stamp_at(repo: Path, manifest_rel: str, tsr_rel: str) -> pd.Timestamp | None:
@@ -623,7 +633,7 @@ def stamp_pending(repo: Path, cfg: rc.ReceiptsConfig, http_post=None) -> list[st
             for p in sorted((repo / base / "manifest" / risk).glob("*.json")):
                 rel = p.relative_to(repo).as_posix()
                 tsr = base + rc.stamp_path(rel.removeprefix(base))
-                if (repo / tsr).is_file() and is_granted((repo / tsr).read_bytes()):
+                if (repo / tsr).is_file() and is_granted((repo / tsr).read_bytes(), sha256_file(p)):
                     continue
                 if stamp_at(repo, rel, tsr, cfg, http_post):
                     done.append(tsr)

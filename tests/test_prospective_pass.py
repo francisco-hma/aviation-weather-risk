@@ -367,4 +367,23 @@ def test_a_granted_stamp_is_never_overwritten_even_if_it_stops_verifying(tmp_pat
 
 @pytest.mark.parametrize("raw", [b"", b"<html>busy</html>", REJECTED, b"0"])
 def test_only_a_granted_status_counts(raw):
-    assert not pp.is_granted(raw)
+    assert not pp.is_granted(raw, "00" * 32)
+
+
+def test_an_answer_cut_short_padded_or_of_another_file_is_neither_stored_nor_final(tmp_path, tsa):
+    folder, post, _ = tsa
+    repo, man, tsr = _stamp_repo(tmp_path, folder)
+    cfg = rc.ReceiptsConfig(owner="acme", repo="awr-receipts", tsa_url="http://tsa.invalid")
+    assert pp.stamp_at(repo, man, tsr, cfg, post) == tsr
+    good, digest = (repo / tsr).read_bytes(), pp.sha256_file(repo / man)
+    assert pp.is_granted(good, digest)
+    bare = bytes.fromhex("30053003020100")  # «granted» with no token
+    (repo / man).write_text('{"risk": "another"}\n')
+    other = pp.sha256_file(repo / man)
+    assert not pp.is_granted(good, other)
+    (repo / tsr).unlink()
+    assert pp.stamp_at(repo, man, tsr, cfg, lambda *_: good) is None and not (repo / tsr).exists()
+    for raw in (good[:-1], good[: len(good) // 2], good + b"x", bare):
+        assert not pp.is_granted(raw, digest)
+        (repo / tsr).write_bytes(raw)
+        assert pp.stamp_pending(repo, cfg, post) == [tsr]
