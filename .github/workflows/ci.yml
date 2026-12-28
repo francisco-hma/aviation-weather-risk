@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1, 2, 3]  # the test files, dealt out in four groups that run at the same time
+        part: [0, 1, 2, 3, 4, 5, 6, 7]  # the test files, dealt out in eight groups that run at the same time
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -40,5 +40,5 @@ jobs:
         run: python examples/quickstart.py
       - name: Tests (offline; `data` tests skip without local data, `slow` ones are deselected by default)
         run: |
-          files=$(ls tests/test_*.py | awk -v p=${{ matrix.part }} '(NR - 1) % 4 == p')
+          files=$(ls tests/test_*.py | awk -v p=${{ matrix.part }} '(NR - 1) % 8 == p')
           pytest -q --durations=5 -m "not data and not slow" $files

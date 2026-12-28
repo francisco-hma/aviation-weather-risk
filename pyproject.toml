@@ -46,6 +46,7 @@ include = ["awr*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]  # `from tests import panel_factory` works for one file run alone
 # `slow` tests (phase 8 replay and rehearsal) are deselected by default; run them with: pytest -m slow
 addopts = "-m \"not slow\""
 markers = [
