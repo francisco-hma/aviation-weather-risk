@@ -32,4 +32,3 @@ dist/
 
 # generated Kaggle kernels of the satellite extraction
 kaggle/sat_extract/build/
-!examples/data/
