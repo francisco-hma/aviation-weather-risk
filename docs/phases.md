@@ -494,7 +494,7 @@ A static, interactive page regenerated every day after the prospective capture a
 
 ![Airport screen, wind at Madrid, on the PNOA orthophoto (Spanish interface)](img/phase7_panel_airport.png)
 
-![Flight screen, Madrid to Gran Canaria seen from the side, with its terrain (Spanish interface)](img/phase7_panel_flight.png)
+![Flight screen, Madrid to Gran Canaria seen from the side, with its terrain, and compared at five heights (Spanish interface)](img/phase7_panel_flight.png)
 
 ![Does it work? screen: reliability and two real days (Spanish interface)](img/phase7_panel_works.png)
 

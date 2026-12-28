@@ -2,7 +2,7 @@
 
 Drives a headless Chrome over the DevTools pipe (stdlib only, no Playwright or Selenium) through the demo panel and assembles the
 frames with ffmpeg (palettegen / paletteuse). The tour, ~18 s: summary map -> scrubbing the 72-hour timeline -> an airport
-(LEMD) -> the flight LEMD to GCLP seen from the side -> does it work? (reliability and two real days). Screens are reached by the
+(LEMD) -> the flight LEMD to GCLP seen from the side and at five heights -> does it work? (reliability and two real days). Screens are reached by the
 hash routes of the panel (``#s=flight&from=LEMD&to=GCLP``, see docs/panel.md); nothing is computed here, the GIF only shows the page.
 
     ~/.venvs/awr/bin/python scripts/render_panel_tour.py                 # both languages, docs/img/panel_tour{,.es}.gif
@@ -39,9 +39,11 @@ MAX_WIDTH = 800  # readable on GitHub and light
 CAPTIONS = {
     "en": {"summary": "The next 72 hours at 12 Spanish airports", "slider": "Each curve is the risk, hour by hour",
            "airport": "Madrid: the wind across the runway, over its limit", "route": "Madrid to Gran Canaria: the hazards along the flight",
+           "heights": "The same flight at five heights: which has less risk?",
            "perf": "Does it work? A day it got right and a false alarm"},
     "es": {"summary": "Las próximas 72 horas en 12 aeropuertos", "slider": "Cada curva es el riesgo, hora a hora",
            "airport": "Madrid: el viento cruzado supera el límite de la pista", "route": "De Madrid a Gran Canaria: los riesgos de la ruta",
+           "heights": "El mismo vuelo a cinco alturas: ¿cuál tiene menos riesgo?",
            "perf": "¿Acierta? Un día que acertó y una falsa alarma"},
 }
 
@@ -234,7 +236,7 @@ def scrub(chrome: Chrome, lo: int, hi: int, seconds: float):
 
 
 def tour(chrome: Chrome, site: Path, lang: str, start_recording):
-    """The scenes, ~19 s of recording. The first page load is not recorded."""
+    """The scenes, ~23 s of recording. The first page load is not recorded."""
     cap = CAPTIONS[lang]
     base = site.resolve().as_uri()
     ready = "!!document.getElementById('slider') && !document.querySelector('.loading') && !!document.querySelector('#view *')"
@@ -258,8 +260,13 @@ def tour(chrome: Chrome, site: Path, lang: str, start_recording):
     goto(chrome, f"{base}#{flight}", ready, wait_s=0.8)
     chrome.js("window.scrollTo({ top: 190, behavior: 'smooth' }); 0")
     time.sleep(0.9)
-    fly_along(chrome, 3.6)
-    time.sleep(0.6)
+    fly_along(chrome, 3.2)
+    time.sleep(0.4)
+    caption(chrome, cap["heights"])
+    chrome.js("window.scrollTo({ top: document.querySelector('.fl-heights').getBoundingClientRect().bottom + scrollY - innerHeight + 70, behavior: 'smooth' }); 0")
+    time.sleep(2.0)
+    chrome.js("document.querySelector('.fl-h.best').click(); 0")  # fly the level with less risk
+    time.sleep(1.6)
     caption(chrome, cap["perf"])
     chrome.js("window.scrollTo(0, 0); 0")
     goto(chrome, f"{base}#s=works&l={lang}", ready, wait_s=0.8)

@@ -647,7 +647,7 @@
     const pos = t('fl.read', { km: AWR.num(p.km, 0), m: AWR.num(m100(fl), 0), fl: String(Math.round(fl)).padStart(3, '0') });
     const w = ui.wind.reduce((best, q2) => (!best || Math.abs(q2.km - p.km) < Math.abs(best.km - p.km) ? q2 : best), null);
     const ground = r.terrain ? t('fl.elev', { m: AWR.num(Math.round(terrainAtKm(r.terrain, p.km)), 0) }) : '';
-    ui.readout.replaceChildren(h('b', { class: 'fl-pos', text: pos }),
+    AWR.fill(ui.readout, h('b', { class: 'fl-pos', text: pos }),
       ...parts.map((x2) => h('span', { class: 'fl-val', 'data-risk': x2.k }, h('i', { style: `background:${rgb(HUE[x2.k], 1)}` }), `${t('fl.r.' + x2.k)} `, h('b', { text: x2.v === null ? '–' : `${AWR.pct(x2.v, 0)} %` }))),
       w && Math.abs(w.km - p.km) <= Math.max(60, r.step * 3) ? h('span', { class: 'fl-wind', text: `${w.kt >= 0 ? tx('route.tail') : tx('route.head')} ${AWR.num(Math.abs(w.kt), 0)} kt` }) : null,
       ground ? h('span', { class: 'fl-ground muted', text: ground }) : null);
@@ -796,7 +796,7 @@
   function paintHead() {
     const r = ui.route, map = AWR.state.part === 'map';
     const swap = h('button', { type: 'button', class: 'fl-swap', 'aria-label': tx('route.swap'), title: tx('route.swap'), text: '⇄', onclick: () => { const a = UP.ex.from; UP.ex.from = UP.ex.to; UP.ex.to = a; UP.writeHash(); routeChanged(); } });
-    ui.slots.head.replaceChildren(h('div', { class: 'fl-title' }, sel('route-from', 'from'), swap, sel('route-to', 'to')),
+    AWR.fill(ui.slots.head, h('div', { class: 'fl-title' }, sel('route-from', 'from'), swap, sel('route-to', 'to')),
       r ? h('span', { class: 'fl-when', text: `${dayText()} · ${t('route.distance', { km: AWR.num(r.km, 0) })}` }) : null,
       h('button', { type: 'button', class: 'fl-viewbtn secondary', text: map ? t('fl.view_side') : t('fl.view_map'), onclick: () => AWR.setState({ part: map ? null : 'map' }, true) }));
   }
@@ -808,7 +808,7 @@
     const map = AWR.state.part === 'map';
     ui.view = map ? 'map' : 'side';
     ui.hatched = false;
-    ui.slots.body.replaceChildren(map ? mapCard() : sideCard(), map ? null : h('section', { class: 'fl-heights card-like' }), h('div', { class: 'fl-more' }, UP.notes('route'), h('div', { class: 'fl-table' }), map ? null : AWR.attribution()));
+    AWR.fill(ui.slots.body, map ? mapCard() : sideCard(), map ? null : h('section', { class: 'fl-heights card-like' }), h('div', { class: 'fl-more' }, UP.notes('route'), h('div', { class: 'fl-table' }), map ? null : AWR.attribution()));
     if (map) startMap(); else { paintSide(); paintHeights(); ui.slots.body.querySelector('.fl-table').replaceChildren(tableTwin()); }
   }
 

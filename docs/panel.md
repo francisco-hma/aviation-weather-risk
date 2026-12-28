@@ -34,7 +34,7 @@ The page has four main tabs: Summary, Airport, Flight and Does it work? The loca
 
 *Airport screen (Spanish interface).*
 
-![Flight screen, Madrid to Gran Canaria seen from the side](img/phase7_panel_flight.png)
+![Flight screen, Madrid to Gran Canaria seen from the side and at five heights](img/phase7_panel_flight.png)
 
 *Flight screen (Spanish interface).*
 

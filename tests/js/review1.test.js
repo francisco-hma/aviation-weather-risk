@@ -16,3 +16,16 @@ test('the probe names the lead of the layer it reads: the slider hour only where
   assert.equal(UP.probeLead({ field: { lead: 24, leads: [24, 30] }, h: 27 }), 27);
   assert.equal(UP.probeLead({ field: null, h: 27 }), 27);
 });
+
+test('no optional piece reaches replaceChildren or append, which would write the word «null»', () => {
+  const fs = require('node:fs'), path = require('node:path'), dir = path.resolve(__dirname, '..', '..', 'awr', 'panel', 'web', 'js'), bad = [];
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.js'))) {
+    const s = fs.readFileSync(path.join(dir, f), 'utf8');
+    for (const m of s.matchAll(/\.(replaceChildren|append)\(/g)) {
+      let depth = 1, top = '';
+      for (let i = m.index + m[0].length; depth && i < s.length; i++) { if (')]}'.includes(s[i])) depth -= 1; else if (depth === 1) top += s[i]; if ('([{'.includes(s[i])) depth += 1; }
+      if (/\bnull\b|&&/.test(top)) bad.push(`${f}:${s.slice(0, m.index).split('\n').length}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});

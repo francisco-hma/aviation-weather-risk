@@ -505,7 +505,7 @@ Una página estática e interactiva que se regenera cada día tras la captura pr
 
 ![Pantalla Aeropuerto, viento en Madrid, sobre la ortofoto PNOA](img/phase7_panel_airport.png)
 
-![Pantalla Vuelo, de Madrid a Gran Canaria visto de lado, con su terreno](img/phase7_panel_flight.png)
+![Pantalla Vuelo, de Madrid a Gran Canaria visto de lado, con su terreno, y comparado a cinco alturas](img/phase7_panel_flight.png)
 
 ![Pantalla ¿Acierta?: fiabilidad y dos días reales](img/phase7_panel_works.png)
 

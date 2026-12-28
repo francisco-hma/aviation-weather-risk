@@ -573,6 +573,8 @@
     return el;
   }
   AWR.h = h;
+  /** ``replaceChildren`` without the pieces that are not there: the browser would write them as the word «null». */
+  AWR.fill = (el, ...kids) => el.replaceChildren(...kids.filter((k) => k !== null && k !== undefined && k !== false));
 
   // ----------------------------------------------------------------- text and numbers in the current language
   AWR.t = function (key, params) {
@@ -1114,7 +1116,7 @@
     const skip = document.querySelector('.skip');
     if (skip) skip.textContent = t('app.skip_to_content');
     const foot = document.getElementById('foot');
-    foot.replaceChildren(h('p', { class: 'footer-text', text: t('label.footer') }), AWR.publicCopy() ? h('p', { class: 'footer-text footer-credits', text: t('app.public.credits') }) : null); // a public copy credits the forecast data in full
+    AWR.fill(foot, h('p', { class: 'footer-text', text: t('label.footer') }), AWR.publicCopy() ? h('p', { class: 'footer-text footer-credits', text: t('app.public.credits') }) : null); // a public copy credits the forecast data in full
   }
   AWR.buildChrome = buildChrome;
 
