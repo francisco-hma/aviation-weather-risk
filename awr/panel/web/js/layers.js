@@ -156,7 +156,7 @@
   const BARB_MAX = 150;
 
   AWR.windLayer = function (map, opts) {
-    const o = Object.assign({ fl: null, h: 24, upper: null, color: null }, opts);
+    const o = Object.assign({ fl: null, h: 24, upper: null, color: null, ramp: null, tau: 0 }, opts);
     const id = 'wl' + (++serial);
     const st = { engine: null, dead: false, field: null };
     const reduced = () => !!(AWR.wind && AWR.wind.reduced && AWR.wind.reduced());
@@ -180,7 +180,7 @@
         map.getSource(id + '-barb').setData({ type: 'FeatureCollection', features: feats });
         return;
       }
-      if (!st.engine) st.engine = AWR.wind.attach(map, { color: o.color || UP.cssVar('text', '#e6edf3') });
+      if (!st.engine) st.engine = AWR.wind.attach(map, { color: o.color || UP.cssVar('text', '#e6edf3'), ramp: o.ramp || null, tau: o.tau || 0 });
       st.engine.setField(f, true);
     }
 

@@ -1,6 +1,6 @@
 """Copy a prebuilt panel site into docs/site/panel/, inside the folder (docs/site/) the manual Pages workflow publishes.
 
-    ~/.venvs/awr/bin/python scripts/export_pages_demo.py                  # ~/data/aviation-weather-risk/panel_demo/site -> docs/site/panel
+    ~/.venvs/awr/bin/python scripts/export_pages_demo.py                  # ~/data/aviation-weather-risk/panel_example/site -> docs/site/panel
     ~/.venvs/awr/bin/python scripts/export_pages_demo.py --src DIR/site   # another panel root (its parent holds the site)
 
 The panel cannot be built in CI (it needs local forecast and observation data), so the demo is a static copy made here.
@@ -28,7 +28,7 @@ import publish_live_panel as L  # noqa: E402
 from awr.config import DATA_DIR  # noqa: E402
 from awr.panel import inputs as pin  # noqa: E402
 
-DEFAULT_SRC = DATA_DIR / "panel_demo" / "site"
+DEFAULT_SRC = DATA_DIR / "panel_example" / "site"
 DEFAULT_DEST = REPO / "docs" / "site" / "panel"
 
 

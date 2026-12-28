@@ -26,7 +26,7 @@ VENDOR_DIR = Path(__file__).resolve().parent / "vendor"
 VENDOR_FILES = ("maplibre-gl.js", "maplibre-gl.css", "Geist-Variable.woff2", "GeistMono-Variable.woff2", "OFL-Geist.txt", "gsap.min.js",
                 "LICENSES.md", "SHA256SUMS")
 # The screens, in loading order; a screen whose file does not exist yet (T11, T12) is simply not loaded.
-JS_ORDER = ("core", "motion", "summary", "compare", "perf", "nowverif", "airfield", "airport", "wind", "enroute", "layers", "route", "history", "score", "verification", "nowcast", "howitworks")
+JS_ORDER = ("core", "motion", "summary", "compare", "perf", "nowverif", "airfield", "runwaymark", "airport", "wind", "enroute", "layers", "route", "history", "score", "verification", "nowcast", "howitworks")
 COAST_BOX = (-20.0, 25.5, 6.0, 46.0)  # lon_min, lat_min, lon_max, lat_max of the embedded coast: the display domain with a margin
 COAST_FILE = "ne_50m_coastline.geojson"
 
@@ -669,8 +669,8 @@ def app_css() -> str:
     """The palette's variables and seal rules (``awr.panel.palette``), the layout of ``web/app.css`` and the rules of the screens
     of T12 (``web/screens.css``: history, scoreboard, verification)."""
     head = "/* generated from awr/panel/palette.py: do not edit */\n" + palette.css_variables() + palette.seal_css() + "\n"
-    extra, small = WEB_DIR / "screens.css", WEB_DIR / "responsive.css"  # responsive.css last: the phone and tablet layouts override the desktop ones
-    return head + (WEB_DIR / "app.css").read_text() + (extra.read_text() if extra.is_file() else "") + (small.read_text() if small.is_file() else "")
+    extra, small, maps = WEB_DIR / "screens.css", WEB_DIR / "responsive.css", WEB_DIR / "maps.css"  # responsive.css last: the phone and tablet layouts override the desktop ones
+    return head + (WEB_DIR / "app.css").read_text() + (extra.read_text() if extra.is_file() else "") + (maps.read_text() if maps.is_file() else "") + (small.read_text() if small.is_file() else "")
 
 
 def js_files() -> list[str]:

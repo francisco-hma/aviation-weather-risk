@@ -22,7 +22,7 @@
 .mapstage[data-inset=tr] .inset { right: var(--sp-3); top: 64px; left: auto; bottom: auto; }
 .mapstage[data-legend=bl] .maplegend { left: var(--sp-3); bottom: var(--sp-3); right: auto; top: auto; }
 .mapstage[data-legend=br] .maplegend { right: var(--sp-3); bottom: var(--sp-3); left: auto; top: auto; }
-.mapstage[data-legend=tl] .maplegend { left: 56px; top: var(--sp-3); right: auto; bottom: auto; }
+.mapstage[data-legend=tl] .maplegend { left: 56px; top: 56px; right: auto; bottom: auto; }
 .mapstage[data-legend=tr] .maplegend { right: var(--sp-3); top: 64px; left: auto; bottom: auto; }
 .mapstage[data-compact] .inset { width: 220px; height: 140px; }
 .legend-btn { display: none; }
@@ -122,7 +122,7 @@ body { min-width: 0; }
   .cruise .segs { margin: 0; }
   .cruise .zoombtn { border: 1px solid var(--line-strong); }
   .mapstage .inset { width: 168px; height: 112px; }
-  .mapstage[data-compact] .inset { width: 132px; height: 92px; }
+  .mapstage[data-compact] .inset { width: 160px; height: 108px; }
   .inset-t { font-size: var(--fs-xs); }
   .map-attrib { font-size: var(--fs-xs); }
   .zoombar { display: none; }
@@ -149,12 +149,6 @@ body { min-width: 0; }
   .small { font-size: var(--fs-sm); }
 
   /* marks: smaller badges so the dense east coast (Valencia, Alicante, Ibiza, Palma, Barcelona) stays readable */
-  .mk2 .half { padding: 3px 4px; min-width: 20px; gap: 2px; }
-  .mk2 .half svg { width: 10px; height: 10px; }
-  .mk2 .badge { border-radius: 8px; }
-  .mk2 .halo { left: -22px; top: -22px; width: 44px; height: 44px; }
-  .mk2 .arrow { width: 26px; height: 26px; top: -26px; left: 4px; }
-  .mk2 .mk2-l { top: 11px; font-size: var(--fs-xs); }
 }
 
 /* wide tables scroll inside their own box, never the page */
@@ -194,7 +188,7 @@ body { min-width: 0; }
 /* the saved example's one line about the model it opens on */
 .static-model-note { margin: var(--sp-2) 0 var(--sp-3); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--text); font-size: var(--fs-sm); line-height: 1.4; max-width: 78ch; }
 
-/* public copies: the city first, the code small and muted (summary table); on the map the city and the code from 768 px, the code only on a phone */
+/* public copies: the city first, the code small and muted (summary table); on the map the city from 768 px, the code only on a phone and in the Canary inset */
 .apbtn .apcity { font: 600 var(--fs-base) var(--font-sans); letter-spacing: 0; white-space: normal; line-height: 1.15; text-align: left; }
 .apbtn .apcode { font: 400 var(--fs-xs) var(--font-mono); color: var(--text-muted); letter-spacing: .02em; }
 .summary .apbtn { min-width: 0; }
@@ -202,7 +196,7 @@ body { min-width: 0; }
 .mk2-l .lc { font-size: var(--fs-xs); }
 @media (min-width: 768px) {
   .mk2-l .ln { display: inline; font-weight: 700; font-size: var(--fs-sm); }
-  .mk2-l .lc { margin-left: 4px; font-size: 10.5px; font-weight: 500; opacity: .8; }
+  .mk2-l .lc { display: none; }
 }
 .snapshot-notice.old { background: color-mix(in srgb, var(--sem-amber) 22%, var(--surface)); }
 .no-hour { font-size: var(--fs-sm); }
@@ -223,4 +217,4 @@ body { min-width: 0; }
   .summary .apbtn .apcity { font-size: 12.5px; }
 }
 .inset .mk2-l .ln { display: none; }
-.inset .mk2-l .lc { margin-left: 0; font-size: var(--fs-xs); opacity: 1; }
+.inset .mk2-l .lc { display: inline; margin-left: 0; font-size: var(--fs-xs); opacity: 1; }

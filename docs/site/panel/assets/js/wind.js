@@ -90,7 +90,13 @@
     return u * Math.sin(c) + v * Math.cos(c);
   }
 
-  Object.assign(W, { KT_MS, EARTH_CIRC, MAX_GAP_H, NEAREST_H, MIN_FL, levels, fieldAt, sample, alongCourse });
+  /** One ramp for the speed of the wind aloft, dim blue to pale cyan to white (not the colours of the risks); the lower edge of each bin in kt. */
+  const BINS = [0, 20, 40, 60, 80, 110];
+  const RAMP = ['#3d63a6', '#4f8fd6', '#6fbff0', '#9fe3ff', '#d6f6ff', '#ffffff'];
+  /** The bin of a speed (kt). */
+  const binOf = (kt) => { let b = BINS.length - 1; while (b > 0 && kt < BINS[b]) b--; return b; };
+
+  Object.assign(W, { BINS, RAMP, binOf, KT_MS, EARTH_CIRC, MAX_GAP_H, NEAREST_H, MIN_FL, levels, fieldAt, sample, alongCourse });
 
   if (typeof document === 'undefined') {
     if (typeof module !== 'undefined' && module.exports) module.exports = W;
@@ -103,9 +109,11 @@
 
   const SIM_RATE = 6000; // simulated seconds of wind per real second (the jet moves 1.5 h of air per second)
   const EDGE_DEG = 2; // degrees over which the wind fades out at the border of the domain
-const BINS = [0, 20, 40, 60, 80, 110]; // kt: lower edge of each speed bin
   const BIN_ALPHA = [0.2, 0.3, 0.45, 0.6, 0.78, 0.92];
   const BIN_WIDTH = [0.9, 1.0, 1.2, 1.4, 1.6, 1.9];
+  const BOLD_ALPHA = [0.4, 0.48, 0.56, 0.64, 0.7, 0.76];
+  const BOLD_WIDTH = [1.2, 1.3, 1.4, 1.5, 1.6, 1.7];
+  const RAMP_SHARE = 0.45; // the Summary map: few and fine streaks, the wind is the background and the airports are what is read
   const mercY = (lat) => (1 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / Math.PI) / 2;
   const latOfY = (my) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * my))) * 180) / Math.PI;
 
@@ -124,7 +132,10 @@ const BINS = [0, 20, 40, 60, 80, 110]; // kt: lower edge of each speed bin
     host.appendChild(canvas);
     const ctx = canvas.getContext('2d');
     const rgb = hexRgb(o.color || '#e6edf3');
-    const state = { cur: null, prev: null, mix: 1, raf: 0, last: 0, w: 0, h: 0, dpr: 1, n: 0, mx: null, my: null, age: null, tween: null, dead: false };
+    const ramp = o.ramp ? o.ramp.map(hexRgb) : null; // one colour per speed bin (the Summary map), else the single colour
+    const tau = o.tau || 0.3; // seconds a trail takes to fade: the same at any frame rate
+    const A = ramp ? BOLD_ALPHA : BIN_ALPHA, Wd = ramp ? BOLD_WIDTH : BIN_WIDTH;
+    const state = { load: 1, ema: 16, flip: 0, visible: true, cur: null, prev: null, mix: 1, raf: 0, last: 0, w: 0, h: 0, dpr: 1, n: 0, mx: null, my: null, age: null, tween: null, dead: false };
     const out = [0, 0], out2 = [0, 0];
 
     function resize() {
@@ -184,12 +195,17 @@ const BINS = [0, 20, 40, 60, 80, 110]; // kt: lower edge of each speed bin
       if (state.dead || !state.cur) return;
       state.raf = root.requestAnimationFrame(frame);
       if (document.hidden) return;
-      const dt = Math.min(0.05, state.last ? (now - state.last) / 1000 : 0.016);
+      const dt = Math.min(0.1, state.last ? (now - state.last) / 1000 : 0.016);
+      if (!state.visible || (map.isMoving && map.isMoving())) { state.last = now; return; } // nothing is drawn while the camera moves (the trails would only smear)
+      // 30 frames a second on a phone (every other frame); and if frames take long (software rendering, a weak machine) the number of particles goes down
+      if (state.slow && (state.flip ^= 1)) return;
       state.last = now;
+      state.ema += (dt * 1000 - state.ema) * 0.1;
+      if (state.ema > 40) state.load = Math.max(0.55, state.load * 0.97); else if (state.ema < 22) state.load = Math.min(1, state.load * 1.01);
       const vw = view();
       // fade the old streaks, then add the new segments
       ctx.globalCompositeOperation = 'destination-out';
-      ctx.fillStyle = 'rgba(0,0,0,0.055)';
+      ctx.fillStyle = `rgba(0,0,0,${(1 - Math.exp(-dt / tau)).toFixed(4)})`;
       ctx.fillRect(0, 0, state.w, state.h);
       ctx.globalCompositeOperation = 'source-over';
       const paths = BINS.map(() => new Path2D());
@@ -197,7 +213,7 @@ const BINS = [0, 20, 40, 60, 80, 110]; // kt: lower edge of each speed bin
       // fewer and fainter particles at low zoom, so that the labels of the base map stay readable; the jet still shows (it is the fast ones)
       const zf = Math.min(1, Math.max(0.4, (map.getZoom() - 3.5) / 2.5));
       const alphaMul = 0.6 + 0.4 * zf;
-      const n = Math.round(state.n * zf);
+      const n = Math.round(state.n * zf * state.load * (ramp ? RAMP_SHARE : 1));
       for (let i = 0; i < n; i++) {
         const mx = state.mx[i], my = state.my[i];
         const lat = latOfY(my), lon = mx * 360 - 180;
@@ -208,15 +224,15 @@ const BINS = [0, 20, 40, 60, 80, 110]; // kt: lower edge of each speed bin
         const x0 = (mx - vw.cmx) * vw.ws + state.w / 2, y0 = (my - vw.cmy) * vw.ws + state.h / 2;
         const x1 = (nmx - vw.cmx) * vw.ws + state.w / 2, y1 = (nmy - vw.cmy) * vw.ws + state.h / 2;
         if (x1 < -20 || x1 > state.w + 20 || y1 < -20 || y1 > state.h + 20) { respawn(i, false); continue; }
-        let b = BINS.length - 1;
-        while (b > 0 && kt < BINS[b]) b--;
+        const b = binOf(kt);
         if (Math.random() < edge(lat, lon) * (kt < 15 ? zf : 1)) { paths[b].moveTo(x0, y0); paths[b].lineTo(x1, y1); } // slow wind thins out first
         state.mx[i] = nmx; state.my[i] = nmy; state.age[i]++;
       }
       ctx.lineCap = 'round';
       for (let b = 0; b < BINS.length; b++) {
-        ctx.strokeStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${(BIN_ALPHA[b] * alphaMul).toFixed(3)})`;
-        ctx.lineWidth = BIN_WIDTH[b];
+        const c = ramp ? ramp[b] : rgb;
+        ctx.strokeStyle = `rgba(${c[0]},${c[1]},${c[2]},${Math.min(1, A[b] * alphaMul).toFixed(3)})`;
+        ctx.lineWidth = Wd[b];
         ctx.stroke(paths[b]);
       }
     }
@@ -226,6 +242,9 @@ const BINS = [0, 20, 40, 60, 80, 110]; // kt: lower edge of each speed bin
     const onMove = () => clear(); // the trails would smear across a pan or a zoom
     map.on('movestart', onMove); map.on('move', onMove); map.on('resize', () => { resize(); clear(); });
     resize();
+    state.slow = !!(root.matchMedia && root.matchMedia('(max-width: 760px)').matches);
+    const io = typeof root.IntersectionObserver === 'function' ? new root.IntersectionObserver((es) => { state.visible = es.some((e) => e.isIntersecting); if (!state.visible) clear(); }) : null;
+    if (io) io.observe(host); // off screen: nothing is drawn
 
     return {
       canvas,
@@ -249,6 +268,7 @@ const BINS = [0, 20, 40, 60, 80, 110]; // kt: lower edge of each speed bin
       },
       destroy() {
         state.dead = true;
+        if (io) io.disconnect();
         if (state.tween) state.tween.kill();
         if (state.raf) root.cancelAnimationFrame(state.raf);
         try { map.off('movestart', onMove); map.off('move', onMove); } catch (e) { /* the map is gone */ }

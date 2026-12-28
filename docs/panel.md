@@ -307,4 +307,27 @@ The panel carries these texts for the 0-6 h nowcast (`nowcast.label.*` in `awr/p
 
 ### 0-6 h nowcast on the Summary map
 
-When the last emission (`nowcast/latest`) is at most 90 min old on the browser clock and the slider hour is one of its leads (t0+1 h..t0+6 h, by whole hours), the map marks show the nowcast p of that lead for wind and fog (`served` N or P, shown in the tooltip and the card with the valid hour), a label "Nowcast · updated HH:MM UTC" appears over the map, and the halo follows the worse of the two. A `null` entry is no data; it is never filled from the daily model. Outside that window, with an older emission or none, the marks are the daily model as before. p is taken as published; nothing is computed in the browser. To see it with an old emission, override the clock in the browser console, e.g. `Date.now = () => Date.parse('2026-12-08T10:40:00Z')`, then move the slider to a lead hour.
+When the last emission (`nowcast/latest`) is at most 90 min old on the browser clock and the slider hour is one of its leads (t0+1 h..t0+6 h, by whole hours), the map marks show the nowcast p of that lead for wind and fog (`served` N or P, shown in the tooltip and the card with the valid hour), a label "Nowcast · updated HH:MM UTC" appears over the map, and the ring of each mark follows the wind p of that lead (the small fog mark its fog p). A `null` entry is no data; it is never filled from the daily model. Outside that window, with an older emission or none, the marks are the daily model as before. p is taken as published; nothing is computed in the browser. To see it with an old emission, override the clock in the browser console, e.g. `Date.now = () => Date.parse('2026-12-08T10:40:00Z')`, then move the slider to a lead hour.
+
+### The maps: runway marks, wind and the flight into an airport
+
+Spain (Summary). Each airport is a small disc (64 px; 56 on a narrower map; 46 on a phone and in the Canary inset) with its real runways drawn from `static/runways`
+(`web/js/runwaymark.js`: true headings, positions and lengths scaled to fit, a strip is never thinner than 3 px, two almost parallel runways are kept apart, a white
+dashed centre line where there is room). The **ring** carries the wind risk of the day (colour, the class shape at the top, and a thickness that grows with the
+probability); a small separate mark on the ring is the fog of the next night. The **arrow** across the disc is the ground wind of the slider hour (the median of
+the members the map already used), pointing the way the wind goes (the text says where it comes from, «from 330°»), in three steps (under 10 kt, 10 to 20, over 20)
+and sliding gently along its direction. Under the disc: the code, the speed in kt from 768 px, and the probability only where it is 10 % or more. Marks that would
+overlap are pushed apart on the screen (never more than about two thirds of a disc) with a thin leader to the true position. The moving field is the wind at cruise
+altitude (FL300 to FL390, about 10 km), coloured by speed in one ramp (blue to cyan to white, `AWR.wind.RAMP`) and explained in the legend, which also says that the arrows
+are at ground level; there is no gridded ground wind and none is interpolated. The base map is dark with land clearly lighter than sea; offline, and at the zoom of the
+whole peninsula before the tiles arrive, the land and the coast are drawn from the embedded coastline (`static/coast`, closed into polygons by
+`AWR.runwaymark.landPolygons`). The particles start when the map has drawn (or after 3.5 s), lower their number if frames are slow, and stop when the tab is hidden or the
+map is off screen. Choosing an airport flies the camera down to its runways (about 1.2 s) and the airport screen opens on that same view (reduced motion: direct change).
+
+Airport. The orthophoto is darkened and slightly desaturated; each runway is a wide strip with an edge glow, a dashed centre line and threshold bars, and each half is
+coloured by the class of the wind at that end against the limits the panel already uses (`A.limitClass`: fine, close, over, with the class shape and a word) for the
+ends the airport's rule looks at; the other runways stay neutral. The number of each end is a plate in large type. From the middle of the main runway (the longest of the
+event's) an arrow at right angles shows the crosswind in knots («11 kt crosswind») with the limit as a tick on the same line. The wind streaks are parallel, with a bright
+head and a fading tail; their speed, length and density grow with the wind, their speeds spread between the p10 and the p90 of the members, and a gust is a brief faster
+pulse. The wind rose is a slim strip under the map (from where, speed, gust, spread, and «uncorrected members» once, in small type). The view fits every runway end with
+padding at each width. Fog mode keeps the veil. Reduced motion: still arrows instead of streaks, and no sliding.

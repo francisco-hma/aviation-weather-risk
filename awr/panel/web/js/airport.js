@@ -254,39 +254,9 @@
   const DARK = 'https://tiles.openfreemap.org/styles/dark';
   const BLANK = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#0b1118' } }] };
   const pnoaStyle = () => ({ version: 8, sources: { pnoa: { type: 'raster', tiles: [PNOA], tileSize: 256, maxzoom: 19 } },
-    layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#0b1118' } }, { id: 'pnoa', type: 'raster', source: 'pnoa' }] });
-
-  function barbImage(kt) {
-    const L = 34, pad = 12, size = 2 * (L + pad) * 2; // pixelRatio 2
-    const c = document.createElement('canvas');
-    c.width = c.height = size;
-    const g = c.getContext('2d');
-    g.scale(2, 2);
-    g.translate(L + pad, L + pad);
-    const p = AWR.barbPath(kt, L, 14, 5);
-    g.lineJoin = 'round'; g.lineCap = 'round';
-    const draw = (stroke, width) => {
-      g.strokeStyle = stroke; g.fillStyle = stroke; g.lineWidth = width;
-      if (p.calm) g.stroke(new Path2D(p.calm));
-      else {
-        g.stroke(new Path2D(p.staff));
-        if (p.feathers) g.stroke(new Path2D(p.feathers));
-        if (p.pennants) g.fill(new Path2D(p.pennants));
-      }
-    };
-    draw('#0b1118', 6); draw('#ffffff', 2.6);
-    return g.getImageData(0, 0, size, size);
-  }
-
-  /** Colour of the runways of the event: the band of the probability of the event at the slider hour (the event is the airport's, not each runway's). */
-  function eventColor(cv) {
-    if (!cv || cv.risk !== 'wind') return null;
-    const { idx } = atHour(cv);
-    const p = idx < 0 ? null : cv.block.p[cv.arm][idx];
-    const pal = AWR.palette();
-    const cls = AWR.sem(p);
-    return { cls, fill: pal && pal.semaphore ? pal.semaphore[cls].fill : '#7d8995' };
-  }
+    layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#0b1118' } },
+      // darkened and a little desaturated: the runways, drawn over it, are what the eye finds
+      { id: 'pnoa', type: 'raster', source: 'pnoa', paint: { 'raster-brightness-max': 0.5, 'raster-brightness-min': 0, 'raster-saturation': -0.4, 'raster-contrast': 0.12 } }] });
 
   /** The end of the paved runway behind a displaced threshold: the threshold moved outwards along the runway by its displacement. */
   function paved(e, o) {
@@ -296,44 +266,57 @@
     return [e.lon + ((q.x / n) * d) / (R * Math.cos(e.lat * rad)) / rad, e.lat + ((q.y / n) * d) / R / rad];
   }
 
+  /**
+   * The runways as map features: for each pair, two half strips (from the middle to each end) carrying the class of that end against the limit (``cls``),
+   * the whole strip for the centre line, and a threshold bar at each end.  ``ev`` is 1 on the runways the airport's rule looks at.
+   */
   function runwayFeatures(cv) {
-    const ev = eventEnds(cv);
-    const pairs = AWR.pairRunways(runwaysOf(AWR.state.ap));
-    return pairs.filter((pr) => pr.length === 2).map((pr) => {
-      const isEv = ev.has(pr[0].d) || ev.has(pr[1].d);
-      return { type: 'Feature', properties: { ev: isEv ? 1 : 0, name: pr[0].d + '/' + pr[1].d },
-        geometry: { type: 'LineString', coordinates: [paved(pr[0], pr[1]), paved(pr[1], pr[0])] } };
-    });
+    const ev = eventEnds(cv), A = AWR.airfield;
+    const { idx } = cv && cv.risk === 'wind' ? atHour(cv) : { idx: -1 };
+    const day = Math.min(2, Math.floor(AWR.state.h / 24));
+    const out = { halves: [], whole: [], bars: [] };
+    for (const pr of AWR.pairRunways(runwaysOf(AWR.state.ap)).filter((q) => q.length === 2)) {
+      const isEv = ev.has(pr[0].d) || ev.has(pr[1].d) ? 1 : 0;
+      const a = paved(pr[0], pr[1]), b = paved(pr[1], pr[0]), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const name = pr[0].d + '/' + pr[1].d;
+      out.whole.push({ type: 'Feature', properties: { ev: isEv, name }, geometry: { type: 'LineString', coordinates: [a, b] } });
+      pr.forEach((e, i) => {
+        const cls = isEv && A && cv && cv.risk === 'wind' ? A.endClass(cv.block, idx, day, e.d) : 'none';
+        out.halves.push({ type: 'Feature', properties: { ev: isEv, cls, d: e.d }, geometry: { type: 'LineString', coordinates: [mid, i === 0 ? a : b] } });
+        const c = i === 0 ? a : b, w = (e.w || 45) / 2, br = (e.brg * Math.PI) / 180, lat = c[1], k = 111320;
+        const px = Math.cos(br), py = -Math.sin(br); // across the runway, east/north
+        const dl = (m) => [c[0] + (px * m) / (k * Math.cos((lat * Math.PI) / 180)), c[1] + (py * m) / k];
+        out.bars.push({ type: 'Feature', properties: { ev: isEv, cls }, geometry: { type: 'LineString', coordinates: [dl(-w), dl(w)] } });
+      });
+    }
+    return out;
   }
-
-  function barbFeature(cv) {
-    const m = AWR.airportMeta(AWR.state.ap), w = windAt(cv);
-    if (!w || !Number.isFinite(m.lon)) return { type: 'FeatureCollection', features: [] };
-    const spec = AWR.barbSpec(w.speed);
-    return { type: 'FeatureCollection', features: spec ? [{ type: 'Feature', properties: { dir: w.dir, img: 'barb-' + Math.min(100, spec.kt) }, geometry: { type: 'Point', coordinates: [m.lon, m.lat] } }] : [] };
-  }
+  const fc = (features) => ({ type: 'FeatureCollection', features });
+  const CLS_COLOR = ['match', ['get', 'cls'], 'ok', '#34d399', 'amber', '#ffb62e', 'red', '#ff5a3a', '#cfd9e5'];
 
   function addMapLayers(map) {
     const cv = ui.cv;
-    for (let kt = 0; kt <= 100; kt += 5) if (!map.hasImage('barb-' + kt)) map.addImage('barb-' + kt, barbImage(kt), { pixelRatio: 2 });
     const lat = AWR.airportMeta(AWR.state.ap).lat || 40;
     const mpp = (z) => (78271.517 * Math.cos((lat * Math.PI) / 180)) / 2 ** z; // metres per pixel
     // zoom may only be the input of a top-level interpolate: the minimum width is applied to each stop
-    const px = (m) => ['interpolate', ['exponential', 2], ['zoom'], ...[10, 14, 16, 18, 20].flatMap((z) => [z, Math.max(4, m / mpp(z))])];
-    map.addSource('rwy', { type: 'geojson', data: { type: 'FeatureCollection', features: runwayFeatures(cv) } });
-    map.addLayer({ id: 'rwy-case', type: 'line', source: 'rwy', layout: { 'line-cap': 'butt' }, paint: { 'line-color': '#0b1118', 'line-width': px(54) } });
-    const col = eventColor(cv);
-    // the runways of the event take the colour of the band of the probability at the slider hour, and change to it smoothly (paint transition)
-    map.addLayer({ id: 'rwy-other', type: 'line', source: 'rwy', filter: ['==', ['get', 'ev'], 0], layout: { 'line-cap': 'butt' }, paint: { 'line-color': '#d8e1ea', 'line-width': px(46), 'line-opacity': 0.7 } });
-    map.addLayer({ id: 'rwy-ev', type: 'line', source: 'rwy', filter: ['==', ['get', 'ev'], 1], layout: { 'line-cap': 'butt' }, paint: { 'line-color': col ? col.fill : '#d8e1ea', 'line-color-transition': { duration: 520, delay: 0 }, 'line-width': px(46), 'line-opacity': 0.88 } });
-    map.addSource('barb', { type: 'geojson', data: barbFeature(cv) });
-    map.addLayer({ id: 'barb', type: 'symbol', source: 'barb', layout: { 'icon-image': ['get', 'img'], 'icon-rotate': ['get', 'dir'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-anchor': 'center' } });
+    const px = (m, lo) => ['interpolate', ['exponential', 2], ['zoom'], ...[10, 14, 16, 18, 20].flatMap((z) => [z, Math.max(lo || 4, m / mpp(z))])];
+    const rf = runwayFeatures(cv);
+    map.addSource('rwy', { type: 'geojson', data: fc(rf.whole) });
+    map.addSource('rwy-half', { type: 'geojson', data: fc(rf.halves) });
+    map.addSource('rwy-bar', { type: 'geojson', data: fc(rf.bars) });
+    const T = { duration: 520, delay: 0 };
+    // an edge glow in the colour of the class, a dark case, the strip itself (class colour), the dashed centre line and the threshold bars
+    map.addLayer({ id: 'rwy-glow', type: 'line', source: 'rwy-half', layout: { 'line-cap': 'butt' }, paint: { 'line-color': CLS_COLOR, 'line-color-transition': T, 'line-width': px(120, 24), 'line-blur': 8, 'line-opacity': ['case', ['==', ['get', 'ev'], 1], 0.5, 0.16] } });
+    map.addLayer({ id: 'rwy-case', type: 'line', source: 'rwy', layout: { 'line-cap': 'butt' }, paint: { 'line-color': '#050a12', 'line-width': px(62, 14), 'line-opacity': 0.92 } });
+    map.addLayer({ id: 'rwy-strip', type: 'line', source: 'rwy-half', layout: { 'line-cap': 'butt' }, paint: { 'line-color': CLS_COLOR, 'line-color-transition': T, 'line-width': px(50, 10), 'line-opacity': ['case', ['==', ['get', 'ev'], 1], 0.93, 0.62] } });
+    map.addLayer({ id: 'rwy-centre', type: 'line', source: 'rwy', layout: { 'line-cap': 'butt' }, paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 16, 2.4], 'line-dasharray': [3.5, 3], 'line-opacity': 0.92 } });
+    map.addLayer({ id: 'rwy-bar', type: 'line', source: 'rwy-bar', layout: { 'line-cap': 'butt' }, paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2, 16, 4.5], 'line-opacity': 0.95 } });
     paintEndLabels();
   }
 
   /** The designator of each runway end, next to its threshold and joined to it by a short guide line, as on an aerodrome chart.  Labels
    *  that would overlap on screen are pushed apart (recomputed at every zoom); the guide line follows, so each label stays tied to its end. */
-  const LABEL_DIST = 17;
+  const LABEL_DIST = 20;
 
   function paintEndLabels() {
     const map = ui && ui.map;
@@ -349,7 +332,9 @@
           ux = q.x / n; uy = -q.y / n; // outward, in screen coordinates
         }
         const line = h('i', { class: 'rwl-line' });
-        const text = h('span', { class: 'rwl' + (ev.has(e.d) ? ' ev' : ''), text: e.d });
+        const cls = ev.has(e.d) && ui.cv && ui.cv.risk === 'wind' && AWR.airfield ? AWR.airfield.endClass(ui.cv.block, atHour(ui.cv).idx, Math.min(2, Math.floor(AWR.state.h / 24)), e.d) : 'none';
+        const word = t('airfield.class.' + cls);
+        const text = h('span', { class: `rwl c-${cls}` + (ev.has(e.d) ? ' ev' : ''), title: t('airfield.end_tip', { d: e.d, cls: word }) }, h('b', { text: e.d }), ev.has(e.d) && cls !== 'none' ? h('span', { class: 'sh', html: AWR.shapeSvg(cls === 'ok' ? 'green' : cls, 11), 'aria-hidden': 'true' }) : null, ev.has(e.d) && cls !== 'none' ? h('span', { class: 'sr-only', text: word }) : null);
         const wrap = h('div', { class: 'rwl-wrap' }, line, text);
         const mk = new root.maplibregl.Marker({ element: wrap }).setLngLat([e.lon, e.lat]).addTo(map);
         Object.assign(mk, { _u: [ux, uy], _ll: [e.lon, e.lat], _line: line, _text: text });
@@ -362,16 +347,19 @@
   function spreadLabels() {
     const map = ui && ui.map, ls = (ui && ui.labels) || [];
     if (!map) return;
-    const pos = ls.map((m) => { const p = map.project(m._ll); return { x: p.x + m._u[0] * LABEL_DIST, y: p.y + m._u[1] * LABEL_DIST }; });
+    const pos = ls.map((m) => { const p = map.project(m._ll); return { x: p.x + m._u[0] * LABEL_DIST, y: p.y + m._u[1] * LABEL_DIST, w: (m._text.offsetWidth || 58) + 6, h: (m._text.offsetHeight || 26) + 6 }; });
     const shift = ls.map(() => [0, 0]);
-    for (let pass = 0; pass < 8; pass++) {
+    for (let pass = 0; pass < 60; pass++) { // plates keep clear of each other: push along the axis where they overlap least
+      let moved = false;
       for (let i = 0; i < ls.length; i++) for (let j = i + 1; j < ls.length; j++) {
         const dx = pos[j].x + shift[j][0] - pos[i].x - shift[i][0], dy = pos[j].y + shift[j][1] - pos[i].y - shift[i][1];
-        if (Math.abs(dx) < 36 && Math.abs(dy) < 18) { // overlap: push them apart
-          const sy = dy >= 0 ? 1 : -1, sx = dx >= 0 ? 1 : -1;
-          shift[i][1] -= sy * 6; shift[j][1] += sy * 6; shift[i][0] -= sx * 8; shift[j][0] += sx * 8;
-        }
+        const ox = (pos[i].w + pos[j].w) / 2 - Math.abs(dx), oy = (pos[i].h + pos[j].h) / 2 - Math.abs(dy);
+        if (ox <= 0 || oy <= 0) continue;
+        moved = true;
+        if (oy <= ox) { const sy = dy >= 0 ? 1 : -1; shift[i][1] -= sy * (oy / 2 + 0.5); shift[j][1] += sy * (oy / 2 + 0.5); }
+        else { const sx = dx > 0 ? 1 : dx < 0 ? -1 : (j % 2 ? 1 : -1); shift[i][0] -= sx * (ox / 2 + 0.5); shift[j][0] += sx * (ox / 2 + 0.5); }
       }
+      if (!moved) break;
     }
     ls.forEach((m, i) => {
       const x = m._u[0] * LABEL_DIST + shift[i][0], y = m._u[1] * LABEL_DIST + shift[i][1];
@@ -385,52 +373,68 @@
   // ------------------------------------------------------------------ the life of the sheet: streaks, compass, arrows at the ends, fog veil
   function initFx(el) {
     const A = AWR.airfield;
-    if (!A || !A.streaks) return;
-    ui.fx = { streaks: A.streaks(el), compass: A.compass(el), fog: A.fogVeil(el), arrows: null, arrowsKey: null, cap: null };
+    if (!A || !A.streaks || !ui.map) return;
+    // the streaks live in the map's own container, so that the runway labels (markers) are drawn in front of them
+    ui.fx = { streaks: A.streaks(ui.map.getCanvasContainer(), el), gauge: A.crossGauge(ui.map), fog: A.fogVeil(el), cap: null };
   }
 
   function destroyFx() {
     if (!ui || !ui.fx) return;
-    for (const k of ['streaks', 'compass', 'arrows', 'fog']) if (ui.fx[k] && ui.fx[k].destroy) ui.fx[k].destroy();
+    for (const k of ['streaks', 'gauge', 'fog']) if (ui.fx[k] && ui.fx[k].destroy) ui.fx[k].destroy();
     if (ui.fx.cap) ui.fx.cap.remove();
     ui.fx = null;
+  }
+
+  /** The slim strip under the map: the wind of the slider hour in one line (where it comes from, speed, gust, spread) with the arrow of where it goes. */
+  function paintStrip(w) {
+    const el = ui && ui.strip;
+    if (!el) return;
+    el.replaceChildren();
+    el.hidden = false;
+    if (!w) { el.appendChild(h('span', { class: 'ws-none', text: t('slider.no_product') })); return; }
+    const to = (w.dir + 180) % 360;
+    const arrow = svg('svg', { class: 'ws-arrow', width: 34, height: 34, viewBox: '-17 -17 34 34', 'aria-hidden': 'true' },
+      svg('circle', { class: 'ring', r: 15.5 }),
+      svg('g', { transform: `rotate(${to})` }, svg('path', { class: 'sh', d: 'M0 9 L0 -9' }), svg('path', { class: 'hd', d: 'M-5 -3 L0 -10 L5 -3 Z' })));
+    el.append(arrow, h('p', { class: 'ws-main' }, h('b', { text: t('airfield.strip.wind', { dir: AWR.num(w.dir, 0), kt: AWR.num(w.kt, 0) }) }),
+      w.gust !== null ? h('span', { text: ' · ' + t('airfield.strip.gust', { g: AWR.num(w.gust, 0) }) }) : null,
+      h('span', { class: 'muted', text: ' · ' + t('airfield.strip.range', { a: AWR.num(w.p10, 0), b: AWR.num(w.p90, 0) }) }),
+      h('span', { class: 'xtag', text: t('peak.tag'), title: t('peak.basis.members_raw') })));
+  }
+
+  /** The crosswind arrow of the main runway against its limit (``null`` where the file has no crosswind for the hour). */
+  function gaugeSpec(cv, idx, day, w) {
+    const A = AWR.airfield, ev = eventEnds(cv);
+    const main = A.mainPair(AWR.pairRunways(runwaysOf(AWR.state.ap)), ev);
+    if (!main || !w || idx < 0) return null;
+    const ends = cv.block.members && cv.block.members.ends;
+    const vals = main.map((e) => ({ e, q: ends && ends[e.d] })).filter((x) => x.q && x.q.xw && Number.isFinite(x.q.xw.med[idx]));
+    if (!vals.length) return null;
+    const best = vals.reduce((b, x) => (Math.abs(x.q.xw.med[idx]) > Math.abs(b.q.xw.med[idx]) ? x : b));
+    const limit = A.limitOf(cv.block, day, 'crosswind');
+    const box = ui.map.getContainer(), phone = box.clientWidth < 520;
+    const g = A.gauge(w.dir, best.e.brg, best.q.xw.med[idx], limit, best.q.xw.p90[idx], phone ? 5 : 8.5, Math.min(phone ? 120 : 210, box.clientHeight * 0.34));
+    const a = paved(main[0], main[1]), b = paved(main[1], main[0]);
+    return Object.assign(g, { lon: (a[0] + b[0]) / 2, lat: (a[1] + b[1]) / 2, label: t('airfield.across', { v: AWR.num(g.kt, 0) }),
+      limitLabel: limit ? t('airfield.limit_tick', { v: AWR.num(limit, 0) }) : '', word: t('airfield.class.' + g.cls) });
   }
 
   function refreshFx() {
     const fx = ui && ui.fx, cv = ui && ui.cv, A = AWR.airfield;
     if (!fx || !A || !ui.map) return;
     const st = AWR.state;
-    const dropArrows = () => { if (fx.arrows) { fx.arrows.destroy(); fx.arrows = null; fx.arrowsKey = null; } };
-    if (!cv) { fx.streaks.set(null); fx.compass.hide(); fx.fog.set(0); dropArrows(); return; }
+    if (!cv) { fx.streaks.set(null); fx.gauge.set(null); fx.fog.set(0); paintStrip(null); return; }
     const { idx } = atHour(cv), day = Math.min(2, Math.floor(st.h / 24)); // only the LIMIT of the event is read with it (the same on every day; +72 h has no row of its own), never a daily text
     if (fx.cap) { fx.cap.remove(); fx.cap = null; }
     if (cv.risk === 'wind') {
-      const w = A.windAt(cv.block, idx), ev = eventEnds(cv);
+      const w = A.windAt(cv.block, idx);
       fx.streaks.set(w);
       fx.fog.set(0);
-      const pairs = AWR.pairRunways(runwaysOf(st.ap));
-      const runways = pairs.map((pr) => ({ ends: pr.map((e) => ({ d: e.d, brg: e.brg })), ev: pr.some((e) => ev.has(e.d)) }));
-      const text = w ? [h('p', { class: 'kt' }, h('b', { text: AWR.num(w.kt, 0) }), h('span', { text: ' kt' })),
-        w.gust !== null ? h('p', { class: 'sm', text: t('airfield.gust', { g: AWR.num(w.gust, 0) }) }) : null,
-        h('p', { class: 'sm', text: t('airfield.range', { a: AWR.num(w.p10, 0), b: AWR.num(w.p90, 0) }) }),
-        h('p', { class: 'sm', text: t('airfield.comp_note') }),
-        h('p', { class: 'sm' }, h('span', { class: 'xtag', text: t('peak.tag'), title: t('peak.basis.members_raw') }))].filter(Boolean) : [h('p', { class: 'sm', text: t('slider.no_product') })];
-      fx.compass.set(runways, w, text);
-      const key = `${st.ap}|${st.risk}`;
-      if (fx.arrowsKey !== key) {
-        dropArrows();
-        const ends = [];
-        for (const pr of pairs) pr.forEach((e, i) => {
-          if (!ev.has(e.d) || pr.length !== 2) return;
-          const o = pr[1 - i], q = AWR.localXY(e.lat, e.lon, o.lat, o.lon), n = Math.hypot(q.x, q.y) || 1;
-          ends.push({ d: e.d, brg: e.brg, lat: e.lat, lon: e.lon, ux: q.x / n, uy: -q.y / n });
-        });
-        fx.arrows = A.endArrows(ui.map, ends);
-        fx.arrowsKey = key;
-      }
-      fx.arrows.set(cv, idx, day, idx < 0 ? '' : AWR.day().leads[idx]);
+      paintStrip(w);
+      fx.gauge.set(gaugeSpec(cv, idx, day, w));
     } else { // fog: the veil follows the probability of the night; no wind is drawn
-      fx.streaks.set(null); fx.compass.hide(); dropArrows();
+      fx.streaks.set(null); fx.gauge.set(null);
+      if (ui.strip) { ui.strip.replaceChildren(); ui.strip.hidden = true; }
       const p = typeof cv.block.p[cv.arm] === 'number' ? cv.block.p[cv.arm] : null;
       fx.fog.set(p || 0);
       fx.cap = h('p', { class: 'af-fogcap', text: t('airfield.fog', { p: p === null ? '–' : AWR.pct(p) }) });
@@ -440,11 +444,9 @@
 
   function refreshMap() {
     const map = ui && ui.map;
-    if (!map || !map.getSource || !map.getSource('barb')) return;
-    map.getSource('barb').setData(barbFeature(ui.cv));
-    map.getSource('rwy').setData({ type: 'FeatureCollection', features: runwayFeatures(ui.cv) });
-    const col = eventColor(ui.cv);
-    if (map.getLayer('rwy-ev')) map.setPaintProperty('rwy-ev', 'line-color', col ? col.fill : '#d8e1ea');
+    if (!map || !map.getSource || !map.getSource('rwy')) return;
+    const rf = runwayFeatures(ui.cv);
+    map.getSource('rwy').setData(fc(rf.whole)); map.getSource('rwy-half').setData(fc(rf.halves)); map.getSource('rwy-bar').setData(fc(rf.bars));
     paintEndLabels();
   }
 
@@ -459,16 +461,25 @@
   function buildMap(box) {
     const m = AWR.airportMeta(AWR.state.ap);
     const el = h('div', { class: 'map', id: 'ap-map', role: 'region', 'aria-label': t('a11y.map') });
-    box.replaceChildren(el, attributionEl(), h('p', { class: 'muted small', text: t('label.runway_sketch') }));
+    ui.strip = h('div', { class: 'wind-strip', role: 'status' });
+    box.replaceChildren(el, ui.strip, attributionEl(), h('p', { class: 'muted small', text: t('label.runway_sketch') }));
     ui.map = null;
     if (!AWR.state.map || !root.maplibregl || !Number.isFinite(m.lon)) return;
     const ends = runwaysOf(AWR.state.ap).filter((e) => Number.isFinite(e.lon));
-    const pts = runwayFeatures(ui.cv).flatMap((f) => f.geometry.coordinates);
+    const pts = runwayFeatures(ui.cv).whole.flatMap((f) => f.geometry.coordinates);
     const lons = ends.map((e) => e.lon).concat(m.lon, pts.map((q) => q[0])), lats = ends.map((e) => e.lat).concat(m.lat, pts.map((q) => q[1]));
     let map;
     try {
-      map = new root.maplibregl.Map({ container: el, style: pnoaStyle(), bounds: [[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], fitBoundsOptions: { padding: 56, maxZoom: 16 },
-        attributionControl: false, minZoom: 9, maxZoom: 18.5, dragRotate: false, pitchWithRotate: false });
+      // every runway end, with room for the labels, the arrow and the controls (a phone has less width and the same labels)
+      const phone = el.clientWidth < 520, pad = phone ? { top: 70, bottom: 64, left: 74, right: 74 } : { top: 84, bottom: 72, left: 104, right: 104 };
+      const bounds = [[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]];
+      const ar = AWR.arrive && AWR.arrive.icao === AWR.state.ap && Date.now() - AWR.arrive.at < 8000 ? AWR.arrive : null;
+      AWR.arrive = null;
+      // arriving from the Summary flight: the map starts where that camera stopped (centred on the airport) and settles on the runways
+      map = new root.maplibregl.Map(Object.assign({ container: el, style: pnoaStyle(), attributionControl: false },
+        ar ? { center: ar.center, zoom: ar.zoom } : { bounds, fitBoundsOptions: { padding: pad, maxZoom: 16 } },
+        { minZoom: 9, maxZoom: 18.5, dragRotate: false, pitchWithRotate: false }));
+      if (ar) map.once('load', () => map.fitBounds(bounds, { padding: pad, maxZoom: 16, duration: root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1000 }));
     } catch (e) { el.appendChild(h('p', { class: 'map-note', text: t('app.offline') })); return; }
     ui.map = map;
     ui.base = 'pnoa';

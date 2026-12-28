@@ -474,5 +474,20 @@
  "how.g.a0_3b": "El factor se recorta entre {lo} y {hi}.",
  "how.g.mean": "media",
  "how.g.mean_out": "un valor",
- "how.g.leads_n": "{n} plazos"
+ "how.g.leads_n": "{n} plazos",
+ "maps.legend.disc": "Disco: pistas a escala · anillo: riesgo de viento cruzado · marca: niebla esta noche · flecha: viento en el suelo, hacia donde sopla.",
+ "maps.wind_aloft": "Viento a {km} km",
+ "maps.legend.aloft": "campo en movimiento a altitud de crucero ({fl}); flechas de los aeropuertos a nivel del suelo",
+ "maps.open_airport": "Pulsa para volar al aeropuerto.",
+ "airfield.across": "{v} kt cruzado",
+ "airfield.limit_tick": "límite {v} kt",
+ "airfield.class.ok": "bien",
+ "airfield.class.amber": "cerca del límite",
+ "airfield.class.red": "por encima del límite",
+ "airfield.class.none": "sin límite",
+ "airfield.strip.wind": "Viento del {dir}°, {kt} kt",
+ "airfield.strip.gust": "rachas de {g} kt",
+ "airfield.strip.range": "miembros {a}-{b} kt",
+ "airfield.end_tip": "Pista {d}: {cls}",
+ "maps.legend.key": "Cómo leer las marcas"
 }

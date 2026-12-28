@@ -2,13 +2,14 @@
 
 Drives a headless Chrome over the DevTools pipe (stdlib only, no Playwright or Selenium) through the demo panel and assembles the
 frames with ffmpeg (palettegen / paletteuse). The tour, ~18 s: summary map -> scrubbing the 72-hour timeline -> an airport
-card (LEMD) -> the route LEMD to GCLP with its vertical profile -> model performance. Screens are reached by the hash routes of
+(LEMD) -> the route LEMD to GCLP with its vertical profile -> model performance. Screens are reached by the hash routes of
 the panel (``#s=route&from=LEMD&to=GCLP``, see docs/panel.md); nothing is computed here, the GIF only shows the page.
 
     ~/.venvs/awr/bin/python scripts/render_panel_tour.py                 # both languages, docs/img/panel_tour{,.es}.gif
     ~/.venvs/awr/bin/python scripts/render_panel_tour.py --lang en --site /path/to/site/index.html
 
-The demo site is the one built by ``scripts/phase7_panel.py`` (default ``~/data/aviation-weather-risk/panel_demo/site``).
+The site is the saved example of the project page (docs/site/panel, written by ``scripts/export_pages_demo.py``).  The same frames also make the
+video of the project page and its still (docs/site/img/tour.{en,es}.{mp4,jpg}).
 Chrome is started with a temporary ``--user-data-dir`` only (HOME is never changed) and with ``--use-mock-keychain`` so macOS
 shows no keychain prompt; it is always killed at the end. Needs ffmpeg and Google Chrome (or CHROME=/path/to/chrome).
 """
@@ -28,19 +29,20 @@ import time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-DEFAULT_SITE = Path.home() / "data" / "aviation-weather-risk" / "panel_demo" / "site" / "index.html"
+DEFAULT_SITE = REPO / "docs" / "site" / "panel" / "index.html"
+SITE_IMG = REPO / "docs" / "site" / "img"
 OUT = REPO / "docs" / "img"
 CHROME_CANDIDATES = ("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "google-chrome", "chromium")
 MAX_BYTES = 4_000_000  # README budget: under 4 MB
 MAX_WIDTH = 800  # readable on GitHub and light
 
 CAPTIONS = {
-    "en": {"summary": "Summary: 12 airports and the cruise layers over Spain", "slider": "Scrub the 72-hour timeline",
-           "airport": "Airport card: probability by hour, runways, seal", "route": "Route LEMD to GCLP: vertical profile",
-           "perf": "Model performance: skill and protocol"},
-    "es": {"summary": "Resumen: 12 aeropuertos y las capas en crucero sobre España", "slider": "Recorre las 72 horas",
-           "airport": "Aeropuerto: probabilidad por hora, pistas y sello", "route": "Ruta LEMD a GCLP: perfil vertical",
-           "perf": "Rendimiento del modelo: habilidad y protocolo"},
+    "en": {"summary": "The next 72 hours at 12 Spanish airports", "slider": "Move the time and the risk changes",
+           "airport": "Madrid: the wind across the runway, over its limit", "route": "Madrid to Gran Canaria: the hazards along the flight",
+           "perf": "How the model did on past data"},
+    "es": {"summary": "Las próximas 72 horas en 12 aeropuertos", "slider": "Mueve la hora y cambia el riesgo",
+           "airport": "Madrid: el viento cruzado supera el límite de la pista", "route": "De Madrid a Gran Canaria: los riesgos de la ruta",
+           "perf": "Cómo acertó el modelo con datos pasados"},
 }
 
 
@@ -248,28 +250,29 @@ def tour(chrome: Chrome, site: Path, lang: str, start_recording):
     cap = CAPTIONS[lang]
     base = site.resolve().as_uri()
     ready = "!!document.getElementById('slider') && !document.querySelector('.loading') && !!document.querySelector('#view *')"
-    for screen in (f"s=airport&ap=LEMD&r=wind&h=30&l={lang}", f"s=route&from=LEMD&to=GCLP&h=30&l={lang}",
+    for screen in (f"s=airport&ap=LEMD&r=wind&h=36&l={lang}", f"s=route&from=LEMD&to=GCLP&h=36&l={lang}",
                    f"s=verification&l={lang}"):  # warm-up, not recorded: every screen loads its data files and map tiles once
         goto(chrome, f"{base}#{screen}", ready, wait_s=2.0)
     chrome.js("window.scrollTo(0, 0); 0")
-    goto(chrome, f"{base}#s=summary&h=24&l={lang}", ready, wait_s=2.5)
+    goto(chrome, f"{base}#s=summary&h=24&l={lang}", ready, wait_s=5.0)
     caption(chrome, cap["summary"])
     start_recording()
     time.sleep(1.8)
     caption(chrome, cap["slider"])
-    scrub(chrome, 24, 0, 0.6)
-    scrub(chrome, 0, 72, 3.0)
-    scrub(chrome, 72, 30, 0.8)
-    time.sleep(0.3)
+    scrub(chrome, 24, 6, 0.6)
+    scrub(chrome, 6, 60, 3.0)
+    scrub(chrome, 60, 36, 0.8)
+    time.sleep(1.0)
     caption(chrome, cap["airport"])
-    goto(chrome, f"{base}#s=airport&ap=LEMD&r=wind&h=30&l={lang}", ready, wait_s=0.8)
-    time.sleep(0.5)
-    scroll_to(chrome, 0.5, 1.4)
+    goto(chrome, f"{base}#s=airport&ap=LEMD&r=wind&h=36&l={lang}", ready, wait_s=0.8)
+    time.sleep(2.6)
+    chrome.mark_still = time.time()
+    scroll_to(chrome, 0.4, 1.2)
     time.sleep(0.5)
     caption(chrome, cap["route"])
     chrome.js("window.scrollTo(0, 0); 0")
     time.sleep(0.25)  # let the scroll reset paint before the screen changes (otherwise one frame mixes both pages)
-    goto(chrome, f"{base}#s=route&from=LEMD&to=GCLP&h=30&l={lang}", ready, wait_s=0.9)
+    goto(chrome, f"{base}#s=route&from=LEMD&to=GCLP&h=36&l={lang}", ready, wait_s=0.9)
     time.sleep(0.4)
     scroll_to(chrome, 0.85, 1.4)
     time.sleep(0.8)
@@ -307,8 +310,21 @@ def assemble(frames: list[tuple[float, Path]], t_end: float, out: Path, width: i
                     str(out)], check=True)
 
 
+def video(frames: list[tuple[float, Path]], t_end: float, lang: str, still: float, workdir: Path):
+    """The MP4 of the project page (H.264, 25 fps) and its still, the last frame before ``still``."""
+    lines = [f"file '{p}'\nduration {max(nxt - t, 0.001):.4f}" for (t, p), nxt in zip(frames, [f[0] for f in frames[1:]] + [t_end])]
+    lst = workdir / "video.txt"
+    lst.write_text("\n".join([*lines, f"file '{frames[-1][1]}'"]) + "\n")
+    mp4 = SITE_IMG / f"tour.{lang}.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-vf", "fps=25,scale=1200:-2", "-c:v", "libx264",
+                    "-crf", "27", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "faststart", str(mp4)], check=True)
+    pic = [p for t, p in frames if t <= still] or [frames[0][1]]
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(pic[-1]), "-q:v", "4", str(mp4.with_suffix(".jpg"))], check=True)
+    print(f"{mp4.name}: {mp4.stat().st_size / 1e6:.2f} MB")
+
+
 def render(site: Path, lang: str, out: Path, width: int, fps: int, keep: Path | None):
-    height = 720
+    height = 800
     work = Path(tempfile.mkdtemp(prefix="awr_tour_frames_"))
     chrome = Chrome(1200, height)
     try:
@@ -328,6 +344,7 @@ def render(site: Path, lang: str, out: Path, width: int, fps: int, keep: Path | 
         chrome.close()
     secs = t_end - t0
     print(f"{lang}: {len(frames)} frames in {secs:.1f} s")
+    video(frames, t_end, lang, getattr(chrome, "mark_still", t0), work)
     if keep:
         keep.mkdir(parents=True, exist_ok=True)
         for _, p in frames[:: max(1, len(frames) // 16)]:

@@ -85,24 +85,10 @@ def test_only_the_ends_the_event_looks_at_are_highlighted_or_tabulated(built, tm
 
 
 # =========================================================================== 2. the head wind is a projection, and says so
-@needs_chrome
-def test_the_head_wind_chip_says_it_is_a_projection_and_the_tail_wind_a_median_of_the_members(built, tmp):
-    res = _probe(built, "s=airport&ap=LEBL&r=wind&h=24", """
-        window.maplibregl = { Marker: class { constructor(o) { this.el = o.element; } setLngLat() { return this; } addTo() { document.body.appendChild(this.el); return this; } remove() { this.el.remove(); } } };
-        const q = (m) => ({ med: [m], p10: [m - 1], p90: [m + 1] });
-        const cv = { block: { members: { dir_deg: [155.1], speed_kt: q(10), gust_kt: q(16.2), day_peak: [],
-          ends: { '21R': { xw: q(3), tw: q(0) }, '03L': { xw: q(3), tw: q(4) } } } } };
-        const ends = [{ d: '21R', brg: 201.43, lat: 27.9, lon: -15.3, ux: 0, uy: -1 }, { d: '03L', brg: 21.43, lat: 27.9, lon: -15.3, ux: 0, uy: 1 }];
-        const arrows = AWR.airfield.endArrows(null, ends);
-        arrows.set(cv, 0, 0, 63);
-        R.titles = [...document.querySelectorAll('.af-end')].map((x) => x.title);
-    """, tmp)
-    head, tail = res["titles"]
-    assert "21R" in head and "projection of the median direction and gust" in head and "not a median of the members" in head
-    assert "03L" in tail and "tailwind 4 kt" in tail and "projection" not in tail and "median of the members" in tail
+def test_the_texts_of_the_head_and_tail_wind_still_say_what_they_are(built, tmp):
+    # the chips at the runway ends are gone (the arrow across the main runway replaced them); the table keeps the components and the texts stay exact
     es = site.i18n_bundle()["es"]
     assert "proyección de la mediana de dirección y racha" in es["airfield.tip_hw"] and "↑ cara (proyección" in es["airfield.comp_note"]
-    assert res["errors"] == []
 
 
 # =========================================================================== 3, 4, 5. the tooltips of the summary

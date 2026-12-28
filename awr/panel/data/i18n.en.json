@@ -474,5 +474,20 @@
  "how.g.a0_3b": "The factor is clipped between {lo} and {hi}.",
  "how.g.mean": "mean",
  "how.g.mean_out": "one value",
- "how.g.leads_n": "{n} leads"
+ "how.g.leads_n": "{n} leads",
+ "maps.legend.disc": "Disc: runways to scale · ring: crosswind risk · small mark: fog tonight · arrow: ground wind, where it blows to.",
+ "maps.wind_aloft": "Wind at {km} km",
+ "maps.legend.aloft": "moving field at cruise altitude ({fl}); airport arrows at ground level",
+ "maps.open_airport": "Press to fly into the airport.",
+ "airfield.across": "{v} kt crosswind",
+ "airfield.limit_tick": "limit {v} kt",
+ "airfield.class.ok": "fine",
+ "airfield.class.amber": "close to the limit",
+ "airfield.class.red": "over the limit",
+ "airfield.class.none": "no limit",
+ "airfield.strip.wind": "Wind from {dir}°, {kt} kt",
+ "airfield.strip.gust": "gusts {g} kt",
+ "airfield.strip.range": "members {a}-{b} kt",
+ "airfield.end_tip": "Runway {d}: {cls}",
+ "maps.legend.key": "How to read the marks"
 }

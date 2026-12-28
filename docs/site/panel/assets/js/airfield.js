@@ -1,14 +1,6 @@
-/* Phase 7 panel, task T10: the life of the airport sheet: wind over the orthophoto, the compass, the components at each runway end, the fog veil.
- *
- * Only what the surface file has: the median wind direction and speed of the members at the slider hour, the speed p10-p90 and gust, and
- * the crosswind and tailwind of each end of the event (median and p10-p90).  Everything raw (uncorrected members) and said so.  The wind is ONE
- * vector for the whole airport (no spatial variation is made up); the particles take their speed from the p10-p90 of the members.  The
- * direction has no spread in the file, so none is drawn.
- *
- * Pure half first (angles, components, limit colours; ``node --test tests/js/airfield.test.js``), then the browser half: a canvas of fine
- * streaks (GSAP smooths the change of hour; with ``prefers-reduced-motion`` static arrows instead), the compass, the arrows at the ends,
- * and the fog veil.
- */
+/* Phase 7 panel, task T10: the life of the airport map: wind streaks, the crosswind arrow against the limit, the class of each runway end, the fog veil.
+ * Only what the surface file has (median wind, p10-p90, gust, crosswind and tailwind per end), raw members, never corrected.  Pure half first
+ * (``node --test tests/js/airfield.test.js`` and ``airfield_gauge.test.js``), then the browser half. */
 (function (root) {
   'use strict';
   const AWR = root.AWR;
@@ -45,6 +37,38 @@
     return 'ok';
   };
 
+  /** Streak speed on screen: proportional to the knots, not to the scale of the map. */
+  A.PX_PER_KT = 14;
+  /** How many streaks for a canvas of ``w`` x ``h`` px: more of them as the wind grows (about a third of the density at a calm, 1.9 times at 20 kt). */
+  A.streakCount = (w, h, kt) => Math.round(Math.min(420, Math.max(14, (w * h) / 4300 * (0.35 + Math.min(1.55, (kt || 0) / 13)))));
+
+  /** Class of a runway end: the worse of its crosswind and (from 0.5 kt of tail wind) tailwind against the limits; ``none`` without value or limit. */
+  A.endClass = function (block, idx, day, d) {
+    const q = block && block.members && block.members.ends && block.members.ends[d];
+    if (!q || idx < 0 || !q.xw || q.xw.med[idx] === null || q.xw.med[idx] === undefined) return 'none';
+    const order = ['red', 'amber', 'ok', 'none'];
+    const cx = A.limitClass(Math.abs(q.xw.med[idx]), q.xw.p90 ? Math.abs(q.xw.p90[idx]) : NaN, A.limitOf(block, day, 'crosswind'));
+    const tw = q.tw && q.tw.med ? q.tw.med[idx] : null;
+    const ct = Number.isFinite(tw) && tw >= 0.5 ? A.limitClass(tw, q.tw.p90[idx], A.limitOf(block, day, 'tailwind')) : 'none';
+    return order.find((c) => c === cx || c === ct);
+  };
+
+  /** The main runway: the longest of the event's runways (the airport's rule looks at them), else the longest. ``pairs`` as ``AWR.pairRunways``; ``ev`` a Set of designators. */
+  A.mainPair = function (pairs, ev) {
+    const len = (pr) => Math.max(...pr.map((e) => e.len || 0));
+    const full = pairs.filter((pr) => pr.length === 2);
+    const evs = full.filter((pr) => pr.some((e) => ev && ev.has(e.d)));
+    const pool = evs.length ? evs : full;
+    return pool.reduce((b, pr) => (!b || len(pr) > len(b) ? pr : b), null);
+  };
+
+  /** The cross arrow: ``toward`` where the push goes, ``len`` = crosswind x scale (shrunk to fit ``maxPx``), ``limitLen`` the tick (``null`` without a limit), ``cls`` against the limit. */
+  A.gauge = function (dirFrom, brg, xw, limit, p90, base, maxPx) {
+    const x = Math.abs(xw), lim = limit > 0 ? limit : null;
+    const k = Math.min(base, maxPx / Math.max(1, x, lim ? lim * 1.05 : 0));
+    return { toward: A.crossBearing(dirFrom, brg), len: x * k, limitLen: lim === null ? null : lim * k, cls: A.limitClass(x, p90, lim), kt: x, k };
+  };
+
   /** The wind of the slider hour from a block of the surface file: ``{dir, kt, p10, p90, gust}`` or ``null`` before the first lead. */
   A.windAt = function (block, idx) {
     const m = block && block.members;
@@ -79,78 +103,104 @@
     for (const k of kids.flat()) if (k) el.appendChild(typeof k === 'string' ? document.createTextNode(k) : k);
     return el;
   };
-  const PX_PER_KT = 15; // streak speed on screen: proportional to the knots, not to the scale of the map
 
-  /**
-   * The streaks over the map: a canvas laid over the container.  ``set({dir, kt, p10, p90})`` changes the wind (tweened); ``null`` stops them.
-   * With reduced motion a grid of static arrows is drawn instead.  Returns ``{set, destroy}``.
-   */
-  A.streaks = function (host) {
+  /** Wind streaks in the map's own container (runway labels stay in front): parallel, bright head and fading tail; speed, length and density grow with the wind, gusts are brief pulses; reduced motion: still arrows. ``{set, destroy}``. */
+  A.streaks = function (host, sizer) {
+    const box = sizer || host; // the element whose size the canvas takes (the map's container; its canvas container has none)
     const canvas = document.createElement('canvas');
     canvas.className = 'af-wind';
     canvas.setAttribute('aria-hidden', 'true');
     host.appendChild(canvas);
     const ctx = canvas.getContext('2d');
-    const st = { w: 0, h: 0, dpr: 1, dir: 0, kt: 0, p10: 0, p90: 0, on: false, raf: 0, last: 0, parts: [], dead: false, tw: null };
+    const st = { w: 0, h: 0, dpr: 1, dir: 0, kt: 0, p10: 0, p90: 0, gust: null, on: false, raf: 0, last: 0, parts: [], dead: false, tw: null, visible: true, flip: 0, t: 0, nextGust: 2.2, gustAt: -9, load: 1, ema: 16 };
     const rnd = Math.random;
+    const phone = () => !!(root.matchMedia && root.matchMedia('(max-width: 760px)').matches);
 
+    const wanted = () => A.streakCount(st.w, st.h, st.kt);
     function resize() {
-      const r = host.getBoundingClientRect();
+      const r = box.getBoundingClientRect();
       st.dpr = Math.min(2, root.devicePixelRatio || 1);
       st.w = Math.max(1, Math.round(r.width)); st.h = Math.max(1, Math.round(r.height));
       canvas.width = Math.round(st.w * st.dpr); canvas.height = Math.round(st.h * st.dpr);
       canvas.style.width = st.w + 'px'; canvas.style.height = st.h + 'px';
-      const n = Math.round((st.w * st.h) / 4500);
-      while (st.parts.length < n) st.parts.push(spawn(true));
-      st.parts.length = n;
       if (reducedMotion()) drawArrows();
     }
-
-    // each streak takes its speed between the p10 and the p90 of the members: the only spread the file has
     function spawn(anywhere) {
-      return { x: rnd() * st.w, y: rnd() * st.h, f: rnd(), age: anywhere ? rnd() : 0, life: 1.6 + rnd() * 1.8 };
+      return { x: rnd() * st.w, y: rnd() * st.h, f: rnd(), age: anywhere ? rnd() : 0, life: 1.7 + rnd() * 1.7, ph: rnd() * 6.28, wob: 1 + rnd() * 2.4 };
     }
+    const SEG = 6;
 
     function frame(now) {
       if (st.dead) return;
       st.raf = requestAnimationFrame(frame);
-      const dt = Math.min(0.05, (now - (st.last || now)) / 1000);
+      if (document.hidden || !st.visible) { st.last = now; return; }
+      if (phone() && (st.flip ^= 1)) return; // 30 frames a second on a phone
+      const dt = Math.min(0.06, (now - (st.last || now)) / 1000);
       st.last = now;
+      st.ema += (dt * 1000 - st.ema) * 0.08;
+      if (st.ema > 38) st.load = Math.max(0.5, st.load * 0.97); else if (st.ema < 22) st.load = Math.min(1, st.load * 1.01);
       ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
       ctx.clearRect(0, 0, st.w, st.h);
       if (!st.on || !(st.kt > 0.2)) return;
-      const v = A.vec(wrap(st.dir + 180)); // the wind blows towards dir + 180
-      ctx.lineCap = 'round';
-      for (const p of st.parts) {
+      st.t += dt;
+      // gusts: a brief pulse every few seconds, as strong as the gust the members give (none when the file gives no gust)
+      if (st.t > st.nextGust) { st.gustAt = st.t; st.nextGust = st.t + 3 + rnd() * 3; }
+      const u = (st.t - st.gustAt) / 0.9, bump = u >= 0 && u <= 1 ? Math.sin(Math.PI * u) ** 2 : 0;
+      const gr = st.gust !== null && st.gust > st.kt ? Math.min(2.2, st.gust / st.kt) : 1;
+      const boost = 1 + (gr - 1) * bump;
+      const n = Math.round(wanted() * st.load);
+      while (st.parts.length < n) st.parts.push(spawn(true));
+      const v = A.vec(wrap(st.dir + 180)), nx = -v.y, ny = v.x; // the wind blows towards dir + 180
+      const paths = Array.from({ length: SEG }, () => new Path2D()), heads = new Path2D();
+      let bright = 0.9 + 0.1 * bump;
+      for (let i = 0; i < n; i++) {
+        const p = st.parts[i];
         const kt = st.p10 + (st.p90 - st.p10) * p.f;
-        const sp = Math.max(0.3, kt) * PX_PER_KT;
+        const sp = Math.max(0.5, kt) * A.PX_PER_KT * boost;
         p.x += v.x * sp * dt; p.y += v.y * sp * dt; p.age += dt / p.life;
-        if (p.age >= 1 || p.x < -40 || p.y < -40 || p.x > st.w + 40 || p.y > st.h + 40) { Object.assign(p, spawn(false)); continue; }
-        const a = Math.sin(Math.PI * p.age) * 0.9;
-        const len = Math.min(54, 10 + sp * 0.3);
-        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - v.x * len, p.y - v.y * len);
-        ctx.strokeStyle = `rgba(8,14,22,${(a * 0.55).toFixed(3)})`; ctx.lineWidth = 3.4; ctx.stroke(); // a dark edge: legible on the pale orthophoto too
-        ctx.strokeStyle = `rgba(255,255,255,${a.toFixed(3)})`; ctx.lineWidth = 1.7; ctx.stroke();
+        const L = Math.min(150, 20 + sp * 0.6);
+        if (p.age >= 1 || p.x < -L || p.y < -L || p.x > st.w + L || p.y > st.h + L) { Object.assign(p, spawn(false)); continue; }
+        const a = Math.sin(Math.PI * p.age) ** 0.7;
+        const w = Math.sin(p.ph + st.t * 0.9) * p.wob; // a slight sideways drift: flowing, still parallel
+        const hx = p.x + nx * w, hy = p.y + ny * w;
+        for (let k = 0; k < SEG; k++) {
+          const f0 = (SEG - k) / SEG, f1 = (SEG - k - 1) / SEG; // from the tail (k = 0) to the head
+          paths[k].moveTo(hx - v.x * L * f0, hy - v.y * L * f0); paths[k].lineTo(hx - v.x * L * f1, hy - v.y * L * f1);
+        }
+        if (a > 0.25) { heads.moveTo(hx + 1.9, hy); heads.arc(hx, hy, 1.9, 0, 6.3); }
       }
+      ctx.lineCap = 'round';
+      for (let k = 0; k < SEG; k++) {
+        const q = (k + 1) / SEG;
+        ctx.strokeStyle = `rgba(214,240,255,${(bright * q ** 1.7 * 0.92).toFixed(3)})`;
+        ctx.lineWidth = 1.1 + 1.7 * q;
+        ctx.stroke(paths[k]);
+      }
+      ctx.fillStyle = 'rgba(255,255,255,.95)';
+      ctx.fill(heads);
     }
 
-    function drawArrows() { // reduced motion: a still grid of arrows, longer for a stronger wind
+    function drawArrows() { // reduced motion: a still grid of clear arrows, longer for a stronger wind
       ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
       ctx.clearRect(0, 0, st.w, st.h);
       if (!st.on || !(st.kt > 0.2)) return;
-      const v = A.vec(wrap(st.dir + 180)), L = Math.min(40, 10 + st.kt * 2.2);
-      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
-      for (let x = 70; x < st.w; x += 130) for (let y = 60; y < st.h; y += 110) {
-        const x1 = x + v.x * L, y1 = y + v.y * L, nx = -v.y, ny = v.x;
-        ctx.beginPath(); ctx.moveTo(x - v.x * L, y - v.y * L); ctx.lineTo(x1, y1);
-        ctx.moveTo(x1, y1); ctx.lineTo(x1 - v.x * 7 + nx * 4.5, y1 - v.y * 7 + ny * 4.5);
-        ctx.moveTo(x1, y1); ctx.lineTo(x1 - v.x * 7 - nx * 4.5, y1 - v.y * 7 - ny * 4.5);
-        ctx.stroke();
+      const v = A.vec(wrap(st.dir + 180)), L = Math.min(46, 14 + st.kt * 2.4);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (const [col, wd] of [['rgba(4,10,18,.85)', 5], ['rgba(226,246,255,.95)', 2.6]]) {
+        ctx.strokeStyle = col; ctx.lineWidth = wd;
+        for (let x = 70; x < st.w; x += 150) for (let y = 60; y < st.h; y += 125) {
+          const x1 = x + v.x * L, y1 = y + v.y * L, nx = -v.y, ny = v.x;
+          ctx.beginPath(); ctx.moveTo(x - v.x * L, y - v.y * L); ctx.lineTo(x1, y1);
+          ctx.moveTo(x1 - v.x * 9 + nx * 6, y1 - v.y * 9 + ny * 6); ctx.lineTo(x1, y1); ctx.lineTo(x1 - v.x * 9 - nx * 6, y1 - v.y * 9 - ny * 6);
+          ctx.stroke();
+        }
       }
     }
 
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
-    if (ro) ro.observe(host);
+    if (ro) ro.observe(box);
+    const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver((es) => { st.visible = es.some((e) => e.isIntersecting); }) : null;
+    if (io) io.observe(canvas);
     resize();
     if (!reducedMotion()) st.raf = requestAnimationFrame(frame);
 
@@ -161,118 +211,75 @@
         const first = !st.on;
         st.on = true;
         const to = { kt: w.kt, p10: w.p10, p90: w.p90 };
-        // the direction turns by the short way
+        st.gust = Number.isFinite(w.gust) ? w.gust : null;
         let d = wrap(w.dir - st.dir); if (d > 180) d -= 360;
         const target = st.dir + d;
         if (first || !motionOn()) { Object.assign(st, to, { dir: wrap(target) }); if (reducedMotion()) drawArrows(); return; }
         if (st.tw) st.tw.kill();
         st.tw = g().to(st, Object.assign(to, { dir: target, duration: 0.7, ease: 'power3.out', onComplete: () => { st.dir = wrap(st.dir); } }));
       },
-      destroy() { st.dead = true; cancelAnimationFrame(st.raf); if (st.tw) st.tw.kill(); if (ro) ro.disconnect(); canvas.remove(); },
+      destroy() { st.dead = true; cancelAnimationFrame(st.raf); if (st.tw) st.tw.kill(); if (ro) ro.disconnect(); if (io) io.disconnect(); canvas.remove(); },
     };
   };
 
-  /** The compass in a corner of the map: the wind arrow, the axes of the runways, the knots large, the gust and the spread of the speed. */
-  A.compass = function (host) {
-    const box = document.createElement('div');
-    box.className = 'af-compass';
-    box.setAttribute('role', 'img');
-    host.appendChild(box);
-    const R = 62, C = 74;
-    let lastDir = null;
-    return {
-      /** ``runways``: ``[{ends: [{d, brg}], ev}]``; ``w``: ``A.windAt`` or ``null``. */
-      set(runways, w, text) {
-        box.style.display = '';
-        const svg = svgEl('svg', { viewBox: `0 0 ${2 * C} ${2 * C}`, width: 2 * C, height: 2 * C, 'aria-hidden': 'true' });
-        svg.appendChild(svgEl('circle', { class: 'ring', cx: C, cy: C, r: R }));
-        for (const [i, lab] of ['N', 'E', 'S', 'W'].entries()) {
-          const v = A.vec(i * 90);
-          svg.appendChild(svgEl('line', { class: 'ctick', x1: C + v.x * (R - 4), y1: C + v.y * (R - 4), x2: C + v.x * R, y2: C + v.y * R }));
-          if (i === 0) svg.appendChild(svgEl('text', { class: 'clab', x: C, y: C - R - 4, 'text-anchor': 'middle' }, lab));
+  /** The crosswind arrow of the main runway, at right angles to it, with the limit as a tick on the same line and «11 kt crosswind» beside it. ``{set(spec), destroy}``. */
+  A.crossGauge = function (map) {
+    const host = map.getContainer();
+    const svg = svgEl('svg', { class: 'af-gauge', 'aria-hidden': 'true' });
+    host.appendChild(svg);
+    let spec = null;
+    const draw = () => {
+      svg.replaceChildren();
+      if (!spec) return;
+      const p = map.project([spec.lon, spec.lat]), v = A.vec(spec.toward), n = { x: -v.y, y: v.x };
+      const g0 = svgEl('g', { transform: `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`, class: 'gauge cls-' + spec.cls });
+      const L = spec.len, tip = { x: v.x * L, y: v.y * L };
+      const head = `M${tip.x + v.x * 4} ${tip.y + v.y * 4} L${tip.x - v.x * 9 + n.x * 7} ${tip.y - v.y * 9 + n.y * 7} L${tip.x - v.x * 9 - n.x * 7} ${tip.y - v.y * 9 - n.y * 7} Z`;
+      const labels = []; // the texts, placed after the lines so that they can step aside from the runway numbers
+      if (spec.limitLen !== null) { // the limit: a tick across the line, with its value
+        const q = { x: v.x * spec.limitLen, y: v.y * spec.limitLen };
+        for (const c of ['tick case', 'tick']) g0.appendChild(svgEl('line', { class: c, x1: q.x - n.x * 11, y1: q.y - n.y * 11, x2: q.x + n.x * 11, y2: q.y + n.y * 11 }));
+        if (spec.limitLabel) labels.push({ cls: 'tl', at: [[q.x + n.x * 20, q.y + n.y * 20 + 4], [q.x - n.x * 20, q.y - n.y * 20 + 4], [q.x + v.x * 8, q.y + v.y * 26]].map(([x, y]) => ({ x, y, a: 'middle' })), texts: [spec.limitLabel] });
+      }
+      g0.appendChild(svgEl('line', { class: 'shaft case', x1: 0, y1: 0, x2: tip.x, y2: tip.y }));
+      g0.appendChild(svgEl('path', { class: 'hd case', d: head }));
+      g0.appendChild(svgEl('line', { class: 'shaft', x1: 0, y1: 0, x2: tip.x, y2: tip.y }));
+      g0.appendChild(svgEl('path', { class: 'hd', d: head }));
+      g0.appendChild(svgEl('circle', { class: 'orig', cx: 0, cy: 0, r: 4.5 }));
+      // the words sit beside the middle of the arrow, on the side away from the limit's value
+      const mid = Math.max(L * 0.5, 30);
+      const beyond = { x: tip.x + v.x * 16, y: tip.y + v.y * 16 + (v.y > 0.35 ? 12 : v.y < -0.35 ? -16 : 0), a: v.x > 0.35 ? 'start' : v.x < -0.35 ? 'end' : 'middle' };
+      labels.unshift({ cls: 'lab', at: [beyond, { x: v.x * mid - n.x * 30, y: v.y * mid - n.y * 30, a: 'middle' }, { x: v.x * mid + n.x * 30, y: v.y * mid + n.y * 30, a: 'middle' },
+      ...[48, -48, 66, -66].flatMap((d) => [0.35, 0.8].map((f) => ({ x: v.x * L * f + n.x * d, y: v.y * L * f + n.y * d, a: 'middle' })))], texts: [spec.label, spec.word] });
+      svg.appendChild(g0);
+      const bs = svg.getBoundingClientRect(), plates = Array.from(host.querySelectorAll('.rwl')).map((e) => e.getBoundingClientRect());
+      const taken = Array.from(g0.querySelectorAll('.tick.case, .hd.case')).map((e) => e.getBoundingClientRect()); // the words keep clear of the limit's tick and of the arrow head
+      const hits = (r) => plates.concat(taken).some((q) => r.left < q.right + 3 && r.right > q.left - 3 && r.top < q.bottom + 3 && r.bottom > q.top - 3)
+        || r.left < bs.left + 2 || r.right > bs.right - 2 || r.top < bs.top + 2 || r.bottom > bs.bottom - 2;
+      for (const lb of labels) {
+        let placed = null;
+        for (const { x, y, a } of lb.at) {
+          const t = svgEl('text', { class: lb.cls, x, y, 'text-anchor': a }, svgEl('tspan', { class: lb.cls === 'lab' ? 'big' : '' }, lb.texts[0]), lb.texts[1] ? svgEl('tspan', { class: 'wd', x, dy: '1.3em' }, lb.texts[1]) : null);
+          g0.appendChild(t);
+          const r = t.getBoundingClientRect();
+          if (!hits(r)) { placed = { t, r }; break; }
+          t.remove();
+          if (!placed) placed = null;
         }
-        for (const rw of runways) { // the axes of the runways, through the centre
-          const b = rw.ends[0].brg, v = A.vec(b);
-          svg.appendChild(svgEl('line', { class: 'axis' + (rw.ev ? ' ev' : ''), x1: C - v.x * (R - 8), y1: C - v.y * (R - 8), x2: C + v.x * (R - 8), y2: C + v.y * (R - 8) }));
-          for (const e of rw.ends) {
-            const ve = A.vec(e.brg);
-            svg.appendChild(svgEl('text', { class: 'dlab' + (rw.ev ? ' ev' : ''), x: C + ve.x * (R - 15), y: C + ve.y * (R - 15) + 3, 'text-anchor': 'middle' }, e.d.replace(/[LRC]$/, '')));
-          }
+        if (!placed && lb.cls === 'lab') { // the arrow's words are never dropped: the first place, over whatever is there
+          const { x, y, a } = lb.at[0];
+          const t = svgEl('text', { class: lb.cls, x, y, 'text-anchor': a }, svgEl('tspan', { class: 'big' }, lb.texts[0]), svgEl('tspan', { class: 'wd', x, dy: '1.3em' }, lb.texts[1]));
+          g0.appendChild(t); placed = { t, r: t.getBoundingClientRect() };
         }
-        let wind = null;
-        if (w) { // from the edge it comes from, through the centre, to the far side
-          const v = A.vec(w.dir);
-          const tail = { x: C + v.x * (R - 4), y: C + v.y * (R - 4) }, head = { x: C - v.x * 22, y: C - v.y * 22 }, n = { x: -v.y, y: v.x };
-          wind = svgEl('g', { class: 'wind' },
-            svgEl('line', { class: 'shaft', x1: tail.x, y1: tail.y, x2: head.x, y2: head.y }),
-            svgEl('path', { class: 'head', d: `M${head.x} ${head.y} L${head.x + v.x * 13 + n.x * 7} ${head.y + v.y * 13 + n.y * 7} L${head.x + v.x * 13 - n.x * 7} ${head.y + v.y * 13 - n.y * 7} Z` }),
-            svgEl('circle', { class: 'tailpt', cx: tail.x, cy: tail.y, r: 3.2 }));
-          if (motionOn() && lastDir !== null) { // the arrow turns by the short way to the new direction
-            let d = wrap(w.dir - lastDir); if (d > 180) d -= 360;
-            g().fromTo(wind, { rotation: -d, svgOrigin: `${C} ${C}` }, { rotation: 0, svgOrigin: `${C} ${C}`, duration: 0.6, ease: 'power3.out' });
-          }
-          lastDir = w.dir;
-        } else lastDir = null;
-        if (wind) svg.appendChild(wind);
-        box.replaceChildren(svg, ...text);
-        box.setAttribute('aria-label', text.map((n) => n.textContent).join('. '));
-      },
-      hide() { box.style.display = 'none'; lastDir = null; },
-      destroy() { box.remove(); },
+        if (placed) taken.push(placed.r);
+      }
     };
+    map.on('move', draw);
+    map.on('resize', draw);
+    map.on('idle', draw); // the runway numbers are in place by then: the words step aside from them
+    return { set(s) { spec = s; draw(); }, destroy() { try { map.off('move', draw); map.off('resize', draw); map.off('idle', draw); } catch (e) { /* gone */ } svg.remove(); } };
   };
 
-  /**
-   * The wind components at each active end of the event: a cross arrow perpendicular to the runway and an arrow along it (head or tail), each with its
-   * value in knots, red over the limit of the event and amber near it.  Placed a little inside the threshold; DOM markers of the map.
-   * ``ends``: ``[{d, brg, lat, lon, ux, uy}]`` (``ux, uy``: outward on screen).  Returns ``{set(cv, idx, day), destroy()}``.
-   */
-  A.endArrows = function (map, ends) {
-    const marks = ends.map((e) => {
-      const el = document.createElement('div');
-      el.className = 'af-end';
-      const mk = new root.maplibregl.Marker({ element: el, offset: [-e.ux * 56, -e.uy * 56] }).setLngLat([e.lon, e.lat]).addTo(map);
-      return { e, el, mk };
-    });
-    const arrow = (v, len, cls) => {
-      const x0 = 0, y0 = 0, x1 = v.x * len, y1 = v.y * len, n = { x: -v.y, y: v.x };
-      const head = `M${x1 + v.x * 3} ${y1 + v.y * 3} L${x1 - v.x * 6 + n.x * 5} ${y1 - v.y * 6 + n.y * 5} L${x1 - v.x * 6 - n.x * 5} ${y1 - v.y * 6 - n.y * 5} Z`;
-      return svgEl('g', { class: 'cmp ' + cls },
-        svgEl('line', { class: 'case', x1: x0, y1: y0, x2: x1, y2: y1 }), svgEl('line', { class: 'ln', x1: x0, y1: y0, x2: x1, y2: y1 }),
-        svgEl('path', { class: 'case hd', d: head }), svgEl('path', { class: 'hd', d: head }));
-    };
-    const worst = (a, b) => ['red', 'amber', 'ok', 'none'].find((c) => c === a || c === b) || 'none';
-    return {
-      /**
-       * One compact chip per active end: ``⟂8 ↓3 kt`` (cross, then tail ``↓`` or head ``↑``) and the two arrows; the detail on hover.  The numbers are
-       * those of the file for the event, which counts GUSTS: the median of the members at the slider hour, as the compass's "gusts" line says.
-       */
-      set(cv, idx, day, lead) {
-        const w = A.windAt(cv && cv.block, idx);
-        for (const { e, el } of marks) {
-          const q = cv && cv.block.members && cv.block.members.ends && cv.block.members.ends[e.d];
-          if (!w || !q || q.xw.med[idx] === null || q.xw.med[idx] === undefined) { el.replaceChildren(); el.removeAttribute('title'); continue; }
-          const xw = q.xw.med[idx], tw = q.tw.med[idx];
-          const ag = A.against(w.dir, w.gust !== null ? w.gust : w.kt, e.brg); // the event counts gusts: the head wind is the same wind, projected
-          const tail = tw >= 0.5, along = tail ? tw : Math.max(0, ag.head);
-          const cx = A.limitClass(xw, q.xw.p90[idx], A.limitOf(cv.block, day, 'crosswind')), ct = tail ? A.limitClass(tw, q.tw.p90[idx], A.limitOf(cv.block, day, 'tailwind')) : 'ok';
-          const S = 120, c = S / 2;
-          const svg = svgEl('svg', { viewBox: `0 0 ${S} ${S}`, width: S, height: S, 'aria-hidden': 'true' });
-          const g0 = svgEl('g', { transform: `translate(${c} ${c - 8})` });
-          g0.appendChild(arrow(A.vec(A.crossBearing(w.dir, e.brg)), 12 + Math.min(16, xw * 0.9), 'x ' + cx));
-          g0.appendChild(arrow(A.vec(tail ? e.brg : wrap(e.brg + 180)), 12 + Math.min(16, along * 0.9), 'a ' + ct));
-          g0.appendChild(svgEl('circle', { class: 'orig', cx: 0, cy: 0, r: 2.6 }));
-          svg.appendChild(g0);
-          svg.appendChild(svgEl('text', { class: 'chip tx ' + worst(cx, ct), x: c, y: c + 30, 'text-anchor': 'middle' }, `⟂${AWR.num(xw, 0)} ${tail ? '↓' : '↑'}${AWR.num(along, 0)} kt`));
-          el.replaceChildren(svg);
-          el.title = AWR.t(tail ? 'airfield.tip' : 'airfield.tip_hw', { d: e.d, x: AWR.num(xw, 0), xl: AWR.num(q.xw.p10[idx], 0), xh: AWR.num(q.xw.p90[idx], 0), kind: AWR.t(tail ? 'airfield.kind.tw' : 'airfield.kind.hw'), v: AWR.num(along, 0), h: lead });
-          if (motionOn() && g()) g().fromTo(svg, { opacity: 0.35 }, { opacity: 1, duration: 0.35, ease: 'power2.out', overwrite: 'auto', clearProps: 'opacity' });
-        }
-      },
-      destroy() { marks.forEach((m) => m.mk.remove()); },
-    };
-  };
-  
   /** The fog veil over the orthophoto: soft drifting banks whose opacity follows the probability of the night; nothing at 0 %. */
   A.fogVeil = function (host) {
     const veil = document.createElement('div');
