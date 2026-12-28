@@ -141,12 +141,14 @@ redistributed (for a data release) is noted per source.
 
 ## ENAIRE AIP España
 
-- Pages used: AD 2 LEMD and AD 2 LEMG (<https://aip.enaire.es/AIP/>), AIRAC AMDT 11/26:
-  runway bearings and thresholds (AD 2.12) and preferential configurations (AD 2.20).
+- Pages used: AD 2 of the 12 airports (<https://aip.enaire.es/AIP/>), AIRAC AMDT 11/26: runway bearings and
+  thresholds (AD 2.12) and preferential configurations (AD 2.20). LEMD and LEMG are in `awr/runways.py`; the other ten
+  are in `awr/data/runways_spain.json`.
 - No reuse licence or legal notice was found on the AIP pages read (checked 2026-11-30).
-  This repository stores only the few numbers needed (bearings, threshold positions,
-  configuration rules, in `awr/runways.py`) with a link to the source. **Not for
-  navigation**; always use the current AIP and NOTAM.
+  `awr/data/runways_spain.json` holds short literal extracts of those public AIP pages (runway designators,
+  bearings, dimensions, threshold positions and elevations, and the text of the runway-use rules), each airport with its
+  source page and the SHA-256 of the page it was read from. The file is kept unchanged because its hash is part of the
+  sealed tests. The AIP pages themselves are not stored here. **Not for navigation**; always use the current AIP and NOTAM.
 
 ## ETOPO 2022 terrain (NOAA NCEI)
 
@@ -170,6 +172,8 @@ redistributed (for a data release) is noted per source.
   and a custom User-Agent; no licence text beyond that was found there (2026-12-02). The raw responses stay outside the
   repository; the protocol is [`taf_comparison_protocol.md`](taf_comparison_protocol.md). In phase 8 the same capture feeds
   the TAF probability that serves as a rival of the 0-6 h nowcast only ([`taf_nowcast_protocol.md`](taf_nowcast_protocol.md)).
+- A 12-record sample of raw TAF responses is kept in `tests/data/taf_sample_20261202.json` so that the parser tests run offline;
+  the full captures stay outside the repository.
 
 ## EUMETSAT Meteosat Second Generation (MSG) products (phase 8)
 
@@ -202,10 +206,16 @@ redistributed (for a data release) is noted per source.
   (<https://www.weather.gov/disclaimer>, read 2026-12-09), which says that the information of NWS web pages "is in the
   public domain, unless specifically noted otherwise" and may be used without charge for any lawful purpose, provided
   it is not presented as one's own, as endorsed by NOAA/NWS, or as official government material after being modified.
-  The raw responses stay outside the repository.
+  The raw responses stay outside the repository, except that the demo of the panel (`docs/demo/`) shows some raw METAR text
+  of the 12 airports as an example of what the nowcast reads.
+
+## Vendored files
+
+The MIT licence of the repository does not cover the third-party files vendored in `awr/panel/vendor/` (MapLibre GL JS, GSAP, Geist fonts):
+each keeps its own licence, listed in `awr/panel/vendor/LICENSES.md` with the full MapLibre text in `LICENSE-maplibre-gl.txt`.
 
 ## Redistribution of the raw inputs
 
 ECMWF open data (CC BY 4.0, with the attribution above), the dynamical.org archives (CC BY
 4.0) and NOAA and IEM data (open / public domain) permit redistribution under the terms
-quoted. The AIP extracts stay as numbers in code with a source link.
+quoted. The AIP extracts stay as short literal extracts with a source link.
