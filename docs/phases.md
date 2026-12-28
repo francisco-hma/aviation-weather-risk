@@ -98,22 +98,22 @@ BSS: Brier skill score against the reference (0 = no better than the reference, 
 ## Results by airport
 
 <!-- BEGIN airports-skill -->
-The model the panel shows today, cell by cell, 2025-01-01 to 2026-11-30. Descriptive: computed after the closed test was opened, not a contrast declared in advance; the confirmatory check is the prospective window. A cell with fewer than 5 events in the period reads «not evaluable».
+The candidate model B, cell by cell, 2025-01-01 to 2026-11-30. The panel does not open with it everywhere: the sealed rule serves it only where the closed test demonstrated it, and the previous model A0 stays at the others (last column). Descriptive: computed after the closed test was opened, not a contrast declared in advance; the confirmatory check is the prospective window. A cell with fewer than 5 events in the period reads «not evaluable».
 
-| Airport | Wind: BSS vs climatology | Wind: lower Brier score than the raw ensemble | Fog (visibility < 800 m, next night): BSS vs climatology |
-|---|---|---|---|
-| Madrid-Barajas (LEMD) ¹ | +0.27 [+0.19, +0.34] | 30.0 % [27.3, 32.4] ² | +0.08 [-0.14, +0.26] (10 events) |
-| Málaga-Costa del Sol (LEMG) ¹ | +0.35 [+0.30, +0.41] | 16.4 % [13.8, 19.1] ² | +0.00 [-0.11, +0.05] (6 events) |
-| Barcelona-El Prat (LEBL) | +0.32 [+0.25, +0.38] | 22.8 % [19.8, 25.5] | -0.00 [-0.01, +0.01] (8 events) |
-| Palma de Mallorca (LEPA) | +0.49 [+0.43, +0.54] | 34.0 % [27.4, 40.4] | +0.09 [+0.05, +0.14] (20 events) |
-| Alicante-Elche (LEAL) | +0.13 [+0.07, +0.19] | 10.5 % [-2.4, 24.3] | not evaluable (1 event) |
-| Gran Canaria (GCLP) | +0.15 [-0.04, +0.27] | 25.7 % [-3.6, 49.2] | not evaluable (0 events); climatology shown |
-| Tenerife Sur (GCTS) | +0.00 [-0.01, +0.02] | 2.6 % [1.0, 4.4] | not evaluable (1 event) |
-| Tenerife Norte (GCXO) | +0.09 [-0.05, +0.17] | 89.3 % [83.5, 94.0] ⁴ | +0.14 [+0.10, +0.18] (86 events) |
-| Valencia (LEVC) | +0.13 [+0.03, +0.21] | 9.3 % [2.0, 16.1] | not evaluable (3 events) |
-| Sevilla (LEZL) | +0.38 [+0.30, +0.45] | -0.8 % [-8.3, 6.2] | not forecast ³ |
-| Bilbao (LEBB) | +0.40 [+0.30, +0.47] | 3.2 % [-0.6, 6.6] | +0.04 [-0.03, +0.09] (18 events) |
-| Ibiza (LEIB) | +0.59 [+0.55, +0.62] | 38.0 % [33.9, 41.9] | +0.01 [-0.01, +0.04] (6 events) |
+| Airport | Wind: BSS vs climatology | Wind: lower Brier score than the raw ensemble | Fog (visibility < 800 m, next night): BSS vs climatology | Wind: model the panel opens with |
+|---|---|---|---|---|
+| Madrid-Barajas (LEMD) ¹ | +0.27 [+0.19, +0.34] | 30.0 % [27.3, 32.4] ² | +0.08 [-0.14, +0.26] (10 events) | B |
+| Málaga-Costa del Sol (LEMG) ¹ | +0.35 [+0.30, +0.41] | 16.4 % [13.8, 19.1] ² | +0.00 [-0.11, +0.05] (6 events) | B |
+| Barcelona-El Prat (LEBL) | +0.32 [+0.25, +0.38] | 22.8 % [19.8, 25.5] | -0.00 [-0.01, +0.01] (8 events) | A0 (BSS +0.09) |
+| Palma de Mallorca (LEPA) | +0.49 [+0.43, +0.54] | 34.0 % [27.4, 40.4] | +0.09 [+0.05, +0.14] (20 events) | B |
+| Alicante-Elche (LEAL) | +0.13 [+0.07, +0.19] | 10.5 % [-2.4, 24.3] | not evaluable (1 event) | A0 (BSS +0.09) |
+| Gran Canaria (GCLP) | +0.15 [-0.04, +0.27] | 25.7 % [-3.6, 49.2] | not evaluable (0 events); climatology shown | A0 (BSS -1.70) |
+| Tenerife Sur (GCTS) | +0.00 [-0.01, +0.02] | 2.6 % [1.0, 4.4] | not evaluable (1 event) | A0 (BSS -0.01) |
+| Tenerife Norte (GCXO) | +0.09 [-0.05, +0.17] | 89.3 % [83.5, 94.0] ⁴ | +0.14 [+0.10, +0.18] (86 events) | A0 (BSS -2.69) |
+| Valencia (LEVC) | +0.13 [+0.03, +0.21] | 9.3 % [2.0, 16.1] | not evaluable (3 events) | A0 (BSS +0.06) |
+| Sevilla (LEZL) | +0.38 [+0.30, +0.45] | -0.8 % [-8.3, 6.2] | not forecast ³ | B |
+| Bilbao (LEBB) | +0.40 [+0.30, +0.47] | 3.2 % [-0.6, 6.6] | +0.04 [-0.03, +0.09] (18 events) | B |
+| Ibiza (LEIB) | +0.59 [+0.55, +0.62] | 38.0 % [33.9, 41.9] | +0.01 [-0.01, +0.04] (6 events) | A0 (BSS +0.38) |
 
 ¹ LEMD and LEMG were not in the closed test (prospective only): their figures are out of sample for the model but not blind. ² From the phase-2 test (2022-2026). ³ LEZL trained the phase-3 fog model, so it has no fog forecast of its own. ⁴ Tenerife Norte: the figure mainly reflects a very poor uncorrected ensemble at that airport.
 <!-- END airports-skill -->
@@ -121,7 +121,7 @@ The model the panel shows today, cell by cell, 2025-01-01 to 2026-11-30. Descrip
 ## How it is verified
 
 <!-- BEGIN verification -->
-- **What this evidence is, and is not.** The project was built in a few weeks, with AI-assisted implementation. The historical tests are retrospective verification, with the models fixed before each opening of their test data; they are not a blind pre-registration. The only truly blind evidence is the prospective window that starts on 2026-12-03: its receipts make that checkable.
+- **What this evidence is, and is not.** The project was built between 30 November and 10 December 2026, and an AI assistant (Claude) wrote most of the code. The historical tests are retrospective verification, with the models fixed before each opening of their test data; they are not a blind pre-registration. The strongest evidence will come from the prospective window that started on 2026-12-03. Each forecast is sealed, with a receipt, before its observation exists. That is not the same as blind: the panel shows the author provisional scores.
 - **Frozen before scoring.** Each model, its reference and its success rule were fixed, with their SHA-256, before the test period was looked at, except in phases 1 and 2 (walk-forward tests with no sealed holdout and no opening registry). Not every test was opened only once: where a review forced a reopening, this is stated with the reason and the result of each opening (table below and [`docs/phases.md`](phases.md)).
 - **Out of sample.** Madrid and Málaga: walk-forward test by year (2022-2026). The other ten airports: a closed test from 2025-01-01 to 2026-11-30, held in custody and opened once (2026-12-02).
 - **References to beat.** Walk-forward climatology (built from the past only), persistence, the raw ensemble and the previous model.
@@ -149,7 +149,7 @@ from its section below.
 ## Limitations in full
 
 <!-- BEGIN limitations-full -->
-- **Icing and turbulence are verified only over the contiguous US**, with pilot reports (3,979 and 14,148 reports). The maps over Spain use the same models with no verified skill there. PIREPs are subjective and follow traffic: only ranking skill (AUC) is claimed.
+- **Icing and turbulence are verified only over the contiguous US**, with pilot reports (3,979 and 14,148 reports). The maps over Spain use the same models with no verified skill there. Over Western Europe, against humidity measured by IAGOS airliners, the icing model did worse than the raw GEFS index: AUC 0.881 against 0.910 ([`docs/icing_europe.md`](icing_europe.md)). PIREPs are subjective and follow traffic: only ranking skill (AUC) is claimed.
 - **Not every output is a calibrated probability.** Icing and turbulence are experimental risk scores (AUC only, US PIREPs only); contrails are conditions favourable to persistence (ice-supersaturated air), not forecast contrails.
 - **Descriptive figures.** The per-airport table and the comparison with the raw ensemble were computed after the closed test was opened, or on the phase-2 walk-forward test with no sealed holdout: they are descriptive retrospective results, not confirmatory ones; the prospective window is.
 - **Contrails: the truth is humidity, not contrails.** One radiosonde station (Madrid) and 1,063 IAGOS segments. The raw GEFS is worse than climatology (BSS -0.164 [-0.209, -0.115]): all the skill comes from calibration. The traffic exposure of phase 6 is modelled, not observed.
@@ -191,6 +191,62 @@ The screenshots, the colours and the build command are under «Phase 7: the 72-h
   cited under References. The contribution is their combination, their adaptation to these hazards and
   airports, and the verification; no new statistical method is claimed.
 - Software: numpy, pandas, scipy, scikit-learn, PyTorch, xarray, Zarr, Icechunk, MapLibre, GSAP.
+
+## Conclusions and future work
+
+<!-- BEGIN conclusions -->
+- **The most promising line is conditions favourable to persistent contrails.** It shows clear skill (retrospective; BSS against climatology +0.307 [+0.265, +0.347] with Madrid radiosondes and +0.475 [+0.376, +0.552] with IAGOS airliner humidity).
+  - *Context from the literature:* Published studies estimate that small altitude changes for a few percent of flights could remove most of the contrail climate forcing in the region studied (Teoh et al. 2020, Japanese airspace).
+  - *What AWR measured:* AWR measured only the skill of the conditions favourable to persistent contrails (not contrails observed, not climate impact, not avoidance).
+  - *Future work:* verify against contrails actually observed in satellite imagery, extend to European airspace and estimate the climate impact that small re-routings could avoid.
+- **Second: runway-wind post-processing**: 30.0 % and 16.4 % lower Brier score than the raw ensemble at Madrid and Málaga (retrospective: walk-forward test, no sealed holdout).
+- **Honestly:** fog (a rare event; only 2 of 9 new airports are reportable) and icing and turbulence over Spain (verified only with US pilot reports) need more data or a European verification before skill can be claimed.
+<!-- END conclusions -->
+
+## Roadmap
+
+<!-- BEGIN roadmap -->
+- **Running:** the prospective window (wind to 2027-10-20, fog to 2028-03-31), which decides whether the final model becomes the served model at every airport, and the official TAF capture, for the comparison with the model from 2027.
+- **Running: phase 8**, nowcasting from 0 to 6 hours for wind and fog at 12 airports, from METAR and the MSG satellite cloud products (cloud mask and cloud-top height; no night-fog infrared channel). Closed test done and opened once: 6 of the 6 principal comparisons are demonstrated; BSS against conditioned persistence 0.290 for wind and 0.061 for fog (a small gain in fog). Labels are not blind; the sealed confirmation is the prospective window of phase 8, which has produced no results yet. No additional predictive benefit was demonstrated from the satellite cloud products used. Method and limits: [`docs/nowcast.md`](nowcast.md).
+- **After v1.0 (phase 8 and publication): v2.0, a verified probability of persistent-contrail regions (ISSR).** Not started. Scope: [`docs/v2-contrails-scope.md`](v2-contrails-scope.md).
+  - Calibration of the IFS ENS ISSR probability, raw against humidity-corrected, with IAGOS 2023-24 as truth.
+  - Published satellite detections used only to check discrimination (AUC), with a visibility filter (OpenSky traffic and MSG cloud mask) and the detection-rate range declared beforehand.
+  - Vaisala RS41 radiosondes in the sealed prospective window, as a secondary metric with their dry bias declared.
+  - Persistence (the IFS analysis 24 h earlier) as the reference.
+  - Out of v2.0: flight-to-contrail attribution, an own detector, CoCiP except as context, an operational product.
+<!-- END roadmap -->
+
+## References
+
+<!-- BEGIN references -->
+**Verification and statistics**
+
+- Brier, G. W. (1950). Verification of forecasts expressed in terms of probability. *Monthly Weather Review*, 78(1), 1-3. <https://doi.org/10.1175/1520-0493(1950)078<0001:VOFEIT>2.0.CO;2> (Brier score)
+- Gneiting, T. and Raftery, A. E. (2007). Strictly proper scoring rules, prediction, and estimation. *Journal of the American Statistical Association*, 102(477), 359-378. <https://doi.org/10.1198/016214506000001437> (proper scores, CRPS)
+- Richardson, D. S. (2000). Skill and relative economic value of the ECMWF ensemble prediction system. *Quarterly Journal of the Royal Meteorological Society*, 126(563), 649-667. <https://doi.org/10.1002/qj.49712656313> (economic value)
+- Dimitriadis, T., Gneiting, T. and Jordan, A. I. (2021). Stable reliability diagrams for probabilistic classifiers. *Proceedings of the National Academy of Sciences*, 118(8), e2016191118. <https://doi.org/10.1073/pnas.2016191118> (reliability diagrams)
+- Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. *Journal of the American Statistical Association*, 22(158), 209-212. <https://doi.org/10.1080/01621459.1927.10502953> (intervals of the calibration curves)
+- Carlstein, E. (1986). The use of subseries values for estimating the variance of a general statistic from a stationary sequence. *The Annals of Statistics*, 14(3), 1171-1179. <https://doi.org/10.1214/aos/1176350057> (non-overlapping block resampling)
+- Künsch, H. R. (1989). The jackknife and the bootstrap for general stationary observations. *The Annals of Statistics*, 17(3), 1217-1241. <https://doi.org/10.1214/aos/1176347265> (block bootstrap)
+- Diebold, F. X. and Mariano, R. S. (1995). Comparing predictive accuracy. *Journal of Business & Economic Statistics*, 13(3), 253-263. <https://doi.org/10.1080/07350015.1995.10524599> (secondary comparisons)
+- Holm, S. (1979). A simple sequentially rejective multiple test procedure. *Scandinavian Journal of Statistics*, 6(2), 65-70. (Holm correction)
+- Benjamini, Y. and Hochberg, Y. (1995). Controlling the false discovery rate: a practical and powerful approach to multiple testing. *Journal of the Royal Statistical Society: Series B*, 57(1), 289-300. <https://doi.org/10.1111/j.2517-6161.1995.tb02031.x> (false discovery rate)
+
+**Post-processing**
+
+- Gneiting, T., Raftery, A. E., Westveld, A. H. and Goldman, T. (2005). Calibrated probabilistic forecasting using ensemble model output statistics and minimum CRPS estimation. *Monthly Weather Review*, 133(5), 1098-1118. <https://doi.org/10.1175/MWR2904.1> (EMOS)
+- Thorarinsdottir, T. L. and Gneiting, T. (2010). Probabilistic forecasts of wind speed: ensemble model output statistics by using heteroscedastic censored regression. *Journal of the Royal Statistical Society: Series A*, 173(2), 371-388. <https://doi.org/10.1111/j.1467-985X.2009.00616.x> (truncated-normal EMOS for wind)
+- Rasp, S. and Lerch, S. (2018). Neural networks for postprocessing ensemble weather forecasts. *Monthly Weather Review*, 146(11), 3885-3900. <https://doi.org/10.1175/MWR-D-18-0187.1> (distributional network)
+
+**Physics of the hazards**
+
+- Schumann, U. (1996). On conditions for contrail formation from aircraft exhausts. *Meteorologische Zeitschrift*, 5(1), 4-23. <https://doi.org/10.1127/metz/5/1996/4> (Schmidt-Appleman criterion, ice supersaturation)
+- Murphy, D. M. and Koop, T. (2005). Review of the vapour pressures of ice and supercooled water for atmospheric applications. *Quarterly Journal of the Royal Meteorological Society*, 131(608), 1539-1565. <https://doi.org/10.1256/qj.04.94> (saturation vapour pressure)
+- Sharman, R., Tebaldi, C., Wiener, G. and Wolff, J. (2006). An integrated approach to mid- and upper-level turbulence forecasting. *Weather and Forecasting*, 21(3), 268-287. <https://doi.org/10.1175/WAF924.1> (turbulence indices (Ellrod, Brown, Dutton as given in its appendix), GTG)
+- Kim, S.-H., Chun, H.-Y., Kim, J.-H., Sharman, R. D. and Strahan, M. (2020). Retrieval of eddy dissipation rate from derived equivalent vertical gust included in Aircraft Meteorological Data Relay (AMDAR). *Atmospheric Measurement Techniques*, 13(3), 1373-1385. <https://doi.org/10.5194/amt-13-1373-2020> (lognormal mapping of indices to EDR)
+- Schultz, P. and Politovich, M. K. (1992). Toward the improvement of aircraft-icing forecasts for the continental United States. *Weather and Forecasting*, 7(3), 491-500. <https://doi.org/10.1175/1520-0434(1992)007<0491:TTIOAI>2.0.CO;2> (icing thresholds (read through a secondary source))
+- Teoh, R., Schumann, U., Majumdar, A. and Stettler, M. E. J. (2020). Mitigating the climate forcing of aircraft contrails by small-scale diversions and technology adoption. *Environmental Science & Technology*, 54(5), 2941-2950. <https://doi.org/10.1021/acs.est.9b05608> (literature context on contrail mitigation; its figures are not reproduced here)
+<!-- END references -->
 
 ## Repository layout
 

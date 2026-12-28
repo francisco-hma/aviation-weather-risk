@@ -2049,19 +2049,20 @@ FRONT = {
            "succ": "success", "part": "partial success", "fail": "not a success",
            "inline": "{est}; without {a} and {b}, about {rest}¹",
            "note": "¹ The mean is dominated by {n1} ({a}) and {n2} ({b}), where A0 was much worse than climatology "
-                   "(BSS {g1} and {g2}): they make {sh:.0f} % of the gain; without them the descriptive mean of the other {nr} is {rest}.",
+                   "(BSS {g1} and {g2}): they make {sh:.0f} % of the gain; without them the descriptive mean of the other {nr} is {rest}. "
+                   "Against climatology, the new model averages {clim}.",
            "p8_wind": "Runway wind, nowcast 0-6 h, {n} airports", "p8_fog": "Fog (V800), nowcast 0-6 h, {n} airports",
            "p8_ref": "conditioned persistence (BSS; Brier difference)", "p8_res": "BSS {b}; Brier difference {e} [{lo}, {hi}]",
            "p8_ver": "{r} (Holm)", "p8_small": "{r} (Holm), small gain", "p8_demo": "demonstrated",
            "p8_wscope": "METAR + MSG cloud products; closed test {t}, out of sample and pre-registered; labels not blind "
-                        "(the blind confirmation is the prospective window)",
+                        "(the sealed confirmation is the prospective window)",
            "p8_fscope": "METAR + MSG cloud products; closed test {t}, pre-registered; labels not blind; only {k} of {n} "
                         "airports reportable, and {top} holds {sh} % of the events",
            "p8_legend": "Nowcast rows: BSS against conditioned persistence (the frequency of the event at each lead, given whether it was present in either of the last two usable reports), with no interval of its "
                         "own in the results; the interval shown is for the Brier difference, nowcast minus persistence "
                         "(negative = lower Brier score).",
            "sat": " The secondary contrast S2 showed no demonstrated contribution of the CLM/CTH L2 cloud products on the archive evaluated.",
-           "scope": " Scope: retrospective = historical data with the models fixed before each opening, no blind test; closed test = sealed and opened once, with its labels already seen in aggregate; only the prospective window is blind.",
+           "scope": " Scope: retrospective = historical data with the models fixed before each opening, no blind test; closed test = sealed and opened once, with its labels already seen in aggregate; only the forecasts of the prospective windows are sealed before their observation exists.",
            "legend": "BSS: Brier skill score (0 = no better than the reference, 1 = perfect). AUC: ranking skill ({chance} = chance)."},
     "es": {"head": "| Peligro | Frente a | Resultado (IC 95 %) | Veredicto o estado | Verdad y alcance |\n|---|---|---|---|---|\n",
            "wind": "Viento en pista, Madrid · Málaga", "wind12": "Viento en pista, los {n} aeropuertos", "wind10": "Viento en pista, otros {n} aeropuertos",
@@ -2077,19 +2078,20 @@ FRONT = {
            "succ": "éxito", "part": "éxito parcial", "fail": "sin éxito",
            "inline": "{est}; sin {a} y {b}, unos {rest}¹",
            "note": "¹ La media la dominan {n1} ({a}) y {n2} ({b}), donde A0 era mucho peor que la climatología "
-                   "(BSS {g1} y {g2}): suman el {sh:.0f} % de la ganancia; sin ellos, la media descriptiva de los otros {nr} es {rest}.",
+                   "(BSS {g1} y {g2}): suman el {sh:.0f} % de la ganancia; sin ellos, la media descriptiva de los otros {nr} es {rest}. "
+                   "Frente a la climatología, el modelo nuevo promedia {clim}.",
            "p8_wind": "Viento en pista, nowcasting 0-6 h, {n} aeropuertos", "p8_fog": "Niebla (V800), nowcasting 0-6 h, {n} aeropuertos",
            "p8_ref": "persistencia condicionada (BSS; diferencia de Brier)", "p8_res": "BSS {b}; diferencia de Brier {e} [{lo}, {hi}]",
            "p8_ver": "{r} (Holm)", "p8_small": "{r} (Holm), ganancia pequeña", "p8_demo": "demostrado",
            "p8_wscope": "METAR + productos de nubes MSG; test cerrado {t}, fuera de muestra y preregistrado; etiquetas no "
-                        "ciegas (la confirmación ciega es la ventana prospectiva)",
+                        "ciegas (la confirmación sellada es la ventana prospectiva)",
            "p8_fscope": "METAR + productos de nubes MSG; test cerrado {t}, preregistrado; etiquetas no ciegas; solo {k} de "
                         "{n} aeropuertos reportables, y {top} concentra el {sh} % de los eventos",
            "p8_legend": "Filas de nowcasting: BSS frente a la persistencia condicionada (la frecuencia del evento en cada plazo, dado que estuviera presente en cualquiera de los dos últimos informes utilizables), sin intervalo "
                         "propio en los resultados; el intervalo mostrado es el de la diferencia de Brier, nowcasting menos "
                         "persistencia (negativa = menor Brier score).",
            "sat": " El contraste secundario S2 no mostró una contribución demostrada de los productos L2 de nubes CLM/CTH en el archivo evaluado.",
-           "scope": " Alcance: retrospectivo = datos históricos con los modelos fijados antes de cada apertura, sin test ciego; test cerrado = sellado y abierto una vez, con sus etiquetas ya vistas en agregado; solo la ventana prospectiva es ciega.",
+           "scope": " Alcance: retrospectivo = datos históricos con los modelos fijados antes de cada apertura, sin test ciego; test cerrado = sellado y abierto una vez, con sus etiquetas ya vistas en agregado; solo los pronósticos de las ventanas prospectivas se sellan antes de que exista su observación.",
            "legend": "BSS: Brier skill score (0 = no mejora a la referencia, 1 = perfecto). AUC: habilidad de ordenación ({chance} = azar)."},
 }
 A0_DOMINANT = ("GCLP", "GCXO")  # the two airports the footnote names; checked against the results below
@@ -2118,7 +2120,7 @@ def _wind_gain_split(d: dict) -> dict:
     assert top2 == A0_DOMINANT, f"the note names {A0_DOMINANT}; the two largest gains are now {top2}"
     dom, rest = w[w["icao"].isin(A0_DOMINANT)], w[~w["icao"].isin(A0_DOMINANT)]
     return {"a0": dict(zip(dom["icao"], dom["bss_A0"])), "share": 100 * dom["g"].sum() / w["g"].sum(),
-            "n_rest": len(rest), "rest": float(rest["g"].mean())}
+            "b_mean": float(w["bss_B"].mean()), "n_rest": len(rest), "rest": float(rest["g"].mean())}
 
 
 def _sat_no_contribution() -> None:
@@ -2185,7 +2187,7 @@ def front_rows(d: dict, lang: str = "en") -> dict:
     rest = fmt(f"{sp['rest']:+.2f}")
     note = t["note"].format(n1=AIRPORT_NAMES[a], n2=AIRPORT_NAMES[b], a=a, b=b,
                             g1=fmt(f"{sp['a0'][a]:+.2f}"), g2=fmt(f"{sp['a0'][b]:+.2f}"),
-                            sh=sp["share"], nr=sp["n_rest"], rest=rest)
+                            sh=sp["share"], nr=sp["n_rest"], rest=rest, clim=fmt(f"{sp['b_mean']:+.2f}"))
     wind_cell = t["inline"].format(est=fmt(wi["est"]), a=a, b=b, rest=rest)
     p3 = d["p3"]["summary"]
     fog_l1, fog_del = _p3_bss(_p3_row(d, P3_PRIMARY, "L1")), _p3_bss(_p3_row(d, P3_PRIMARY, "X-I4-hgb", "delivered"))
@@ -2294,75 +2296,57 @@ def figure_stale(d: dict) -> list[Path]:
     return [p for p in FIGURE.values() if figure_embedded(p) != want]
 
 
-def overview_glance(d: dict, lang: str = "en") -> str:
-    """README, level 1: the «At a glance» line (airports and hazards counted from the panel and HAZARDS, the rest fixed definitions)."""
-    from awr.panel.site import AIRPORT_NAMES
-
-    n = len(AIRPORT_NAMES)
-    if lang == "es":
-        return (f"**De un vistazo:** {n} aeropuertos · {len(HAZARDS)} peligros · conjuntos ECMWF + NOAA · tests cerrados con "
-                "protocolos sellados · nowcasting en vivo de 0-6 h cada 30 min\n")
-    return (f"**At a glance:** {n} airports · {len(HAZARDS)} hazards · ECMWF + NOAA ensembles · closed tests with sealed "
-            "protocols · live 0-6 h nowcast every 30 min\n")
+def _story_text(d: dict, lang: str) -> dict[str, str]:
+    """The figures of the landing page as text (``story_values``), plus the rounded bars, for the README sentences."""
+    st = story_values(d)
+    out = {k: (v[lang] if isinstance(v, dict) else v) for k, v in st["text"].items()}
+    out |= {row[0]: f"{round(row[1])} %" for g in st["bars"] for row in g["rows"]}
+    c = pd.read_csv(REPO / "results" / "phase8" / "test" / "contrasts.csv").set_index("contrast_id").loc["H3"]
+    assert (c["hazard"], c["model"], c["comparator"], c["verdict"]) == ("wind", "N", "D_B", "demostrado")
+    out["daily"] = f"{round(100 * (1 - c['brier_model'] / c['brier_comparator']))} %"
+    return out
 
 
 def overview_plain_results(d: dict, lang: str = "en") -> str:
-    """README, level 1 «Results in plain words»: five short bullets, each with its reference and its scope (retrospective, closed
-    test or prospective blind), no intervals. Every figure is read from results/ with the same functions as the key-results table."""
-    es = lang == "es"
-    fmt = partial(decimal_text, lang=lang)
-    fv = figure_values(d)["wind_vs_raw"]["values"]
-    md, mg = (round(fv[k][0]) for k in ("LEMD", "LEMG"))
-    years = d["p2"]["summary"]["configs_run"][d["p2"]["post"]["primary_config"]]
-    yrs, ty = f"{years[0]}-{years[-1]}", _test_years(d)
-    n_w = sum(1 for c in d["p7"]["contrasts"]["contrast_id"] if c.startswith("seal.wind.") and c.endswith(".B-A0"))
-    n_f = sum(1 for c in d["p7"]["contrasts"]["contrast_id"] if c.startswith("seal.fog.") and c.endswith(".B-A0"))
-    fi = next(x for x in _p7_principal(d) if x["hazard"] == "fog" and x["kind"] == "improvement")
-    wi = next(x for x in _p7_principal(d) if x["hazard"] == "wind" and x["kind"] == "improvement")
-    from awr.panel.site import AIRPORT_NAMES  # the names the panel shows, read, not copied
-
-    n1, n2 = (AIRPORT_NAMES[a] for a in A0_DOMINANT)
-    assert _wind_gain_split(d)["share"] > 50, "the gain is concentrated in the two airports"
-    fog_bss = fmt(f"{_p3_row(d, P3_PRIMARY, 'X-I4-hgb', 'delivered')['bss_C']:+.2f}")
-    s4, s5, s6 = d["p4"]["summary"], d["p5"]["summary"], d["p6"]["summary"]
-    m4, m5 = d["p4"]["metrics"], d["p5"]["metrics"]
-    a2 = lambda x: fmt(f"{x:.2f}")  # noqa: E731
-    ice, ice_c = a2(_p5_auc(m4, "mog", s4["delivered_level"])[0]), a2(_p5_auc(m4, "mog", "C")[0])
-    tur, tur_c = a2(_p5_auc(m5, "TURB_MOG", s5["delivered_level"])[0]), a2(_p5_auc(m5, "TURB_MOG", "C")[0])
-    sound, iagos = fmt(f"{s6['bss_delivered_vs_best'][0]:+.2f}"), fmt(f"{_iagos_row(d, 'primary: all years', 'L1')['bss']:+.2f}")
-    s8 = json.loads((REPO / "results" / "phase8" / "test" / "summary.json").read_text())
-    bw, bf = (fmt(f"{s8['success'][hz]['bss_vs_P']:.2f}") for hz in ("wind", "fog"))
-    _sat_no_contribution()
-    if es:
+    """README «Results»: three bullets in plain words. Every figure is one of the landing page."""
+    t = _story_text(d, lang)
+    if lang == "es":
         return (
-            f"- 🌬️ **Viento en pista.** Madrid-Barajas: un Brier score un {md} % menor que el conjunto ECMWF + NOAA en bruto, y Málaga "
-            f"un {mg} % menor (retrospectivo: test walk-forward {yrs}, sin reserva sellada). Los otros {n_w} aeropuertos: de media "
-            f"mejora al modelo anterior (promedio sobre los {wi['k_of_n'].split()[0]} que se pudieron evaluar), y la mayor parte de la "
-            f"ganancia viene de {n1} y {n2} (test cerrado {ty}).\n"
-            f"- 🌫️ **Niebla.** Madrid: Brier skill score {fog_bss} frente a la climatología (retrospectivo: noches de oct-mar "
-            f"2022-2026). Los otros {n_f} aeropuertos: ganancia demostrada sobre el modelo anterior, pero pequeña, y solo "
-            f"{_p7_of(fi['k_of_n'], 'es')} son informables (test cerrado {ty}).\n"
-            f"- 🧊 **Engelamiento y turbulencia.** AUC {ice} en engelamiento y {tur} en turbulencia, frente a {ice_c} y {tur_c} de la "
-            "climatología (retrospectivo, solo con reportes de piloto de EE. UU.; experimentales sobre España).\n"
-            f"- ✈️ **Condiciones favorables a estelas persistentes.** Brier skill score {sound} con radiosondeos de Madrid y {iagos} con "
-            "la humedad de aviones IAGOS, frente a la climatología (retrospectivo). Son condiciones, no estelas observadas.\n"
-            f"- ⏱️ **Nowcasting de 0-6 h.** Supera a la persistencia condicionada en viento (BSS {bw}) y, de forma modesta, en niebla "
-            f"(BSS {bf}), en un test cerrado {ty} fuera de muestra y preregistrado; la confirmación ciega (prospectiva) es una "
-            "ventana aparte que aún no ha dado resultados. No se demostró una mejora predictiva adicional con los productos satelitales utilizados.\n")
+            f"- **Viento en Madrid y Málaga.** Un {t['md']} y un {t['mg']} menos de error que el pronóstico en bruto de los centros europeo y "
+            f"americano. Cuando ese pronóstico decía {t['raw_p']}, el viento superó el límite el {t['raw_o']} de las veces. Cuando mi modelo "
+            f"dice {t['own_p']}, ocurre el {t['own_o']}.\n"
+            f"- **Aire donde duran las estelas.** Entrené el modelo con globos sonda y lo probé con {t['flights']} vuelos de línea que midieron la "
+            f"humedad. Tiene un {t['iagos']} menos de error que usar la frecuencia habitual de la fecha, y entre un tramo con ese aire y otro sin "
+            f"él acierta cuál es el {t['auc']} de las veces. Predice las condiciones, no las estelas.\n"
+            f"- **Viento en las próximas seis horas.** Un {t['now_w']} menos de error que suponer que todo sigue como ahora, y un {t['daily']} menos "
+            "que mi propio pronóstico diario.\n")
     return (
-        f"- 🌬️ **Runway wind.** Madrid-Barajas: {md} % lower Brier score than the raw ECMWF + NOAA ensemble, and Málaga {mg} % "
-        f"(retrospective: walk-forward test {yrs}, no sealed holdout). The other {n_w} airports: on average it improves on the "
-        f"previous model (averaged over the {wi['k_of_n'].split()[0]} that could be evaluated), with most of the gain coming from "
-        f"{n1} and {n2} (closed test {ty}).\n"
-        f"- 🌫️ **Fog.** Madrid: Brier skill score {fog_bss} against climatology (retrospective: Oct-Mar nights 2022-2026). The "
-        f"other {n_f} airports: a demonstrated but small gain over the previous model, and only {_p7_of(fi['k_of_n'], 'en')} can be "
-        f"reported (closed test {ty}).\n"
-        f"- 🧊 **Icing and turbulence.** AUC {ice} for icing and {tur} for turbulence, against {ice_c} and {tur_c} for climatology "
-        "(retrospective, US pilot reports only; experimental over Spain).\n"
-        f"- ✈️ **Conditions favourable to persistent contrails.** Brier skill score {sound} with Madrid soundings and {iagos} with "
-        "IAGOS airliner humidity, against climatology (retrospective). These are conditions, not observed contrails.\n"
-        f"- ⏱️ **Nowcast 0-6 h.** Beats conditioned persistence for wind (BSS {bw}) and, modestly, for fog (BSS {bf}), in a closed "
-        f"test {ty}, out of sample and pre-registered; the blind (prospective) confirmation is a separate window that has produced no results yet. No additional predictive benefit was demonstrated from the satellite cloud products used.\n")
+        f"- **Wind at Madrid and Málaga.** {t['md']} and {t['mg']} less error than the raw forecast of the European and American weather centres. "
+        f"When that forecast said {t['raw_p']}, the wind crossed the limit {t['raw_o']} of the time. When my model says {t['own_p']}, it happens "
+        f"{t['own_o']} of the time.\n"
+        f"- **Air where contrails last.** I trained the model on weather balloons and tested it on {t['flights']} airliner flights that measured "
+        f"humidity. It has {t['iagos']} less error than using the usual frequency for the date, and given one stretch with that air and one without, "
+        f"it picks the right one {t['auc']} of the time. It forecasts the conditions, not the contrails.\n"
+        f"- **Wind in the next six hours.** {t['now_w']} less error than assuming nothing changes, and {t['daily']} less than my own daily forecast.\n")
+
+
+def overview_misses(d: dict, lang: str = "en") -> str:
+    """README «What did not work»: the negative results, in plain words, with the figures behind them."""
+    t, eu, f = _story_text(d, lang), _icing_europe(), _verification_facts(d)
+    _sat_no_contribution()
+    assert float(eu["m"]) < float(eu["p"])
+    dec = partial(decimal_text, lang=lang)
+    if lang == "es":
+        return (
+            f"- **Niebla fuera de Madrid.** Es tan rara que solo {t['fog_k']} de otros {t['fog_n']} aeropuertos tuvieron noches de niebla suficientes para juzgar el pronóstico.\n"
+            f"- **Hielo en Europa.** Entrenado con informes de pilotos de EE. UU., mi modelo ordenó peor los casos europeos que un índice que ya publica NOAA (AUC {dec(eu['m'])} frente a {dec(eu['p'])}).\n"
+            "- **Nubes por satélite.** Añadirlas al pronóstico de las próximas seis horas no aportó una mejora medible.\n"
+            f"- **Falta el examen final.** Todo lo anterior usa datos pasados. Desde el {f['day0']} sello cada pronóstico diario antes de que llegue su hora; los de viento se puntúan después del {f['wind_end']} y los de niebla después del {f['fog_end']}.\n")
+    return (
+        f"- **Fog outside Madrid.** It is so rare that only {t['fog_k']} of {t['fog_n']} other airports had enough foggy nights to judge the forecast.\n"
+        f"- **Icing in Europe.** Trained on US pilot reports, my model ranked European cases worse than an index NOAA already publishes (AUC {eu['m']} against {eu['p']}).\n"
+        "- **Satellite clouds.** Adding them to the forecast of the next six hours gave no measurable improvement.\n"
+        f"- **The final exam is still to come.** Everything above uses past data. Since {f['day0']} I seal each daily forecast before its hour arrives; wind is scored after {f['wind_end']} and fog after {f['fog_end']}.\n")
 
 
 def overview_airports(d: dict, lang: str = "en") -> str:
@@ -2375,6 +2359,9 @@ def overview_airports(d: dict, lang: str = "en") -> str:
     allw = lambda c: next(w for w in c["skill_by_window"] if w["window"] == "all")  # noqa: E731
     ev_word = (lambda n: "evento" if n == 1 else "eventos") if es else (lambda n: "event" if n == 1 else "events")
     rows, e6, raw_p2, outlier_name = [], [], [], ""
+    default = {c["cell"]: c["default_arm"] for c in json.loads((RES7 / "panel" / "switch.json").read_text())["cells"]}
+    sv = _p7_served(d, "wind")
+    a0 = dict(zip(sv["icao"], sv["bss_A0"]))
     for icao, name in AIRPORT_NAMES.items():
         w = perf[f"{icao}|wind"]
         a = allw(w)
@@ -2403,14 +2390,18 @@ def overview_airports(d: dict, lang: str = "en") -> str:
         if str(w["source"]).endswith("_e6"):
             e6.append(icao)
             mark = " ¹"
-        rows.append(f"| {name} ({icao}){mark} | {wind} | {vr} | {fog} |")
+        arm = default[f"{icao}|wind"]
+        served = "B" if arm == "B" else f"{arm} (BSS {a0[icao]:+.2f})"
+        rows.append(f"| {name} ({icao}){mark} | {wind} | {vr} | {fog} | {served} |")
     period = next(c["period"] for c in perf.values() if c.get("source") == "descriptive_post_test")
     raw_period = next(raw[f"{i}|wind"]["vs_raw"]["period"] for i in raw_p2)
     a, b = period.split(" to ")
     if es:
         head = ("| Aeropuerto | Viento: BSS frente a la climatología | Viento: menor Brier score que el conjunto en bruto "
-                "| Niebla (visibilidad < 800 m, noche siguiente): BSS frente a la climatología |\n|---|---|---|---|\n")
-        intro = (f"El modelo que muestra hoy el panel, celda a celda, del {a} al {b}. Es descriptivo: se calculó después de "
+                "| Niebla (visibilidad < 800 m, noche siguiente): BSS frente a la climatología | Viento: modelo con el que abre el panel |\n|---|---|---|---|---|\n")
+        intro = (f"El modelo candidato B, celda a celda, del {a} al {b}. El panel no abre con él en todos los aeropuertos: la regla "
+                 "sellada solo lo sirve donde el test cerrado lo demostró, y en los demás se mantiene el modelo anterior A0 (última "
+                 "columna). Es descriptivo: se calculó después de "
                  "abrir el test cerrado y no es un contraste declarado de antemano; la verificación confirmatoria es la "
                  f"ventana prospectiva. Una celda con menos de {PANEL_MIN_EVENTS} eventos en el periodo dice «no evaluable».\n\n")
         notes = (f"¹ {' y '.join(e6)} no entraron en el test cerrado (solo prospectivos): sus cifras están fuera de la muestra "
@@ -2418,14 +2409,22 @@ def overview_airports(d: dict, lang: str = "en") -> str:
                  f"de la fase 3, así que no tiene pronóstico de niebla propio. ⁴ {outlier_name}: la cifra {RAW_OUTLIER_NOTE['es']}.\n")
     else:
         head = ("| Airport | Wind: BSS vs climatology | Wind: lower Brier score than the raw ensemble "
-                "| Fog (visibility < 800 m, next night): BSS vs climatology |\n|---|---|---|---|\n")
-        intro = (f"The model the panel shows today, cell by cell, {a} to {b}. Descriptive: computed after the closed test "
+                "| Fog (visibility < 800 m, next night): BSS vs climatology | Wind: model the panel opens with |\n|---|---|---|---|---|\n")
+        intro = (f"The candidate model B, cell by cell, {a} to {b}. The panel does not open with it everywhere: the sealed rule "
+                 "serves it only where the closed test demonstrated it, and the previous model A0 stays at the others (last column). "
+                 "Descriptive: computed after the closed test "
                  "was opened, not a contrast declared in advance; the confirmatory check is the prospective window. A cell "
                  f"with fewer than {PANEL_MIN_EVENTS} events in the period reads «not evaluable».\n\n")
         notes = (f"¹ {' and '.join(e6)} were not in the closed test (prospective only): their figures are out of sample for "
                  f"the model but not blind. ² From the phase-2 test ({raw_period}). ³ LEZL trained the phase-3 fog model, so "
                  f"it has no fog forecast of its own. ⁴ {outlier_name}: the figure {RAW_OUTLIER_NOTE['en']}.\n")
     return intro + head + "\n".join(rows) + "\n\n" + notes
+
+
+# What «sealed» means here. The panel shows provisional scores to the author (deviation E-4, docs/panel.md section 7), so it is not «blind».
+SEALED_NOT_BLIND = {
+    "en": "Each forecast is sealed, with a receipt, before its observation exists. That is not the same as blind: the panel shows the author provisional scores.",
+    "es": "Cada pronóstico se sella, con un recibo, antes de que exista su observación. Eso no es lo mismo que «a ciegas»: el panel enseña al autor puntuaciones provisionales."}
 
 
 def _verification_facts(d: dict) -> dict:
@@ -2436,7 +2435,8 @@ def _verification_facts(d: dict) -> dict:
     a, z = next(c["period"] for c in perf.values() if c.get("source") == "descriptive_post_test").split(" to ")
     day0 = pd.Timestamp(json.loads((RES7 / "prospective_windows.json").read_text())["wind"]["day0"])
     years = d["p2"]["summary"]["configs_run"][d["p2"]["post"]["primary_config"]]
-    return {"block": b["block_days"], "a": a, "z": z, "day0": day0.date().isoformat(),
+    slot = json.loads((REPO / "results" / "phase8" / "window_day0.json").read_text())["day0"]
+    return {"day0_p8": f"{slot[:4]}-{slot[4:6]}-{slot[6:8]}", "block": b["block_days"], "a": a, "z": z, "day0": day0.date().isoformat(),
             "wind_end": (day0 + pd.Timedelta(days=pc.WINDOW_DAYS - 1)).date().isoformat(),
             "fog_end": pc.FOG_WINDOW_END.date().isoformat(), "y0": years[0], "y1": years[-1]}
 
@@ -2447,10 +2447,10 @@ def overview_verification_short(d: dict, lang: str = "en") -> str:
     link = f"docs/phases{'.es' if lang == 'es' else ''}.md"
     if lang == "es":
         return (
-            "- **Qué es y qué no es esta evidencia.** El proyecto se construyó en unas semanas, con implementación asistida por "
-            "IA. Los tests históricos son una verificación retrospectiva, con los modelos fijados antes de cada apertura de "
-            "sus datos de test; no son un preregistro a ciegas. La única evidencia realmente a ciegas es la prospectiva "
-            "de abajo (dos ventanas): sus recibos permiten comprobarlo.\n"
+            "- **Qué es y qué no es esta evidencia.** El proyecto se construyó entre el 30 de noviembre y el 10 de diciembre de 2026, y un asistente de IA (Claude) escribió la "
+            "mayor parte del código. Los tests históricos son una verificación retrospectiva, con los modelos fijados antes de cada apertura de "
+            "sus datos de test; no son un preregistro a ciegas. La evidencia más fuerte vendrá de las dos ventanas "
+            f"prospectivas de abajo. {SEALED_NOT_BLIND['es']}\n"
             "- **Congelado antes de puntuar.** Cada modelo, su referencia y su regla de éxito se fijaron, con su SHA-256, "
             "antes de mirar el periodo de test, salvo en las fases 1 y 2. Los tests reabiertos se declaran, con su motivo.\n"
             f"- **Fuera de muestra, frente a referencias.** Madrid y Málaga: test walk-forward por años ({f['y0']}-{f['y1']}). "
@@ -2461,18 +2461,19 @@ def overview_verification_short(d: dict, lang: str = "en") -> str:
             f"- **Ventana prospectiva de la fase 7** (desde el {f['day0']}). Pasadas diarias de viento hasta el {f['wind_end']} y de "
             f"niebla hasta el {f['fog_end']}, cada una sellada con un recibo antes de que exista su observación. Los recibos están en "
             f"[`awr-receipts`]({RECEIPTS_URL}) (manifiestos diarios de viento y niebla con sellos RFC 3161 y recibos de push).\n"
-            "- **Ventana prospectiva de la fase 8** (nowcasting de 0-6 h). Empieza tras su test cerrado y su primera emisión sellada; "
-            "aún no tiene fecha fijada. Cada emisión se sella con un manifiesto antes de que exista su observación. Los recibos están en "
+            "- **Ventana prospectiva de la fase 8** (nowcasting de 0-6 h"
+            f", desde el {f['day0_p8']}). Aún no ha dado resultados. "
+            "Cada emisión se sella con un manifiesto antes de que exista su observación. Los recibos están en "
             f"[`awr-receipts-nowcast`]({RECEIPTS_NOWCAST_URL}) (preregistro, enmiendas A1-A4, protocolo TAF, sellos "
             "DigiCert/Sectigo y un manifiesto sellado por emisión).\n"
             "- **Frente a los predictores.** Se captura cada hora el TAF oficial de los 12 aeropuertos; el protocolo de "
             "comparación se fijó antes de comparar nada.\n\n"
             f"El diseño completo y las veces que se abrió cada test: [`{link}`]({link}#cómo-se-verifica).\n")
     return (
-        "- **What this evidence is, and is not.** The project was built in a few weeks, with AI-assisted implementation. The "
+        "- **What this evidence is, and is not.** The project was built between 30 November and 10 December 2026, and an AI assistant (Claude) wrote most of the code. The "
         "historical tests are retrospective verification, with the models fixed before each opening of their test data; they "
-        "are not a blind pre-registration. The only truly blind evidence is the prospective evidence below (two windows): "
-        "its receipts make that checkable.\n"
+        "are not a blind pre-registration. The strongest evidence will come from the two prospective windows below. "
+        f"{SEALED_NOT_BLIND['en']}\n"
         "- **Frozen before scoring.** Each model, its reference and its success rule were fixed, with their SHA-256, before "
         "the test period was looked at, except in phases 1 and 2. Reopened tests are declared, with the reason.\n"
         f"- **Out of sample, against references.** Madrid and Málaga: walk-forward test by year ({f['y0']}-{f['y1']}). The "
@@ -2483,8 +2484,8 @@ def overview_verification_short(d: dict, lang: str = "en") -> str:
         f"- **Phase 7 prospective window** (since {f['day0']}). Daily wind passes to {f['wind_end']} and fog passes to "
         f"{f['fog_end']}, each sealed with a receipt before its observation exists. Receipts are in "
         f"[`awr-receipts`]({RECEIPTS_URL}) (daily wind and fog manifests with RFC 3161 stamps and push receipts).\n"
-        "- **Phase 8 prospective window** (0-6 h nowcast). It starts after its closed test and its first sealed issue; no start "
-        "date is fixed yet. Each issue is sealed with a manifest before its observation exists. Receipts are in "
+        f"- **Phase 8 prospective window** (0-6 h nowcast, since {f['day0_p8']}). No results yet. "
+        "Each issue is sealed with a manifest before its observation exists. Receipts are in "
         f"[`awr-receipts-nowcast`]({RECEIPTS_NOWCAST_URL}) (pre-registration, amendments A1-A4, TAF protocol, DigiCert/Sectigo "
         "stamps and one sealed manifest per issue).\n"
         "- **Against forecasters.** The official TAF of the 12 airports is captured every hour; the comparison protocol was "
@@ -2513,10 +2514,10 @@ def overview_verification(d: dict, lang: str = "en") -> str:
     sha = hashlib.sha256(TAF_PROTOCOL.read_bytes()).hexdigest()
     if lang == "es":
         return (
-            "- **Qué es y qué no es esta evidencia.** El proyecto se construyó en unas semanas, con implementación asistida por "
-            "IA. Los tests históricos son una verificación retrospectiva, con los modelos fijados antes de cada apertura de "
-            "sus datos de test; no son un preregistro a ciegas. La única evidencia realmente a ciegas es la ventana "
-            f"prospectiva que empieza el {day0.date().isoformat()}: sus recibos permiten comprobarlo.\n"
+            "- **Qué es y qué no es esta evidencia.** El proyecto se construyó entre el 30 de noviembre y el 10 de diciembre de 2026, y un asistente de IA (Claude) escribió la "
+            "mayor parte del código. Los tests históricos son una verificación retrospectiva, con los modelos fijados antes de cada apertura de "
+            "sus datos de test; no son un preregistro a ciegas. La evidencia más fuerte vendrá de la ventana "
+            f"prospectiva que empezó el {day0.date().isoformat()}. {SEALED_NOT_BLIND['es']}\n"
             "- **Congelado antes de puntuar.** Cada modelo, su referencia y su regla de éxito se fijaron, con su SHA-256, "
             "antes de mirar el periodo de test, salvo en las fases 1 y 2 (tests walk-forward sin reserva sellada ni "
             "registro de aperturas). No todos los tests se abrieron una sola vez: cuando una revisión obligó a "
@@ -2538,10 +2539,10 @@ def overview_verification(d: dict, lang: str = "en") -> str:
             "comparación se fijó antes de comparar nada ([`docs/taf_comparison_protocol.md`](docs/taf_comparison_protocol.md), "
             f"SHA-256 `{sha[:16]}…`); la comparación se abre en 2027.\n\n" + overview_openings(d, lang))
     return (
-        "- **What this evidence is, and is not.** The project was built in a few weeks, with AI-assisted implementation. The "
+        "- **What this evidence is, and is not.** The project was built between 30 November and 10 December 2026, and an AI assistant (Claude) wrote most of the code. The "
         "historical tests are retrospective verification, with the models fixed before each opening of their test data; they "
-        "are not a blind pre-registration. The only truly blind evidence is the prospective window that starts on "
-        f"{day0.date().isoformat()}: its receipts make that checkable.\n"
+        "are not a blind pre-registration. The strongest evidence will come from the prospective window that started on "
+        f"{day0.date().isoformat()}. {SEALED_NOT_BLIND['en']}\n"
         "- **Frozen before scoring.** Each model, its reference and its success rule were fixed, with their SHA-256, before "
         "the test period was looked at, except in phases 1 and 2 (walk-forward tests with no sealed holdout and no "
         "opening registry). Not every test was opened only once: where a review forced a reopening, this is "
@@ -2631,9 +2632,10 @@ def overview_openings(d: dict, lang: str = "en") -> str:
     return head + "".join(f"| {a} | {b} | {c} |\n" for a, b, c in rows)
 
 
-# GitHub Pages demo (.github/workflows/pages.yml, content docs/demo/ from scripts/export_pages_demo.py). PAGES_LIVE is True: the
+# GitHub Pages demo (.github/workflows/pages.yml, content docs/site/: the landing page, and the panel from scripts/export_pages_demo.py). PAGES_LIVE is True: the
 # README links the demo from the start; the link works once the repository is public, Pages is enabled and the workflow has run.
 PAGES_URL = "https://francisco-hma.github.io/aviation-weather-risk/"
+PANEL_URL = PAGES_URL + "panel/index.html"
 PAGES_LIVE = True
 DEMO_URL: str | None = PAGES_URL if PAGES_LIVE else None
 
@@ -2647,10 +2649,8 @@ HAZARDS = ("wind", "fog", "icing", "turbulence", "contrails")
 
 
 def overview_badges(d: dict, lang: str = "en") -> str:
-    """Static shields.io badges, each a fact checkable in the repository: Python, licence, CI workflow, airports, hazards."""
+    """Static shields.io badges, each a fact checkable in the repository: Python, licence, CI workflow."""
     import tomllib
-
-    from awr.panel.site import AIRPORT_NAMES
 
     meta = tomllib.loads((REPO / "pyproject.toml").read_text())["project"]
     py = meta["requires-python"].lstrip(">=")
@@ -2660,29 +2660,25 @@ def overview_badges(d: dict, lang: str = "en") -> str:
     assert (REPO / ".github" / "workflows" / "ci.yml").is_file()
     es = lang == "es"
     license_label = "Licencia" if es else "License"
-    airport_label = "Aeropuertos" if es else "Airports"
-    hazard_label = "Peligros" if es else "Hazards"
-    language_label = "Idiomas" if es else "Languages"
     sh = "https://img.shields.io/badge/"
     return (f"![Python {py}]({sh}python-{py}-3776ab) ![{license_label} {lic}]({sh}{license_label.lower()}-{lic}-green) "
-            f"[![CI]({ci}/badge.svg)]({ci}) "
-            f"![{airport_label} {len(AIRPORT_NAMES)}]({sh}{airport_label.lower()}-{len(AIRPORT_NAMES)}-informational) "
-            f"![{hazard_label} {len(HAZARDS)}]({sh}{hazard_label.lower()}-{len(HAZARDS)}-informational) "
-            f"![{language_label} EN/ES]({sh}{language_label.lower()}-EN%20%7C%20ES-informational)\n")
+            f"[![CI]({ci}/badge.svg)]({ci})\n")
 
 
 def overview_contact(lang: str = "en") -> str:
-    """README «About the author»: contact line. The LinkedIn link appears only once LINKEDIN_URL is set."""
+    """README author line, under the panel animation. The LinkedIn link appears only once LINKEDIN_URL is set."""
     links = [f"[GitHub]({GITHUB_PROFILE})"] + ([f"[LinkedIn]({LINKEDIN_URL})"] if LINKEDIN_URL else [])
-    return ("**Contacto:** " if lang == "es" else "**Contact:** ") + " · ".join(links) + "\n"
+    who = ("Francisco Heras Martínez-Amo, estudiante de Ingeniería Aeroespacial en la UPM (Madrid)" if lang == "es"
+           else "Francisco Heras Martínez-Amo, Aerospace Engineering student at UPM (Madrid)")
+    return who + " · " + " · ".join(links) + "\n"
 
 
 def overview_demo(lang: str = "en", live: bool | None = None) -> str:
-    """README demo line: the real link only when ``PAGES_LIVE`` (or ``live``) says the Pages site exists."""
+    """README link line: the real links only when ``PAGES_LIVE`` (or ``live``) says the Pages site exists."""
     if PAGES_LIVE if live is None else live:
-        return (f"## Demo interactiva (captura estática): <{PAGES_URL}>\n" if lang == "es" else f"## Interactive demo (static snapshot): <{PAGES_URL}>\n")
-    return ("## Demo interactiva (captura estática): llegará cuando el repositorio se haga público\n" if lang == "es"
-            else "## Interactive demo (static snapshot): coming when the repository is made public\n")
+        return (f"### [Ver la página del proyecto]({PAGES_URL}) · [Abrir el panel]({PANEL_URL})\n" if lang == "es"
+                else f"### [See the project page]({PAGES_URL}) · [Open the panel]({PANEL_URL})\n")
+    return "### La página del proyecto llegará cuando el repositorio sea público\n" if lang == "es" else "### Project page: coming when the repository is made public\n"
 
 
 # The papers behind the techniques the code and docs actually use (each checked against Crossref or, for Holm 1979,
@@ -2845,8 +2841,16 @@ def overview_limitations(d: dict, lang: str = "en", short: bool = False) -> str:
     return "\n".join(out) + "\n\n" + more + "\n"
 
 
+def _icing_europe() -> dict[str, str]:
+    """AUC of the frozen icing model (L2) and of the raw GEFS index (P) on the IAGOS layers over Western Europe."""
+    m = pd.read_csv(RES4 / "iagos" / "metrics.csv")
+    m = m[(m["event"] == "sat") & (m["subset"] == "all") & m["stratum_var"].isna()].set_index("level")["auc"]
+    return {"m": f"{float(m['L2']):.3f}", "p": f"{float(m['P']):.3f}"}
+
+
 def _limitations_full(d: dict, lang: str = "en", *, decimal_lang: str = "en") -> str:
     es = lang == "es"
+    eu = _icing_europe()
     s4, s5 = d["p4"]["summary"], d["p5"]["summary"]
     i_n = nf(int(_iagos_row(d, "primary: all years", "L1")["n"]), lang)
     e0 = _p6_row(d, "E0")
@@ -2877,7 +2881,8 @@ def _limitations_full(d: dict, lang: str = "en", *, decimal_lang: str = "en") ->
         return (
             f"- **Engelamiento y turbulencia solo se verifican en los EE. UU. contiguos**, con reportes de piloto "
             f"({nf(s4['n_cases'], lang)} y {nf(int(s5['n_cases']), lang)} reportes). Los mapas sobre España usan los mismos "
-            "modelos sin habilidad verificada allí. Los PIREP son subjetivos y siguen al tráfico: solo se afirma habilidad de "
+            f"modelos sin habilidad verificada allí. En Europa occidental, frente a la humedad medida por aviones IAGOS, el modelo de engelamiento fue peor que el índice del GEFS en bruto: "
+            f"AUC {eu['m']} frente a {eu['p']} ([`docs/icing_europe.md`](docs/icing_europe.md)). Los PIREP son subjetivos y siguen al tráfico: solo se afirma habilidad de "
             "ordenación (AUC).\n"
             "- **No todo es una probabilidad calibrada.** Engelamiento y turbulencia son puntuaciones de riesgo experimentales "
             "(solo AUC, solo PIREP de EE. UU.); las estelas son condiciones favorables a la persistencia (aire sobresaturado "
@@ -2913,7 +2918,8 @@ def _limitations_full(d: dict, lang: str = "en", *, decimal_lang: str = "en") ->
     return (
         f"- **Icing and turbulence are verified only over the contiguous US**, with pilot reports "
         f"({nf(s4['n_cases'])} and {nf(int(s5['n_cases']))} reports). The maps over Spain use the same models with no "
-        "verified skill there. PIREPs are subjective and follow traffic: only ranking skill (AUC) is claimed.\n"
+        f"verified skill there. Over Western Europe, against humidity measured by IAGOS airliners, the icing model did worse than the raw GEFS index: "
+        f"AUC {eu['m']} against {eu['p']} ([`docs/icing_europe.md`](docs/icing_europe.md)). PIREPs are subjective and follow traffic: only ranking skill (AUC) is claimed.\n"
         "- **Not every output is a calibrated probability.** Icing and turbulence are experimental risk scores (AUC only, "
         "US PIREPs only); contrails are conditions favourable to persistence (ice-supersaturated air), not forecast contrails.\n"
         "- **Descriptive figures.** The per-airport table and the comparison with the raw ensemble were computed after the "
@@ -2958,18 +2964,18 @@ def p8_nowcast_bullet(lang: str = "en") -> str:
         return (f"- **En marcha: fase 8**, nowcasting de 0 a 6 horas de viento y niebla en 12 aeropuertos con METAR y nubes de satélite MSG. "
                 f"Test cerrado hecho y abierto una vez: {n_ok} de 6 comparaciones principales salen "
                 f"demostradas; BSS frente a la persistencia {bw:.3f} en viento y {bf:.3f} en niebla (pequeña). Etiquetas no ciegas; la confirmación "
-                "ciega es la ventana prospectiva de la fase 8, que aún no ha dado resultados. No se demostró una mejora predictiva adicional con los productos satelitales utilizados. "
+                "sellada es la ventana prospectiva de la fase 8, que aún no ha dado resultados. No se demostró una mejora predictiva adicional con los productos satelitales utilizados. "
                 "Método y límites: [`docs/nowcast.md`](docs/nowcast.md).\n")
     return (f"- **Running: phase 8**, nowcasting from 0 to 6 hours for wind and fog at 12 airports, from METAR "
             f"and the MSG satellite cloud products (cloud mask and cloud-top height; no night-fog infrared channel). Closed test done "
             f"and opened once: {n_ok} of the 6 principal comparisons are demonstrated; BSS against conditioned persistence "
-            f"{bw:.3f} for wind and {bf:.3f} for fog (a small gain in fog). Labels are not blind; the blind confirmation is the "
+            f"{bw:.3f} for wind and {bf:.3f} for fog (a small gain in fog). Labels are not blind; the sealed confirmation is the "
             "prospective window of phase 8, which has produced no results yet. No additional predictive benefit was demonstrated from the satellite cloud products used. Method and limits: "
             "[`docs/nowcast.md`](docs/nowcast.md).\n")
 
 
 def overview_roadmap(d: dict, lang: str = "en") -> str:
-    """README «Roadmap»: the prospective window, the TAF comparison, phase 8 and the v2.0 contrail line (documented only)."""
+    """docs/phases.md «Roadmap»: the prospective window, the TAF comparison, phase 8 and the v2.0 contrail line (documented only)."""
     from awr import prospective_common as pc
 
     win = json.loads((RES7 / "prospective_windows.json").read_text())
@@ -3004,12 +3010,12 @@ def overview_roadmap(d: dict, lang: str = "en") -> str:
 
 
 def overview_conclusions(d: dict, lang: str = "en") -> str:
-    """README «Conclusions and future work»: the three lines of the project, every figure read from results/."""
+    """docs/phases.md «Conclusions and future work»: the three lines of the project, every figure read from results/."""
     s6 = d["p6"]["summary"]
-    ct = decimal_text(_bss(*s6["bss_delivered_vs_best"]), lang)
-    ia = decimal_text(_iagos_bss(d), lang)
+    ct = _bss(*s6["bss_delivered_vs_best"])
+    ia = _iagos_bss(d)
     fv = figure_values(d)["wind_vs_raw"]["values"]
-    w_md, w_mg = (decimal_text(f"{fv[site][0]:.1f}", lang) for site in ("LEMD", "LEMG"))
+    w_md, w_mg = (f"{fv[site][0]:.1f}" for site in ("LEMD", "LEMG"))
     fog = next(x for x in _p7_principal(d) if x["hazard"] == "fog" and x["kind"] == "improvement")
     rep = _p7_of(fog["k_of_n"], lang)
     if lang == "es":
@@ -3050,7 +3056,7 @@ def blocks(d: dict, v: dict, lang: str = "en") -> dict[str, str]:
     b["key-results"] = overview_results(d, lang)
     b["key-results-table"] = overview_results_table(d, lang)  # docs/phases*.md, «Results by hazard»
     b["airports-skill"] = overview_airports(d, lang)
-    b["glance"] = overview_glance(d, lang)
+    b["misses"] = overview_misses(d, lang)
     b["plain-results"] = overview_plain_results(d, lang)
     b["verification-short"] = overview_verification_short(d, lang)
     b["limitations"] = overview_limitations(d, lang, short=True)
