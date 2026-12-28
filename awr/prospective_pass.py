@@ -553,15 +553,15 @@ def write_manifest_at(repo: Path, man: dict, rel: str) -> str:
 
 def stamp_at(repo: Path, manifest_rel: str, tsr_rel: str, cfg: rc.ReceiptsConfig, http_post=None) -> str | None:
     """RFC 3161 stamp of the manifest's SHA-256 into ``tsr_rel``; only the digest leaves the machine.  None if the
-    authority did not answer or did not grant a valid stamp: nothing is written then, so the stamp is retried by
+    authority did not answer or did not grant the stamp: nothing is written then, so the stamp is retried by
     :func:`stamp_pending` and never blocks the push."""
     if not cfg.tsa_url:
         return None
     try:
         resp = rc.request_timestamp(sha256_file(Path(repo) / manifest_rel), cfg.tsa_url, http_post)
-        if stamp_response_time(repo, manifest_rel, resp) is None:
-            return None
     except Exception:
+        return None
+    if not is_granted(resp):  # verified apart (``verify_stamp_at``): a chain problem must not lose a granted stamp
         return None
     path = Path(repo) / tsr_rel
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -584,6 +584,25 @@ def stamp_response_time(repo: Path, manifest_rel: str, resp: bytes) -> pd.Timest
         return None
 
 
+def is_granted(resp: bytes) -> bool:
+    """Whether a time-stamp response says «granted» (PKIStatus 0 or 1), read from its first bytes.  It decides only
+    whether a stored answer can be replaced, so it must not depend on a chain, a clock or a program that may fail."""
+
+    def body(b: bytes, tag: int) -> bytes | None:
+        if len(b) < 2 or b[0] != tag:
+            return None
+        n, at = b[1], 2
+        if n & 0x80:
+            k = n & 0x7F
+            n, at = int.from_bytes(b[2 : 2 + k], "big"), 2 + k
+        return b[at : at + n]
+
+    outer = body(resp, 0x30)
+    info = body(outer, 0x30) if outer else None
+    status = body(info, 0x02) if info else None
+    return status in (b"\x00", b"\x01")
+
+
 def verify_stamp_at(repo: Path, manifest_rel: str, tsr_rel: str) -> pd.Timestamp | None:
     """The stamped time if the ``.tsr`` verifies against the manifest and the authority's chain kept in ``tsa/``."""
     repo = Path(repo)
@@ -594,8 +613,9 @@ def verify_stamp_at(repo: Path, manifest_rel: str, tsr_rel: str) -> pd.Timestamp
 
 
 def stamp_pending(repo: Path, cfg: rc.ReceiptsConfig, http_post=None) -> list[str]:
-    """Stamp every manifest whose ``.tsr`` is missing or is not a valid stamp (a late stamp proves a later time, and
-    says so).  A valid stamp is never asked for again."""
+    """Stamp every manifest whose ``.tsr`` is missing or holds no granted stamp (a late stamp proves a later time, and
+    says so).  A granted stamp is never replaced, even if it does not verify today: a chain that expires or a failing
+    ``openssl`` must not cost an earlier proof."""
     done = []
     repo = Path(repo)
     for base in ("", "rehearsal/"):
@@ -603,7 +623,7 @@ def stamp_pending(repo: Path, cfg: rc.ReceiptsConfig, http_post=None) -> list[st
             for p in sorted((repo / base / "manifest" / risk).glob("*.json")):
                 rel = p.relative_to(repo).as_posix()
                 tsr = base + rc.stamp_path(rel.removeprefix(base))
-                if (repo / tsr).is_file() and stamp_response_time(repo, rel, (repo / tsr).read_bytes()) is not None:
+                if (repo / tsr).is_file() and is_granted((repo / tsr).read_bytes()):
                     continue
                 if stamp_at(repo, rel, tsr, cfg, http_post):
                     done.append(tsr)

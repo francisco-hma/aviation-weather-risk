@@ -307,6 +307,9 @@ def test_done_witness_says_sealed_or_lost_and_when_complete(env):
 
 
 # --------------------------------------------------------------------------- stamps: only a valid one is kept
+REJECTED = bytes.fromhex("30053003020102")  # TimeStampResp whose PKIStatus is 2 (rejection), as freetsa sent
+
+
 def _stamp_repo(tmp_path, folder):
     repo = tmp_path / "repo"
     (repo / "manifest" / "wind").mkdir(parents=True)
@@ -320,7 +323,7 @@ def test_a_rejected_answer_is_not_kept_and_the_stamp_is_asked_for_again(tmp_path
     folder, post, _ = tsa
     repo, man, tsr = _stamp_repo(tmp_path, folder)
     cfg = rc.ReceiptsConfig(owner="acme", repo="awr-receipts", tsa_url="http://tsa.invalid")
-    assert pp.stamp_at(repo, man, tsr, cfg, lambda *_: b"0\x03\x02\x01\x02") is None  # PKIStatusInfo: rejection
+    assert pp.stamp_at(repo, man, tsr, cfg, lambda *_: REJECTED) is None  # PKIStatusInfo: rejection
     assert not (repo / tsr).exists()
     assert pp.stamp_pending(repo, cfg, post) == [tsr]
     assert pp.verify_stamp_at(repo, man, tsr) is not None
@@ -331,7 +334,7 @@ def test_an_invalid_stored_stamp_is_replaced_and_a_valid_one_is_left_alone(tmp_p
     repo, man, tsr = _stamp_repo(tmp_path, folder)
     cfg = rc.ReceiptsConfig(owner="acme", repo="awr-receipts", tsa_url="http://tsa.invalid")
     (repo / tsr).parent.mkdir(parents=True)
-    (repo / tsr).write_bytes(b"0\x03\x02\x01\x02")
+    (repo / tsr).write_bytes(REJECTED)
     assert pp.verify_stamp_at(repo, man, tsr) is None
     # the authority is down: the old file is not lost and nothing is reported as done
     assert pp.stamp_pending(repo, cfg, lambda *_: (_ for _ in ()).throw(OSError("down"))) == []
@@ -348,3 +351,20 @@ def test_a_stamp_of_another_manifest_is_not_accepted(tmp_path, tsa):
     assert pp.stamp_at(repo, man, tsr, cfg, post) == tsr
     (repo / man).write_text('{"risk": "changed"}\n')
     assert pp.verify_stamp_at(repo, man, tsr) is None
+
+
+def test_a_granted_stamp_is_never_overwritten_even_if_it_stops_verifying(tmp_path, tsa):
+    folder, post, _ = tsa
+    repo, man, tsr = _stamp_repo(tmp_path, folder)
+    cfg = rc.ReceiptsConfig(owner="acme", repo="awr-receipts", tsa_url="http://tsa.invalid")
+    assert pp.stamp_at(repo, man, tsr, cfg, post) == tsr
+    first = (repo / tsr).read_bytes()
+    (repo / "tsa" / "cacert.pem").write_text("an expired or damaged chain")
+    assert pp.verify_stamp_at(repo, man, tsr) is None
+    assert pp.stamp_pending(repo, cfg, lambda *_: pytest.fail("asked again")) == []
+    assert (repo / tsr).read_bytes() == first
+
+
+@pytest.mark.parametrize("raw", [b"", b"<html>busy</html>", REJECTED, b"0"])
+def test_only_a_granted_status_counts(raw):
+    assert not pp.is_granted(raw)
