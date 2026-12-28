@@ -80,6 +80,8 @@ def _publishable(rel: str) -> bool:
     """A file of the site that a public copy may hold: on the whitelist AND one the panel's generator writes (``phase7_panel.is_site_file``): a stray
     file under ``assets/`` (a note, a private copy) is neither."""
     return rel not in _NOT_PUBLIC and any(rx.fullmatch(rel) for rx in _ALLOWED) and P.is_site_file(rel)
+
+
 _FORBIDDEN_KEYS = frozenset({"metar", "metars", "observed", "observations", "obs", "obs_text"})
 _OBS_PATH = re.compile(r"obs|metar|label|score|coverage|case|night|valid_times|event", re.I)
 _DATE = re.compile(r"(20\d{2})-?(\d{2})-?(\d{2})")
@@ -175,15 +177,14 @@ def _files_of(root: Path) -> dict[str, bytes]:
 
 # =========================================================================== the check of a copy
 def _walk(obj, path=()):
+    """Every node with its path, lists and objects included: a key counts whatever its value is, an empty list too."""
     if isinstance(obj, dict):
         for k, v in obj.items():
             yield from _walk(v, path + (str(k),))
-        yield path, obj
     elif isinstance(obj, list):
         for v in obj:
             yield from _walk(v, path + ("[]",))
-    else:
-        yield path, obj
+    yield path, obj
 
 
 def _late(text: str) -> bool:
@@ -220,7 +221,8 @@ def public_problems(root: Path, *, ctx) -> list[str]:
                 break
         if fixed:
             for path, node in _walk(obj):
-                if isinstance(node, str) and path and _late(node) and _OBS_PATH.search(".".join(path)):
+                late = path and (isinstance(node, str) and _late(node) or _late(path[-1]))  # a date as a value or as a key
+                if late and _OBS_PATH.search(".".join(path)):
                     problems.append(f"{rel}: a date of the sealed window at {'.'.join(path[:6])}")
                     break
     page = files.get("index.html", b"").decode("utf-8", "replace")
@@ -277,6 +279,35 @@ def receipt_ok(receipts_repo: Path, risk: str, day: str) -> tuple[bool, str]:
     return True, "ok"
 
 
+def pass_ok(site: Path, receipts_repo: Path, day: str, *, receipt=receipt_ok) -> tuple[bool, str]:
+    """May the pass ``day`` of the site be published?  What is asked for comes from the pass itself: its ``meta.js`` lists the manifests its surface
+    forecasts were made from (wind always, fog if there is fog).  Each must be the real sealed manifest of that day (same SHA-256; a rehearsal one is
+    not) and have its receipt, and the two forecast files must be the ones the pass was written with."""
+    d = Path(site) / "data" / "days" / day
+    files = {name: d / f"{name}.js" for name in ("surface", "upper")}
+    if not all(f.is_file() for f in files.values()):
+        return False, "surface or upper-air file missing"
+    try:
+        _, meta = _data_obj((d / "meta.js").read_text(encoding="utf-8"))
+        listed, hashes = dict(meta["manifests"]), dict(meta["files"])
+    except (OSError, KeyError, TypeError, ValueError, schema.PanelSchemaError):
+        return False, "the pass does not say which manifests it was made from"
+    if meta.get("pass_date") != day or "wind" not in listed:
+        return False, "the pass does not list its own wind manifest"
+    if meta.get("rehearsal"):
+        return False, "a rehearsal pass"
+    for name, f in files.items():
+        if hashes.get(name) != rc.sha256_file(f):
+            return False, f"{name}.js is not the file the pass was written with"
+    for risk, sha in sorted(listed.items()):
+        good, reason = receipt(receipts_repo, risk, day)
+        if not good:
+            return False, reason
+        if sha != rc.sha256_file(Path(receipts_repo) / "manifest" / risk / f"{day}.json"):
+            return False, f"the {risk} forecast was made from another manifest than the sealed one"
+    return True, "ok"
+
+
 def sealed_days(site: Path, receipts_repo: Path, *, receipt=receipt_ok) -> tuple[list[str], list[str]]:
     """``(days to publish, reasons why the others are not)``: the latest pass and the two before it that have a stage-2 day and a receipt.  The latest
     pass of the site without a receipt is a refusal for the caller (it comes back as an empty list)."""
@@ -284,13 +315,10 @@ def sealed_days(site: Path, receipts_repo: Path, *, receipt=receipt_ok) -> tuple
     for day in reversed(_day_dirs(site)):
         if len(ok) == KEEP_DAYS:
             break
-        up = (site / "data" / "days" / day / "upper.js").is_file()
-        if not (site / "data" / "days" / day / "surface.js").is_file() or not up:
-            why.append(f"{day}: surface or upper-air file missing")
+        good, reason = pass_ok(site, receipts_repo, day, receipt=receipt)
+        if not good and "file missing" in reason:
+            why.append(f"{day}: {reason}")
             continue
-        good, reason = receipt(receipts_repo, "wind", day)
-        if good and (Path(receipts_repo) / "manifest" / "fog" / f"{day}.json").is_file():
-            good, reason = receipt(receipts_repo, "fog", day)
         if not good:
             why.append(f"{day}: {reason}")
             if not ok:  # the latest pass has no receipt: nothing is published

@@ -5,6 +5,7 @@ temporary folder.  The Chrome test opens a synthetic copy from disk and needs Ch
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
@@ -42,6 +43,17 @@ def put(root: Path, rel: str, key: str | None, obj=None, text: str | None = None
     p.write_text(text if text is not None else schema.to_js(key, obj), encoding="utf-8")
 
 
+def manifest_text(risk: str, day: str) -> str:
+    return json.dumps({"risk": risk, "pass_date": day})
+
+
+def put_meta(site: Path, day: str, risks=("wind",), **over) -> None:
+    d = site / "data" / "days" / day
+    meta = {"pass_date": day, "kind": "meta", "files": {n: L.rc.sha256_file(d / f"{n}.js") for n in ("surface", "upper")},
+            "manifests": {r: hashlib.sha256(manifest_text(r, day).encode()).hexdigest() for r in risks}}
+    put(site, f"data/days/{day}/meta.js", f"days/{day}/meta", {**meta, **over})
+
+
 def make_site(tmp_path: Path, days=("20261226", "20261227", "20261228"), extra_files: dict[str, str] | None = None) -> Path:
     """A tiny panel site: the page, assets, fixed data, days, and everything that must NOT come out (observations, scores, 0-6 h, logs)."""
     s = tmp_path / "root" / "site"
@@ -55,8 +67,9 @@ def make_site(tmp_path: Path, days=("20261226", "20261227", "20261228"), extra_f
     put(s, "data/days/index.js", "days/index", {"days": list(days), "latest": days[-1], "kind": "index", "schema": 1,
                                                 "obs": {"LEMD": ["2026-12"]}, "lost": [{"pass_date": "20261220", "cause": "x"}]})
     for d in days:
-        for name in ("meta", "surface", "upper"):
+        for name in ("surface", "upper"):
             put(s, f"data/days/{d}/{name}.js", f"days/{d}/{name}", {"pass_date": d, "kind": name})
+        put_meta(s, d)
     put(s, "data/obs/LEMD/2026-12.js", "obs/LEMD/2026-12", {"wind": {"valid_times": ["2026-12-02T00:00:00Z"]}})
     put(s, "data/score/provisional.js", "score/provisional", {"day0": "2026-12-03", "rows": []})
     put(s, "data/nowcast/latest.js", "nowcast/latest", {"airports": {"LEMD": {"metar": {"text": "LEMD 2812 ..."}}}})
@@ -223,7 +236,7 @@ def make_receipts(tmp_path, days, *, stored=None, tamper=()):
     git(repo, "init", "-q")
     for d in days:
         p = repo / "manifest" / "wind" / f"{d}.json"
-        p.write_text(json.dumps({"risk": "wind", "pass_date": d}))
+        p.write_text(manifest_text("wind", d))
         git(repo, "add", "-A")
         git(repo, "commit", "-q", "-m", d)
         sha = git(repo, "rev-parse", "HEAD")
@@ -252,6 +265,29 @@ def test_the_latest_pass_without_a_receipt_is_refused_and_an_older_one_is_left_o
     repo2 = make_receipts(tmp_path / "b", ["20261226", "20261227", "20261228"], stored=("20261226", "20261227"))
     days2, why2 = L.sealed_days(site_dir, repo2)
     assert days2 == [] and "20261228" in why2[0]
+
+
+def test_a_pass_is_published_only_from_its_own_sealed_manifests(tmp_path):
+    """What is asked for comes from the pass: every manifest it lists, the same bytes, and the files it was written with."""
+    day = "20261228"
+    site_dir, repo = make_site(tmp_path, days=(day,)), make_receipts(tmp_path, [day])
+    assert L.pass_ok(site_dir, repo, day) == (True, "ok")
+    for over, why in (({"manifests": {"wind": "0" * 64}}, "another manifest"), ({"manifests": {}}, "wind manifest"), ({"rehearsal": True}, "rehearsal"),
+                      ({"manifests": None}, "does not say"), ({"files": {}}, "not the file"), ({"pass_date": "20261227"}, "its own")):
+        put_meta(site_dir, day, **over)
+        good, reason = L.pass_ok(site_dir, repo, day)
+        assert not good and why in reason, (over, reason)
+        assert L.sealed_days(site_dir, repo)[0] == []
+    put_meta(site_dir, day, risks=("wind", "fog"))  # fog on the page, and no sealed fog manifest
+    assert L.sealed_days(site_dir, repo)[0] == [] and "no sealed fog manifest" in L.pass_ok(site_dir, repo, day)[1]
+
+
+def test_the_check_sees_an_observation_key_with_a_list_and_a_late_date_as_a_key(clean_copy):
+    put(clean_copy, "data/static/metar.js", "static/metar", {"cells": {"LEBL": {"observations": ["x", "y"]}}})
+    put(clean_copy, "data/static/perf.js", "static/perf", {"obs_by_day": {"2026-12-03": 1}})
+    problems = check(clean_copy)
+    assert any("static/metar.js" in p and "key of an observation" in p for p in problems)
+    assert any("static/perf.js" in p and "sealed window" in p for p in problems)
 
 
 def test_build_refuses_without_a_receipt_and_writes_nothing(tmp_path):
