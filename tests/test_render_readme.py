@@ -286,7 +286,7 @@ def test_release_files_version_and_social_preview():
 
     assert tomllib.loads((R.REPO / "pyproject.toml").read_text())["project"]["version"] == "1.0.0"
     cff = (R.REPO / "CITATION.cff").read_text()
-    assert 'version: "1.0.0"' in cff and 'date-released: "2026-12-09"' in cff
+    assert 'version: "1.0.0"' in cff and 'date-released: "2026-12-28"' in cff
     notes = R.DOCS / "release-notes-v1.0.md"
     assert notes.is_file() and 20 <= len(notes.read_text().splitlines()) <= 45
     assert not R.static_numbers(notes.read_text()), "release notes: no hand-copied figures"
