@@ -65,7 +65,7 @@ El ejemplo usa una muestra pequeña de datos reales que viene con el repositorio
 
 ```bash
 git clone https://github.com/francisco-hma/aviation-weather-risk && cd aviation-weather-risk
-python3.12 -m venv .venv && .venv/bin/pip install certifi numpy pandas scipy matplotlib "scikit-learn<1.10"
+python3.12 -m venv .venv && .venv/bin/pip install certifi numpy pandas scipy matplotlib scikit-learn
 .venv/bin/python examples/quickstart.py
 ```
 

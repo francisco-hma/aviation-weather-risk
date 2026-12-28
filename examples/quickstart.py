@@ -17,6 +17,7 @@ Run from the repository root:  python examples/quickstart.py   (offline, a few s
 from __future__ import annotations
 
 import sys
+import warnings
 from pathlib import Path
 
 import matplotlib
@@ -29,6 +30,8 @@ from sklearn.linear_model import LogisticRegression
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # runs from a clone, installed or not
 from awr import crosswind as cw  # noqa: E402
+
+warnings.filterwarnings("ignore", category=FutureWarning, module="sklearn")  # newer scikit-learn renames ``C``
 
 HERE, SITE = Path(__file__).resolve().parent, "LEMD"
 TEST_START = pd.Timestamp("2024-01-01")  # fit before this date, test from it: fixed in advance

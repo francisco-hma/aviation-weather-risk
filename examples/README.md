@@ -4,7 +4,7 @@
 in about 100 lines you can read top to bottom.
 
 ```bash
-pip install certifi numpy pandas scipy matplotlib "scikit-learn<1.10"
+pip install certifi numpy pandas scipy matplotlib scikit-learn
 python examples/quickstart.py   # offline, a few seconds; prints three scores, writes examples/quickstart.png
 ```
 
