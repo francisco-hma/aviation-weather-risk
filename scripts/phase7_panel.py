@@ -554,7 +554,7 @@ def _promote(ctx: Ctx, files: dict[str, bytes]) -> None:
 
 def publish_upper(ctx: Ctx, day: str) -> None:
     """The upper file of ``day`` again, with its completed refresh runs, and then its ``meta``.  Nothing else of the site is
-    touched, but for the generated page (index, css and every script) if it is of an earlier version."""
+    touched, but for the generated page (index, css, every script and the texts) if it is of an earlier version."""
     from awr.panel import upper_display as ud
 
     root = Path(ctx.root)
@@ -567,6 +567,7 @@ def publish_upper(ctx: Ctx, day: str) -> None:
     site.validate_files({ukey: up, mkey: new})
     want = {"index.html": site.index_html().encode(), "assets/app.css": site.app_css().encode()}
     want.update({f"assets/js/{n}.js": (site.WEB_DIR / "js" / f"{n}.js").read_bytes() for n in site.js_files()})
+    want["data/static/i18n.js"] = sch.to_js("static/i18n", site.i18n_bundle()).encode()  # its texts too: a new screen without them would show the names of the keys
     # a page of an earlier version: the new upper file may need any of its parts, so all of them are written together, never two of them
     stale = any(not (ctx.site / rel).is_file() or (ctx.site / rel).read_bytes() != data for rel, data in want.items())
     files = dict(want) if stale else {}

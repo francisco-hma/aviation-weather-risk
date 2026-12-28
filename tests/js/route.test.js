@@ -557,3 +557,11 @@ test('the field is painted only between the first and the last level, and a hole
   assert.ok(at(0, 250) >= 0.4 && at(7, 250) >= 0.4);
   assert.equal(R.riskField([{ fl: 100, values: [0.5, 0.5] }], 2, 4, 4, 400).every(Number.isNaN), true); // one level: nothing to span
 });
+
+test('a night the fog forecast does not cover is told apart from a night without warning', () => {
+  const fog = { night_start: '2026-12-19T00:00:00Z', night_end: '2026-12-19T12:00:00Z' }, gap = (hour) => R.fogNotForecast(fog, '2026-12-18T00:00:00Z', hour);
+  assert.equal(gap(30), false); // 06 UTC of the forecast night
+  assert.equal(gap(39), false); // 15 UTC: not a fog night
+  assert.equal(gap(50), true); // 02 UTC of the next night
+  assert.equal(R.fogNotForecast(null, '2026-12-18T00:00:00Z', 30), true);
+});

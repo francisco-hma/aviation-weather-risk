@@ -400,9 +400,13 @@ def test_an_old_page_is_brought_up_to_date_whole_not_two_files(world):
     (world.site / "assets" / "app.css").write_text("/* old */")
     (world.site / "index.html").write_text("<!-- old -->")
     (world.site / "assets" / "js" / "core.js").write_text("// old core")
+    texts = world.site / "data" / "static" / "i18n.js"
+    texts_before = texts.read_bytes()
+    texts.write_text("// old texts")
     assert world.cli("refresh", now="2026-12-15T16:20:00Z") == 0
     want = {"index.html": site.index_html().encode(), "assets/app.css": site.app_css().encode()}
     want.update({f"assets/js/{n}.js": (WEB / f"{n}.js").read_bytes() for n in site.js_files()})
     for rel, data in want.items():
         assert (world.site / rel).read_bytes() == data, rel
+    assert texts.read_bytes() == texts_before  # the same bytes the daily build writes
     assert len(assets) == len(want)

@@ -334,6 +334,12 @@
     return typeof v === 'number' && Number.isFinite(v) ? v : null;
   }
 
+  /** True when ``hour`` falls in the hours of a fog night (00-12 UTC) of a day the fog forecast does not cover: there is no figure, and the leg must say so. */
+  function fogNotForecast(block, init, hour) {
+    const t0 = Date.parse(init) + hour * 3600000, a = block ? Date.parse(block.night_start) : NaN, b = block ? Date.parse(block.night_end) : NaN;
+    return new Date(t0).getUTCHours() < 12 && !(a <= t0 && t0 <= b);
+  }
+
   // ------------------------------------------------------------------ the field of a risk in the section (pure)
   const cubic = (a, b, c, d, f) => b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
   /**
@@ -372,7 +378,7 @@
     return out;
   }
 
-  Object.assign(R, { riskField, CRUISE_KMH, flightHours, legLeadIndex, surfaceAtHour, EARTH_KM, STEP_KM, CLIMB_FL_PER_KM, FL_MAX, haversineKm, gcPoint, bearingDeg, routeSamples, cellsAlong, profileShape, profileAlt, rowsAsc,
+  Object.assign(R, { fogNotForecast, riskField, CRUISE_KMH, flightHours, legLeadIndex, surfaceAtHour, EARTH_KM, STEP_KM, CLIMB_FL_PER_KM, FL_MAX, haversineKm, gcPoint, bearingDeg, routeSamples, cellsAlong, profileShape, profileAlt, rowsAsc,
     verticalValue, sectionModel, maxAlong, legIndices, legValues, windAlong, niceStep,
     M_TO_FL, PIN_KM, profileOverTerrain, decodeTerrain, elevationAt, terrainProfile, terrainAtKm, minClearance });
 
@@ -423,12 +429,17 @@
     return m;
   }
 
-  /** The percentage the summary serves for a surface cell: the day's maximum of the day the aircraft departs (wind) or the next night (fog); ``null`` without data. */
   /** Take-off: the airport at the hour of the slider.  Arrival: the airport at that hour plus the flight time (great-circle km at 800 km/h). */
+  const surfaceHour = (arrival) => AWR.state.h + (arrival ? flightHours(ui.route && ui.route.km) : 0);
+  /** The airport has a fog forecast, but not for the night the aircraft is there. */
+  function fogGap(icao, arrival) {
+    const cv = AWR.cellView(icao, 'fog');
+    return !!cv && fogNotForecast(cv.block, AWR.day().init_time, surfaceHour(arrival));
+  }
   function surfaceP(icao, risk, arrival) {
     const cv = AWR.cellView(icao, risk);
     if (!cv) return null;
-    const d = AWR.day(), h0 = AWR.state.h, hour = arrival ? h0 + flightHours(ui.route && ui.route.km) : h0;
+    const d = AWR.day(), hour = surfaceHour(arrival);
     return surfaceAtHour(cv.block, cv.arm, risk, d.leads, d.init_time, hour, arrival ? 'nearest' : 'before');
   }
 
@@ -439,10 +450,10 @@
     const surf = (icao, arrival) => [{ name: AWR.windName(icao), p: surfaceP(icao, 'wind', arrival) }, { name: tx('ph.fog'), p: surfaceP(icao, 'fog', arrival) }];
     const peakM = AWR.num(m100(r.shape.peak), 0);
     return [
-      { id: 'takeoff', head: city(UP.ex.from), items: surf(UP.ex.from) },
+      { id: 'takeoff', head: city(UP.ex.from), items: surf(UP.ex.from), fogGap: fogGap(UP.ex.from, false) },
       { id: 'climb', head: t('fl.up_to', { m: peakM }), items: aloft(lv.climb) },
       { id: 'cruise', head: t('fl.at', { m: peakM }), items: aloft(lv.cruise) },
-      { id: 'arrival', head: city(UP.ex.to), items: [...surf(UP.ex.to, true), ...aloft(lv.descent)] },
+      { id: 'arrival', head: city(UP.ex.to), items: [...surf(UP.ex.to, true), ...aloft(lv.descent)], fogGap: fogGap(UP.ex.to, true) },
     ];
   }
 
@@ -457,6 +468,7 @@
       const shown = c.items.filter((i) => i.p !== null && i.p !== undefined && i.p >= lo).sort((a, b) => b.p - a.p);
       const any = c.items.some((i) => i.p !== null && i.p !== undefined);
       const chips = shown.length ? shown.map(chip) : [h('span', { class: 'fl-chip ' + (any ? 'sem-green' : 'sem-none'), text: any ? t('fl.none') : t('fl.nodata') })];
+      if (c.fogGap) chips.push(h('span', { class: 'fl-chip sem-none', text: t('fl.fog.gap') }));
       return h('button', { type: 'button', class: 'fl-card', 'data-leg': c.id, onclick: () => { if (ui.view === 'side') setCursor(indexAt(legCentre(c.id))); } },
         h('span', { class: 'fl-card-k', text: t('fl.leg.' + c.id) }), h('b', { class: 'fl-card-h', text: c.head }), h('span', { class: 'fl-chips' }, chips));
     }));

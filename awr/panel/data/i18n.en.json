@@ -169,6 +169,7 @@
  "fl.at": "at {m} m",
  "fl.none": "No warning",
  "fl.nodata": "No data",
+ "fl.fog.gap": "Fog: no forecast for that night",
  "fl.r.icing": "Icing",
  "fl.r.turbulence": "Turbulence",
  "fl.r.contrails": "Contrails",
