@@ -336,8 +336,96 @@ window.AWR_STORY = {
   "flights": "119",
   "fog_k": "2",
   "fog_n": "9",
-  "auc": "93 %"
+  "auc": "93 %",
+  "md_less": "−30 %",
+  "case_days": "276"
  },
+ "cases": [
+  {
+   "id": "hit",
+   "day": "2025-01-27",
+   "rows": [
+    {
+     "h": 6,
+     "p": 0.984,
+     "gust": 30,
+     "over": true
+    },
+    {
+     "h": 9,
+     "p": 0.999,
+     "gust": 33,
+     "over": true
+    },
+    {
+     "h": 12,
+     "p": 0.974,
+     "gust": 34,
+     "over": true
+    },
+    {
+     "h": 15,
+     "p": 0.971,
+     "gust": 37,
+     "over": true
+    },
+    {
+     "h": 18,
+     "p": 0.996,
+     "gust": 36,
+     "over": true
+    },
+    {
+     "h": 21,
+     "p": 0.915,
+     "gust": 34,
+     "over": true
+    }
+   ]
+  },
+  {
+   "id": "false_alarm",
+   "day": "2025-10-31",
+   "rows": [
+    {
+     "h": 6,
+     "p": 0.048,
+     "gust": 3,
+     "over": false
+    },
+    {
+     "h": 9,
+     "p": 0.327,
+     "gust": 5,
+     "over": false
+    },
+    {
+     "h": 12,
+     "p": 0.749,
+     "gust": 2,
+     "over": false
+    },
+    {
+     "h": 15,
+     "p": 0.746,
+     "gust": 8,
+     "over": false
+    },
+    {
+     "h": 18,
+     "p": 0.423,
+     "gust": 6,
+     "over": false
+    },
+    {
+     "h": 21,
+     "p": 0.132,
+     "gust": 5,
+     "over": false
+    }
+   ]
+  }
+ ],
  "contrail": {
   "forecast": 20.0,
   "observed": 19.1

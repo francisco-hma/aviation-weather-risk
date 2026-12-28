@@ -35,7 +35,8 @@
       const [a, b] = D.marks[k];
       el(svg, "circle", { cx: X(a), cy: Y(b), r: 6.5, fill: c, stroke: "var(--card)", "stroke-width": 2.5 });
     }
-    el(svg, "text", { x: X(.70), y: Y(.49), class: "on" }, t.raw); el(svg, "line", { x1: X(.665), x2: X(.69), y1: Y(.505), y2: Y(.505), stroke: "var(--raw)", "stroke-width": 3 });
+    const low = X(1) - X(0) < 300; // on a phone the name goes under the curve, set from the right edge
+    el(svg, "text", { x: low ? X(1) : X(.70), y: low ? Y(.27) : Y(.49), class: "on", "text-anchor": low ? "end" : "start" }, t.raw); if (!low) el(svg, "line", { x1: X(.665), x2: X(.69), y1: Y(.505), y2: Y(.505), stroke: "var(--raw)", "stroke-width": 3 });
     el(svg, "text", { x: X(.57), y: Y(.80), class: "on", "text-anchor": "end" }, t.own); el(svg, "line", { x1: X(.58), x2: X(.605), y1: Y(.815), y2: Y(.815), stroke: "var(--own)", "stroke-width": 3 });
     el(svg, "text", { x: X(.14), y: Y(.20), transform: `rotate(${-Math.atan2(Y(0) - Y(1), X(1) - X(0)) * 180 / Math.PI} ${X(.14)} ${Y(.20)})`, style: "font-size:13px" }, t.perfect);
     const tip = $(".tip"), box = $(".plot"), dot = el(svg, "circle", { r: 5, fill: "var(--text)", visibility: "hidden" });
@@ -83,7 +84,7 @@
       const svg = el(d, "svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": c.rows.map((r) => `${r.h} h: ${t.bars} ${pct(r.p * 100)}, ${t.gust} ${r.gust} kt`).join("; ") }), bw = W / c.rows.length;
       c.rows.forEach((r, i) => {
         const x = (i + .5) * bw, h = Math.max(3, r.p * top), hot = r.p >= .4, mid = r.p >= .1;
-        el(svg, "rect", { x: i * bw + 4, y: base - h, width: bw - 8, height: h, rx: 5, fill: hot ? "#d95f0e" : mid ? "#e0a100" : "var(--rail)" });
+        el(svg, "rect", { style: `--b:${i}`, x: i * bw + 4, y: base - h, width: bw - 8, height: h, rx: 5, fill: hot ? "#d95f0e" : mid ? "#e0a100" : "var(--rail)" });
         el(svg, "text", { x, y: base - h - 7, "text-anchor": "middle", class: "on" }, r.p > .99 ? ">\u200999\u00a0%" : pct(r.p * 100));
         el(svg, "text", { x, y: base + 18, "text-anchor": "middle", style: "font-size:13px" }, `${String(r.h).padStart(2, "0")} h`);
         el(svg, "circle", { cx: x, cy: base + 43, r: 15, fill: r.over ? "#d95f0e" : "#12303a", stroke: r.over ? "#ffb27a" : "#2f7f74", "stroke-width": 1.5 });
@@ -130,7 +131,7 @@
     $("[data-pdf]").href = `summary.${lang}.pdf`;
     const vid = $("[data-tour]"), src = `img/tour.${lang}.mp4`;
     if (vid.getAttribute("src") !== src) { vid.poster = `img/tour.${lang}.jpg`; vid.src = src; if (!matchMedia("(prefers-reduced-motion: reduce)").matches) vid.play().catch(() => {}); }
-    cases(); reliability(); bars(); pair(); drawings();
+    cases(); reliability(); bars(); pair(); drawings(); root.dataset.ready = "1"; dispatchEvent(new CustomEvent("awr:lang", { detail: lang }));
   }
   $$("[data-set]").forEach((b) => b.addEventListener("click", () => setLang(b.dataset.set)));
   let last = innerWidth; addEventListener("resize", () => { if (innerWidth !== last) { last = innerWidth; reliability(); } });
