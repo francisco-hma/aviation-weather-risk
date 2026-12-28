@@ -18,27 +18,27 @@
   const el = (p, tag, a = {}, text) => { const n = document.createElementNS(NS, tag); for (const k in a) n.setAttribute(k, a[k]); if (text != null) n.textContent = text; p.append(n); return n; };
 
   function reliability() {
-    const t = T[lang], svg = $("#rel"), W = Math.min(560, Math.max(290, $(".plot").clientWidth)), H = Math.round(W * .82), L = 52, R = 12, TP = 12, B = 52;
+    const t = T[lang], svg = $("#rel"), W = Math.min(560, Math.max(300, $(".plot").clientWidth)), H = Math.round(W * .82), L = 52, R = 12, TP = 12, B = 52;
     svg.replaceChildren(); svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     const X = (v) => L + v * (W - L - R), Y = (v) => H - B - v * (H - B - TP);
     for (const v of [0, .25, .5, .75, 1]) {
-      el(svg, "line", { x1: X(0), x2: X(1), y1: Y(v), y2: Y(v), stroke: "#223046" });
+      el(svg, "line", { x1: X(0), x2: X(1), y1: Y(v), y2: Y(v), stroke: "var(--line)" });
       el(svg, "text", { x: L - 8, y: Y(v) + 5, "text-anchor": "end" }, pct(v * 100));
       el(svg, "text", { x: X(v), y: H - B + 22, "text-anchor": v === 1 ? "end" : "middle" }, pct(v * 100));
     }
     el(svg, "text", { x: X(.5), y: H - 6, "text-anchor": "middle" }, t.x);
     el(svg, "text", { x: X(0) + 8, y: TP + 14 }, "↑ " + t.y);
-    el(svg, "line", { x1: X(0), y1: Y(0), x2: X(1), y2: Y(1), stroke: "#8ea0b5", "stroke-dasharray": "3 5" });
+    el(svg, "line", { x1: X(0), y1: Y(0), x2: X(1), y2: Y(1), stroke: "var(--ref)", "stroke-dasharray": "3 5" });
     const path = (pts) => pts.map(([a, b], i) => `${i ? "L" : "M"}${X(a).toFixed(1)} ${Y(b).toFixed(1)}`).join("");
     for (const [k, c] of [["raw", "var(--raw)"], ["own", "var(--own)"]]) {
       el(svg, "path", { d: path(D.curves[k]), fill: "none", stroke: c, "stroke-width": 3, "stroke-linejoin": "round", "stroke-linecap": "round" });
       const [a, b] = D.marks[k];
-      el(svg, "circle", { cx: X(a), cy: Y(b), r: 6.5, fill: c, stroke: "#101a29", "stroke-width": 2.5 });
+      el(svg, "circle", { cx: X(a), cy: Y(b), r: 6.5, fill: c, stroke: "var(--card)", "stroke-width": 2.5 });
     }
     el(svg, "text", { x: X(.70), y: Y(.49), class: "on" }, t.raw); el(svg, "line", { x1: X(.665), x2: X(.69), y1: Y(.505), y2: Y(.505), stroke: "var(--raw)", "stroke-width": 3 });
     el(svg, "text", { x: X(.57), y: Y(.80), class: "on", "text-anchor": "end" }, t.own); el(svg, "line", { x1: X(.58), x2: X(.605), y1: Y(.815), y2: Y(.815), stroke: "var(--own)", "stroke-width": 3 });
     el(svg, "text", { x: X(.14), y: Y(.20), transform: `rotate(${-Math.atan2(Y(0) - Y(1), X(1) - X(0)) * 180 / Math.PI} ${X(.14)} ${Y(.20)})`, style: "font-size:13px" }, t.perfect);
-    const tip = $(".tip"), box = $(".plot"), dot = el(svg, "circle", { r: 5, fill: "#eaf1f8", visibility: "hidden" });
+    const tip = $(".tip"), box = $(".plot"), dot = el(svg, "circle", { r: 5, fill: "var(--text)", visibility: "hidden" });
     const hit = el(svg, "rect", { x: L, y: TP, width: W - L - R, height: H - B - TP, fill: "transparent" });
     hit.onpointermove = (e) => {
       const r = svg.getBoundingClientRect(), s = W / r.width, px = (e.clientX - r.left) * s, py = (e.clientY - r.top) * s;
@@ -68,7 +68,7 @@
 
   function pair() {
     const t = T[lang], box = $("#ctr"); box.replaceChildren();
-    for (const [k, v, c] of [["fc", D.contrail.forecast, "var(--own)"], ["ob", D.contrail.observed, "#8ea0b5"]]) {
+    for (const [k, v, c] of [["fc", D.contrail.forecast, "var(--own)"], ["ob", D.contrail.observed, "var(--ref)"]]) {
       const d = document.createElement("div"); d.innerHTML = `<span><em style="font-style:normal"></em><strong></strong></span><i style="width:${v * 4}%;background:${c}"></i>`;
       $("em", d).textContent = t[k]; $("strong", d).textContent = pct(v); box.append(d);
     }
@@ -80,27 +80,27 @@
     for (let i = 0; i < 82; i++) {
       const g = gauss(), h = gauss(); let p = "M14 104", over = false;
       for (let k = 1; k <= 12; k++) { const f = k / 12, y = 104 - 30 * f - g * 38 * f - h * 9 * Math.sin(k * .9 + g * 3) * f; if (k > 7 && y < lim) over = true; p += `L${14 + 232 * f} ${y.toFixed(1)}`; }
-      el(a, "path", { d: p, fill: "none", stroke: over ? "var(--raw)" : "#5b7492", "stroke-opacity": over ? .75 : .45, "stroke-width": 1.1 });
+      el(a, "path", { d: p, fill: "none", stroke: over ? "var(--raw)" : "var(--faint)", "stroke-opacity": over ? .75 : .45, "stroke-width": 1.1 });
     }
-    el(a, "line", { x1: 14, x2: 246, y1: lim, y2: lim, stroke: "#eaf1f8", "stroke-dasharray": "4 4" }); el(a, "text", { x: 14, y: lim - 8, class: "on", style: "font-size:13px" }, t.limit);
+    el(a, "line", { x1: 14, x2: 246, y1: lim, y2: lim, stroke: "var(--text)", "stroke-dasharray": "4 4" }); el(a, "text", { x: 14, y: lim - 8, class: "on", style: "font-size:13px" }, t.limit);
     const b = $("#s2"); b.replaceChildren();
-    const g2 = el(b, "g", { transform: "rotate(-24 130 82)" }); el(g2, "rect", { x: 22, y: 69, width: 216, height: 26, rx: 3, fill: "#2b3b53" });
-    for (let i = 0; i < 7; i++) el(g2, "rect", { x: 54 + i * 24, y: 81, width: 13, height: 2.5, fill: "#eaf1f8" });
-    for (const x of [28, 224]) for (let i = 0; i < 4; i++) el(g2, "rect", { x, y: 72 + i * 5.6, width: 9, height: 2.6, fill: "#eaf1f8" });
+    const g2 = el(b, "g", { transform: "rotate(-24 130 82)" }); el(g2, "rect", { x: 22, y: 69, width: 216, height: 26, rx: 3, fill: "var(--tarmac)" });
+    for (let i = 0; i < 7; i++) el(g2, "rect", { x: 54 + i * 24, y: 81, width: 13, height: 2.5, fill: "#fff" });
+    for (const x of [28, 224]) for (let i = 0; i < 4; i++) el(g2, "rect", { x, y: 72 + i * 5.6, width: 9, height: 2.6, fill: "#fff" });
     const arrow = (p, x1, y1, x2, y2, c, w) => { const an = Math.atan2(y2 - y1, x2 - x1); el(p, "line", { x1, y1, x2: x2 - 7 * Math.cos(an), y2: y2 - 7 * Math.sin(an), stroke: c, "stroke-width": w, "stroke-linecap": "round" });
       el(p, "path", { d: `M${x2} ${y2}L${x2 - 13 * Math.cos(an - .45)} ${y2 - 13 * Math.sin(an - .45)}L${x2 - 13 * Math.cos(an + .45)} ${y2 - 13 * Math.sin(an + .45)}Z`, fill: c }); };
-    arrow(g2, 72, 12, 130, 68, "#8ea0b5", 3); arrow(g2, 130, 12, 130, 68, "var(--raw)", 4); el(g2, "line", { x1: 72, x2: 130, y1: 12, y2: 12, stroke: "#8ea0b5", "stroke-dasharray": "3 4" });
+    arrow(g2, 72, 12, 130, 68, "var(--ref)", 3); arrow(g2, 130, 12, 130, 68, "var(--raw)", 4); el(g2, "line", { x1: 72, x2: 130, y1: 12, y2: 12, stroke: "var(--ref)", "stroke-dasharray": "3 4" });
     const c = $("#s3"); c.replaceChildren(); const X = (v) => 22 + v * 2.16;
-    el(c, "line", { x1: X(0), x2: X(100), y1: 92, y2: 92, stroke: "#3a4c68", "stroke-width": 6, "stroke-linecap": "round" });
+    el(c, "line", { x1: X(0), x2: X(100), y1: 92, y2: 92, stroke: "var(--rail)", "stroke-width": 6, "stroke-linecap": "round" });
     const [rp, ro] = D.marks.raw.map((v) => v * 100);
-    el(c, "path", { d: `M${X(rp)} 80C${X(rp)} 44 ${X(ro)} 44 ${X(ro)} 74`, fill: "none", stroke: "#eaf1f8", "stroke-width": 2 }); el(c, "path", { d: `M${X(ro)} 80l-5 -9h10z`, fill: "#eaf1f8" });
+    el(c, "path", { d: `M${X(rp)} 80C${X(rp)} 44 ${X(ro)} 44 ${X(ro)} 74`, fill: "none", stroke: "var(--text)", "stroke-width": 2 }); el(c, "path", { d: `M${X(ro)} 80l-5 -9h10z`, fill: "var(--text)" });
     el(c, "circle", { cx: X(rp), cy: 92, r: 9, fill: "var(--raw)" }); el(c, "circle", { cx: X(ro), cy: 92, r: 9, fill: "var(--own)" });
     el(c, "text", { x: X(rp), y: 124, "text-anchor": "middle", class: "on" }, pct(rp)); el(c, "text", { x: X(ro), y: 124, "text-anchor": "middle", class: "on" }, pct(ro));
     const d = $("#s4"); d.replaceChildren();
-    el(d, "line", { x1: 48, x2: 212, y1: 78, y2: 78, stroke: "#3a4c68", "stroke-width": 3 });
+    el(d, "line", { x1: 48, x2: 212, y1: 78, y2: 78, stroke: "var(--rail)", "stroke-width": 3 });
     el(d, "circle", { cx: 48, cy: 78, r: 26, fill: "var(--own)" }); el(d, "rect", { x: 38, y: 75, width: 20, height: 15, rx: 3, fill: "#06101a" }); el(d, "path", { d: "M42 75v-5a6 6 0 0 1 12 0v5", fill: "none", stroke: "#06101a", "stroke-width": 3 });
-    el(d, "circle", { cx: 212, cy: 78, r: 26, fill: "#101a29", stroke: "#eaf1f8", "stroke-width": 2.5 }); el(d, "path", { d: "M201 79l8 8 15 -17", fill: "none", stroke: "#eaf1f8", "stroke-width": 3.5, "stroke-linecap": "round", "stroke-linejoin": "round" });
-    for (const x of [100, 130, 160]) el(d, "circle", { cx: x, cy: 78, r: 4, fill: "#8ea0b5" });
+    el(d, "circle", { cx: 212, cy: 78, r: 26, fill: "var(--card)", stroke: "var(--text)", "stroke-width": 2.5 }); el(d, "path", { d: "M201 79l8 8 15 -17", fill: "none", stroke: "var(--text)", "stroke-width": 3.5, "stroke-linecap": "round", "stroke-linejoin": "round" });
+    for (const x of [100, 130, 160]) el(d, "circle", { cx: x, cy: 78, r: 4, fill: "var(--ref)" });
   }
 
   function setLang(l) {
@@ -108,6 +108,7 @@
     $$("[data-set]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.set === lang)));
     $$("[data-v]").forEach((n) => { const v = D.text[n.dataset.v]; n.textContent = (typeof v === "object" ? v[lang] : v).replaceAll(" ", "\u00a0"); });
     $$('a[href^="panel/index.html"]').forEach((a) => { a.href = `panel/index.html#s=summary&l=${lang}`; });
+    $("[data-pdf]").href = `summary.${lang}.pdf`;
     const vid = $("[data-tour]"), src = `img/tour.${lang}.mp4`;
     if (vid.getAttribute("src") !== src) { vid.poster = `img/tour.${lang}.jpg`; vid.src = src; if (!matchMedia("(prefers-reduced-motion: reduce)").matches) vid.play().catch(() => {}); }
     reliability(); bars(); pair(); drawings();
