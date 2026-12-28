@@ -26,7 +26,7 @@ VENDOR_DIR = Path(__file__).resolve().parent / "vendor"
 VENDOR_FILES = ("maplibre-gl.js", "maplibre-gl.css", "Geist-Variable.woff2", "GeistMono-Variable.woff2", "OFL-Geist.txt", "gsap.min.js",
                 "LICENSES.md", "SHA256SUMS")
 # The screens, in loading order; a screen whose file does not exist yet (T11, T12) is simply not loaded.
-JS_ORDER = ("core", "motion", "summary", "compare", "perf", "nowverif", "airfield", "runwaymark", "airport", "wind", "enroute", "layers", "route", "history", "score", "verification", "nowcast", "howitworks")
+JS_ORDER = ("core", "motion", "summary", "compare", "perf", "nowverif", "airfield", "runwaymark", "airport", "wind", "enroute", "layers", "route", "history", "score", "verification", "nowcast", "howitworks", "works")
 COAST_BOX = (-20.0, 25.5, 6.0, 46.0)  # lon_min, lat_min, lon_max, lat_max of the embedded coast: the display domain with a margin
 COAST_FILE = "ne_50m_coastline.geojson"
 
@@ -626,6 +626,13 @@ def perf_static(paths=None) -> dict:
     return json.loads(d.read_text()) if d.is_file() else {"schema": 1, "kind": "perf_final", "cells": {}}
 
 
+def cases_static(paths=None) -> dict:
+    """The two real days of «Does it work?» (``results/phase7/panel/cases.json``, ``scripts/phase7_panel_cases.py``): a hit and a false alarm of the wind forecast
+    at Madrid, chosen by a fixed rule on the 2025-26 test that was already opened (valid times before 2026-12-01).  Without the file the screen has no cases."""
+    d = Path(paths.panel_cells_dir if paths is not None else Path(__file__).resolve().parents[2] / "results" / "phase7" / "panel") / "cases.json"
+    return json.loads(d.read_text()) if d.is_file() else {"schema": 1, "cases": []}
+
+
 def nowverif_static(paths=None) -> dict:
     """The 0-6 h block of Verification (``awr.panel.nowverif``): pending until the closed test of phase 8 has been opened."""
     from awr.panel import nowverif
@@ -669,8 +676,8 @@ def app_css() -> str:
     """The palette's variables and seal rules (``awr.panel.palette``), the layout of ``web/app.css`` and the rules of the screens
     of T12 (``web/screens.css``: history, scoreboard, verification)."""
     head = "/* generated from awr/panel/palette.py: do not edit */\n" + palette.css_variables() + palette.seal_css() + "\n"
-    extra, small, maps = WEB_DIR / "screens.css", WEB_DIR / "responsive.css", WEB_DIR / "maps.css"  # responsive.css last: the phone and tablet layouts override the desktop ones
-    return head + (WEB_DIR / "app.css").read_text() + (extra.read_text() if extra.is_file() else "") + (maps.read_text() if maps.is_file() else "") + (small.read_text() if small.is_file() else "")
+    extra, small, maps, flight = WEB_DIR / "screens.css", WEB_DIR / "responsive.css", WEB_DIR / "maps.css", WEB_DIR / "flight.css"  # responsive.css last: the phone and tablet layouts override the desktop ones
+    return head + (WEB_DIR / "app.css").read_text() + (extra.read_text() if extra.is_file() else "") + (maps.read_text() if maps.is_file() else "") + (flight.read_text() if flight.is_file() else "") + (small.read_text() if small.is_file() else "")
 
 
 def js_files() -> list[str]:
@@ -721,7 +728,7 @@ def write_site(out: Path | str, files: Mapping[str, dict], *, paths=None, data_d
     static = {
         "static/i18n": i18n_bundle(), "static/airports": airports_static(paths, data_dir), "static/runways": runways_static(paths),
         "static/palette": json.loads(palette.palette_json()), "static/coast": coast_static(data_dir),
-        "days/index": days_index(files, lost), "static/models": models_static(served), "static/devfigs": dev_static(paths), "static/testfigs": testfigs_static(paths), "static/vsraw": vsraw_static(paths), "static/perf": perf_static(paths),
+        "days/index": days_index(files, lost), "static/models": models_static(served), "static/devfigs": dev_static(paths), "static/testfigs": testfigs_static(paths), "static/vsraw": vsraw_static(paths), "static/perf": perf_static(paths), "static/cases": cases_static(paths),
         "static/nowverif": nowverif_static(paths),
         **{f"static/how_{lang}": how_static(lang) for lang in LANGS},
     }
