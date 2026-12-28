@@ -1,6 +1,7 @@
 # The project page and the demo of the 72-hour panel on GitHub Pages.  It never runs on push: by hand, or asked for by scripts/publish_live_panel.py.
 #
-# By hand: Actions tab > Pages demo > Run workflow (Settings > Pages > Source must be GitHub Actions).
+# The README links the page (PAGES_LIVE = True in scripts/render_readme.py).  By hand: Actions tab > Pages demo > Run workflow (Settings > Pages >
+# Source must be GitHub Actions).
 #
 # The panel cannot be built in CI (it needs local forecast and observation data), so docs/site/panel/ is a prebuilt static copy of a
 # panel site, written on the author's machine by `python scripts/export_pages_demo.py` (which runs the panel's own privacy
