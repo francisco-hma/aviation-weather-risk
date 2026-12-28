@@ -469,3 +469,8 @@ def test_the_daily_copy_has_only_its_tabs_opens_at_plus_36_and_names_the_cities(
     assert 'class="summary"' in hist and 'class="history"' not in hist
     es = _dump(out, "s=airport&ap=LEBL&l=es", tmp_path)
     assert i18n.load("es")["app.static.model"] in _text(es) and "aip_" not in es  # the same notice as the saved example, and no internal identifier
+
+
+def test_git_signs_in_with_the_github_cli(tmp_path):
+    """The system configuration is off, so without this helper a push to GitHub cannot sign in."""
+    assert L.git(tmp_path, "config", "--get-all", "credential.helper").stdout.strip().splitlines()[-1] == "!gh auth git-credential"

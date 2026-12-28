@@ -362,9 +362,13 @@ def load_config(path: Path = CONFIG_PATH) -> dict | None:
     return cfg if isinstance(cfg, dict) and cfg.get("enabled") is True else None
 
 
+# the system configuration (with the keychain) is off, so the sign-in is the one the receipts use: the session of the GitHub CLI; nothing is stored here
+SIGN_IN = ("-c", "credential.helper=!gh auth git-credential")
+
+
 def git(cwd: Path, *args: str, check: bool = True, timeout: int = 120) -> subprocess.CompletedProcess:
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_CONFIG_NOSYSTEM": "1"}
-    return subprocess.run(["git", *args], cwd=cwd, check=check, capture_output=True, text=True, timeout=timeout, env=env)
+    return subprocess.run(["git", *SIGN_IN, *args], cwd=cwd, check=check, capture_output=True, text=True, timeout=timeout, env=env)
 
 
 class NoNetwork(RuntimeError):
