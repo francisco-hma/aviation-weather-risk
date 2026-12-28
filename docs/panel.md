@@ -266,7 +266,7 @@ live panel (read only) and, when it is switched on, publishes it. No model runs 
   `{"enabled": true, "remote": "...", "branch": "live"}`; without it nothing happens. It pushes ONE commit (the whole copy, replacing the last) to
   `refs/heads/live`, refuses any other branch, never touches `main`, does nothing if the pass on `live` is the same or newer, and `--dry-run` stops before the
   push. A lock, a 15 min limit, one log line per run in `~/.cache/awr/live_panel.log`, at least 2 GB free; no network is exit code 3 and a retry at the next
-  trigger. `.github/workflows/pages.yml` also runs on a push to `live`: it takes `docs/site` from `main` and puts the content of `live` in `docs/site/live/`
+  trigger. After the push the script asks GitHub to run `.github/workflows/pages.yml` (and again at the next trigger if that failed): it takes `docs/site` from `main` and puts the content of `live` in `docs/site/live/`
   (without the branch it deploys without it). `scripts/launchd/com.francisco.awr-live-panel.plist` is a template that is not installed.
 
 ## 9. Licences and attributions

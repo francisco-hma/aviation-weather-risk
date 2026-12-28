@@ -30,8 +30,8 @@ def test_demo_line_shows_the_link_only_when_pages_is_live():
 def test_workflow_is_manual_only_and_publishes_the_demo_folder():
     text = (REPO / ".github" / "workflows" / "pages.yml").read_text()
     wf = yaml.safe_load(text)
-    # by hand, or a push to the branch ``live`` (the daily panel; the branch does not exist until Francisco publishes the repository)
-    assert list(wf[True]) == ["workflow_dispatch", "push"] and wf[True]["push"] == {"branches": ["live"]}, "on: (YAML reads the key «on» as True)"
+    # by hand, or asked for by the daily panel after its push (scripts/publish_live_panel.py)
+    assert list(wf[True]) == ["workflow_dispatch"], "on: (YAML reads the key «on» as True)"
     assert "git archive origin/live" in text and "docs/site/live" in text and "ref: main" in text
     steps = wf["jobs"]["deploy"]["steps"]
     uses = [s.get("uses", "") for s in steps]
@@ -114,7 +114,7 @@ def test_citation_cff_agrees_with_pyproject():
     assert cff["cff-version"] == "1.2.0" and cff["license"] == "MIT" and cff["version"] == proj["version"]
     assert cff["authors"] == [{"family-names": "Heras Martínez-Amo", "given-names": "Francisco"}]
     assert cff["repository-code"] == "https://github.com/francisco-hma/aviation-weather-risk"
-    assert str(cff["date-released"]) == "2026-12-09" and "email" not in cff["authors"][0]
+    assert str(cff["date-released"]) == "2026-12-28" and "email" not in cff["authors"][0]
 
 
 def test_export_default_destination_is_the_panel_folder_of_the_pages_site():

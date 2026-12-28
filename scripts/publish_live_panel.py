@@ -410,6 +410,31 @@ def push_copy(copy: Path, remote: str, branch: str, day: str, work: Path) -> str
     return sha
 
 
+def deploy(remote: str) -> bool:
+    """Ask GitHub to build the project page again (``pages.yml`` on ``main``).  A push to ``live`` cannot do it: GitHub reads the workflows from the pushed
+    branch, and the copy holds none.  True when it was asked for, or when the remote is not on GitHub."""
+    m = re.fullmatch(r"https://github\.com/([\w.-]+/[\w.-]+?)(?:\.git)?", remote)
+    if not m:
+        return True
+    try:
+        return subprocess.run(["gh", "workflow", "run", "pages.yml", "-R", m.group(1), "--ref", "main"], capture_output=True, timeout=60).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def settle(remote: str, pending: Path, lp: Path, say) -> int:
+    """Build the page if a pushed copy is still waiting for it (``pending`` outlives a failed or interrupted run); 0, or 3 to retry at the next trigger."""
+    if not pending.exists():
+        return 0
+    if not deploy(remote):
+        say("the copy is pushed but the page could not be rebuilt; the next run asks again")
+        log("page rebuild not accepted: retry", lp)
+        return 3
+    pending.unlink()
+    log("page rebuild asked for", lp)
+    return 0
+
+
 def publish(*, src: Path = DEFAULT_SRC, config_path: Path = CONFIG_PATH, dry_run: bool = False, ctx=None, check_source=True, receipts_repo=None,
             receipt=receipt_ok, cache_dir: Path = CACHE_DIR, log_path: Path | None = None, say=print) -> int:
     """The whole daily run; returns the exit code (see the module doc)."""
@@ -425,6 +450,7 @@ def publish(*, src: Path = DEFAULT_SRC, config_path: Path = CONFIG_PATH, dry_run
         log(f"refused: config branch {branch!r}", lp)
         return 2
     Path(cache_dir).mkdir(parents=True, exist_ok=True)
+    pending = Path(cache_dir) / "live_panel.pending"
     lock = open(Path(cache_dir) / "live_panel.lock", "w")
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -457,11 +483,12 @@ def publish(*, src: Path = DEFAULT_SRC, config_path: Path = CONFIG_PATH, dry_run
             if last is not None and last >= day:
                 say(f"up to date: the pass {last} is already published (the copy is of {day})")
                 log(f"up to date: {last}", lp)
-                return 0
+                return 0 if dry_run else settle(remote, pending, lp, say)
             if dry_run:
                 say(f"dry run: would publish the pass {day} ({n} files, {size / 1e6:.2f} MB) to {branch}; published now: {last or 'nothing'}")
                 log(f"dry run: {day}", lp)
                 return 0
+            pending.write_text(day)
             try:
                 sha = push_copy(out, remote, branch, day, work)
             except NoNetwork as e:
@@ -470,7 +497,7 @@ def publish(*, src: Path = DEFAULT_SRC, config_path: Path = CONFIG_PATH, dry_run
                 return 3
             say(f"published the pass {day} ({n} files, {size / 1e6:.2f} MB) as {sha[:10]} on {branch}")
             log(f"published {day} {sha[:10]} {size / 1e6:.2f} MB", lp)
-            return 0
+            return settle(remote, pending, lp, say)
         finally:
             shutil.rmtree(work, ignore_errors=True)
     finally:

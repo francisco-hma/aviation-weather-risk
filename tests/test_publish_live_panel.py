@@ -474,3 +474,15 @@ def test_the_daily_copy_has_only_its_tabs_opens_at_plus_36_and_names_the_cities(
 def test_git_signs_in_with_the_github_cli(tmp_path):
     """The system configuration is off, so without this helper a push to GitHub cannot sign in."""
     assert L.git(tmp_path, "config", "--get-all", "credential.helper").stdout.strip().splitlines()[-1] == "!gh auth git-credential"
+
+
+def test_the_page_is_rebuilt_after_a_push_and_asked_again_if_that_failed(tmp_path, monkeypatch):
+    calls, ok = [], [1, 0]
+    monkeypatch.setattr(L.subprocess, "run", lambda cmd, **k: calls.append(cmd) or type("R", (), {"returncode": ok.pop(0)})())
+    pending, lp, url = tmp_path / "p", tmp_path / "log", "https://github.com/a-b/c.d.git"
+    assert L.settle(url, pending, lp, print) == 0 and not calls  # nothing waiting: GitHub is not asked
+    pending.write_text("20261228")
+    assert L.settle(url, pending, lp, print) == 3 and pending.exists()  # refused: it stays waiting
+    assert L.settle(url, pending, lp, print) == 0 and not pending.exists()
+    assert calls[1] == ["gh", "workflow", "run", "pages.yml", "-R", "a-b/c.d", "--ref", "main"]
+    assert L.deploy(str(tmp_path)) and len(calls) == 2  # a remote that is not GitHub has no page

@@ -1,23 +1,18 @@
-# GitHub Pages demo of the 72-hour panel.  Manual only: it never runs on push.
+# The project page and the demo of the 72-hour panel on GitHub Pages.  It never runs on push: by hand, or asked for by scripts/publish_live_panel.py.
 #
-# The README already links the demo (PAGES_LIVE = True in scripts/render_readme.py).  The link works after three manual steps:
-#   1. make the repository public;
-#   2. Settings > Pages > Source: GitHub Actions;
-#   3. run the workflow "Pages demo" by hand (Actions tab > Pages demo > Run workflow).
+# By hand: Actions tab > Pages demo > Run workflow (Settings > Pages > Source must be GitHub Actions).
 #
 # The panel cannot be built in CI (it needs local forecast and observation data), so docs/site/panel/ is a prebuilt static copy of a
 # panel site, written on the author's machine by `python scripts/export_pages_demo.py` (which runs the panel's own privacy
 # check first).  This workflow publishes docs/site/ (the landing page and panel/).
 #
-# The daily panel (scripts/publish_live_panel.py, switched off until the repository is public) is ONE commit on the branch `live`, replaced each
-# day.  A push to `live` runs this workflow too: it takes docs/site from `main` and puts the content of `live` in docs/site/live/.  While the branch
-# does not exist the workflow deploys without it.
+# The daily panel (scripts/publish_live_panel.py) is ONE commit on the branch `live`, replaced each day.  After its push the script asks for this
+# workflow (a push to `live` cannot start it: that branch holds only the panel).  It takes docs/site from `main` and puts the content of `live` in
+# docs/site/live/; without the branch it deploys without it.
 name: Pages demo
 
 on:
   workflow_dispatch:
-  push:
-    branches: [live]
 
 permissions:
   contents: read
