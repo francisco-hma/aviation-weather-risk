@@ -33,6 +33,7 @@ ml = [
     "scikit-learn>=1.9,<2",
     "lightgbm>=4.7,<5",
 ]
+era5 = ["cdsapi>=0.7,<1"]  # ERA5 points for the IAGOS phases (scripts/phase4_iagos_era5.py)
 dev = [
     "pytest>=9,<10",
     "ruff>=0.15",
@@ -45,6 +46,8 @@ include = ["awr*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# `slow` tests (phase 8 replay and rehearsal) are deselected by default; run them with: pytest -m slow
+addopts = "-m \"not slow\""
 markers = [
     "data: needs local data or network (skipped in CI)",
     "slow: over 10 minutes on a laptop (phase 8 replay and rehearsal); run locally with pytest -q -m \"not data\", skipped in CI",
