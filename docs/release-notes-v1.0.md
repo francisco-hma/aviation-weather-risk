@@ -15,7 +15,7 @@ the closed test of the 12 airports, the 72-hour panel (with a static demo) and t
   model, and the 0-6 h nowcast against conditioned persistence (wind clearly, fog modestly).
 - Prospective, sealed before the observation exists but not blind to the author (the live scoreboard was visible; see `panel.md` section 7, deviation E-4): two separate windows, nothing claimed from either yet. Phase 7 (daily wind and fog passes) runs since 2026-12-03,
   with receipts in `awr-receipts`. Phase 8 (0-6 h nowcast) has its own window, which started on 2026-12-10 (slot 00:50 UTC; `results/phase8/window_day0.json`),
-  and its receipts go to `awr-receipts-nowcast`.
+  and its receipts go to `awr-receipts-nowcast` (private until the window is scored: it holds the METAR reports of those days).
 
 **Key limitations.** Icing and turbulence are verified only with US pilot reports and are experimental over Spain. Fog is rare and
 its gain is small and concentrated. The secondary contrast S2 showed no demonstrated contribution of the CLM/CTH L2 cloud products on the archive evaluated.

@@ -2464,8 +2464,8 @@ def overview_verification_short(d: dict, lang: str = "en") -> str:
             "- **Ventana prospectiva de la fase 8** (nowcasting de 0-6 h"
             f", desde el {f['day0_p8']}). Aún no ha dado resultados. "
             "Cada emisión se sella con un manifiesto antes de que exista su observación. Los recibos están en "
-            f"[`awr-receipts-nowcast`]({RECEIPTS_NOWCAST_URL}) (preregistro, enmiendas A1-A4, protocolo TAF, sellos "
-            "DigiCert/Sectigo y un manifiesto sellado por emisión).\n"
+            "un repositorio aparte, `awr-receipts-nowcast` (preregistro, enmiendas A1-A4, protocolo TAF, sellos DigiCert/Sectigo y un "
+            "manifiesto sellado por emisión), que sigue privado hasta que se puntúe la ventana porque guarda los METAR de esos días.\n"
             "- **Frente a los predictores.** Se captura cada hora el TAF oficial de los 12 aeropuertos; el protocolo de "
             "comparación se fijó antes de comparar nada.\n\n"
             f"El diseño completo y las veces que se abrió cada test: [`{link}`]({link}#cómo-se-verifica).\n")
@@ -2485,9 +2485,9 @@ def overview_verification_short(d: dict, lang: str = "en") -> str:
         f"{f['fog_end']}, each sealed with a receipt before its observation exists. Receipts are in "
         f"[`awr-receipts`]({RECEIPTS_URL}) (daily wind and fog manifests with RFC 3161 stamps and push receipts).\n"
         f"- **Phase 8 prospective window** (0-6 h nowcast, since {f['day0_p8']}). No results yet. "
-        "Each issue is sealed with a manifest before its observation exists. Receipts are in "
-        f"[`awr-receipts-nowcast`]({RECEIPTS_NOWCAST_URL}) (pre-registration, amendments A1-A4, TAF protocol, DigiCert/Sectigo "
-        "stamps and one sealed manifest per issue).\n"
+        "Each issue is sealed with a manifest before its observation exists. Receipts are in a separate repository, `awr-receipts-nowcast` "
+        "(pre-registration, amendments A1-A4, TAF protocol, DigiCert/Sectigo stamps and one sealed manifest per issue), private until "
+        "the window is scored because it holds the METAR reports of those days.\n"
         "- **Against forecasters.** The official TAF of the 12 airports is captured every hour; the comparison protocol was "
         "fixed before any comparison.\n\n"
         f"The full design and the times each test was opened: [`{link}`]({link}#how-it-is-verified).\n")
@@ -2644,7 +2644,6 @@ GITHUB_REPO = "francisco-hma/aviation-weather-risk"
 GITHUB_PROFILE = "https://github.com/francisco-hma"
 LINKEDIN_URL = "https://www.linkedin.com/in/francisco-heras-martinez-amo"  # set to the profile address and the «About the author» contact line gains its link; nothing shows until then
 RECEIPTS_URL = "https://github.com/francisco-hma/awr-receipts"
-RECEIPTS_NOWCAST_URL = "https://github.com/francisco-hma/awr-receipts-nowcast"
 HAZARDS = ("wind", "fog", "icing", "turbulence", "contrails")
 
 

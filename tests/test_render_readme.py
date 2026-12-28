@@ -311,14 +311,13 @@ def test_honest_framing_experimental_label_and_one_line_receipts():
             assert sum(1 for line in ver.splitlines() if "recibo" in line.lower() or "receipt" in line.lower()) == n_rec
             assert "truly blind" not in ver and "realmente a ciegas" not in ver
         short = exp[lang][1]["verification-short"]
-        w8 = next(ln for ln in short.splitlines() if R.RECEIPTS_NOWCAST_URL in ln)
+        w8 = next(ln for ln in short.splitlines() if "`awr-receipts-nowcast`" in ln)
         assert "2026-12-10" in w8 and ("No results yet" if lang == "en" else "Aún no ha dado resultados") in w8  # results/phase8/window_day0.json
         assert "few days" not in short and "pocos días" not in short and "unos días" not in short
-        # the two public receipts repositories, linked from «How it is verified», worded so that it holds once they are public
-        for url in (R.RECEIPTS_URL, R.RECEIPTS_NOWCAST_URL):
-            assert f"]({url})" in short, (lang, url)
+        # the daily receipts are linked; the nowcast ones hold the METAR reports of the sealed window, so they stay private, with the reason and without a link
+        assert f"]({R.RECEIPTS_URL})" in short, lang
+        assert "github.com/francisco-hma/awr-receipts-nowcast" not in short and "METAR" in w8 and ("private until" if lang == "en" else "privado hasta") in w8
         assert R.RECEIPTS_URL == "https://github.com/francisco-hma/awr-receipts"
-        assert R.RECEIPTS_NOWCAST_URL == "https://github.com/francisco-hma/awr-receipts-nowcast"
         assert "RFC 3161" in short and "A1-A4" in short and "DigiCert/Sectigo" in short
         assert ("are in" in short) if lang == "en" else ("están en" in short)
         assert "are public" not in short and "ya son públicos" not in short
