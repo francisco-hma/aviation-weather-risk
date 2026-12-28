@@ -164,6 +164,8 @@ redistributed (for a data release) is noted per source.
   every airport map. OpenFreeMap base map (OpenMapTiles, data from OpenStreetMap, ODbL) and Natural Earth (public
   domain, offline coastline): attribution shown on every map. Conditions read on 2026-12-02 and details in
   [`panel.md`](panel.md) and `awr/panel/vendor/LICENSES.md`.
+- The project page keeps one cropped copy of the same orthophoto (`docs/site/img/madrid.jpg`, Madrid-Barajas), darkened on screen
+  and with drawings on top, credited under the picture.
 
 ## Official TAF (Aviation Weather Center)
 
