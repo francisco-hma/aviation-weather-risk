@@ -126,15 +126,14 @@ redistributed (for a data release) is noted per source.
   (`state_vectors_data4`), used in phase 6 step 3 for the modelled traffic exposure. Access is under OpenSky's
   research terms, which, as understood here, allow non-commercial use only: this project is research and
   educational, not commercial.
-- Citation OpenSky asks for, as recorded in `docs/contrails_opensky.md`: Schäfer, M., Strohmeier, M., Lenders,
-  V., Martinovic, I., Wilhelm, M., "Bringing Up OpenSky: A Large-scale ADS-B Sensor Network for Research",
-  *Proceedings of the 13th IEEE/ACM International Symposium on Information Processing in Sensor Networks
-  (IPSN)*, 2014. Attribution line used: "Traffic: OpenSky Network (https://opensky-network.org), Trino
-  historical database; Schafer, Strohmeier, Lenders, Martinovic, Wilhelm, IPSN 2014."
-- **Not verified against the source.** The OpenSky pages (data and terms of use) answered HTTP 403 to an
-  automated fetch on 2026-12-01, so neither the exact citation wording nor the exact wording of the terms
-  (non-commercial use, redistribution) was checked here; confirm both on the OpenSky site before reusing the
-  data or publishing beyond this repository.
+- Citation OpenSky asks for in any publication, web pages included (text of its citation page, read on 2026-12-29):
+  Matthias Schäfer, Martin Strohmeier, Vincent Lenders, Ivan Martinovic and Matthias Wilhelm, "Bringing Up OpenSky:
+  A Large-scale ADS-B Sensor Network for Research", in *Proceedings of the 13th IEEE/ACM International Symposium on
+  Information Processing in Sensor Networks (IPSN)*, pages 83-94, April 2014. The OpenSky Network,
+  <https://opensky-network.org>.
+- **Still not verified against the source.** The general terms of use answered HTTP 403 to an automated fetch on
+  2026-12-01, so their exact wording on non-commercial use and redistribution was not checked here; confirm it on the
+  OpenSky site before reusing the data.
 - No OpenSky state vector, trajectory or per-aircraft or per-minute value is stored or redistributed here: the
   repository holds aggregates (kilometres by hour, level and class), the query log (times and counts) and
   figures (a density per 0.25 degree cell, not tracks).
