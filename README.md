@@ -5,7 +5,7 @@ English | [Español](README.es.md)
 **How likely is the wind to change the runways at Madrid-Barajas tomorrow?** This project answers with a probability, for 12 Spanish airports and up to 72 hours ahead. Then it checks whether those probabilities come true.
 
 <!-- BEGIN demo -->
-### [See the project page](https://francisco-hma.github.io/aviation-weather-risk/) · [Open the panel](https://francisco-hma.github.io/aviation-weather-risk/panel/index.html)
+### [See the project page](https://francisco-hma.github.io/aviation-weather-risk/) · [Latest forecast](https://francisco-hma.github.io/aviation-weather-risk/live/index.html) · [Example of a windy day](https://francisco-hma.github.io/aviation-weather-risk/panel/index.html)
 <!-- END demo -->
 
 ![Tour of the 72-hour panel: the map of Spain with the risk at each airport, the 72-hour timeline, an airport with the wind across its runways, and a flight seen from the side](docs/img/panel_tour.gif)

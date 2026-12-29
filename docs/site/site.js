@@ -127,7 +127,9 @@
     lang = l === "es" ? "es" : "en"; root.lang = lang; root.dataset.lang = lang;
     $$("[data-set]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.set === lang)));
     $$("[data-v]").forEach((n) => { const v = D.text[n.dataset.v]; n.textContent = (typeof v === "object" ? v[lang] : v).replaceAll(" ", "\u00a0"); });
-    $$('a[href^="panel/index.html"]').forEach((a) => { a.href = `panel/index.html#s=summary&l=${lang}`; });
+    for (const page of ["panel/index.html", "live/index.html"]) {  // the saved example, and the daily copy of the branch ``live``
+      $$(`a[href^="${page}"]`).forEach((a) => { a.href = `${page}#s=summary&l=${lang}`; });
+    }
     $("[data-pdf]").href = `summary.${lang}.pdf`;
     const vid = $("[data-tour]"), src = `img/tour.${lang}.mp4`;
     if (vid.getAttribute("src") !== src) { vid.poster = `img/tour.${lang}.jpg`; vid.src = src; if (!matchMedia("(prefers-reduced-motion: reduce)").matches) vid.play().catch(() => {}); }

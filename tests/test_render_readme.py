@@ -394,7 +394,7 @@ def test_overview_blocks_carry_final_models_and_openings():
     assert ap.count("| ") >= 12 and "not evaluable (0 events); climatology shown" in ap and "Sevilla (LEZL)" in ap
     assert "Descriptive" in ap and "descriptivo" in es["airports-skill"]
     # the demo line links the Pages demo from the start (PAGES_LIVE); the placeholder text is kept for live=False
-    assert R.PAGES_LIVE is True and R.PAGES_URL in en["demo"] and "Abrir el panel" in es["demo"]
+    assert R.PAGES_LIVE is True and R.PAGES_URL in en["demo"] and "Último pronóstico" in es["demo"] and R.DAILY_URL in en["demo"] and R.PANEL_URL in en["demo"]
     assert "coming when the repository is made public" in R.overview_demo("en", live=False)
     assert "llegará cuando el repositorio sea público" in R.overview_demo("es", live=False)
 

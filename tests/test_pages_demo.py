@@ -21,7 +21,7 @@ def test_demo_line_shows_the_link_only_when_pages_is_live():
     for lang in ("en", "es"):
         off, on = R.overview_demo(lang, live=False), R.overview_demo(lang, live=True)
         assert "http" not in off and R.PAGES_URL not in off
-        assert f"({R.PAGES_URL})" in on and f"({R.PANEL_URL})" in on
+        assert f"({R.PAGES_URL})" in on and f"({R.PANEL_URL})" in on and f"({R.DAILY_URL})" in on
     assert R.PAGES_URL == "https://francisco-hma.github.io/aviation-weather-risk/"
     for path in (R.README_ES, REPO / "README.md"):
         assert (R.PAGES_URL in path.read_text()) == R.PAGES_LIVE

@@ -2636,6 +2636,7 @@ def overview_openings(d: dict, lang: str = "en") -> str:
 # README links the demo from the start; the link works once the repository is public, Pages is enabled and the workflow has run.
 PAGES_URL = "https://francisco-hma.github.io/aviation-weather-risk/"
 PANEL_URL = PAGES_URL + "panel/index.html"
+DAILY_URL = PAGES_URL + "live/index.html"  # the daily copy (scripts/publish_live_panel.py, branch ``live``)
 PAGES_LIVE = True
 DEMO_URL: str | None = PAGES_URL if PAGES_LIVE else None
 
@@ -2675,8 +2676,8 @@ def overview_contact(lang: str = "en") -> str:
 def overview_demo(lang: str = "en", live: bool | None = None) -> str:
     """README link line: the real links only when ``PAGES_LIVE`` (or ``live``) says the Pages site exists."""
     if PAGES_LIVE if live is None else live:
-        return (f"### [Ver la página del proyecto]({PAGES_URL}) · [Abrir el panel]({PANEL_URL})\n" if lang == "es"
-                else f"### [See the project page]({PAGES_URL}) · [Open the panel]({PANEL_URL})\n")
+        return (f"### [Ver la página del proyecto]({PAGES_URL}) · [Último pronóstico]({DAILY_URL}) · [Ejemplo de un día de viento]({PANEL_URL})\n" if lang == "es"
+                else f"### [See the project page]({PAGES_URL}) · [Latest forecast]({DAILY_URL}) · [Example of a windy day]({PANEL_URL})\n")
     return "### La página del proyecto llegará cuando el repositorio sea público\n" if lang == "es" else "### Project page: coming when the repository is made public\n"
 
 

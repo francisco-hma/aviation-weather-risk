@@ -5,7 +5,7 @@
 **¿Qué probabilidad hay de que mañana el viento cambie las pistas de Madrid-Barajas?** Este proyecto responde con una probabilidad, para 12 aeropuertos españoles y hasta 72 horas antes. Después comprueba si esas probabilidades se cumplen.
 
 <!-- BEGIN demo -->
-### [Ver la página del proyecto](https://francisco-hma.github.io/aviation-weather-risk/) · [Abrir el panel](https://francisco-hma.github.io/aviation-weather-risk/panel/index.html)
+### [Ver la página del proyecto](https://francisco-hma.github.io/aviation-weather-risk/) · [Último pronóstico](https://francisco-hma.github.io/aviation-weather-risk/live/index.html) · [Ejemplo de un día de viento](https://francisco-hma.github.io/aviation-weather-risk/panel/index.html)
 <!-- END demo -->
 
 ![Recorrido por el panel de 72 horas: el mapa de España con el riesgo en cada aeropuerto, la línea de tiempo de 72 horas, un aeropuerto con el viento cruzado en sus pistas y un vuelo visto de lado](docs/img/panel_tour.es.gif)
